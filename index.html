@@ -1,0 +1,1026 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>コマ落とし対戦</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@600;800&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet" />
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+  :root{
+    --bg:#232733; --bg2:#171a22; --panel:#2b3040; --panel2:#343a4d;
+    --ink:#f2eee3; --sub:#a9adbc; --accent:#e0a83c; --accent-ink:#241a05;
+    --line:rgba(255,255,255,.12); --danger:#e0655a;
+    --shadow:0 18px 50px rgba(0,0,0,.45);
+  }
+  @media (prefers-color-scheme: light){
+    :root{
+      --bg:#e9e4d8; --bg2:#dcd4c2; --panel:#faf7ef; --panel2:#f1ebdb;
+      --ink:#2c2620; --sub:#7a7264; --accent:#c98a1e; --accent-ink:#fff8ea;
+      --line:rgba(60,45,20,.16); --danger:#c0453a;
+      --shadow:0 18px 44px rgba(90,70,35,.28);
+    }
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{
+    margin:0; overflow:hidden; overscroll-behavior:none;
+    font-family:"Zen Kaku Gothic New",system-ui,sans-serif;
+    background:radial-gradient(120% 90% at 50% 0%, var(--bg) 0%, var(--bg2) 100%);
+    color:var(--ink);
+    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+    user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;
+  }
+  button,input{font:inherit; min-height:2.75rem;}
+  button{cursor:pointer; border:none; border-radius:14px; font-weight:700; padding:.6rem 1rem;
+    background:var(--panel2); color:var(--ink); border:1px solid var(--line);
+    transition:transform .08s ease, filter .15s ease;}
+  button:active{transform:scale(.97);}
+  button:disabled{opacity:.45; cursor:default;}
+  button.primary{background:var(--accent); color:var(--accent-ink); border-color:transparent;}
+  button.ghost{background:transparent;}
+  input{border-radius:14px; border:1px solid var(--line); background:var(--bg2); color:var(--ink);
+    padding:.6rem .9rem; text-transform:uppercase; letter-spacing:.35em; text-align:center; font-weight:900; width:100%;}
+  input::placeholder{letter-spacing:.1em; color:var(--sub); font-weight:500;}
+
+  #app{height:100%; display:flex; flex-direction:column; align-items:center;
+    padding:10px 14px calc(10px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px))); gap:8px;}
+
+  /* ---- status bar ---- */
+  #status{width:min(100%,560px); display:flex; align-items:center; justify-content:space-between; gap:8px;}
+  .side{display:flex; align-items:center; gap:7px; min-width:0;}
+  .side .who{font-size:.78rem; font-weight:700; color:var(--sub); white-space:nowrap;}
+  .dots{display:flex; gap:3px;}
+  .dot{width:15px; height:15px; border-radius:50%; flex:none;
+    box-shadow:inset -2px -3px 5px rgba(0,0,0,.35), 0 1px 2px rgba(0,0,0,.4);}
+  .dot.black{background:radial-gradient(circle at 32% 28%, #6a6a72, #101014 70%);}
+  .dot.white{background:radial-gradient(circle at 32% 28%, #ffffff, #c9c2b2 75%);}
+  .dot.gone{opacity:.18; box-shadow:none;}
+  #turnPill{flex:none; padding:.42rem 1rem; border-radius:999px; font-weight:900; font-size:.92rem;
+    background:var(--panel); border:1px solid var(--line); display:flex; align-items:center; gap:.5rem; min-height:2.4rem;}
+  #turnPill .stone{width:17px;height:17px;border-radius:50%;flex:none;
+    box-shadow:inset -2px -3px 5px rgba(0,0,0,.35), 0 1px 2px rgba(0,0,0,.4);}
+  #turnPill .stone.black{background:radial-gradient(circle at 32% 28%, #6a6a72, #101014 70%);}
+  #turnPill .stone.white{background:radial-gradient(circle at 32% 28%, #ffffff, #c9c2b2 75%);}
+
+  /* ---- board ---- */
+  #boardWrap{position:relative; flex:1; width:100%; display:flex; align-items:center; justify-content:center; min-height:0;}
+  #board{display:block; touch-action:none; border-radius:10px;
+    box-shadow:0 24px 55px rgba(0,0,0,.5), 0 4px 14px rgba(0,0,0,.4);}
+  #hint{width:min(100%,560px); text-align:center; color:var(--sub); font-size:.85rem; min-height:1.3em; font-weight:500;}
+
+  /* ---- bottom controls ---- */
+  #controls{width:min(100%,560px); display:flex; gap:8px; align-items:center; justify-content:center; flex-wrap:wrap;}
+  #controls button{min-height:2.5rem; padding:.45rem .9rem; font-size:.9rem;}
+  #stamps{display:none; gap:6px;}
+  #stamps button{border-radius:999px; font-size:.82rem; padding:.4rem .8rem;}
+
+  /* ---- overlays ---- */
+  .overlay{position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    padding:14px; z-index:5;}
+  .overlay[hidden]{display:none;}
+  .card{background:var(--panel); border:1px solid var(--line); border-radius:22px; box-shadow:var(--shadow);
+    padding:22px 20px; width:min(94vw,400px); max-height:100%; overflow-y:auto; text-align:center;}
+  .card h1{font-family:"Shippori Mincho B1",serif; font-size:1.55rem; margin:0 0 4px; letter-spacing:.06em;}
+  .card h2{font-family:"Shippori Mincho B1",serif; font-size:1.3rem; margin:0 0 6px;}
+  .card p{color:var(--sub); font-size:.9rem; line-height:1.65; margin:.4rem 0;}
+  .card .col{display:flex; flex-direction:column; gap:9px; margin-top:14px;}
+  .card .row{display:flex; gap:9px;}
+  .card .row>*{flex:1; min-width:0;}
+  .card .row button{white-space:nowrap; padding:.6rem .5rem;}
+  @media (max-width:480px){
+    .dot{width:12px;height:12px;}
+    .side{gap:4px;} .side .who{font-size:.68rem;}
+    #turnPill{padding:.35rem .7rem; font-size:.82rem;}
+    #status{gap:4px;}
+  }
+  .divider{display:flex; align-items:center; gap:10px; color:var(--sub); font-size:.78rem; margin:14px 0 2px;}
+  .divider::before,.divider::after{content:""; flex:1; height:1px; background:var(--line);}
+  .rules{text-align:left; font-size:.86rem; color:var(--sub); line-height:1.8; margin:12px 2px 0; padding:0; list-style:none;}
+  .rules b{color:var(--ink);}
+  #roomCode{font-size:2.3rem; font-weight:900; letter-spacing:.32em; margin:10px 0 2px; text-indent:.32em;
+    font-family:"Zen Kaku Gothic New",sans-serif;}
+  .spinner{width:34px;height:34px;margin:14px auto 4px;border-radius:50%;
+    border:4px solid var(--line); border-top-color:var(--accent); animation:spin 0.9s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .err{color:var(--danger); font-weight:700; font-size:.88rem; min-height:1.2em;}
+  #resultTitle{font-size:2rem;}
+  .bigStone{width:64px;height:64px;border-radius:50%;margin:6px auto 10px;
+    box-shadow:inset -6px -10px 18px rgba(0,0,0,.35), 0 10px 22px rgba(0,0,0,.4);}
+  .bigStone.black{background:radial-gradient(circle at 32% 26%, #77777f, #0c0c10 72%);}
+  .bigStone.white{background:radial-gradient(circle at 32% 26%, #ffffff, #c4bca8 78%);}
+
+  /* stamp bubbles */
+  .bubble{position:absolute; z-index:6; padding:.5rem 1rem; border-radius:999px; font-weight:900;
+    background:var(--panel); border:1px solid var(--line); box-shadow:var(--shadow);
+    animation:floatUp 2.2s ease forwards; pointer-events:none; white-space:nowrap;}
+  @keyframes floatUp{
+    0%{opacity:0; transform:translateY(14px) scale(.85);}
+    12%{opacity:1; transform:translateY(0) scale(1);}
+    75%{opacity:1;}
+    100%{opacity:0; transform:translateY(-34px) scale(.96);}
+  }
+  #toast{position:absolute; left:50%; top:14px; transform:translateX(-50%); z-index:7;
+    background:var(--panel); border:1px solid var(--line); color:var(--ink);
+    padding:.55rem 1.1rem; border-radius:999px; font-weight:700; font-size:.88rem;
+    box-shadow:var(--shadow); opacity:0; pointer-events:none; transition:opacity .25s ease; white-space:nowrap;}
+  #toast.show{opacity:1;}
+  @media (prefers-reduced-motion: reduce){
+    .spinner{animation:none;} .bubble{animation-duration:.01s;}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="status">
+    <div class="side"><span class="who" id="blackWho">黒</span><div class="dots" id="blackDots"></div></div>
+    <div id="turnPill"><span class="stone black" id="turnStone"></span><span id="turnText">黒の番</span></div>
+    <div class="side"><div class="dots" id="whiteDots"></div><span class="who" id="whiteWho">白</span></div>
+  </div>
+
+  <div id="boardWrap">
+    <canvas id="board" aria-label="囲碁盤。自分の石を引っ張って離すと弾きます"></canvas>
+    <div id="toast" role="status"></div>
+
+    <!-- menu -->
+    <div class="overlay" id="menuOverlay">
+      <div class="card">
+        <h1>コマ落とし対戦</h1>
+        <p>囲碁盤の上で石を弾き合い、相手の石を全部盤外へ落としたら勝ち。</p>
+        <div class="col">
+          <button class="primary" id="btnCreate">オンライン対戦の部屋を作る</button>
+          <div class="row">
+            <input id="joinCode" maxlength="6" placeholder="部屋コード" autocomplete="off" autocapitalize="characters" aria-label="部屋コード" />
+            <button id="btnJoin" style="flex:0 0 7.5rem;">コードで入る</button>
+          </div>
+          <div class="err" id="menuErr"></div>
+        </div>
+        <div class="divider">この端末で遊ぶ</div>
+        <div class="col">
+          <button id="btnLocal">同じ端末で2人対戦</button>
+          <button id="btnCpu">CPUと対戦</button>
+        </div>
+        <ul class="rules">
+          <li><b>操作</b>：自分の石を引っ張って離すと、その反対方向へ弾く</li>
+          <li><b>勝敗</b>：相手の石を全部落としたら勝ち。自分の石も落ちるので注意</li>
+          <li><b>オンライン</b>：部屋を作って招待リンクをフレンドに送ってね</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- waiting -->
+    <div class="overlay" id="waitOverlay" hidden>
+      <div class="card">
+        <h2>フレンドを待っています</h2>
+        <p>招待リンクをフレンドに送ると、<br/>開くだけでこの部屋に入れるよ。</p>
+        <div id="roomCode">------</div>
+        <div class="spinner" aria-hidden="true"></div>
+        <p id="waitMsg">接続を待っています…</p>
+        <div class="col">
+          <button class="primary" id="btnCopyInvite">招待リンクを送る／コピー</button>
+          <button id="btnCopyCode">コードだけコピー</button>
+          <button class="ghost" id="btnCancelWait">やめる</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- connecting -->
+    <div class="overlay" id="connectOverlay" hidden>
+      <div class="card">
+        <h2>接続しています</h2>
+        <div class="spinner" aria-hidden="true"></div>
+        <p id="connectMsg">部屋につないでいます…</p>
+        <div class="col"><button class="ghost" id="btnCancelConnect">やめる</button></div>
+      </div>
+    </div>
+
+    <!-- result -->
+    <div class="overlay" id="resultOverlay" hidden>
+      <div class="card">
+        <div class="bigStone black" id="resultStone"></div>
+        <h2 id="resultTitle">黒の勝ち</h2>
+        <p id="resultSub"></p>
+        <div class="col">
+          <button class="primary" id="btnRematch">もう一回</button>
+          <button class="ghost" id="btnResultMenu">メニューへ</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- pause -->
+    <div class="overlay" id="pauseOverlay" hidden>
+      <div class="card">
+        <h2>一時停止中</h2>
+        <p>対戦を続けますか？</p>
+        <div class="col">
+          <button class="primary" id="btnResume">つづける</button>
+          <button class="ghost" id="btnQuit">対戦をやめる</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="hint">自分の石を引っ張って、離して弾こう</div>
+  <div id="controls">
+    <div id="stamps">
+      <button data-stamp="ナイス！">ナイス！</button>
+      <button data-stamp="おしい！">おしい！</button>
+      <button data-stamp="まじか…">まじか…</button>
+      <button data-stamp="gg">gg</button>
+    </div>
+    <button id="btnSound" aria-label="音のオン・オフ">音：オン</button>
+    <button id="btnMenu">メニュー</button>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+/* ================= constants ================= */
+var BOARD = 1000;          // board coordinate space
+var EDGE = 46;             // playable edge (stone center beyond this falls)
+var R = 44;                // stone radius
+var FRICTION = 1.02;       // exponential damping /s
+var REST = 0.94;           // collision restitution
+var MAX_PULL = 300, POWER = 4.7, MIN_PULL = 26;
+var PEER_PREFIX = "ohashi-koma-otoshi-";
+var CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+
+var canvas = document.getElementById("board");
+var ctx = canvas.getContext("2d");
+var wrap = document.getElementById("boardWrap");
+var $ = function(id){ return document.getElementById(id); };
+
+/* ================= state ================= */
+var mode = "menu";         // menu | host | guest | local | cpu
+var myColor = null;        // black | white | null(local)
+var stones = [];
+var turn = "black";
+var startTurn = "black";
+var phase = "aim";         // aim | moving | sync | over
+var winner = null;
+var aiming = null;         // {stone, sx, sy, cx, cy}
+var peer = null, conn = null, roomCode = "";
+var pendingState = null, syncTimer = null;
+var cpuTimer = null;
+var soundOn = true;
+var lastClack = 0;
+
+function other(c){ return c === "black" ? "white" : "black"; }
+function isOnline(){ return mode === "host" || mode === "guest"; }
+function myTurn(){
+  if (phase !== "aim") return false;
+  if (mode === "local") return true;
+  if (mode === "cpu") return turn === "black";
+  if (isOnline()) return turn === myColor;
+  return false;
+}
+
+function resetStones(){
+  stones = [];
+  var xs = [205, 352, 500, 648, 795];
+  for (var i = 0; i < 5; i++){
+    stones.push({id:"w"+i, color:"white", x:xs[i], y:205, vx:0, vy:0, alive:true, falling:false, fallT:0});
+    stones.push({id:"b"+i, color:"black", x:xs[i], y:795, vx:0, vy:0, alive:true, falling:false, fallT:0});
+  }
+  winner = null; aiming = null; pendingState = null;
+}
+resetStones();
+
+/* ================= audio ================= */
+var AC = null;
+function audio(){
+  if (!AC){ try{ AC = new (window.AudioContext || window.webkitAudioContext)(); }catch(e){} }
+  if (AC && AC.state === "suspended") AC.resume();
+  return AC;
+}
+function clack(vol){
+  if (!soundOn) return;
+  var now = performance.now();
+  if (now - lastClack < 35) return;
+  lastClack = now;
+  var ac = audio(); if (!ac) return;
+  vol = Math.min(1, vol);
+  var t = ac.currentTime;
+  var o = ac.createOscillator(), g = ac.createGain();
+  o.type = "triangle";
+  o.frequency.setValueAtTime(2100, t);
+  o.frequency.exponentialRampToValueAtTime(1150, t + 0.045);
+  g.gain.setValueAtTime(0.22 * vol, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+  o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 0.1);
+  // noise tick
+  var len = ac.sampleRate * 0.03, buf = ac.createBuffer(1, len, ac.sampleRate);
+  var d = buf.getChannelData(0);
+  for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+  var src = ac.createBufferSource(); src.buffer = buf;
+  var f = ac.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = 3400; f.Q.value = 1.2;
+  var g2 = ac.createGain(); g2.gain.value = 0.35 * vol;
+  src.connect(f); f.connect(g2); g2.connect(ac.destination); src.start(t);
+}
+function thock(){ // shot release
+  if (!soundOn) return;
+  var ac = audio(); if (!ac) return;
+  var t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
+  o.type = "sine";
+  o.frequency.setValueAtTime(320, t);
+  o.frequency.exponentialRampToValueAtTime(140, t + 0.09);
+  g.gain.setValueAtTime(0.16, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
+  o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 0.12);
+}
+function jingle(win){
+  if (!soundOn) return;
+  var ac = audio(); if (!ac) return;
+  var notes = win ? [523, 659, 784, 1047] : [392, 330, 262];
+  notes.forEach(function(fr, i){
+    var t = ac.currentTime + i * 0.14;
+    var o = ac.createOscillator(), g = ac.createGain();
+    o.type = "triangle"; o.frequency.value = fr;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.18, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.4);
+    o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 0.45);
+  });
+}
+
+/* ================= rendering ================= */
+var cssSize = 300, dpr = 1;
+function resize(){
+  var r = wrap.getBoundingClientRect();
+  var avail = Math.min(r.width - 8, r.height - 8, 620);
+  cssSize = Math.max(240, avail);
+  dpr = Math.min(2.5, window.devicePixelRatio || 1);
+  canvas.style.width = cssSize + "px";
+  canvas.style.height = cssSize + "px";
+  canvas.width = Math.round(cssSize * dpr);
+  canvas.height = Math.round(cssSize * dpr);
+}
+window.addEventListener("resize", resize);
+
+/* wood grain, pre-rendered */
+var woodCanvas = document.createElement("canvas");
+(function makeWood(){
+  woodCanvas.width = woodCanvas.height = 1000;
+  var c = woodCanvas.getContext("2d");
+  var g = c.createLinearGradient(0, 0, 1000, 1000);
+  g.addColorStop(0, "#e8c078"); g.addColorStop(.5, "#deb068"); g.addColorStop(1, "#d2a254");
+  c.fillStyle = g; c.fillRect(0, 0, 1000, 1000);
+  for (var i = 0; i < 130; i++){
+    var y = Math.random() * 1000, amp = 2 + Math.random() * 7, per = 260 + Math.random() * 420;
+    var ph = Math.random() * 6.28;
+    c.strokeStyle = "rgba(146,98,38," + (0.05 + Math.random() * 0.10) + ")";
+    c.lineWidth = 0.8 + Math.random() * 2.2;
+    c.beginPath();
+    for (var x = 0; x <= 1000; x += 14){
+      var yy = y + Math.sin(x / per * 6.28 + ph) * amp;
+      if (x === 0) c.moveTo(x, yy); else c.lineTo(x, yy);
+    }
+    c.stroke();
+  }
+  for (var j = 0; j < 7; j++){ // knots
+    var kx = Math.random() * 1000, ky = Math.random() * 1000;
+    var rg = c.createRadialGradient(kx, ky, 1, kx, ky, 26 + Math.random() * 30);
+    rg.addColorStop(0, "rgba(120,76,28,.35)"); rg.addColorStop(1, "rgba(120,76,28,0)");
+    c.fillStyle = rg; c.beginPath(); c.arc(kx, ky, 60, 0, 6.29); c.fill();
+  }
+})();
+
+function drawBoard(){
+  // frame
+  ctx.drawImage(woodCanvas, 0, 0, BOARD, BOARD);
+  ctx.strokeStyle = "rgba(90,58,20,.55)"; ctx.lineWidth = 3;
+  ctx.strokeRect(EDGE, EDGE, BOARD - EDGE * 2, BOARD - EDGE * 2);
+  // grid 9x9
+  var lo = 118, hi = 882, step = (hi - lo) / 8;
+  ctx.strokeStyle = "rgba(74,50,22,.85)"; ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  for (var i = 0; i < 9; i++){
+    var p = lo + step * i;
+    ctx.moveTo(lo, p); ctx.lineTo(hi, p);
+    ctx.moveTo(p, lo); ctx.lineTo(p, hi);
+  }
+  ctx.stroke();
+  ctx.lineWidth = 4; ctx.strokeRect(lo, lo, hi - lo, hi - lo);
+  // hoshi
+  ctx.fillStyle = "rgba(74,50,22,.9)";
+  [2, 4, 6].forEach(function(a){ [2, 4, 6].forEach(function(b){
+    ctx.beginPath(); ctx.arc(lo + step * a, lo + step * b, 6.5, 0, 6.29); ctx.fill();
+  });});
+  // edge danger tint
+  var eg = ctx.createLinearGradient(0, 0, 0, EDGE + 26);
+  eg.addColorStop(0, "rgba(160,60,30,.28)"); eg.addColorStop(1, "rgba(160,60,30,0)");
+  ctx.fillStyle = eg; ctx.fillRect(0, 0, BOARD, EDGE + 26);
+  ctx.save(); ctx.translate(BOARD, BOARD); ctx.rotate(Math.PI);
+  ctx.fillStyle = eg; ctx.fillRect(0, 0, BOARD, EDGE + 26); ctx.restore();
+}
+
+function drawStone(s, t){
+  if (!s.alive && !s.falling) return;
+  var scale = 1, alpha = 1;
+  if (s.falling){ scale = 1 - s.fallT * 0.6; alpha = 1 - s.fallT; }
+  var r = R * scale;
+  ctx.save();
+  ctx.globalAlpha = Math.max(0, alpha);
+  // shadow
+  ctx.beginPath();
+  ctx.ellipse(s.x + 7 + (s.falling ? s.fallT * 26 : 0), s.y + 11 + (s.falling ? s.fallT * 34 : 0),
+    r * 0.96, r * 0.88, 0, 0, 6.29);
+  ctx.fillStyle = "rgba(60,38,10," + (0.34 * (1 - (s.falling ? s.fallT : 0))) + ")";
+  ctx.fill();
+  // body
+  var g = ctx.createRadialGradient(s.x - r * .38, s.y - r * .42, r * .12, s.x, s.y, r * 1.05);
+  if (s.color === "black"){ g.addColorStop(0, "#7b7b85"); g.addColorStop(.45, "#2c2c33"); g.addColorStop(1, "#0a0a0e"); }
+  else { g.addColorStop(0, "#ffffff"); g.addColorStop(.55, "#f3eee1"); g.addColorStop(1, "#c6bda6"); }
+  ctx.beginPath(); ctx.arc(s.x, s.y, r, 0, 6.29); ctx.fillStyle = g; ctx.fill();
+  ctx.strokeStyle = s.color === "black" ? "rgba(0,0,0,.6)" : "rgba(120,105,75,.55)";
+  ctx.lineWidth = 1.6; ctx.stroke();
+  // specular
+  ctx.beginPath();
+  ctx.ellipse(s.x - r * .36, s.y - r * .44, r * .30, r * .17, -0.6, 0, 6.29);
+  ctx.fillStyle = s.color === "black" ? "rgba(255,255,255,.34)" : "rgba(255,255,255,.85)";
+  ctx.fill();
+  ctx.restore();
+
+  // movable pulse
+  if (phase === "aim" && myTurn() && s.color === turn && s.alive && !aiming){
+    var pr = R + 9 + Math.sin(t / 340) * 3.5;
+    ctx.beginPath(); ctx.arc(s.x, s.y, pr, 0, 6.29);
+    ctx.strokeStyle = "rgba(255,244,214,.75)"; ctx.lineWidth = 3;
+    ctx.setLineDash([7, 9]); ctx.lineDashOffset = -t / 40; ctx.stroke(); ctx.setLineDash([]);
+  }
+}
+
+function drawAim(){
+  if (!aiming) return;
+  var s = aiming.stone;
+  var dx = aiming.sx - aiming.cx, dy = aiming.sy - aiming.cy;
+  var len = Math.hypot(dx, dy);
+  if (len < 4) return;
+  var cl = Math.min(len, MAX_PULL);
+  var ux = dx / len, uy = dy / len;
+  var power = cl / MAX_PULL;
+  // pull band
+  ctx.beginPath(); ctx.moveTo(s.x, s.y);
+  ctx.lineTo(s.x - ux * cl * 0.85, s.y - uy * cl * 0.85);
+  ctx.strokeStyle = "rgba(90,58,20,.55)"; ctx.lineWidth = 5; ctx.lineCap = "round"; ctx.stroke();
+  // trajectory dots
+  var dist = 130 + power * 430;
+  for (var d = R + 26; d < dist; d += 34){
+    var a = 0.85 * (1 - d / (dist + 60));
+    ctx.beginPath();
+    ctx.arc(s.x + ux * d, s.y + uy * d, 6.5 - 3 * (d / dist), 0, 6.29);
+    ctx.fillStyle = "rgba(255,250,235," + a + ")"; ctx.fill();
+    ctx.strokeStyle = "rgba(90,58,20," + a * .7 + ")"; ctx.lineWidth = 1.4; ctx.stroke();
+  }
+  // selected ring + power arc
+  ctx.beginPath(); ctx.arc(s.x, s.y, R + 10, 0, 6.29);
+  ctx.strokeStyle = "rgba(255,250,235,.9)"; ctx.lineWidth = 4; ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(s.x, s.y, R + 19, -Math.PI / 2, -Math.PI / 2 + power * Math.PI * 2);
+  ctx.strokeStyle = power > .85 ? "#d9534a" : "#e8a93c"; ctx.lineWidth = 8; ctx.lineCap = "round"; ctx.stroke();
+}
+
+function render(t){
+  ctx.setTransform(dpr * cssSize / BOARD, 0, 0, dpr * cssSize / BOARD, 0, 0);
+  drawBoard();
+  // falling stones under, then alive
+  stones.forEach(function(s){ if (s.falling) drawStone(s, t); });
+  stones.forEach(function(s){ if (!s.falling) drawStone(s, t); });
+  drawAim();
+}
+
+/* ================= physics ================= */
+function stepPhysics(dt){
+  var damp = Math.exp(-FRICTION * dt);
+  stones.forEach(function(s){
+    if (!s.alive && !s.falling) return;
+    s.x += s.vx * dt; s.y += s.vy * dt;
+    if (s.falling){
+      s.fallT += dt / 0.42;
+      if (s.fallT >= 1){ s.falling = false; }
+      return;
+    }
+    s.vx *= damp; s.vy *= damp;
+    if (s.x < EDGE || s.x > BOARD - EDGE || s.y < EDGE || s.y > BOARD - EDGE){
+      s.alive = false; s.falling = true; s.fallT = 0;
+      clack(0.5);
+      updateStatus();
+    }
+  });
+  // collisions
+  for (var i = 0; i < stones.length; i++){
+    var a = stones[i]; if (!a.alive) continue;
+    for (var j = i + 1; j < stones.length; j++){
+      var b = stones[j]; if (!b.alive) continue;
+      var dx = b.x - a.x, dy = b.y - a.y;
+      var d2 = dx * dx + dy * dy, min = R * 2;
+      if (d2 >= min * min || d2 === 0) continue;
+      var d = Math.sqrt(d2), nx = dx / d, ny = dy / d;
+      var overlap = (min - d) / 2;
+      a.x -= nx * overlap; a.y -= ny * overlap;
+      b.x += nx * overlap; b.y += ny * overlap;
+      var rvx = b.vx - a.vx, rvy = b.vy - a.vy;
+      var vn = rvx * nx + rvy * ny;
+      if (vn < 0){
+        var imp = -(1 + REST) * vn / 2;
+        a.vx -= imp * nx; a.vy -= imp * ny;
+        b.vx += imp * nx; b.vy += imp * ny;
+        clack(Math.min(1, Math.abs(vn) / 650));
+      }
+    }
+  }
+}
+function allStopped(){
+  return stones.every(function(s){
+    return !s.alive || Math.hypot(s.vx, s.vy) < 14;
+  }) && !stones.some(function(s){ return s.falling; });
+}
+
+var lastT = performance.now(), acc = 0;
+function loop(t){
+  requestAnimationFrame(loop);
+  var dt = Math.min(0.05, (t - lastT) / 1000); lastT = t;
+  if (phase === "moving" || phase === "sync"){
+    acc += dt;
+    var h = 1 / 240;
+    while (acc >= h){ stepPhysics(h); acc -= h; }
+    if (allStopped()){
+      stones.forEach(function(s){ s.vx = 0; s.vy = 0; });
+      onSettled();
+    }
+  }
+  render(t);
+}
+requestAnimationFrame(loop);
+
+/* ================= game flow ================= */
+function aliveCount(c){ return stones.filter(function(s){ return s.color === c && s.alive; }).length; }
+
+function fire(stone, vx, vy, fromRemote){
+  if (phase !== "aim" || !stone.alive) return;
+  stone.vx = vx; stone.vy = vy;
+  phase = "moving"; aiming = null;
+  thock();
+  if (isOnline() && !fromRemote && conn && conn.open){
+    conn.send({type:"shot", id:stone.id, vx:vx, vy:vy});
+  }
+  updateStatus();
+}
+
+function onSettled(){
+  if (mode === "guest"){
+    // wait for host's authoritative state
+    phase = "sync"; updateStatus();
+    if (pendingState){ var p = pendingState; pendingState = null; applyState(p); return; }
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(function(){
+      if (phase === "sync") finishTurn(); // host silent: continue locally
+    }, 4000);
+    return;
+  }
+  finishTurn();
+  if (mode === "host" && conn && conn.open){
+    conn.send({type:"state", turn:turn, winner:winner,
+      stones:stones.map(function(s){ return {id:s.id, x:s.x, y:s.y, alive:s.alive}; })});
+  }
+}
+
+function finishTurn(){
+  var b = aliveCount("black"), w = aliveCount("white");
+  if (b === 0 || w === 0){
+    winner = (b === 0 && w === 0) ? "draw" : (b === 0 ? "white" : "black");
+    phase = "over";
+    showResult();
+  } else {
+    turn = other(turn);
+    phase = "aim";
+    if (mode === "cpu" && turn === "white"){
+      cpuTimer = setTimeout(cpuShot, 750);
+    }
+  }
+  updateStatus();
+}
+
+function applyState(msg){
+  clearTimeout(syncTimer);
+  msg.stones.forEach(function(ms){
+    var s = stones.filter(function(x){ return x.id === ms.id; })[0];
+    if (!s) return;
+    s.x = ms.x; s.y = ms.y; s.vx = 0; s.vy = 0;
+    s.alive = ms.alive; s.falling = false;
+  });
+  turn = msg.turn;
+  if (msg.winner){
+    winner = msg.winner; phase = "over"; showResult();
+  } else {
+    phase = "aim";
+  }
+  updateStatus();
+}
+
+function startGame(newMode, color, firstTurn){
+  mode = newMode; myColor = color;
+  startTurn = firstTurn || "black";
+  turn = startTurn;
+  resetStones();
+  phase = "aim";
+  hideAllOverlays();
+  $("stamps").style.display = isOnline() ? "flex" : "none";
+  updateStatus();
+  pushPlayState();
+  if (mode === "cpu" && turn === "white") cpuTimer = setTimeout(cpuShot, 800);
+}
+
+function showResult(){
+  var title, sub;
+  if (winner === "draw"){ title = "引き分け"; sub = "両方の石が全部落ちました。"; }
+  else {
+    var iWon = (isOnline() || mode === "cpu") && winner === myColor;
+    var iLost = (isOnline() || mode === "cpu") && winner !== myColor;
+    title = (winner === "black" ? "黒" : "白") + "の勝ち" + (iWon ? "！" : "");
+    sub = iWon ? "見事な弾きっぷりでした。" :
+          iLost ? "次はリベンジしよう。" :
+          "相手の石を全部落としました。";
+    jingle(!iLost);
+  }
+  $("resultStone").className = "bigStone " + (winner === "white" ? "white" : "black");
+  $("resultTitle").textContent = title;
+  $("resultSub").textContent = sub;
+  setTimeout(function(){ if (phase === "over") $("resultOverlay").hidden = false; }, 650);
+}
+
+/* ================= CPU ================= */
+function cpuShot(){
+  if (mode !== "cpu" || phase !== "aim" || turn !== "white") return;
+  var mine = stones.filter(function(s){ return s.color === "white" && s.alive; });
+  var foes = stones.filter(function(s){ return s.color === "black" && s.alive; });
+  if (!mine.length || !foes.length) return;
+  var best = null;
+  mine.forEach(function(m){
+    foes.forEach(function(f){
+      // aim point: slightly offset so the foe is pushed toward its nearest edge
+      var ex = f.x < 500 ? EDGE - 60 : BOARD - EDGE + 60;
+      var ey = f.y < 500 ? EDGE - 60 : BOARD - EDGE + 60;
+      // push direction: mostly toward nearest vertical/horizontal edge
+      var dxE = Math.min(f.x - EDGE, BOARD - EDGE - f.x);
+      var dyE = Math.min(f.y - EDGE, BOARD - EDGE - f.y);
+      var px, py;
+      if (dxE < dyE){ px = f.x < 500 ? -1 : 1; py = (f.y - m.y) * 0.0015; }
+      else { py = f.y < 500 ? -1 : 1; px = (f.x - m.x) * 0.0015; }
+      var pl = Math.hypot(px, py); px /= pl; py /= pl;
+      var aimX = f.x - px * R * 1.55, aimY = f.y - py * R * 1.55;
+      var dx = aimX - m.x, dy = aimY - m.y, dist = Math.hypot(dx, dy);
+      // clearance: other stones near the path penalise
+      var block = 0;
+      stones.forEach(function(s){
+        if (s === m || s === f || !s.alive) return;
+        var t = ((s.x - m.x) * dx + (s.y - m.y) * dy) / (dist * dist);
+        if (t > 0.05 && t < 0.95){
+          var qx = m.x + dx * t, qy = m.y + dy * t;
+          if (Math.hypot(s.x - qx, s.y - qy) < R * 2.1) block += 260;
+        }
+      });
+      var edgeDist = Math.min(dxE, dyE);
+      var score = dist + block - (420 - edgeDist) * 0.9 + Math.random() * 130;
+      if (!best || score < best.score)
+        best = {m:m, dx:dx / dist, dy:dy / dist, dist:dist, edgeDist:edgeDist, score:score};
+    });
+  });
+  if (!best) return;
+  // speed: reach target with enough left to knock it edgeDist further
+  var need = best.dist * 1.55 + best.edgeDist * 2.6 + 260;
+  var speed = Math.min(MAX_PULL * POWER, need) * (0.92 + Math.random() * 0.16);
+  var ang = Math.atan2(best.dy, best.dx) + (Math.random() - 0.5) * 0.075;
+  // telegraph: brief aim preview
+  aiming = {stone:best.m, sx:best.m.x, sy:best.m.y,
+            cx:best.m.x - Math.cos(ang) * Math.min(MAX_PULL, speed / POWER),
+            cy:best.m.y - Math.sin(ang) * Math.min(MAX_PULL, speed / POWER), cpu:true};
+  setTimeout(function(){
+    if (mode !== "cpu" || phase !== "aim") { aiming = null; return; }
+    fire(best.m, Math.cos(ang) * speed, Math.sin(ang) * speed, false);
+  }, 620);
+}
+
+/* ================= input ================= */
+function toBoard(e){
+  var r = canvas.getBoundingClientRect();
+  return { x:(e.clientX - r.left) / r.width * BOARD,
+           y:(e.clientY - r.top) / r.height * BOARD };
+}
+canvas.addEventListener("pointerdown", function(e){
+  audio();
+  if (!myTurn() || aiming) return;
+  var p = toBoard(e);
+  var cands = stones.filter(function(s){ return s.alive && s.color === turn; });
+  var best = null, bd = 1e9;
+  cands.forEach(function(s){
+    var d = Math.hypot(s.x - p.x, s.y - p.y);
+    if (d < bd){ bd = d; best = s; }
+  });
+  if (!best || bd > R * 2.1) return;
+  aiming = {stone:best, sx:p.x, sy:p.y, cx:p.x, cy:p.y};
+  try{ canvas.setPointerCapture(e.pointerId); }catch(err){}
+  e.preventDefault();
+});
+canvas.addEventListener("pointermove", function(e){
+  if (!aiming || aiming.cpu) return;
+  var p = toBoard(e);
+  aiming.cx = p.x; aiming.cy = p.y;
+  e.preventDefault();
+});
+function endAim(e, fireIt){
+  if (!aiming || aiming.cpu) return;
+  var dx = aiming.sx - aiming.cx, dy = aiming.sy - aiming.cy;
+  var len = Math.hypot(dx, dy);
+  var stone = aiming.stone;
+  aiming = null;
+  if (!fireIt || len < MIN_PULL || !myTurn()) return;
+  var cl = Math.min(len, MAX_PULL);
+  var speed = cl * POWER;
+  fire(stone, dx / len * speed, dy / len * speed, false);
+}
+canvas.addEventListener("pointerup", function(e){ endAim(e, true); });
+canvas.addEventListener("pointercancel", function(e){ endAim(e, false); });
+canvas.addEventListener("contextmenu", function(e){ e.preventDefault(); });
+
+/* ================= UI ================= */
+function dots(el, color){
+  el.innerHTML = "";
+  var n = aliveCount(color);
+  for (var i = 0; i < 5; i++){
+    var d = document.createElement("span");
+    d.className = "dot " + color + (i < n ? "" : " gone");
+    el.appendChild(d);
+  }
+}
+function whoLabel(color){
+  if (mode === "local") return color === "black" ? "黒" : "白";
+  if (mode === "cpu") return color === "black" ? "あなた" : "CPU";
+  if (isOnline()) return color === myColor ? "あなた" : "フレンド";
+  return color === "black" ? "黒" : "白";
+}
+function updateStatus(){
+  dots($("blackDots"), "black");
+  dots($("whiteDots"), "white");
+  $("blackWho").textContent = whoLabel("black");
+  $("whiteWho").textContent = whoLabel("white");
+  $("turnStone").className = "stone " + turn;
+  var tt, hint;
+  if (mode === "menu"){ tt = "対戦方法を選んでね"; hint = "自分の石を引っ張って、離して弾こう"; }
+  else if (phase === "over"){ tt = winner === "draw" ? "引き分け" : (winner === "black" ? "黒" : "白") + "の勝ち"; hint = ""; }
+  else if (phase === "moving" || phase === "sync"){ tt = "石が動いています…"; hint = ""; }
+  else if (mode === "local"){ tt = (turn === "black" ? "黒" : "白") + "の番"; hint = "石を引っ張って離すと弾くよ"; }
+  else if (mode === "cpu"){ tt = turn === "black" ? "あなたの番" : "CPUの番"; hint = turn === "black" ? "黒い石を引っ張って離そう" : "CPUが狙っています…"; }
+  else { tt = turn === myColor ? "あなたの番" : "フレンドの番";
+         hint = turn === myColor ? "石を引っ張って離そう" : "フレンドが狙っています…"; }
+  $("turnText").textContent = tt;
+  $("hint").textContent = hint;
+}
+var toastTimer = null;
+function toast(msg){
+  var el = $("toast"); el.textContent = msg; el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ el.classList.remove("show"); }, 2600);
+}
+function hideAllOverlays(){
+  ["menuOverlay","waitOverlay","connectOverlay","resultOverlay","pauseOverlay"]
+    .forEach(function(id){ $(id).hidden = true; });
+}
+function showMenu(msg){
+  teardownPeer();
+  mode = "menu"; myColor = null; phase = "aim";
+  clearTimeout(cpuTimer);
+  resetStones(); turn = "black";
+  hideAllOverlays();
+  $("menuOverlay").hidden = false;
+  $("stamps").style.display = "none";
+  $("menuErr").textContent = msg || "";
+  updateStatus();
+}
+
+/* stamps */
+function showBubble(text, mine){
+  var b = document.createElement("div");
+  b.className = "bubble"; b.textContent = text;
+  b.style.left = (mine ? "58%" : "14%");
+  b.style.bottom = mine ? "12%" : "auto";
+  b.style.top = mine ? "auto" : "12%";
+  wrap.appendChild(b);
+  setTimeout(function(){ b.remove(); }, 2300);
+}
+document.querySelectorAll("#stamps button").forEach(function(btn){
+  btn.addEventListener("click", function(){
+    var text = btn.getAttribute("data-stamp");
+    showBubble(text, true);
+    if (conn && conn.open) conn.send({type:"stamp", text:text});
+  });
+});
+
+/* ================= online (PeerJS / WebRTC) ================= */
+function makeCode(){
+  var s = "";
+  for (var i = 0; i < 6; i++) s += CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)];
+  return s;
+}
+function teardownPeer(){
+  try{ if (conn) conn.close(); }catch(e){}
+  try{ if (peer) peer.destroy(); }catch(e){}
+  conn = null; peer = null;
+}
+function peerUnavailable(){
+  return typeof window.Peer === "undefined";
+}
+
+function createRoom(){
+  if (peerUnavailable()){ $("menuErr").textContent = "オンライン接続の読み込みに失敗しました。通信環境を確認して再読み込みしてね。"; return; }
+  teardownPeer();
+  roomCode = makeCode();
+  hideAllOverlays();
+  $("waitOverlay").hidden = false;
+  $("roomCode").textContent = roomCode;
+  $("waitMsg").textContent = "部屋を用意しています…";
+  peer = new Peer(PEER_PREFIX + roomCode.toLowerCase(), {debug:0});
+  peer.on("open", function(){
+    $("waitMsg").textContent = "フレンドの接続を待っています…";
+  });
+  peer.on("connection", function(c){
+    if (conn){ try{ c.close(); }catch(e){} return; } // room full
+    conn = c;
+    bindConn(c, true);
+  });
+  peer.on("error", function(err){
+    if (err && err.type === "unavailable-id"){ createRoom(); return; }
+    if (mode === "menu") showMenu("接続エラーが起きました。もう一度試してね。");
+  });
+}
+
+function joinRoom(code){
+  code = (code || "").trim().toUpperCase();
+  if (code.length !== 6){ $("menuErr").textContent = "6文字の部屋コードを入れてね。"; return; }
+  if (peerUnavailable()){ $("menuErr").textContent = "オンライン接続の読み込みに失敗しました。通信環境を確認して再読み込みしてね。"; return; }
+  teardownPeer();
+  roomCode = code;
+  hideAllOverlays();
+  $("connectOverlay").hidden = false;
+  $("connectMsg").textContent = "部屋 " + code + " につないでいます…";
+  peer = new Peer({debug:0});
+  peer.on("open", function(){
+    conn = peer.connect(PEER_PREFIX + code.toLowerCase(), {reliable:true});
+    bindConn(conn, false);
+  });
+  peer.on("error", function(err){
+    if (err && err.type === "peer-unavailable"){
+      showMenu("部屋 " + code + " が見つかりません。コードを確認してね。");
+    } else if (mode === "menu"){
+      showMenu("接続エラーが起きました。もう一度試してね。");
+    }
+  });
+}
+
+function bindConn(c, asHost){
+  c.on("open", function(){
+    if (asHost){
+      startGame("host", "black", "black");
+      toast("フレンドが入りました。あなたは黒、先攻です");
+      c.send({type:"start"});
+    } else {
+      // wait for host start (fallback timer in case it raced)
+      setTimeout(function(){
+        if (mode === "menu" && conn && conn.open){
+          startGame("guest", "white", "black");
+          toast("接続しました。あなたは白、後攻です");
+        }
+      }, 2500);
+    }
+  });
+  c.on("data", function(msg){
+    if (!msg || !msg.type) return;
+    if (msg.type === "start" && !asHost){
+      startGame("guest", "white", "black");
+      toast("接続しました。あなたは白、後攻です");
+    }
+    else if (msg.type === "shot"){
+      var s = stones.filter(function(x){ return x.id === msg.id; })[0];
+      var senderColor = asHost ? "white" : "black";
+      if (s && s.color === senderColor && turn === senderColor && phase === "aim"){
+        fire(s, msg.vx, msg.vy, true);
+      }
+    }
+    else if (msg.type === "state" && !asHost){
+      if (phase === "sync" || phase === "aim" || phase === "over") applyState(msg);
+      else pendingState = msg;
+    }
+    else if (msg.type === "rematch"){
+      startGame(mode, myColor, msg.startTurn);
+      toast("再戦スタート！");
+    }
+    else if (msg.type === "stamp"){
+      showBubble(String(msg.text).slice(0, 20), false);
+    }
+    else if (msg.type === "bye"){
+      toast("フレンドが退出しました");
+      setTimeout(function(){ showMenu("フレンドが退出しました。"); }, 600);
+    }
+  });
+  c.on("close", function(){
+    if (isOnline()){
+      toast("接続が切れました");
+      setTimeout(function(){ showMenu("フレンドとの接続が切れました。"); }, 600);
+    }
+  });
+  c.on("error", function(){
+    if (mode === "menu") showMenu("接続エラーが起きました。もう一度試してね。");
+  });
+}
+
+/* ================= buttons ================= */
+$("btnCreate").addEventListener("click", function(){ audio(); createRoom(); });
+$("btnJoin").addEventListener("click", function(){ audio(); joinRoom($("joinCode").value); });
+$("joinCode").addEventListener("keydown", function(e){
+  if (e.key === "Enter") joinRoom($("joinCode").value);
+});
+$("btnLocal").addEventListener("click", function(){ audio(); startGame("local", null, "black"); });
+$("btnCpu").addEventListener("click", function(){ audio(); startGame("cpu", "black", "black"); });
+$("btnCancelWait").addEventListener("click", function(){ showMenu(); });
+$("btnCancelConnect").addEventListener("click", function(){ showMenu(); });
+$("btnCopyCode").addEventListener("click", function(){
+  var done = function(){ toast("コードをコピーしました"); };
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(roomCode).then(done, function(){ toast("コード：" + roomCode); });
+  } else toast("コード：" + roomCode);
+});
+$("btnCopyInvite").addEventListener("click", function(){
+  if (window.location.protocol !== "http:" && window.location.protocol !== "https:"){
+    toast("先にこのファイルをWebに置いてね。コード：" + roomCode);
+    return;
+  }
+  var inviteUrl = window.location.origin + window.location.pathname + "?room=" + roomCode;
+  var copyInvite = function(){
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(inviteUrl).then(
+        function(){ toast("招待リンクをコピーしました"); },
+        function(){ toast(inviteUrl); });
+    } else toast(inviteUrl);
+  };
+  if (navigator.share){
+    navigator.share({title:"コマ落とし対戦", text:"コマ落とし対戦しよう！", url:inviteUrl})
+      .catch(function(err){ if (!err || err.name !== "AbortError") copyInvite(); });
+  } else copyInvite();
+});
+$("btnRematch").addEventListener("click", function(){
+  var next = other(startTurn);
+  if (isOnline() && conn && conn.open) conn.send({type:"rematch", startTurn:next});
+  startGame(mode, myColor, next);
+});
+$("btnResultMenu").addEventListener("click", function(){
+  if (isOnline() && conn && conn.open) conn.send({type:"bye"});
+  showMenu();
+});
+$("btnMenu").addEventListener("click", function(){
+  if (mode === "menu") return;
+  if (isOnline() && conn && conn.open) conn.send({type:"bye"});
+  showMenu();
+});
+$("btnSound").addEventListener("click", function(){
+  soundOn = !soundOn;
+  $("btnSound").textContent = soundOn ? "音：オン" : "音：オフ";
+  if (soundOn) audio();
+});
+$("btnResume").addEventListener("click", function(){ $("pauseOverlay").hidden = true; });
+$("btnQuit").addEventListener("click", function(){
+  if (isOnline() && conn && conn.open) conn.send({type:"bye"});
+  showMenu();
+});
+
+/* back-swipe guard during play */
+var playPushed = false;
+function pushPlayState(){
+  if (playPushed) return;
+  try{ history.pushState({komaPlay:true}, ""); playPushed = true; }catch(e){}
+}
+window.addEventListener("popstate", function(){
+  playPushed = false;
+  if (mode !== "menu" && phase !== "over"){
+    $("pauseOverlay").hidden = false;
+    pushPlayState();
+  }
+});
+
+/* ================= init ================= */
+resize();
+updateStatus();
+var params = new URLSearchParams(window.location.search);
+var roomParam = params.get("room");
+if (roomParam){
+  $("joinCode").value = roomParam.toUpperCase().slice(0, 6);
+  joinRoom(roomParam);
+}
+})();
+</script>
+</body>
+</html>
