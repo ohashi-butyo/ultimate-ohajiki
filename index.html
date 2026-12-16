@@ -125,6 +125,23 @@
     background:rgba(22,16,10,.86); color:#f7f1e3; font-weight:900; font-size:.95rem;
     border:1px solid rgba(255,226,170,.42); box-shadow:0 8px 22px rgba(0,0,0,.35);}
   #ropeHint[hidden]{display:none;}
+  /* active skills (hammer / rensei / kaki): small buttons over a corner,
+     only on your turn while a use remains this round */
+  #skillBar{position:absolute; z-index:4; display:none; gap:6px; flex-wrap:wrap;
+    left:calc(10px + env(safe-area-inset-left,0px));
+    bottom:calc(10px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    max-width:78%;}
+  #skillBar button{border-radius:999px; font-size:.85rem; font-weight:900;
+    padding:.45rem .95rem; min-height:2.5rem;
+    background:rgba(22,16,10,.86); color:#f7f1e3;
+    border:1px solid rgba(255,226,170,.55); box-shadow:0 8px 22px rgba(0,0,0,.35);}
+  #skillBar button.rare{border-color:#3b82f6; box-shadow:0 0 0 1.5px rgba(59,130,246,.45), 0 8px 22px rgba(0,0,0,.35);}
+  #skillBar button.epic{border-color:#8b5cf6; box-shadow:0 0 0 2px #f0b429, 0 8px 22px rgba(0,0,0,.35);}
+  #skillBar button.cancel{color:#cbbfa8; border-color:rgba(255,226,170,.28);}
+  @media (orientation:portrait){
+    /* keep clear of the rotate hint along the bottom edge */
+    #skillBar{bottom:calc(62px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));}
+  }
   @media (orientation:portrait){
     /* keep clear of the rotate hint along the bottom edge */
     body.trial #btnTrialEnd{
@@ -339,6 +356,12 @@
     box-shadow:0 0 0 3px #f0b429, 0 0 18px rgba(240,180,41,.45), var(--shadow);}
   .skillOpt .sName{font-weight:900; font-size:1.18rem; letter-spacing:.03em; line-height:1.4;
     overflow-wrap:anywhere;}
+  .sText{display:flex; flex-direction:column; align-items:center; gap:2px; min-width:0;}
+  .sFlavor{font-size:.72rem; font-weight:700; color:var(--sub); line-height:1.35;
+    overflow-wrap:anywhere;}
+  .trialList .sFlavor{font-size:.66rem;}
+  .pickedName .sFlavor{font-size:.78rem;}
+  .vsSide .sFlavor{font-size:.7rem;}
   .skillArt{width:min(148px,92%); flex:none; line-height:0;}
   .skillArt svg{width:100%; height:auto; display:block;
     filter:drop-shadow(0 3px 5px rgba(60,40,10,.25));}
@@ -354,6 +377,8 @@
       min-height:5.4rem; padding:10px 14px; gap:13px;}
     .skillOpt .skillArt{width:104px;}
     .skillOpt .sName{font-size:1.18rem;}
+    .skillOpt .sText{align-items:flex-start;}
+    .trialList .trialOpt .sText{align-items:center;}
   }
   @keyframes dealIn{from{opacity:.3; transform:translateY(10px) scale(.98);} to{opacity:1; transform:none;}}
   .pickedName{display:flex; flex-direction:column; align-items:center; gap:8px; width:fit-content;
@@ -465,6 +490,7 @@
   <div id="boardWrap">
     <canvas id="board" aria-label="囲碁盤。自分の石を引っ張って離すと弾きます"></canvas>
     <div id="ropeHint" hidden></div>
+    <div id="skillBar" aria-label="使えるスキル"></div>
     <div id="rotateHint"><span class="rotIcon">&#8635;</span>横向きにすると盤面が大きくなるよ</div>
     <button id="btnTrialEnd" type="button">お試しを終える</button>
     <div id="stamps">
@@ -644,7 +670,7 @@
           <ul class="rules">
             <li><b>操作</b>：自分の石を引っ張って離すと、その反対方向へ弾く。短い引きは細かい位置調整に、強い引きは細かく力を加減できるよ。画面の端まで引いてそのまま待つと、パワーをためられる</li>
             <li><b>勝敗</b>：相手の石を全部落としたらラウンド勝利。お互い10手ずつ打ち終わっても決まらなければ、残っている石が多い方、同数なら石の中心までの距離の合計が小さい方の勝ち。3ラウンド先取で優勝。自分の石も落ちるので注意</li>
-            <li><b>スキル</b>：ラウンド前にルーレットで止まった3つから1つ選ぶ。絵を見れば効果が分かるよ。次のラウンドにも残る。枠の色はレアリティで、灰色がコモン、青がレア、紫と金がエピック。「オールマイト」は、10手ずつ打ち終わった時に敵が1個でも残っていると判定に関係なく敗北する。「100均の命綱」は、ラウンド開始前に自分のコマを「軸にするコマ」→「つなぐコマ」の順にタップして綱でつなぐ。軸じゃない方が落ちそうになると綱で軸へ引き戻されるけど、軸が落ちるとつながったコマも一緒に落ちる。「100禁」は、落ちるはずのコマが必ず助かる代わりに相手のコマになってしまう</li>
+            <li><b>スキル</b>：ラウンド前にルーレットで止まった3つから1つ選ぶ。絵を見れば効果が分かるよ。次のラウンドにも残る。枠の色はレアリティで、灰色がコモン、青がレア、紫と金がエピック。「オールマイト」は、10手ずつ打ち終わった時に敵が1個でも残っていると判定に関係なく敗北する。「100均の命綱」は、ラウンド開始前に自分のコマを「軸にするコマ」→「つなぐコマ」の順にタップして綱でつなぐ。軸じゃない方が落ちそうになると綱で軸へ引き戻されるけど、軸が落ちるとつながったコマも一緒に落ちる。「100禁」は、落ちるはずのコマが必ず助かる代わりに相手のコマになってしまう。「ハンマー投げ」「人体錬成」「カキフライ」「ワイルド・スピード」は自分の番に盤面のボタンから発動できて、どれも1ラウンドに1回まで。「ハンマー投げ」は軸にするコマと回すコマをタップすると自動で回り始め、5回転までに画面をタップすると接線方向へ飛ぶ。回るほど速くて強いけど、タイミングを外すと味方に当たったり自分が落ちたりする。「人体錬成」は味方を2人選ぶと、2人目が魔法陣に消えて、1人目だけがその番に2回弾ける。「カキフライ」は味方1人に能力を与え、そのコマが敵に当たると相手がカキフライになって、そのラウンド中はスキルの恩恵を受けられなくなる。ただし当たったその手では落ちない。「ワイルド・スピード」は味方1人を車にして、指やマウスで描いた道筋を走らせ、走り終わると爆発して近くのコマを吹っ飛ばす。車になったコマは爆発で失われる。道筋には長さの上限がある</li>
             <li><b>オンライン</b>：部屋を作ってコードをフレンドに送ってね。名前とコマの色・形・模様・描いた絵も相手に見えるよ</li>
           </ul>
           <div class="col">
@@ -747,7 +773,7 @@ var myColor = null;        // black | white | null(local)
 var stones = [];
 var turn = "black";
 var startTurn = "black";
-var phase = "aim";         // draft | rope | aim | moving | sync | over
+var phase = "aim";         // draft | rope | aim | hammer | drive | moving | sync | over
 var winner = null;
 var shotsTaken = {black:0, white:0};  // shots fired this round, per player
 var judgeReason = null;    // null (elimination) | "count" | "center" | "allmight"
@@ -819,7 +845,12 @@ var SKILLS = [
   {id:"danshari", name:"断捨離しすぎた", rarity:"common", weight:10},
   {id:"lifeline", name:"100均の命綱", rarity:"rare", weight:6},
   {id:"kin", name:"100禁", rarity:"epic", weight:3.5},
-  {id:"hidden", name:"隠し子", rarity:"epic", weight:3.5}
+  {id:"hidden", name:"隠し子", rarity:"epic", weight:3.5},
+  {id:"hammer", name:"ハンマー投げ", rarity:"rare", weight:6},
+  {id:"rensei", name:"人体錬成", rarity:"epic", weight:3.5,
+   flavor:"かんのいいガキは嫌いだよ"},
+  {id:"kaki", name:"カキフライ", rarity:"rare", weight:6},
+  {id:"wild", name:"ワイルド・スピード", rarity:"epic", weight:3.5}
 ];
 var RARITY_LABEL = {common:"コモン", rare:"レア", epic:"エピック"};
 var SKILL_MAP = {};
@@ -924,7 +955,63 @@ function skillArt(id){
       '<circle cx="69" cy="32" r="1.6" fill="' + ink + '"/><circle cx="75" cy="32" r="1.6" fill="' + ink + '"/>' +
       '<path d="M69 37 q3 2.4 6 0" stroke="' + ink + '" stroke-width="1.6" fill="none" stroke-linecap="round"/>' +
       me(52, 64, 15) + ally(84, 64, 14) +
-      burst(94, 22, 10, "#f6c945")
+      burst(94, 22, 10, "#f6c945"),
+    /* swung around an axis stone on a chain: tap to let go along the
+       tangent, the longer it spins the harder it flies */
+    hammer:
+      '<circle cx="48" cy="48" r="31" fill="none" stroke="#2a9d8f" stroke-width="2.6" stroke-dasharray="6 6"/>' +
+      '<path d="M48 48 L71 26" stroke="#8a5a33" stroke-width="4" stroke-linecap="round"/>' +
+      '<path d="M48 48 L71 26" stroke="#e8c48a" stroke-width="1.8" stroke-dasharray="4 4" stroke-linecap="round"/>' +
+      '<path d="M22 30 A31 31 0 0 1 40 19" stroke="#e8843c" stroke-width="4" fill="none" stroke-linecap="round"/>' +
+      '<path d="M17 48 A31 31 0 0 1 22 30" stroke="#f6c945" stroke-width="4" fill="none" stroke-linecap="round"/>' +
+      me(48, 48, 13) +
+      '<circle cx="48" cy="48" r="18" fill="none" stroke="#b07a3f" stroke-width="3.2"/>' +
+      ally(72, 25, 11) +
+      arrow(81, 32, 103, 54, "#2a9d8f", 4.2) +
+      foe(113, 67, 11) + burst(104, 57, 9, "#f6c945") +
+      arrow(60, 14, 76, 8, "#d9534a", 3),
+    /* the second ally vanishes inside the magic circle, and the
+       first one gets to shoot twice this turn */
+    rensei:
+      '<circle cx="44" cy="48" r="31" fill="rgba(125,95,192,.14)" stroke="#7d5fc0" stroke-width="3.2"/>' +
+      '<circle cx="44" cy="48" r="23" fill="none" stroke="#7d5fc0" stroke-width="2"/>' +
+      '<path d="M44 25 L58 60 L30 40 L58 40 L30 60 Z" fill="none" stroke="#d9352c" stroke-width="2.4" stroke-linejoin="round"/>' +
+      ally(44, 48, 11) +
+      '<circle cx="44" cy="48" r="12" fill="rgba(250,247,239,.5)"/>' +
+      burst(24, 22, 8, "#7d5fc0") + burst(66, 76, 8, "#f6c945") +
+      me(98, 52, 15) +
+      '<circle cx="98" cy="52" r="20" fill="none" stroke="#e8b93c" stroke-width="3.4"/>' +
+      arrow(110, 38, 124, 30, "#2a9d8f", 3.8) +
+      arrow(112, 58, 126, 64, "#2a9d8f", 3.8),
+    /* the blessed stone bumps an enemy and fries it: skills sealed
+       for the round, but it cannot fall on that move */
+    kaki:
+      me(27, 50, 14) +
+      '<circle cx="27" cy="50" r="20" fill="none" stroke="#e8b93c" stroke-width="3.4" stroke-dasharray="6 5"/>' +
+      arrow(50, 50, 68, 50, "#2a9d8f", 4.2) +
+      '<rect x="117" y="4" width="11" height="84" fill="#5a3d1e"/>' +
+      '<path d="M92 27 q6 -5 11 1 q8 -2 10 6 q7 4 3 11 q6 7 -1 12 q3 9 -6 11 q-1 9 -10 7 q-5 7 -12 2 q-9 3 -12 -5 q-9 -1 -8 -10 q-7 -6 -2 -12 q-4 -9 4 -12 q0 -9 9 -9 q4 -7 10 -2 Z" ' +
+      'fill="#d99a3c" stroke="#8a5a1e" stroke-width="2.6" stroke-linejoin="round"/>' +
+      '<circle cx="84" cy="42" r="2.2" fill="#a8641e"/><circle cx="98" cy="38" r="2" fill="#8a5a1e"/>' +
+      '<circle cx="90" cy="56" r="2.4" fill="#a8641e"/><circle cx="102" cy="54" r="1.8" fill="#8a5a1e"/>' +
+      '<circle cx="94" cy="47" r="1.7" fill="#f6c945"/><circle cx="82" cy="60" r="1.7" fill="#f6c945"/>' +
+      '<circle cx="92" cy="50" r="27" fill="none" stroke="#2a9d8f" stroke-width="3" stroke-dasharray="7 6"/>' +
+      burst(92, 14, 8, "#f6c945"),
+    /* an ally turned into a car, following the drawn route to a
+       very final explosion */
+    wild:
+      '<path d="M12 76 Q40 22 72 42 Q96 56 106 36" fill="none" stroke="#2a9d8f" stroke-width="3.4" stroke-dasharray="7 6" stroke-linecap="round"/>' +
+      '<g transform="rotate(-16 50 44)">' +
+      '<rect x="28" y="33" width="44" height="23" rx="8" fill="#d94f43" stroke="' + ink + '" stroke-width="2.4"/>' +
+      '<rect x="42" y="36.5" width="19" height="16" rx="4" fill="#bfe3ee" stroke="' + ink + '" stroke-width="2"/>' +
+      '<path d="M28 44.5 H72" stroke="#f7f2e4" stroke-width="3.4"/>' +
+      '<circle cx="37" cy="57" r="5" fill="#26262c"/><circle cx="63" cy="57" r="5" fill="#26262c"/>' +
+      '<circle cx="70" cy="39" r="2.6" fill="#fff3b0"/><circle cx="70" cy="50" r="2.6" fill="#fff3b0"/>' +
+      '</g>' +
+      '<circle cx="107" cy="33" r="13" fill="rgba(242,140,40,.75)"/>' +
+      '<circle cx="107" cy="33" r="7.5" fill="#f6c945"/>' +
+      burst(107, 33, 21, "#d9534a") +
+      foe(114, 68, 11) + arrow(106, 60, 118, 78, "#d9534a", 3.6)
   };
   var grid = "";
   for (var gx = 28; gx < 132; gx += 24)
@@ -941,12 +1028,35 @@ var ropes = [];        // 100均の命綱: {color, axisId, partnerId, length, ac
 var ropeSetup = null;  // tying ropes before the round: {queue:[{color,ropeIndex}], idx, axisId}
 var pendingRopeChoices = []; // online: opponent's rope choices that arrived during the draft
 var defectFx = [];     // 100禁: brief forbidden-sign flash where a stone defects
+/* active skills, fired from the board on your own turn, once per
+   round each: ハンマー投げ / 人体錬成 / カキフライ */
+var skillUses = freshSkillUses(); // uses spent this round, per colour
+var skillSelect = null;  // choosing stones: {skillId, stage, firstId, hint}
+var hammer = null;       // spinning: {color, axisId, spinnerId, cx, cy,
+                         //  radius, angle, total, controller, cpuTargetTotal, lastRot}
+var renseiState = null;  // double action: {color, stoneId, shotsLeft}
+var magicFx = [];        // 人体錬成: magic circle + vanishing stone
+var kakiFx = [];         // カキフライ: sparkle where a stone is blessed / fried
+var drive = null;        // ワイルド・スピード: {color, stoneId, path, cum,
+                         //  totalLen, traveled, controller, angle, lastTrail}
+var driveTrail = [];     // tyre marks left behind the car
+var dustFx = [];         // dust puffs while driving
+var explosionFx = [];    // the final explosion
+var pendingRemoteActions = []; // online skill actions that arrived mid-shot
 var roundNum = 1;
 var draft = null;        // {offers, picker, stage, cpuOffers, oppPicked}
 var trialSkill = null;   // skill id when playing the one-round CPU trial
 var revealTimer = null;
 var pendingShot = null;
 
+function freshSkillUses(){
+  return {black:{hammer:0, rensei:0, kaki:0, wild:0},
+          white:{hammer:0, rensei:0, kaki:0, wild:0}};
+}
+function skillUsesLeft(color, id){
+  /* once per round, however many stacks are held */
+  return skillCount(color, id) > 0 && !(skillUses[color][id] || 0) ? 1 : 0;
+}
 function skillCount(color, id){
   return skills[color].filter(function(x){ return x === id; }).length;
 }
@@ -964,11 +1074,13 @@ function drawOffers(color){
   return out;
 }
 function hasSkill(color, id){ return skills[color].indexOf(id) >= 0; }
-function powerMul(color){
+function powerMul(color, stone){
+  if (stone && stone.kaki) return 1; // fried: no skill benefits
   return Math.pow(1.6, skillCount(color, "jet")) *
          Math.pow(1.12, skillCount(color, "danshari"));
 }
-function frictionMul(color){
+function frictionMul(color, stone){
+  if (stone && stone.kaki) return 1; // fried: ツルツル no longer applies
   /* ツルツル: barely any friction at all. One stack slides about
      five times as far as a normal stone, so even a gentle push
      glides and glides and is very hard to stop on purpose. */
@@ -985,15 +1097,15 @@ function stoneMass(color){
   return Math.pow(1.2, skillCount(color, "mashi")) *
          Math.pow(0.15, skillCount(color, "danshari"));
 }
-function pullSpeed(pull, color){
+function pullSpeed(pull, color, stone){
   var t = Math.min(pull, MAX_PULL) / MAX_PULL;
-  return MAX_SPEED * Math.pow(t, PULL_CURVE) * powerMul(color);
+  return MAX_SPEED * Math.pow(t, PULL_CURVE) * powerMul(color, stone);
 }
 /* jet: allies standing in the 70-degree cone of flame behind the
    shooter (35 degrees either side of straight back) get blasted */
 var JET_HALF_COS = Math.cos(35 * Math.PI / 180);
 function jetVictims(stone, ux, uy){
-  if (!hasSkill(stone.color, "jet")) return [];
+  if (stone.kaki || !hasSkill(stone.color, "jet")) return [];
   return stones.filter(function(o){
     if (o === stone || !o.alive || o.color !== stone.color) return false;
     var dx = o.x - stone.x, dy = o.y - stone.y;
@@ -1100,9 +1212,23 @@ function myTurn(){
 function makeStone(id, color, x, y, isChild){
   var st = {id:id, color:color, x:x, y:y, vx:0, vy:0, alive:true, falling:false, fallT:0,
           angle:0, spin:0, child:!!isChild,
+          kaki:false, kakiPower:false, kakiShield:false,
+          carStyle:null, carAngle:0, driving:false,
           r:stoneRadius(color), mass:stoneMass(color)};
   if (isChild) st.r = Math.max(20, st.r * 0.62); // only the child is small;
   return st;                                     // its weight stays normal
+}
+/* a fried stone goes back to a plain stone: normal size and weight,
+   whatever its owner's skills say (the hidden child stays small:
+   it exists, that part cannot be un-done) */
+function refreshStoneBody(s){
+  s.r = stoneRadius(s.color);
+  s.mass = stoneMass(s.color);
+  if (s.child) s.r = Math.max(20, s.r * 0.62);
+  if (s.kaki){
+    if (!s.child) s.r = R;
+    s.mass = 1;
+  }
 }
 function stoneById(id){
   for (var i = 0; i < stones.length; i++)
@@ -1140,6 +1266,10 @@ function resetStones(){
                   active:false, chosen:false, dragging:false});
   });
   defectFx = [];
+  skillUses = freshSkillUses();
+  skillSelect = null; hammer = null; renseiState = null;
+  magicFx = []; kakiFx = [];
+  drive = null; driveTrail = []; dustFx = []; explosionFx = [];
   winner = null; aiming = null; pendingState = null;
   shotsTaken = {black:0, white:0}; judgeReason = null; lastShooter = null; impactFx = [];
 }
@@ -1605,8 +1735,12 @@ function drawStone(s, t){
     r * 0.96, r * 0.88, 0, 0, 6.29);
   ctx.fillStyle = "rgba(60,38,10," + (0.34 * (1 - (s.falling ? s.fallT : 0))) + ")";
   ctx.fill();
-  drawStoneBody(ctx, s.x, s.y, r, profiles[s.color],
-    s.color === "white" && colorsClose(), s.angle || 0);
+  if (s.carStyle) drawCar(s, r);
+  else {
+    drawStoneBody(ctx, s.x, s.y, r, profiles[s.color],
+      s.color === "white" && colorsClose(), s.angle || 0);
+    if (s.kaki) drawKakiCoating(s, r);
+  }
   ctx.restore();
 
   // 隠し子: a small gold ring so the little one is easy to spot
@@ -1615,18 +1749,434 @@ function drawStone(s, t){
     ctx.strokeStyle = "rgba(232,185,60,.9)"; ctx.lineWidth = 3.5;
     ctx.stroke();
   }
-  // movable pulse; while tying a rope, the stones you may tap pulse
+  // movable pulse; while tying a rope or choosing skill stones,
+  // the stones you may tap pulse
   var ropeSelectable = phase === "rope" && ropeSetup &&
     ropeSetup.idx < ropeSetup.queue.length &&
     s.color === ropeSetup.queue[ropeSetup.idx].color &&
     s.alive && s.id !== ropeSetup.axisId;
-  if ((phase === "aim" && myTurn() && s.color === turn && s.alive && !aiming) ||
-      ropeSelectable){
+  var skillSelectable = !!skillSelect && phase === "aim" && s.alive &&
+    s.color === turn && !s.kaki && s.id !== skillSelect.firstId &&
+    !(skillSelect.skillId === "kaki" && s.kakiPower) &&
+    !(skillSelect.skillId === "wild" && skillSelect.stage === 1);
+  if ((phase === "aim" && myTurn() && s.color === turn && s.alive && !aiming &&
+       !skillSelect &&
+       (!renseiState || renseiState.stoneId === s.id)) ||
+      ropeSelectable || skillSelectable){
     var pr = (s.r || R) + 9 + Math.sin(t / 340) * 3.5;
     ctx.beginPath(); ctx.arc(s.x, s.y, pr, 0, 6.29);
     ctx.strokeStyle = "rgba(255,244,214,.75)"; ctx.lineWidth = 3;
     ctx.setLineDash([7, 9]); ctx.lineDashOffset = -t / 40; ctx.stroke(); ctx.setLineDash([]);
   }
+}
+
+/* カキフライ: a craggy golden panko crust over the stone, with a
+   small dot of the owner's colour so ownership stays readable */
+function drawKakiCoating(s, r){
+  var seed = 0;
+  for (var ci = 0; ci < s.id.length; ci++) seed += s.id.charCodeAt(ci) * (ci + 3);
+  var bumps = 15, pts = [];
+  for (var k = 0; k < bumps; k++){
+    var ang = k / bumps * Math.PI * 2 + (s.angle || 0) * 0.6;
+    var wob = 1 + Math.sin(seed + k * 2.7) * 0.09 + Math.cos(seed * 1.3 + k * 4.1) * 0.05;
+    pts.push([s.x + Math.cos(ang) * r * 1.04 * wob,
+              s.y + Math.sin(ang) * r * 0.97 * wob]);
+  }
+  ctx.beginPath();
+  for (var m = 0; m < bumps; m++){
+    var cur = pts[m], nxt = pts[(m + 1) % bumps];
+    var mx = (cur[0] + nxt[0]) / 2, my = (cur[1] + nxt[1]) / 2;
+    if (m === 0) ctx.moveTo(mx, my);
+    else ctx.quadraticCurveTo(cur[0], cur[1], mx, my);
+  }
+  ctx.closePath();
+  var g = ctx.createRadialGradient(s.x - r * .35, s.y - r * .4, r * .15, s.x, s.y, r * 1.15);
+  g.addColorStop(0, "#eebd63"); g.addColorStop(.55, "#d99a3c"); g.addColorStop(1, "#a8641e");
+  ctx.fillStyle = g; ctx.fill();
+  ctx.strokeStyle = "rgba(122,74,20,.85)"; ctx.lineWidth = 2.6; ctx.stroke();
+  // panko speckles, fixed per stone so the crust does not shimmer
+  for (var d = 0; d < 26; d++){
+    var da = seed * 1.7 + d * 2.39996;
+    var dr = r * (0.18 + 0.72 * ((seed + d * 37) % 10) / 10);
+    ctx.beginPath();
+    ctx.arc(s.x + Math.cos(da) * dr, s.y + Math.sin(da) * dr * 0.94,
+            2 + ((seed + d * 13) % 3), 0, 6.29);
+    ctx.fillStyle = d % 3 === 0 ? "rgba(246,201,69,.8)" : "rgba(138,90,30,.55)";
+    ctx.fill();
+  }
+  // owner dot
+  ctx.beginPath(); ctx.arc(s.x + r * .72, s.y - r * .72, Math.max(7, r * .2), 0, 6.29);
+  ctx.fillStyle = profiles[s.color].color; ctx.fill();
+  ctx.strokeStyle = "rgba(255,244,214,.95)"; ctx.lineWidth = 2.6; ctx.stroke();
+}
+/* small pill badge above a stone (カキ化 / あと○回) */
+function drawStoneBadge(s, text, bg){
+  var r = s.r || R;
+  ctx.font = "900 27px 'Zen Kaku Gothic New',sans-serif";
+  var w = ctx.measureText(text).width + 26;
+  var bx = Math.max(w / 2 + 4, Math.min(BOARD_W - w / 2 - 4, s.x));
+  var by = Math.max(24, s.y - r - 26);
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(bx - w / 2, by - 19, w, 38, 19);
+  else ctx.rect(bx - w / 2, by - 19, w, 38);
+  ctx.fillStyle = bg; ctx.fill();
+  ctx.strokeStyle = "rgba(255,244,214,.95)"; ctx.lineWidth = 3; ctx.stroke();
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillStyle = "#fff6e0";
+  ctx.fillText(text, bx, by + 1);
+}
+/* marks that sit over the stones: blessed stone, double-action stone,
+   and the first stone picked while choosing */
+function drawSkillMarks(t){
+  stones.forEach(function(s){
+    if (!s.alive) return;
+    if (s.kakiPower){
+      var pr = (s.r || R) + 10 + (reducedMotion ? 0 : Math.sin(t / 240) * 3);
+      ctx.beginPath(); ctx.arc(s.x, s.y, pr, 0, 6.29);
+      ctx.strokeStyle = "rgba(232,185,60,.95)"; ctx.lineWidth = 4.5;
+      ctx.setLineDash([8, 7]);
+      ctx.lineDashOffset = reducedMotion ? 0 : -t / 36;
+      ctx.stroke(); ctx.setLineDash([]);
+      drawStoneBadge(s, "カキ化", "#a8641e");
+    }
+    if (renseiState && renseiState.stoneId === s.id &&
+        renseiState.color === s.color && renseiState.shotsLeft > 0 &&
+        phase !== "over"){
+      ctx.beginPath(); ctx.arc(s.x, s.y, (s.r || R) + 11, 0, 6.29);
+      ctx.strokeStyle = "rgba(125,95,192,.95)"; ctx.lineWidth = 5; ctx.stroke();
+      ctx.beginPath(); ctx.arc(s.x, s.y, (s.r || R) + 19, 0, 6.29);
+      ctx.strokeStyle = "rgba(232,185,60,.8)"; ctx.lineWidth = 3; ctx.stroke();
+      drawStoneBadge(s, "あと" + renseiState.shotsLeft + "回", "#5d4396");
+    }
+  });
+  if (skillSelect && skillSelect.firstId){
+    var picked = stoneById(skillSelect.firstId);
+    if (picked && picked.alive){
+      var pr2 = (picked.r || R) + 13 + (reducedMotion ? 0 : Math.sin(t / 260) * 3);
+      ctx.beginPath(); ctx.arc(picked.x, picked.y, pr2, 0, 6.29);
+      ctx.strokeStyle = "rgba(42,157,143,.95)"; ctx.lineWidth = 5; ctx.stroke();
+      if (skillSelect.skillId === "hammer") drawAxisBadge(picked, t);
+    }
+  }
+}
+/* ハンマー投げ, under the stones: orbit, chain and motion trail */
+function drawHammerUnder(t){
+  if (!hammer) return;
+  var axis = stoneById(hammer.axisId), spinner = stoneById(hammer.spinnerId);
+  if (!axis || !spinner) return;
+  var n = Math.min(5, hammer.total / (Math.PI * 2));
+  // orbit
+  ctx.beginPath(); ctx.arc(hammer.cx, hammer.cy, hammer.radius, 0, 6.29);
+  ctx.strokeStyle = "rgba(42,157,143,.4)"; ctx.lineWidth = 3;
+  ctx.setLineDash([9, 10]);
+  ctx.lineDashOffset = reducedMotion ? 0 : -t / 34;
+  ctx.stroke(); ctx.setLineDash([]);
+  // trail behind the spinner, longer and warmer as it speeds up
+  if (!reducedMotion){
+    var trail = 0.55 + n * 0.34;
+    ctx.beginPath();
+    ctx.arc(hammer.cx, hammer.cy, hammer.radius,
+            hammer.angle - trail, hammer.angle);
+    ctx.strokeStyle = n > 3.4 ? "rgba(217,83,44,.55)" : "rgba(232,132,60,.45)";
+    ctx.lineWidth = 15 + n * 4; ctx.lineCap = "round"; ctx.stroke();
+  }
+  // chain
+  ctx.beginPath(); ctx.moveTo(axis.x, axis.y); ctx.lineTo(spinner.x, spinner.y);
+  ctx.strokeStyle = "rgba(122,74,28,.95)"; ctx.lineWidth = 6; ctx.lineCap = "round";
+  ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(axis.x, axis.y); ctx.lineTo(spinner.x, spinner.y);
+  ctx.strokeStyle = "rgba(232,196,138,.9)"; ctx.lineWidth = 2.2;
+  ctx.setLineDash([7, 6]);
+  ctx.lineDashOffset = reducedMotion ? 0 : -t / 46;
+  ctx.stroke(); ctx.setLineDash([]);
+  // axis ring
+  ctx.beginPath(); ctx.arc(axis.x, axis.y, (axis.r || R) + 9, 0, 6.29);
+  ctx.strokeStyle = "rgba(122,74,28,.9)"; ctx.lineWidth = 4; ctx.stroke();
+}
+/* ハンマー投げ, over the stones: where it would fly if released now */
+function drawHammerOver(t){
+  if (!hammer) return;
+  var axis = stoneById(hammer.axisId), spinner = stoneById(hammer.spinnerId);
+  if (!axis || !spinner) return;
+  var n = Math.min(5, hammer.total / (Math.PI * 2));
+  var tx = -Math.sin(hammer.angle), ty = Math.cos(hammer.angle); // tangent, clockwise
+  var speed = hammerSpeed(n, hammer.radius);
+  var len = 95 + (speed - 430) / 1170 * 215;
+  var col = n > 3.6 ? "rgba(217,53,44,.95)" : n > 1.8 ? "rgba(232,132,60,.95)"
+                                             : "rgba(42,157,143,.95)";
+  var sx = spinner.x + tx * ((spinner.r || R) + 8);
+  var sy = spinner.y + ty * ((spinner.r || R) + 8);
+  var ex = spinner.x + tx * len, ey = spinner.y + ty * len;
+  ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey);
+  ctx.strokeStyle = col; ctx.lineWidth = 6 + n * 1.1; ctx.lineCap = "round";
+  ctx.stroke();
+  var bang = Math.atan2(ty, tx);
+  ctx.beginPath();
+  ctx.moveTo(ex, ey);
+  ctx.lineTo(ex - Math.cos(bang - 0.46) * 24, ey - Math.sin(bang - 0.46) * 24);
+  ctx.moveTo(ex, ey);
+  ctx.lineTo(ex - Math.cos(bang + 0.46) * 24, ey - Math.sin(bang + 0.46) * 24);
+  ctx.stroke();
+  // spinner ring + axis badge
+  ctx.beginPath(); ctx.arc(spinner.x, spinner.y, (spinner.r || R) + 9, 0, 6.29);
+  ctx.strokeStyle = col; ctx.lineWidth = 4.5; ctx.stroke();
+  drawAxisBadge(axis, t);
+}
+/* 人体錬成: a brief magic circle where the sacrifice vanished */
+function drawMagicFx(t){
+  magicFx = magicFx.filter(function(fx){ return t - fx.t0 < 950; });
+  magicFx.forEach(function(fx){
+    var prog = Math.min(1, (t - fx.t0) / 950);
+    var fade = prog < 0.72 ? 1 : 1 - (prog - 0.72) / 0.28;
+    var rr = 58 + prog * 52;
+    var rot = reducedMotion ? 0 : prog * 1.5;
+    ctx.save();
+    ctx.globalAlpha = fade;
+    ctx.beginPath(); ctx.arc(fx.x, fx.y, rr, 0, 6.29);
+    ctx.fillStyle = "rgba(125,95,192,.16)"; ctx.fill();
+    ctx.strokeStyle = "#7d5fc0"; ctx.lineWidth = 5; ctx.stroke();
+    ctx.beginPath(); ctx.arc(fx.x, fx.y, rr * 0.76, 0, 6.29);
+    ctx.strokeStyle = "rgba(217,53,44,.85)"; ctx.lineWidth = 3; ctx.stroke();
+    // pentagram
+    ctx.beginPath();
+    for (var k = 0; k <= 5; k++){
+      var a = -Math.PI / 2 + rot + (k * 2 % 5) * Math.PI * 2 / 5;
+      var px = fx.x + Math.cos(a) * rr * 0.76;
+      var py = fx.y + Math.sin(a) * rr * 0.76;
+      if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.strokeStyle = "rgba(125,95,192,.9)"; ctx.lineWidth = 3;
+    ctx.lineJoin = "round"; ctx.stroke();
+    // rune ticks around the rim
+    for (var m = 0; m < 12; m++){
+      var ra = rot * 0.7 + m * Math.PI / 6;
+      ctx.beginPath();
+      ctx.moveTo(fx.x + Math.cos(ra) * rr * 0.88, fx.y + Math.sin(ra) * rr * 0.88);
+      ctx.lineTo(fx.x + Math.cos(ra) * rr * 1.02, fx.y + Math.sin(ra) * rr * 1.02);
+      ctx.strokeStyle = "#e8b93c"; ctx.lineWidth = 4; ctx.stroke();
+    }
+    // the vanishing stone, shrinking into the circle
+    if (prog < 0.8 && fx.prof){
+      var sc = 1 - prog / 0.8 * 0.85;
+      ctx.globalAlpha = fade * (1 - prog / 0.8 * 0.7);
+      drawStoneBody(ctx, fx.x, fx.y - prog * 26, fx.r * sc, fx.prof, false, rot);
+    }
+    ctx.restore();
+  });
+  // カキフライ sparkles
+  kakiFx = kakiFx.filter(function(fx){ return t - fx.t0 < 620; });
+  kakiFx.forEach(function(fx){
+    var prog = Math.min(1, (t - fx.t0) / 620);
+    ctx.save();
+    ctx.globalAlpha = 1 - prog;
+    for (var k = 0; k < 8; k++){
+      var a = k * Math.PI / 4 + prog * 0.8;
+      var d = 26 + prog * 58;
+      ctx.beginPath();
+      ctx.arc(fx.x + Math.cos(a) * d, fx.y + Math.sin(a) * d,
+              6 - prog * 3.4, 0, 6.29);
+      ctx.fillStyle = k % 2 ? "#f6c945" : "#d99a3c";
+      ctx.fill();
+    }
+    ctx.restore();
+  });
+}
+
+
+/* ワイルド・スピード: a top-down car, random colour and body */
+function drawCar(s, r){
+  var style = s.carStyle;
+  var body = CAR_COLORS[style.color];
+  var type = CAR_TYPES[style.type];
+  var scale = Math.max(0.72, Math.min(1.35, r / R));
+  var L = (type === "compact" ? 104 : 124) * scale; // length, front is +x
+  var W = (type === "wagon" || type === "pickup" ? 66 : 62) * scale;
+  ctx.save();
+  ctx.translate(s.x, s.y);
+  ctx.rotate(s.carAngle || 0);
+  // wheels
+  ctx.fillStyle = "#1d1d22";
+  [[L * .32, -W * .52], [L * .32, W * .52], [-L * .34, -W * .52], [-L * .34, W * .52]]
+    .forEach(function(w){
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(w[0] - 13 * scale, w[1] - 6 * scale,
+                                       26 * scale, 12 * scale, 5 * scale);
+      else ctx.rect(w[0] - 13 * scale, w[1] - 6 * scale, 26 * scale, 12 * scale);
+      ctx.fill();
+    });
+  // body
+  var g = ctx.createLinearGradient(0, -W / 2, 0, W / 2);
+  g.addColorStop(0, shade(body, .34));
+  g.addColorStop(.5, body);
+  g.addColorStop(1, shade(body, -.3));
+  ctx.beginPath();
+  if (type === "sports"){
+    ctx.moveTo(L * .52, 0);
+    ctx.quadraticCurveTo(L * .5, -W * .34, L * .3, -W * .46);
+    ctx.lineTo(-L * .42, -W * .5);
+    ctx.quadraticCurveTo(-L * .52, -W * .5, -L * .52, -W * .3);
+    ctx.lineTo(-L * .52, W * .3);
+    ctx.quadraticCurveTo(-L * .52, W * .5, -L * .42, W * .5);
+    ctx.lineTo(L * .3, W * .46);
+    ctx.quadraticCurveTo(L * .5, W * .34, L * .52, 0);
+  } else if (ctx.roundRect){
+    ctx.roundRect(-L / 2, -W / 2, L, W, (type === "compact" ? 24 : 13) * scale);
+  } else {
+    ctx.rect(-L / 2, -W / 2, L, W);
+  }
+  ctx.fillStyle = g; ctx.fill();
+  ctx.strokeStyle = "rgba(40,26,10,.65)"; ctx.lineWidth = 2.4; ctx.stroke();
+  // cabin / windows
+  ctx.fillStyle = "#2e3d4d";
+  ctx.beginPath();
+  if (type === "pickup"){
+    if (ctx.roundRect) ctx.roundRect(L * .02, -W * .38, L * .3, W * .76, 8 * scale);
+    else ctx.rect(L * .02, -W * .38, L * .3, W * .76);
+    ctx.fill();
+    ctx.fillStyle = "rgba(30,24,16,.55)"; // open bed
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(-L * .46, -W * .38, L * .42, W * .76, 6 * scale);
+    else ctx.rect(-L * .46, -W * .38, L * .42, W * .76);
+    ctx.fill();
+  } else {
+    var cabX = type === "wagon" ? -L * .4 : -L * .26;
+    var cabW = type === "wagon" ? L * .66 : L * .46;
+    if (ctx.roundRect) ctx.roundRect(cabX, -W * .39, cabW, W * .78, 11 * scale);
+    else ctx.rect(cabX, -W * .39, cabW, W * .78);
+    ctx.fill();
+    // roof
+    ctx.fillStyle = shade(body, .12);
+    ctx.beginPath();
+    if (ctx.roundRect)
+      ctx.roundRect(cabX + cabW * .22, -W * .33, cabW * .52, W * .66, 8 * scale);
+    else ctx.rect(cabX + cabW * .22, -W * .33, cabW * .52, W * .66);
+    ctx.fill();
+    if (type === "wagon"){ // roof rails
+      ctx.strokeStyle = "rgba(40,26,10,.5)"; ctx.lineWidth = 3 * scale;
+      [-W * .3, W * .3].forEach(function(y){
+        ctx.beginPath(); ctx.moveTo(cabX + 6, y); ctx.lineTo(cabX + cabW - 6, y);
+        ctx.stroke();
+      });
+    }
+  }
+  if (type === "sports"){
+    // centre stripe + spoiler
+    ctx.fillStyle = "rgba(247,242,228,.9)";
+    ctx.fillRect(-L * .5, -5 * scale, L * .98, 10 * scale);
+    ctx.fillStyle = shade(body, -.42);
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(-L * .56, -W * .54, 11 * scale, W * 1.08, 4 * scale);
+    else ctx.rect(-L * .56, -W * .54, 11 * scale, W * 1.08);
+    ctx.fill();
+  }
+  // headlights / taillights
+  ctx.fillStyle = "#fff3b0";
+  [-W * .3, W * .3].forEach(function(y){
+    ctx.beginPath(); ctx.arc(L * .47, y, 5.5 * scale, 0, 6.29); ctx.fill();
+  });
+  ctx.fillStyle = "#d9352c";
+  [-W * .32, W * .32].forEach(function(y){
+    ctx.beginPath(); ctx.arc(-L * .49, y, 4.5 * scale, 0, 6.29); ctx.fill();
+  });
+  // owner dot on the roof
+  ctx.beginPath(); ctx.arc(0, 0, 8 * scale, 0, 6.29);
+  ctx.fillStyle = profiles[s.color].color; ctx.fill();
+  ctx.strokeStyle = "rgba(255,244,214,.95)"; ctx.lineWidth = 2.4; ctx.stroke();
+  ctx.restore();
+}
+/* tyre marks under the stones */
+function drawDriveTrail(t){
+  driveTrail = driveTrail.filter(function(p){ return t - p.t0 < 2800; });
+  driveTrail.forEach(function(p){
+    var prog = (t - p.t0) / 2800;
+    var px = -Math.sin(p.angle), py = Math.cos(p.angle);
+    ctx.fillStyle = "rgba(46,34,20," + (0.34 * (1 - prog)) + ")";
+    [-17, 17].forEach(function(off){
+      ctx.beginPath();
+      ctx.ellipse(p.x + px * off, p.y + py * off, 15, 5.5, p.angle, 0, 6.29);
+      ctx.fill();
+    });
+  });
+}
+/* the route being drawn, with the blast area at its end */
+function drawWildPathPreview(t){
+  if (!skillSelect || skillSelect.skillId !== "wild" || !skillSelect.stage) return;
+  var path = skillSelect.path || [];
+  if (path.length < 2) return;
+  var full = skillSelect.pathLen >= MAX_WILD_PATH;
+  ctx.beginPath();
+  path.forEach(function(p, i){
+    if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+  });
+  ctx.strokeStyle = "rgba(46,34,20,.55)"; ctx.lineWidth = 11;
+  ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.stroke();
+  ctx.strokeStyle = full ? "rgba(217,53,44,.95)" : "rgba(255,250,235,.92)";
+  ctx.lineWidth = 5.5;
+  ctx.setLineDash([13, 10]);
+  ctx.lineDashOffset = reducedMotion ? 0 : -t / 30;
+  ctx.stroke(); ctx.setLineDash([]);
+  var end = path[path.length - 1];
+  ctx.beginPath(); ctx.arc(end.x, end.y, WILD_BLAST_R, 0, 6.29);
+  ctx.fillStyle = "rgba(217,83,44,.10)"; ctx.fill();
+  ctx.strokeStyle = "rgba(217,53,44,.75)"; ctx.lineWidth = 3.5;
+  ctx.setLineDash([10, 9]); ctx.stroke(); ctx.setLineDash([]);
+  ctx.beginPath(); ctx.arc(end.x, end.y, 13, 0, 6.29);
+  ctx.fillStyle = "#d9534a"; ctx.fill();
+  ctx.strokeStyle = "rgba(255,244,214,.95)"; ctx.lineWidth = 3; ctx.stroke();
+}
+/* dust and the final explosion, over the stones */
+function drawExplosionFx(t){
+  dustFx = dustFx.filter(function(p){ return t - p.t0 < 650; });
+  dustFx.forEach(function(p){
+    var prog = (t - p.t0) / 650;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y - prog * 16, p.r * (0.7 + prog * 1.1), 0, 6.29);
+    ctx.fillStyle = "rgba(190,170,140," + (0.32 * (1 - prog)) + ")";
+    ctx.fill();
+  });
+  explosionFx = explosionFx.filter(function(fx){ return t - fx.t0 < 900; });
+  explosionFx.forEach(function(fx){
+    var prog = Math.min(1, (t - fx.t0) / 900);
+    var fade = 1 - prog;
+    // shockwave to the blast radius
+    ctx.beginPath(); ctx.arc(fx.x, fx.y, 30 + prog * (WILD_BLAST_R - 30), 0, 6.29);
+    ctx.strokeStyle = "rgba(255,214,150," + (0.65 * fade) + ")";
+    ctx.lineWidth = 9 - prog * 6; ctx.stroke();
+    // fireball
+    var fr = 46 + Math.min(1, prog * 2.6) * 118;
+    var g = ctx.createRadialGradient(fx.x, fx.y, 4, fx.x, fx.y, fr);
+    g.addColorStop(0, "rgba(255,246,200," + (0.95 * fade) + ")");
+    g.addColorStop(.38, "rgba(250,180,60," + (0.9 * fade) + ")");
+    g.addColorStop(.72, "rgba(232,110,40," + (0.75 * fade) + ")");
+    g.addColorStop(1, "rgba(190,60,30,0)");
+    ctx.beginPath(); ctx.arc(fx.x, fx.y, fr, 0, 6.29);
+    ctx.fillStyle = g; ctx.fill();
+    // debris
+    for (var k = 0; k < 14; k++){
+      var a = k * 2.39996 + fx.x * 0.01;
+      var d0 = 30 + prog * (190 + (k % 5) * 36);
+      ctx.beginPath();
+      ctx.moveTo(fx.x + Math.cos(a) * d0, fx.y + Math.sin(a) * d0);
+      ctx.lineTo(fx.x + Math.cos(a) * (d0 + 26 * fade),
+                 fx.y + Math.sin(a) * (d0 + 26 * fade));
+      ctx.strokeStyle = k % 3 ? "rgba(90,58,30," + (0.8 * fade) + ")"
+                              : "rgba(250,190,80," + (0.9 * fade) + ")";
+      ctx.lineWidth = 5 - prog * 3; ctx.lineCap = "round"; ctx.stroke();
+    }
+    // smoke
+    if (prog > 0.3){
+      var sp = (prog - 0.3) / 0.7;
+      for (var m = 0; m < 6; m++){
+        var sa = m * 1.15 + fx.y * 0.01;
+        ctx.beginPath();
+        ctx.arc(fx.x + Math.cos(sa) * (24 + sp * 54),
+                fx.y + Math.sin(sa) * (18 + sp * 36) - sp * 64,
+                22 + sp * 40, 0, 6.29);
+        ctx.fillStyle = "rgba(96,90,86," + (0.3 * (1 - sp)) + ")";
+        ctx.fill();
+      }
+    }
+  });
 }
 
 /* ---- jet exhaust guide ----
@@ -1689,7 +2239,7 @@ function drawJetPlume(x, y, r, ux, uy, power, t, alpha){
 }
 function drawJetZone(a, t){
   var s = a.stone;
-  if (!hasSkill(s.color, "jet") || a.len < MIN_PULL) return;
+  if (s.kaki || !hasSkill(s.color, "jet") || a.len < MIN_PULL) return;
   var power = a.eff / MAX_PULL;
   var L = 1900;
   // danger wash: the 70-degree sector behind the shooter, nothing else
@@ -1717,12 +2267,12 @@ function drawJetZone(a, t){
 }
 function drawJetVictims(a, t){
   var s = a.stone;
-  if (!hasSkill(s.color, "jet") || a.len < MIN_PULL) return;
-  var spd = pullSpeed(a.eff, s.color);
-  var frac = Math.min(1, spd / (MAX_SPEED * powerMul(s.color)));
+  if (s.kaki || !hasSkill(s.color, "jet") || a.len < MIN_PULL) return;
+  var spd = pullSpeed(a.eff, s.color, s);
+  var frac = Math.min(1, spd / (MAX_SPEED * powerMul(s.color, s)));
   jetVictims(s, a.ux, a.uy).forEach(function(o){
     var blast = jetBlastSpeed(s, o, frac);
-    var slide = blast * blast / (2 * FRICTION_DECEL * frictionMul(o.color));
+    var slide = blast * blast / (2 * FRICTION_DECEL * frictionMul(o.color, o));
     var ex = o.x - a.ux * slide, ey = o.y - a.uy * slide;
     var falls = ex < EDGE || ex > BOARD_W - EDGE || ey < EDGE || ey > BOARD_H - EDGE;
     var col = falls ? "rgba(217,53,44,.95)" : "rgba(242,140,40,.92)";
@@ -1797,8 +2347,8 @@ function drawAim(t){
   ctx.lineWidth = 4 + power * 3; ctx.lineCap = "round"; ctx.stroke();
   // trajectory: predicted slide under wood friction, ending at the
   // first stone it would meet (or where it would stop)
-  var spd = pullSpeed(eff, s.color);
-  var decel = FRICTION_DECEL * frictionMul(s.color);
+  var spd = pullSpeed(eff, s.color, s);
+  var decel = FRICTION_DECEL * frictionMul(s.color, s);
   var stopDist = spd * spd / (2 * decel);
   var guideDist = Math.min(stopDist, 620);
   var hit = len >= MIN_PULL ? predictHit(s, ux, uy, guideDist) : null;
@@ -1829,7 +2379,7 @@ function drawAim(t){
       var imp = (1 + rest) * vn / (1 / ma + 1 / mb);
       var targetSpd = imp / mb;
       var targetSlide = targetSpd * targetSpd /
-        (2 * FRICTION_DECEL * frictionMul(o.color));
+        (2 * FRICTION_DECEL * frictionMul(o.color, o));
       var ex = o.x + nx * targetSlide, ey = o.y + ny * targetSlide;
       var falls = ex < EDGE || ex > BOARD_W - EDGE || ey < EDGE || ey > BOARD_H - EDGE;
       var arrowLen = Math.max(46, Math.min(230, targetSlide));
@@ -1919,10 +2469,17 @@ function render(t){
                  fx.power * (1 + prog * 0.35), t, (1 - prog) * 0.95);
   });
   drawRopes(t);
+  drawDriveTrail(t);
+  drawHammerUnder(t);
   // falling stones under, then alive
   stones.forEach(function(s){ if (s.falling) drawStone(s, t); });
   stones.forEach(function(s){ if (!s.falling) drawStone(s, t); });
   drawRopeMarks(t);
+  drawMagicFx(t);
+  drawWildPathPreview(t);
+  drawSkillMarks(t);
+  drawHammerOver(t);
+  drawExplosionFx(t);
   // impact rings: a hard hit flashes once at the contact point
   impactFx = impactFx.filter(function(fx){ return t - fx.t0 < 270; });
   if (!reducedMotion) impactFx.forEach(function(fx){
@@ -1970,6 +2527,7 @@ function dragRopePartners(axisStone){
       rope.active = false;
       rope.dragging = true; // keep the rope drawn while both fall
       if (!partner || !partner.alive || seen[partner.id]) return;
+      if (partner.kakiShield) return; // fried this move: it does not fall
       seen[partner.id] = true;
       partner.alive = false; partner.falling = true; partner.fallT = 0;
       var dx = ax.x - partner.x, dy = ax.y - partner.y;
@@ -1991,6 +2549,8 @@ function stepPhysics(dt){
     if (!axis || !partner || !axis.alive || !partner.alive){
       rope.active = false; return;
     }
+    if (axis.kaki || partner.kaki) return; // fried: the rope no longer helps
+    if (axis.driving || partner.driving) return;
     var dx = axis.x - partner.x, dy = axis.y - partner.y;
     var d = Math.hypot(dx, dy);
     if (d <= rope.length || d === 0) return;
@@ -2005,6 +2565,7 @@ function stepPhysics(dt){
   });
   stones.forEach(function(s){
     if (!s.alive && !s.falling) return;
+    if (s.driving) return; // the car follows its route, set by updateDrive
     s.x += s.vx * dt; s.y += s.vy * dt;
     if (s.falling){
       s.fallT += dt / 0.42;
@@ -2015,7 +2576,7 @@ function stepPhysics(dt){
     // glides, then bites and stops instead of floating forever
     var sp = Math.hypot(s.vx, s.vy);
     if (sp > 0){
-      var dec = (FRICTION_DECEL * frictionMul(s.color) + DRAG * sp * sp) * dt;
+      var dec = (FRICTION_DECEL * frictionMul(s.color, s) + DRAG * sp * sp) * dt;
       var nsp = Math.max(0, sp - dec);
       if (nsp < 6) nsp = 0;
       s.vx *= nsp / sp; s.vy *= nsp / sp;
@@ -2026,14 +2587,26 @@ function stepPhysics(dt){
       if (Math.abs(s.spin) < 0.02) s.spin = 0;
     }
     if (s.x < EDGE || s.x > BOARD_W - EDGE || s.y < EDGE || s.y > BOARD_H - EDGE){
+      /* カキフライ: a stone fried on this move does not fall on this
+         move. It is caught at the edge and bounced back in, however
+         hard it was hit; from the next move it falls like any stone. */
+      if (s.kakiShield){
+        if (s.x < EDGE + 4){ s.x = EDGE + 4; s.vx = Math.abs(s.vx) * 0.38 + 60; }
+        if (s.x > BOARD_W - EDGE - 4){ s.x = BOARD_W - EDGE - 4; s.vx = -Math.abs(s.vx) * 0.38 - 60; }
+        if (s.y < EDGE + 4){ s.y = EDGE + 4; s.vy = Math.abs(s.vy) * 0.38 + 60; }
+        if (s.y > BOARD_H - EDGE - 4){ s.y = BOARD_H - EDGE - 4; s.vy = -Math.abs(s.vy) * 0.38 - 60; }
+        clack(0.85);
+        updateStatus();
+        return;
+      }
       /* 100均の命綱: the partner never falls while its anchor stands.
          The rope catches it at the edge and hauls it back toward the
          anchor, so it ends up hugging the axis instead of dropping. */
       var rope = null;
-      for (var rpi = 0; rpi < ropes.length; rpi++){
+      if (!s.kaki) for (var rpi = 0; rpi < ropes.length; rpi++){
         if (ropes[rpi].active && ropes[rpi].partnerId === s.id){
           var axStone = stoneById(ropes[rpi].axisId);
-          if (axStone && axStone.alive){ rope = ropes[rpi]; break; }
+          if (axStone && axStone.alive && !axStone.kaki){ rope = ropes[rpi]; break; }
         }
       }
       if (rope){
@@ -2053,8 +2626,9 @@ function stepPhysics(dt){
          it comes back as the opponent's stone. Every fall, no limit;
          once it has defected, the next fall is the new owner's problem
          (unless they hold 100禁 too, and it defects right back). */
-      if (hasSkill(s.color, "kin")){
+      if (!s.kaki && hasSkill(s.color, "kin")){
         s.color = other(s.color);
+        s.kakiPower = false; // the blessing does not defect with it
         s.x = Math.max(EDGE + 6, Math.min(BOARD_W - EDGE - 6, s.x));
         s.y = Math.max(EDGE + 6, Math.min(BOARD_H - EDGE - 6, s.y));
         var cdx = BOARD_W / 2 - s.x, cdy = BOARD_H / 2 - s.y;
@@ -2089,6 +2663,8 @@ function stepPhysics(dt){
       b.x += nx * overlap * (ma / (ma + mb)); b.y += ny * overlap * (ma / (ma + mb));
       var rvx = b.vx - a.vx, rvy = b.vy - a.vy;
       var vn = rvx * nx + rvy * ny;
+      var aApproach = a.vx * nx + a.vy * ny;   // before the impulse:
+      var bApproach = -(b.vx * nx + b.vy * ny); // who was moving into whom
       if (vn < 0){
         var rest = REST;
         var imp = -(1 + rest) * vn / (1 / ma + 1 / mb);
@@ -2110,6 +2686,27 @@ function stepPhysics(dt){
         });
         var hitMag = Math.min(1, Math.abs(vn) / 620);
         clack(Math.pow(hitMag, 0.75));
+        /* カキフライ: a blessed stone that strikes an enemy fries it.
+           The enemy keeps standing this move (kakiShield) but loses
+           every skill benefit for the rest of the round. Only a stone
+           actually moving into the enemy counts, so ramming the
+           blessed stone does not fry the rammer. */
+        var kakiSrc = null, kakiDst = null;
+        if (a.kakiPower && b.color !== a.color && !b.kaki &&
+            aApproach > 40){ kakiSrc = a; kakiDst = b; }
+        else if (b.kakiPower && a.color !== b.color && !a.kaki &&
+            bApproach > 40){ kakiSrc = b; kakiDst = a; }
+        if (kakiSrc){
+          kakiSrc.kakiPower = false;
+          kakiDst.kaki = true;
+          kakiDst.kakiShield = true;
+          kakiDst.kakiPower = false;
+          refreshStoneBody(kakiDst);
+          kakiFx.push({x:kakiDst.x, y:kakiDst.y, t0:performance.now()});
+          if (kakiFx.length > 6) kakiFx.shift();
+          tick(1.5, 660);
+          updateStatus();
+        }
         var nowFx = performance.now();
         if (Math.abs(vn) > 200 && nowFx - lastImpactFx > 45){
           lastImpactFx = nowFx;
@@ -2128,10 +2725,10 @@ function stepPhysics(dt){
   // mashi: oversized stones stick to their neighbours and drag them along
   for (var mi = 0; mi < stones.length; mi++){
     var ma2 = stones[mi];
-    if (!ma2.alive || !hasSkill(ma2.color, "mashi")) continue;
+    if (!ma2.alive || ma2.kaki || ma2.driving || !hasSkill(ma2.color, "mashi")) continue;
     for (var mj = mi + 1; mj < stones.length; mj++){
       var mb2 = stones[mj];
-      if (!mb2.alive || mb2.color !== ma2.color) continue;
+      if (!mb2.alive || mb2.kaki || mb2.driving || mb2.color !== ma2.color) continue;
       var mdx = mb2.x - ma2.x, mdy = mb2.y - ma2.y;
       var md = Math.hypot(mdx, mdy);
       var range = ((ma2.r || R) + (mb2.r || R)) * 1.9;
@@ -2188,6 +2785,8 @@ function loop(t){
       onSettled();
     }
   }
+  if (phase === "hammer") updateHammer(dt);
+  if (phase === "drive") updateDrive(dt);
   updateAimCharge(dt);
   render(t);
 }
@@ -2205,15 +2804,23 @@ function centerDistSum(c){
 
 function fire(stone, vx, vy, fromRemote){
   if (phase !== "aim" || !stone.alive) return;
-  shotsTaken[stone.color]++;
+  /* 人体錬成: the actor shoots twice this turn; the first shot counts
+     toward the 10-shot limit, the second is the extra action */
+  if (renseiState && renseiState.color === stone.color &&
+      renseiState.stoneId === stone.id){
+    renseiState.shotsLeft--;
+    if (renseiState.shotsLeft === 1) shotsTaken[stone.color]++;
+  } else {
+    shotsTaken[stone.color]++;
+  }
   lastShooter = stone.color;
   stone.vx = vx; stone.vy = vy;
-  phase = "moving"; aiming = null;
+  phase = "moving"; aiming = null; skillSelect = null;
   thock();
   var spd = Math.hypot(vx, vy);
-  if (hasSkill(stone.color, "jet") && spd > 0){
+  if (!stone.kaki && hasSkill(stone.color, "jet") && spd > 0){
     var ux = vx / spd, uy = vy / spd;
-    var frac = Math.min(1, spd / (MAX_SPEED * powerMul(stone.color)));
+    var frac = Math.min(1, spd / (MAX_SPEED * powerMul(stone.color, stone)));
     var victims = jetVictims(stone, ux, uy);
     victims.forEach(function(o){
       var blast = jetBlastSpeed(stone, o, frac);
@@ -2247,11 +2854,13 @@ function onSettled(){
     conn.send({type:"state", turn:turn, winner:winner,
       score:score, streak:streak, lastWinner:lastWinner, roundNum:roundNum,
       shotsTaken:shotsTaken, judgeReason:judgeReason,
+      skillUses:skillUses, renseiState:renseiState,
       ropes:ropes.map(function(r){
         return {axisId:r.axisId, partnerId:r.partnerId,
                 active:r.active, length:r.length};
       }),
-      stones:stones.map(function(s){ return {id:s.id, x:s.x, y:s.y, alive:s.alive, color:s.color}; })});
+      stones:stones.map(function(s){ return {id:s.id, x:s.x, y:s.y, alive:s.alive,
+        color:s.color, kaki:!!s.kaki, kakiPower:!!s.kakiPower}; })});
   }
 }
 
@@ -2275,14 +2884,27 @@ function countWin(){
   else { lastWinner = winner; streak = 1; }
 }
 function finishTurn(){
+  stones.forEach(function(s){ s.kakiShield = false; }); // fried shield was for that move
   var b = aliveCount("black"), w = aliveCount("white");
   if (b === 0 || w === 0){
+    renseiState = null; hammer = null; skillSelect = null; drive = null;
     winner = (b === 0 && w === 0) ? "draw" : (b === 0 ? "white" : "black");
     judgeReason = null;
     phase = "over";
     countWin();
     showResult();
+  } else if (renseiState && renseiState.shotsLeft === 1 &&
+             renseiState.color === turn &&
+             (function(){ var a = stoneById(renseiState.stoneId);
+                          return a && a.alive && a.color === renseiState.color; })()){
+    /* 人体錬成: same player, same stone, one more shot. This comes
+       before the turn-limit judgement, so the extra action happens
+       even when it was set up on the last counted shot. */
+    phase = "aim";
+    if (mode === "cpu" && turn === "white")
+      cpuTimer = setTimeout(cpuShot, 800);
   } else if (shotsTaken.black >= TURN_LIMIT && shotsTaken.white >= TURN_LIMIT){
+    renseiState = null;
     // both players have used their 10 shots. All Might first: its holder
     // loses unless every enemy stone is gone, whatever the count says.
     var blackFailed = hasSkill("black", "mashi") && w > 0;
@@ -2304,9 +2926,11 @@ function finishTurn(){
     countWin();
     showResult();
   } else {
+    renseiState = null; // double action spent, or the actor fell
     turn = other(turn);
     phase = "aim";
-    if (mode === "cpu" && turn === "white"){
+    processPendingRemoteActions();
+    if (mode === "cpu" && turn === "white" && phase === "aim"){
       cpuTimer = setTimeout(cpuShot, 750);
     }
   }
@@ -2320,8 +2944,36 @@ function applyState(msg){
     if (!s) return;
     s.x = ms.x; s.y = ms.y; s.vx = 0; s.vy = 0;
     s.alive = ms.alive; s.falling = false;
+    s.kakiShield = false;
     if (ms.color === "black" || ms.color === "white") s.color = ms.color;
+    if (typeof ms.kaki === "boolean" && s.kaki !== ms.kaki){
+      s.kaki = ms.kaki;
+      refreshStoneBody(s);
+    }
+    if (typeof ms.kakiPower === "boolean") s.kakiPower = ms.kakiPower;
   });
+  hammer = null; skillSelect = null; drive = null;
+  stones.forEach(function(s){ s.driving = false; s.carStyle = null; });
+  if (msg.skillUses && typeof msg.skillUses === "object"){
+    ["black", "white"].forEach(function(c){
+      var mu = msg.skillUses[c];
+      if (!mu || typeof mu !== "object") return;
+      ["hammer", "rensei", "kaki", "wild"].forEach(function(id){
+        if (typeof mu[id] === "number" && isFinite(mu[id]))
+          skillUses[c][id] = Math.max(0, Math.min(9, mu[id] | 0));
+      });
+    });
+  }
+  if (msg.renseiState && typeof msg.renseiState === "object" &&
+      (msg.renseiState.color === "black" || msg.renseiState.color === "white") &&
+      stoneById(msg.renseiState.stoneId)){
+    renseiState = {color:msg.renseiState.color,
+                   stoneId:msg.renseiState.stoneId,
+                   shotsLeft:Math.max(0, Math.min(2, msg.renseiState.shotsLeft | 0))};
+    if (!renseiState.shotsLeft) renseiState = null;
+  } else if (msg.renseiState === null || msg.renseiState === undefined){
+    renseiState = null;
+  }
   turn = msg.turn;
   if (msg.score){
     score = {black:msg.score.black|0, white:msg.score.white|0};
@@ -2352,9 +3004,11 @@ function applyState(msg){
       if (!r.active) r.dragging = false;
     });
   if (msg.winner){
-    winner = msg.winner; phase = "over"; countWin(); showResult();
+    winner = msg.winner; phase = "over"; renseiState = null;
+    countWin(); showResult();
   } else {
     phase = "aim";
+    processPendingRemoteActions();
   }
   updateStatus();
 }
@@ -2401,6 +3055,7 @@ function startGame(newMode, color, firstTurn, opts){
     : {black:[], white:[]};            // rematch: skills keep stacking
   newlyPicked = {black:trialSkill, white:null};
   pendingShot = null;
+  pendingRemoteActions = [];
   ropeSetup = null; pendingRopeChoices = [];
   clearTimeout(revealTimer);
   clearTimeout(cpuTimer);
@@ -2432,7 +3087,10 @@ function draftHeader(title, whoColor, sub){
   $("draftSub").textContent = sub || "";
 }
 function skillCardHtml(skill){
-  return skillArt(skill.id) + '<span class="sName">' + esc(skill.name) + "</span>";
+  return skillArt(skill.id) + '<span class="sText"><span class="sName">' +
+    esc(skill.name) + "</span>" +
+    (skill.flavor ? '<span class="sFlavor">' + esc(skill.flavor) + "</span>" : "") +
+    "</span>";
 }
 function skillOptionButton(skill, i, onPick){
   var b = document.createElement("button");
@@ -2593,7 +3251,9 @@ function pickSkill(picker, skill){
       var body2 = $("draftBody");
       body2.innerHTML =
         '<div class="pickedName ' + skill.rarity + '">' + skillArt(skill.id) +
-        "<span>" + esc(skill.name) + "</span></div>" +
+        "<span>" + esc(skill.name) + "</span>" +
+        (skill.flavor ? '<span class="sFlavor">' + esc(skill.flavor) + "</span>" : "") +
+        "</div>" +
         '<div class="spinner" aria-hidden="true"></div>' +
         "<p>" + esc(displayName(other(myColor))) + "が選ぶのを待っています…</p>";
     }
@@ -2625,7 +3285,9 @@ function revealSkills(){
         stoneBgCss(profiles[color]) + '"></span>' +
       '<span class="vsName">' + esc(displayName(color)) + "</span>" +
       (skill ? skillArt(skill.id) : "") +
-      '<span class="vsSkill">' + esc(skill ? skill.name : "") + "</span>";
+      '<span class="vsSkill">' + esc(skill ? skill.name : "") + "</span>" +
+      (skill && skill.flavor
+        ? '<span class="sFlavor">' + esc(skill.flavor) + "</span>" : "");
     list.appendChild(side);
   });
   body.appendChild(list);
@@ -2693,6 +3355,7 @@ function startAimPhase(){
     var s = stones.filter(function(x){ return x.id === ps.id; })[0];
     if (s && s.color === turn) fire(s, ps.vx, ps.vy, true);
   }
+  if (phase === "aim") processPendingRemoteActions();
   if (mode === "cpu" && turn === "white" && phase === "aim")
     cpuTimer = setTimeout(cpuShot, 800);
 }
@@ -2842,10 +3505,818 @@ function showResult(){
   }, 650);
 }
 
+
+/* ================= active skills =================
+   ハンマー投げ / 人体錬成 / カキフライ: fired from the board on your
+   own turn instead of (or just before) the normal flick, once per
+   round each. Stones are chosen by tapping, like tying the
+   100均の命綱. Online, the choice is sent to the opponent and both
+   terminals apply the same thing; the host's settled state then
+   confirms skill uses, fried stones and the double action. */
+var ACTIVE_SKILLS = ["hammer", "rensei", "kaki", "wild"];
+var skillBarSig = "";
+function ownSelectable(color){
+  return stones.filter(function(s){
+    return s.alive && s.color === color && !s.kaki;
+  });
+}
+function hammerPairExists(color){
+  var mine = ownSelectable(color);
+  for (var i = 0; i < mine.length; i++)
+    for (var j = i + 1; j < mine.length; j++){
+      var d = Math.hypot(mine[i].x - mine[j].x, mine[i].y - mine[j].y);
+      if (d >= 120 && d <= 480) return true;
+    }
+  return false;
+}
+function availableActiveSkills(color){
+  if (renseiState) return []; // no stacking activations inside a double action
+  return ACTIVE_SKILLS.filter(function(id){
+    if (skillUsesLeft(color, id) <= 0) return false;
+    if (id === "hammer") return hammerPairExists(color);
+    if (id === "rensei") return ownSelectable(color).length >= 2;
+    if (id === "kaki")
+      return ownSelectable(color).some(function(s){ return !s.kakiPower; });
+    if (id === "wild") return ownSelectable(color).length >= 1;
+    return false;
+  });
+}
+/* one short instruction line over the board, shared with the rope */
+function guidanceText(){
+  if (phase === "rope") return ropeGuidance();
+  if (hammer){
+    if (hammer.controller === "me"){
+      var rot = Math.min(5, Math.floor(hammer.total / (Math.PI * 2)) + 1);
+      return "タップで離す！ " + rot + "/5回転";
+    }
+    return displayName(hammer.color) + "が回しています…";
+  }
+  if (skillSelect){
+    var who = mode === "local" ? displayName(turn) + "：" : "";
+    if (skillSelect.hint) return who + skillSelect.hint;
+    if (skillSelect.skillId === "hammer")
+      return who + (skillSelect.stage ? "回すコマをタップ" : "軸にするコマをタップ");
+    if (skillSelect.skillId === "rensei")
+      return who + (skillSelect.stage ? "消えるコマをタップ" : "2回行動するコマをタップ");
+    if (skillSelect.skillId === "kaki")
+      return who + "能力を与えるコマをタップ";
+    if (skillSelect.skillId === "wild"){
+      if (!skillSelect.stage) return who + "車にするコマをタップ";
+      var pct = Math.round((skillSelect.pathLen || 0) / MAX_WILD_PATH * 100);
+      return who + (pct >= 100 ? "道筋100% 上限！" :
+                    pct > 0 ? "道筋 " + pct + "%" : "道筋を描いてね");
+    }
+  }
+  return "";
+}
+function updateSkillBar(){
+  var bar = $("skillBar");
+  if (!bar) return;
+  var show = mode !== "menu" && phase === "aim" && myTurn() &&
+             !aiming && !renseiState;
+  var avail = show && !skillSelect ? availableActiveSkills(turn) : [];
+  var sig = [show, skillSelect ? skillSelect.skillId : "", avail.join(","),
+             avail.map(function(id){ return skillUsesLeft(turn, id); }).join(","),
+             turn, mode].join("|");
+  if (sig === skillBarSig) return;
+  skillBarSig = sig;
+  bar.innerHTML = "";
+  if (!show || (!skillSelect && !avail.length)){
+    bar.style.display = "none";
+    return;
+  }
+  bar.style.display = "flex";
+  if (skillSelect){
+    var cancel = document.createElement("button");
+    cancel.type = "button";
+    cancel.className = "cancel";
+    cancel.textContent = "やめる";
+    cancel.addEventListener("click", function(){
+      audio();
+      if (skillSelect && skillSelect.skillId === "wild" && skillSelect.firstId){
+        var carStone = stoneById(skillSelect.firstId);
+        if (carStone) carStone.carStyle = null; // not driven yet: back to a stone
+      }
+      skillSelect = null;
+      tick(1, 900);
+      updateStatus();
+    });
+    bar.appendChild(cancel);
+    return;
+  }
+  avail.forEach(function(id){
+    var skill = SKILL_MAP[id];
+    var left = skillUsesLeft(turn, id);
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = skill.rarity;
+    b.textContent = skill.name + (left > 1 ? " ×" + left : "");
+    b.setAttribute("aria-label", skill.name + "を使う");
+    b.addEventListener("click", function(){
+      audio();
+      if (phase !== "aim" || !myTurn() || aiming) return;
+      skillSelect = {skillId:id, stage:0, firstId:null, hint:""};
+      clack(0.8);
+      updateStatus();
+    });
+    bar.appendChild(b);
+  });
+}
+function handleSkillTap(p){
+  if (!skillSelect || phase !== "aim") return;
+  var best = null, bd = 1e9;
+  stones.forEach(function(s){
+    if (!s.alive || s.color !== turn) return;
+    var d = Math.hypot(s.x - p.x, s.y - p.y);
+    if (d < bd){ bd = d; best = s; }
+  });
+  if (!best || bd > Math.max(145, (best.r || R) * 2.9)) return;
+  if (best.kaki){
+    skillSelect.hint = "カキフライは選べないよ";
+    tick(1, 620);
+    updateStatus();
+    return;
+  }
+  var id = skillSelect.skillId;
+  if (id === "wild"){
+    if (skillSelect.stage) return; // stage 1 is path drawing, not tapping
+    best.carStyle = randomCarStyle();
+    best.carAngle = turn === "black" ? -Math.PI / 2 : Math.PI / 2;
+    skillSelect.firstId = best.id;
+    skillSelect.stage = 1;
+    skillSelect.hint = "";
+    skillSelect.path = [];
+    skillSelect.pathLen = 0;
+    skillSelect.drawing = false;
+    boom();
+    updateStatus();
+    return;
+  }
+  if (id === "kaki"){
+    if (best.kakiPower){
+      skillSelect.hint = "もう能力があるよ";
+      tick(1, 620);
+      updateStatus();
+      return;
+    }
+    grantKaki(turn, best, true);
+    return;
+  }
+  if (!skillSelect.stage){
+    skillSelect.firstId = best.id;
+    skillSelect.stage = 1;
+    skillSelect.hint = "";
+    clack(0.85);
+    updateStatus();
+    return;
+  }
+  if (best.id === skillSelect.firstId){
+    skillSelect.firstId = null; // tap the first stone again to choose over
+    skillSelect.stage = 0;
+    skillSelect.hint = "";
+    tick(1, 900);
+    updateStatus();
+    return;
+  }
+  var first = stoneById(skillSelect.firstId);
+  if (!first || !first.alive){ skillSelect = null; updateStatus(); return; }
+  if (id === "hammer"){
+    var dist = Math.hypot(best.x - first.x, best.y - first.y);
+    if (dist < 120 || dist > 480){
+      skillSelect.hint = dist < 120 ? "軸から少し離れたコマをタップ"
+                                    : "軸に近いコマをタップ";
+      tick(1, 620);
+      updateStatus();
+      return;
+    }
+    skillSelect = null;
+    startHammer(turn, first, best, "me", {send:true});
+  } else if (id === "rensei"){
+    skillSelect = null;
+    activateRensei(turn, first, best, true);
+  }
+}
+
+/* ---- ハンマー投げ ----
+   The spinner circles the axis stone on its own, faster and faster.
+   Tap the board within 5 rotations to let go along the tangent;
+   reach 5 rotations and it flies off by itself at full power.
+   Mistime it and it smashes your own stones or sails off the board. */
+function hammerSpeed(n, radius){
+  return Math.min(1600, (430 + 215 * n) * (0.72 + radius / 620));
+}
+function startHammer(color, axis, spinner, controller, opts){
+  opts = opts || {};
+  if (!axis || !spinner || axis === spinner) return false;
+  if (!axis.alive || !spinner.alive) return false;
+  if (axis.color !== color || spinner.color !== color) return false;
+  if (axis.kaki || spinner.kaki) return false;
+  if (skillUsesLeft(color, "hammer") <= 0) return false;
+  var cx = typeof opts.cx === "number" ? opts.cx : axis.x;
+  var cy = typeof opts.cy === "number" ? opts.cy : axis.y;
+  var radius = typeof opts.radius === "number" ? opts.radius
+    : Math.hypot(spinner.x - cx, spinner.y - cy);
+  if (!(radius >= 100 && radius <= 540)) return false;
+  skillUses[color].hammer++;
+  hammer = {
+    color:color, axisId:axis.id, spinnerId:spinner.id,
+    cx:cx, cy:cy, radius:radius,
+    angle:typeof opts.angle === "number" ? opts.angle
+      : Math.atan2(spinner.y - cy, spinner.x - cx),
+    total:0, lastRot:0, controller:controller,
+    cpuTargetTotal:opts.cpuTargetTotal || null
+  };
+  axis.vx = 0; axis.vy = 0;
+  spinner.vx = 0; spinner.vy = 0;
+  spinner.x = cx + Math.cos(hammer.angle) * radius;
+  spinner.y = cy + Math.sin(hammer.angle) * radius;
+  phase = "hammer";
+  skillSelect = null;
+  aiming = null;
+  if (opts.send && isOnline() && conn && conn.open)
+    conn.send({type:"hammerStart", round:roundNum, shots:shotsTaken[color],
+               axisId:axis.id, spinnerId:spinner.id,
+               cx:cx, cy:cy, radius:radius, angle:hammer.angle});
+  clack(0.9);
+  updateStatus();
+  return true;
+}
+function updateHammer(dt){
+  if (!hammer || phase !== "hammer") return;
+  var spinner = stoneById(hammer.spinnerId);
+  if (!spinner || !spinner.alive){
+    hammer = null;
+    phase = "aim";
+    updateStatus();
+    return;
+  }
+  var n = hammer.total / (Math.PI * 2);
+  var omega = 5.5 + 7.0 * Math.pow(Math.min(1, n / 5), 1.25); // accelerating
+  hammer.total += omega * dt;
+  hammer.angle += omega * dt; // clockwise
+  spinner.x = hammer.cx + Math.cos(hammer.angle) * hammer.radius;
+  spinner.y = hammer.cy + Math.sin(hammer.angle) * hammer.radius;
+  spinner.angle = (spinner.angle || 0) + omega * dt * 0.8;
+  var rot = Math.floor(hammer.total / (Math.PI * 2));
+  if (rot !== hammer.lastRot && rot <= 5){
+    hammer.lastRot = rot;
+    tick(1.1, 820 + rot * 190); // pitch climbs with the power
+    if (hammer.controller === "me"){
+      try{ if (navigator.vibrate) navigator.vibrate(8); }catch(e){}
+    }
+    updateStatus();
+  }
+  if (hammer.controller === "cpu" && hammer.cpuTargetTotal &&
+      hammer.total >= hammer.cpuTargetTotal){
+    releaseHammer(null);
+  } else if (hammer.total >= Math.PI * 10 && hammer.controller !== "remote"){
+    releaseHammer(null); // 5 rotations: it flies off by itself
+  } else if (hammer.total >= Math.PI * 12 && hammer.controller === "remote"){
+    releaseHammer(null); // release message lost: do not stay stuck
+  }
+}
+function releaseHammer(remote){
+  if (!hammer) return;
+  var spinner = stoneById(hammer.spinnerId);
+  var controller = hammer.controller;
+  var x, y, vx, vy;
+  if (remote && typeof remote.vx === "number" && typeof remote.vy === "number"){
+    x = remote.x; y = remote.y; vx = remote.vx; vy = remote.vy;
+  } else {
+    var n = Math.min(5, hammer.total / (Math.PI * 2));
+    var speed = hammerSpeed(n, hammer.radius);
+    x = spinner.x; y = spinner.y;
+    vx = -Math.sin(hammer.angle) * speed; // tangent, clockwise
+    vy = Math.cos(hammer.angle) * speed;
+  }
+  hammer = null;
+  if (!spinner || !spinner.alive){
+    phase = "aim";
+    updateStatus();
+    return;
+  }
+  spinner.x = x; spinner.y = y;
+  phase = "aim"; // fire() takes it from here
+  if (controller === "me" && isOnline() && conn && conn.open)
+    conn.send({type:"hammerRelease", round:roundNum,
+               shots:shotsTaken[spinner.color], id:spinner.id,
+               x:x, y:y, vx:vx, vy:vy});
+  if (Math.hypot(vx, vy) > 1120) boom();
+  fire(spinner, vx, vy, true);
+}
+
+/* ---- 人体錬成 ----
+   Choose two allies: the second vanishes inside a magic circle and
+   the first shoots twice this turn, alone. */
+function magicSound(){
+  if (!soundOn) return;
+  var ac = audio(); if (!ac) return;
+  var t = ac.currentTime;
+  [1180, 880, 1320].forEach(function(fr, i){
+    var o = ac.createOscillator(), g = ac.createGain();
+    o.type = "sine";
+    o.frequency.setValueAtTime(fr, t + i * 0.09);
+    o.frequency.exponentialRampToValueAtTime(fr * 0.62, t + i * 0.09 + 0.22);
+    g.gain.setValueAtTime(0.0001, t + i * 0.09);
+    g.gain.exponentialRampToValueAtTime(0.13, t + i * 0.09 + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.09 + 0.3);
+    o.connect(g); g.connect(masterGain);
+    o.start(t + i * 0.09); o.stop(t + i * 0.09 + 0.32);
+  });
+}
+function activateRensei(color, actor, sacrifice, send){
+  if (!actor || !sacrifice || actor === sacrifice) return false;
+  if (!actor.alive || !sacrifice.alive) return false;
+  if (actor.color !== color || sacrifice.color !== color) return false;
+  if (actor.kaki || sacrifice.kaki) return false;
+  if (skillUsesLeft(color, "rensei") <= 0) return false;
+  skillUses[color].rensei++;
+  magicFx.push({x:sacrifice.x, y:sacrifice.y, r:sacrifice.r || R,
+                prof:profiles[color], t0:performance.now()});
+  if (magicFx.length > 4) magicFx.shift();
+  sacrifice.alive = false;
+  sacrifice.vx = 0; sacrifice.vy = 0;
+  sacrifice.kakiPower = false;
+  sacrifice.kakiShield = false;
+  ropes.forEach(function(rope){
+    if (rope.axisId === sacrifice.id || rope.partnerId === sacrifice.id){
+      rope.active = false; rope.dragging = false; // vanished, not fallen:
+    }                                             // nobody is dragged with it
+  });
+  renseiState = {color:color, stoneId:actor.id, shotsLeft:2};
+  skillSelect = null;
+  if (send && isOnline() && conn && conn.open)
+    conn.send({type:"rensei", round:roundNum, shots:shotsTaken[color],
+               actorId:actor.id, sacrificeId:sacrifice.id});
+  magicSound();
+  updateStatus();
+  return true;
+}
+
+/* ---- カキフライ ----
+   Bless one ally; when it strikes an enemy, that enemy is fried:
+   no skill benefits for the rest of the round, but it cannot fall
+   on the move that fried it. */
+function grantKaki(color, stone, send){
+  if (!stone || !stone.alive || stone.color !== color) return false;
+  if (stone.kaki || stone.kakiPower) return false;
+  if (skillUsesLeft(color, "kaki") <= 0) return false;
+  skillUses[color].kaki++;
+  stone.kakiPower = true;
+  kakiFx.push({x:stone.x, y:stone.y, t0:performance.now()});
+  if (kakiFx.length > 6) kakiFx.shift();
+  skillSelect = null;
+  if (send && isOnline() && conn && conn.open)
+    conn.send({type:"kaki", round:roundNum, shots:shotsTaken[color],
+               stoneId:stone.id});
+  tick(1.4, 1560);
+  updateStatus();
+  return true;
+}
+
+
+/* ---- ワイルド・スピード ----
+   One ally becomes a car (random colour and body). Draw its route
+   on the board, up to a length cap; it drives the route, shoving
+   whatever it meets, then explodes: nearby stones are blown away
+   and the car itself is lost. */
+var MAX_WILD_PATH = 1150;
+var WILD_BLAST_R = 300;
+var CAR_COLORS = ["#d94f43", "#3a6fd8", "#e8b93c", "#3f9e5f", "#e87fa8",
+                  "#7d5fc0", "#f4efe2", "#26262c", "#4fb6c9", "#e8843c"];
+var CAR_TYPES = ["sports", "wagon", "pickup", "compact"];
+function randomCarStyle(){
+  return {color:Math.floor(Math.random() * CAR_COLORS.length),
+          type:Math.floor(Math.random() * CAR_TYPES.length)};
+}
+function cleanCarStyle(style){
+  if (!style || typeof style !== "object") return randomCarStyle();
+  return {
+    color:Math.max(0, Math.min(CAR_COLORS.length - 1, style.color | 0)),
+    type:Math.max(0, Math.min(CAR_TYPES.length - 1, style.type | 0))
+  };
+}
+function clampBoardPoint(p){
+  return {x:Math.max(24, Math.min(BOARD_W - 24, p.x)),
+          y:Math.max(24, Math.min(BOARD_H - 24, p.y))};
+}
+/* path drawing while choosing: the route starts at the car and
+   follows the finger, capped at MAX_WILD_PATH */
+function beginWildPath(p){
+  if (!skillSelect || skillSelect.skillId !== "wild" || !skillSelect.stage) return;
+  var car = stoneById(skillSelect.firstId);
+  if (!car || !car.alive) return;
+  skillSelect.path = [{x:car.x, y:car.y}];
+  skillSelect.pathLen = 0;
+  skillSelect.pointerLen = 0;
+  skillSelect.lastPointer = p;
+  skillSelect.drawing = true;
+  skillSelect.hint = "";
+  extendWildPath(p);
+}
+function extendWildPath(p){
+  if (!skillSelect || !skillSelect.drawing) return;
+  skillSelect.pointerLen += Math.hypot(p.x - skillSelect.lastPointer.x,
+                                       p.y - skillSelect.lastPointer.y);
+  skillSelect.lastPointer = p;
+  var pt = clampBoardPoint(p);
+  var path = skillSelect.path;
+  var last = path[path.length - 1];
+  var d = Math.hypot(pt.x - last.x, pt.y - last.y);
+  if (d < 14) return;
+  if (skillSelect.pathLen + d > MAX_WILD_PATH){
+    var remain = MAX_WILD_PATH - skillSelect.pathLen;
+    if (remain > 4){
+      path.push({x:last.x + (pt.x - last.x) / d * remain,
+                 y:last.y + (pt.y - last.y) / d * remain});
+      skillSelect.pathLen = MAX_WILD_PATH;
+    }
+  } else {
+    path.push(pt);
+    skillSelect.pathLen += d;
+  }
+  updateStatus();
+}
+function finishWildPath(){
+  if (!skillSelect || skillSelect.skillId !== "wild") return;
+  skillSelect.drawing = false;
+  var car = stoneById(skillSelect.firstId);
+  if (!car || !car.alive){ skillSelect = null; updateStatus(); return; }
+  if (skillSelect.pathLen < 90 || skillSelect.pointerLen < 70){
+    skillSelect.path = [];
+    skillSelect.pathLen = 0;
+    skillSelect.hint = "もう少し長く描いてね";
+    tick(1, 620);
+    updateStatus();
+    return;
+  }
+  var path = skillSelect.path;
+  var style = car.carStyle;
+  skillSelect = null;
+  startDrive(turn, car, path, "me", {send:true, style:style});
+}
+function cancelWildPath(){
+  if (!skillSelect || skillSelect.skillId !== "wild") return;
+  skillSelect.drawing = false;
+  skillSelect.path = [];
+  skillSelect.pathLen = 0;
+  updateStatus();
+}
+function startDrive(color, stone, path, controller, opts){
+  opts = opts || {};
+  if (!stone || !stone.alive || stone.color !== color || stone.kaki) return false;
+  if (skillUsesLeft(color, "wild") <= 0) return false;
+  if (!Array.isArray(path) || path.length < 2) return false;
+  /* sanitise and cap the route, whoever drew it */
+  var pts = [{x:stone.x, y:stone.y}];
+  var total = 0;
+  for (var i = 0; i < path.length; i++){
+    var raw = Array.isArray(path[i]) ? {x:path[i][0], y:path[i][1]} : path[i];
+    if (!raw || typeof raw.x !== "number" || typeof raw.y !== "number" ||
+        !isFinite(raw.x) || !isFinite(raw.y)) continue;
+    var pt = clampBoardPoint(raw);
+    var last = pts[pts.length - 1];
+    var d = Math.hypot(pt.x - last.x, pt.y - last.y);
+    if (d < 8) continue;
+    if (total + d > MAX_WILD_PATH){
+      var remain = MAX_WILD_PATH - total;
+      if (remain > 8)
+        pts.push({x:last.x + (pt.x - last.x) / d * remain,
+                  y:last.y + (pt.y - last.y) / d * remain});
+      total = MAX_WILD_PATH;
+      break;
+    }
+    pts.push(pt);
+    total += d;
+  }
+  if (pts.length < 2 || total < 70) return false;
+  var cum = [0];
+  for (var j = 1; j < pts.length; j++)
+    cum.push(cum[j - 1] + Math.hypot(pts[j].x - pts[j - 1].x,
+                                     pts[j].y - pts[j - 1].y));
+  skillUses[color].wild++;
+  shotsTaken[color]++;
+  lastShooter = color;
+  stone.carStyle = cleanCarStyle(opts.style || stone.carStyle);
+  stone.driving = true;
+  stone.mass = 2.6; // a car shoves stones aside
+  stone.r = Math.max(46, Math.min(58, (stone.r || R) * 1.15));
+  ropes.forEach(function(rope){
+    if (rope.axisId === stone.id || rope.partnerId === stone.id){
+      rope.active = false; rope.dragging = false; // the rope snaps
+    }
+  });
+  drive = {color:color, stoneId:stone.id, path:pts, cum:cum,
+           totalLen:cum[cum.length - 1], traveled:0,
+           controller:controller, lastTrail:0,
+           angle:Math.atan2(pts[1].y - pts[0].y, pts[1].x - pts[0].x)};
+  stone.carAngle = drive.angle;
+  stone.vx = 0; stone.vy = 0;
+  phase = "drive";
+  skillSelect = null;
+  aiming = null;
+  if (opts.send && isOnline() && conn && conn.open)
+    conn.send({type:"wildDrive", round:roundNum,
+               shots:shotsTaken[color] - 1, stoneId:stone.id,
+               style:stone.carStyle,
+               path:pts.map(function(p){ return [Math.round(p.x), Math.round(p.y)]; })});
+  boom();
+  updateStatus();
+  return true;
+}
+function drivePointAt(dist){
+  var pts = drive.path, cum = drive.cum;
+  var i = 1;
+  while (i < cum.length - 1 && cum[i] < dist) i++;
+  var segLen = Math.max(1, cum[i] - cum[i - 1]);
+  var t = Math.max(0, Math.min(1, (dist - cum[i - 1]) / segLen));
+  return {
+    x:pts[i - 1].x + (pts[i].x - pts[i - 1].x) * t,
+    y:pts[i - 1].y + (pts[i].y - pts[i - 1].y) * t,
+    angle:Math.atan2(pts[i].y - pts[i - 1].y, pts[i].x - pts[i - 1].x)
+  };
+}
+function updateDrive(dt){
+  if (!drive || phase !== "drive") return;
+  var stone = stoneById(drive.stoneId);
+  if (!stone || !stone.alive){
+    drive = null;
+    phase = "moving";
+    updateStatus();
+    return;
+  }
+  var remaining = dt;
+  while (remaining > 0 && drive){
+    var step = Math.min(remaining, 1 / 120);
+    remaining -= step;
+    var speed = Math.min(1020, 540 + drive.traveled * 0.55);
+    drive.traveled += speed * step;
+    var done = drive.traveled >= drive.totalLen;
+    if (done) drive.traveled = drive.totalLen;
+    var pos = drivePointAt(drive.traveled);
+    /* steer smoothly toward the route direction */
+    var da = Math.atan2(Math.sin(pos.angle - drive.angle),
+                        Math.cos(pos.angle - drive.angle));
+    drive.angle += da * Math.min(1, step * 9);
+    stone.x = pos.x; stone.y = pos.y;
+    stone.carAngle = drive.angle;
+    stone.vx = Math.cos(pos.angle) * speed;
+    stone.vy = Math.sin(pos.angle) * speed;
+    if (drive.traveled - drive.lastTrail >= 26){
+      drive.lastTrail = drive.traveled;
+      driveTrail.push({x:pos.x, y:pos.y, angle:drive.angle,
+                       t0:performance.now()});
+      if (driveTrail.length > 90) driveTrail.shift();
+    }
+    if (speed > 660 && Math.random() < 0.55){
+      dustFx.push({x:pos.x - Math.cos(drive.angle) * 52 +
+                      (Math.random() - 0.5) * 26,
+                   y:pos.y - Math.sin(drive.angle) * 52 +
+                      (Math.random() - 0.5) * 26,
+                   t0:performance.now(), r:12 + Math.random() * 14});
+      if (dustFx.length > 40) dustFx.shift();
+    }
+    stepPhysics(step); // other stones get shoved, fall, defect, ...
+    if (!drive) return;
+    /* the car itself stays on its route whatever it hit */
+    stone.x = pos.x; stone.y = pos.y;
+    stone.vx = Math.cos(pos.angle) * speed;
+    stone.vy = Math.sin(pos.angle) * speed;
+    if (done){ explodeCar(); return; }
+  }
+}
+function explodeCar(){
+  if (!drive) return;
+  var stone = stoneById(drive.stoneId);
+  var ex = stone ? stone.x : drive.path[drive.path.length - 1].x;
+  var ey = stone ? stone.y : drive.path[drive.path.length - 1].y;
+  explosionFx.push({x:ex, y:ey, t0:performance.now()});
+  if (explosionFx.length > 4) explosionFx.shift();
+  boom();
+  try{ if (navigator.vibrate) navigator.vibrate(70); }catch(e){}
+  if (stone){
+    stone.alive = false; // the car is lost in its own explosion
+    stone.driving = false;
+    stone.carStyle = null;
+    stone.kakiPower = false;
+    stone.vx = 0; stone.vy = 0;
+    ropes.forEach(function(rope){
+      if (rope.axisId === stone.id || rope.partnerId === stone.id){
+        rope.active = false; rope.dragging = false;
+      }
+    });
+  }
+  stones.forEach(function(s){
+    if (!s.alive || s === stone) return;
+    var dx = s.x - ex, dy = s.y - ey;
+    var d = Math.hypot(dx, dy);
+    if (d > WILD_BLAST_R) return;
+    var ux, uy;
+    if (d < 1){ ux = Math.cos(drive.angle); uy = Math.sin(drive.angle); }
+    else { ux = dx / d; uy = dy / d; }
+    var blast = 280 + 980 * Math.pow(1 - d / WILD_BLAST_R, 1.15);
+    s.vx += ux * blast;
+    s.vy += uy * blast;
+    var sp = Math.hypot(s.vx, s.vy);
+    if (sp > 1480){ s.vx *= 1480 / sp; s.vy *= 1480 / sp; }
+  });
+  drive = null;
+  phase = "moving";
+  updateStatus();
+}
+
+/* online: apply the opponent's skill action exactly as chosen.
+   Returns true when handled (or stale), false when it arrived a
+   moment early and should wait for the current shot to settle. */
+function applyRemoteSkillAction(msg, sender){
+  if (msg.round !== undefined && msg.round !== roundNum) return true;
+  if (typeof msg.shots === "number" && shotsTaken[sender] !== msg.shots)
+    return true; // the settled state already covers this action
+  if (msg.type === "hammerStart"){
+    if (phase !== "aim" || turn !== sender) return false;
+    var axis = stoneById(msg.axisId), spinner = stoneById(msg.spinnerId);
+    if (axis && spinner)
+      startHammer(sender, axis, spinner, "remote",
+                  {cx:msg.cx, cy:msg.cy, radius:msg.radius, angle:msg.angle});
+    return true;
+  }
+  if (msg.type === "hammerRelease"){
+    if (hammer && hammer.color === sender){
+      releaseHammer(msg);
+      return true;
+    }
+    if (phase === "aim" && turn === sender){
+      var s = stoneById(msg.id);
+      if (s && s.alive && s.color === sender &&
+          typeof msg.vx === "number" && typeof msg.vy === "number"){
+        s.x = msg.x; s.y = msg.y;
+        fire(s, msg.vx, msg.vy, true);
+      }
+      return true;
+    }
+    return false;
+  }
+  if (msg.type === "rensei"){
+    if (phase !== "aim" || turn !== sender) return false;
+    var actor = stoneById(msg.actorId), sacrifice = stoneById(msg.sacrificeId);
+    if (actor && sacrifice) activateRensei(sender, actor, sacrifice, false);
+    return true;
+  }
+  if (msg.type === "wildDrive"){
+    if (phase !== "aim" || turn !== sender) return false;
+    var carStone = stoneById(msg.stoneId);
+    if (carStone)
+      startDrive(sender, carStone, msg.path, "remote", {style:msg.style});
+    return true;
+  }
+  if (msg.type === "kaki"){
+    if (phase !== "aim" || turn !== sender) return false;
+    var stone = stoneById(msg.stoneId);
+    if (stone) grantKaki(sender, stone, false);
+    return true;
+  }
+  return true;
+}
+function queueOrApplyRemoteAction(msg, sender){
+  if (!applyRemoteSkillAction(msg, sender))
+    pendingRemoteActions.push({msg:msg, sender:sender});
+}
+function processPendingRemoteActions(){
+  var guard = 0;
+  while (pendingRemoteActions.length && guard++ < 8){
+    var head = pendingRemoteActions[0];
+    if (!applyRemoteSkillAction(head.msg, head.sender)) break;
+    pendingRemoteActions.shift();
+    if (phase === "moving" || phase === "over") break;
+  }
+}
+
 /* ================= CPU ================= */
+function cpuRensei(){
+  var mine = ownSelectable("white");
+  if (mine.length < 2) return false;
+  var foes = stones.filter(function(s){ return s.color === "black" && s.alive; });
+  var actor = null, actorScore = 1e18;
+  mine.forEach(function(m){
+    var d = Math.min.apply(null, foes.map(function(f){
+      return Math.hypot(f.x - m.x, f.y - m.y);
+    }));
+    if (d < actorScore){ actorScore = d; actor = m; }
+  });
+  var sacrifice = null, sacScore = -1;
+  mine.forEach(function(m){
+    if (m === actor) return;
+    var d = Math.hypot(m.x - BOARD_W / 2, m.y - BOARD_H / 2);
+    if (d > sacScore){ sacScore = d; sacrifice = m; }
+  });
+  if (!actor || !sacrifice) return false;
+  if (!activateRensei("white", actor, sacrifice, false)) return false;
+  cpuTimer = setTimeout(cpuShot, 950); // let the magic circle show
+  return true;
+}
+function cpuHammer(){
+  var mine = ownSelectable("white");
+  var foes = stones.filter(function(s){ return s.color === "black" && s.alive; });
+  if (mine.length < 2 || !foes.length) return false;
+  var target = foes.slice().sort(function(a, b){
+    var ea = Math.min(a.x - EDGE, BOARD_W - EDGE - a.x, a.y - EDGE, BOARD_H - EDGE - a.y);
+    var eb = Math.min(b.x - EDGE, BOARD_W - EDGE - b.x, b.y - EDGE, BOARD_H - EDGE - b.y);
+    return ea - eb;
+  })[0];
+  var best = null;
+  mine.forEach(function(spinner){
+    mine.forEach(function(axis){
+      if (axis === spinner) return;
+      var d = Math.hypot(spinner.x - axis.x, spinner.y - axis.y);
+      if (d < 160 || d > 440) return;
+      var score = Math.hypot(target.x - spinner.x, target.y - spinner.y) +
+                  Math.abs(d - 300) * 0.35 + Math.random() * 90;
+      if (!best || score < best.score)
+        best = {axis:axis, spinner:spinner, score:score};
+    });
+  });
+  if (!best) return false;
+  /* release when the tangent points from the axis toward the target,
+     after a couple of rotations for power, with human timing error */
+  var phi = Math.atan2(target.y - best.axis.y, target.x - best.axis.x);
+  var startAngle = Math.atan2(best.spinner.y - best.axis.y,
+                              best.spinner.x - best.axis.x);
+  var delta = (phi - Math.PI / 2 - startAngle) % (Math.PI * 2);
+  if (delta < 0) delta += Math.PI * 2;
+  var rotations = Math.random() < 0.5 ? 2 : 3;
+  var targetTotal = delta + rotations * Math.PI * 2 +
+                    (Math.random() - 0.5) * 0.24;
+  return startHammer("white", best.axis, best.spinner, "cpu",
+                     {cpuTargetTotal:targetTotal});
+}
+
+/* ワイルド・スピード: look for a route whose explosion catches
+   enemies (and not too many allies), ploughing through on the way */
+function cpuWildPlan(){
+  if (aliveCount("white") < 3) return null;
+  var mine = ownSelectable("white");
+  var foes = stones.filter(function(s){ return s.color === "black" && s.alive; });
+  if (!mine.length || !foes.length) return null;
+  var best = null;
+  mine.forEach(function(car){
+    foes.forEach(function(target){
+      var dx = target.x - car.x, dy = target.y - car.y;
+      var dist = Math.hypot(dx, dy) || 1;
+      var end = clampBoardPoint({
+        x:target.x + dx / dist * 80,
+        y:target.y + dy / dist * 80
+      });
+      var bend = (Math.random() - 0.5) * 260;
+      var ctrl = {
+        x:(car.x + end.x) / 2 - dy / dist * bend,
+        y:(car.y + end.y) / 2 + dx / dist * bend
+      };
+      var path = [], len = 0, prev = null;
+      for (var i = 0; i <= 22; i++){
+        var t = i / 22;
+        var pt = {
+          x:(1 - t) * (1 - t) * car.x + 2 * (1 - t) * t * ctrl.x + t * t * end.x,
+          y:(1 - t) * (1 - t) * car.y + 2 * (1 - t) * t * ctrl.y + t * t * end.y
+        };
+        pt = clampBoardPoint(pt);
+        if (prev) len += Math.hypot(pt.x - prev.x, pt.y - prev.y);
+        path.push(pt);
+        prev = pt;
+      }
+      if (len < 160 || len > MAX_WILD_PATH) return;
+      var score = 0;
+      foes.forEach(function(f){
+        var d = Math.hypot(f.x - end.x, f.y - end.y);
+        if (d <= WILD_BLAST_R) score += 2.1 - d / WILD_BLAST_R;
+        var plowed = path.some(function(pt){
+          return Math.hypot(f.x - pt.x, f.y - pt.y) < 78;
+        });
+        if (plowed) score += 0.45;
+      });
+      stones.forEach(function(a){
+        if (!a.alive || a.color !== "white" || a === car) return;
+        var d = Math.hypot(a.x - end.x, a.y - end.y);
+        if (d <= WILD_BLAST_R) score -= (1.7 - d / WILD_BLAST_R) * 1.15;
+      });
+      if (aliveCount("white") <= aliveCount("black")) score -= 0.7;
+      score += Math.random() * 0.35;
+      if (!best || score > best.score)
+        best = {car:car, path:path, score:score};
+    });
+  });
+  return best;
+}
+function cpuWild(plan){
+  if (!plan) return false;
+  plan.car.carStyle = randomCarStyle();
+  return startDrive("white", plan.car, plan.path, "cpu",
+                    {style:plan.car.carStyle});
+}
 function cpuShot(){
   if (mode !== "cpu" || phase !== "aim" || turn !== "white") return;
   var mine = stones.filter(function(s){ return s.color === "white" && s.alive; });
+  if (renseiState && renseiState.color === "white")
+    mine = mine.filter(function(s){ return s.id === renseiState.stoneId; });
   var foes = stones.filter(function(s){ return s.color === "black" && s.alive; });
   if (!mine.length || !foes.length) return;
   // last shot with the judgement already in hand: don't gamble it away,
@@ -2862,19 +4333,38 @@ function cpuShot(){
     if (far){
       var pAng = Math.atan2(BOARD_H / 2 - far.y, BOARD_W / 2 - far.x) +
         (Math.random() - 0.5) * 0.05;
-      var pSpeed = Math.min(MAX_SPEED * powerMul("white"),
-        Math.sqrt(2 * FRICTION_DECEL * frictionMul("white") * farDist) * 0.94);
+      var pSpeed = Math.min(MAX_SPEED * powerMul("white", far),
+        Math.sqrt(2 * FRICTION_DECEL * frictionMul("white", far) * farDist) * 0.94);
       aiming = {stone:far, sx:far.x, sy:far.y,
         cx:far.x - Math.cos(pAng) * Math.min(MAX_PULL,
-          MAX_PULL * Math.pow(pSpeed / (MAX_SPEED * powerMul("white")), 1 / PULL_CURVE)),
+          MAX_PULL * Math.pow(pSpeed / (MAX_SPEED * powerMul("white", far)), 1 / PULL_CURVE)),
         cy:far.y - Math.sin(pAng) * Math.min(MAX_PULL,
-          MAX_PULL * Math.pow(pSpeed / (MAX_SPEED * powerMul("white")), 1 / PULL_CURVE)), cpu:true};
+          MAX_PULL * Math.pow(pSpeed / (MAX_SPEED * powerMul("white", far)), 1 / PULL_CURVE)), cpu:true};
       setTimeout(function(){
         if (mode !== "cpu" || phase !== "aim") { aiming = null; return; }
         fire(far, Math.cos(pAng) * pSpeed, Math.sin(pAng) * pSpeed, false);
       }, 620);
       return;
     }
+  }
+  /* active skills, when the situation calls for them */
+  if (!renseiState){
+    var avail = availableActiveSkills("white");
+    if (avail.indexOf("rensei") >= 0 && aliveCount("white") >= 4 &&
+        aliveCount("black") <= 2 && remainingShots("white") > 1 &&
+        Math.random() < 0.65 && cpuRensei()) return;
+    var wildPlan = avail.indexOf("wild") >= 0 ? cpuWildPlan() : null;
+    if (wildPlan && wildPlan.score >= 2.3 && Math.random() < 0.65 &&
+        cpuWild(wildPlan)) return;
+    if (avail.indexOf("hammer") >= 0){
+      var foeNearEdge = foes.some(function(f){
+        return Math.min(f.x - EDGE, BOARD_W - EDGE - f.x,
+                        f.y - EDGE, BOARD_H - EDGE - f.y) < 250;
+      });
+      if (Math.random() < (foeNearEdge ? 0.55 : 0.34) && cpuHammer()) return;
+    }
+    if (wildPlan && wildPlan.score >= 1.7 && Math.random() < 0.35 &&
+        cpuWild(wildPlan)) return;
   }
   var best = null;
   mine.forEach(function(m){
@@ -2902,7 +4392,7 @@ function cpuShot(){
       var edgeDist = Math.min(dxE, dyE);
       var score = dist + block - (420 - edgeDist) * 0.9 + Math.random() * 130;
       // jet recoil: prefer a shooter with nobody standing behind it
-      if (hasSkill("white", "jet")){
+      if (!m.kaki && hasSkill("white", "jet")){
         var dl = Math.hypot(dx, dy) || 1;
         jetVictims(m, dx / dl, dy / dl).forEach(function(o){
           score += 520;
@@ -2910,26 +4400,36 @@ function cpuShot(){
         });
       }
       if (!best || score < best.score)
-        best = {m:m, dx:dx / dist, dy:dy / dist, dist:dist, edgeDist:edgeDist, score:score};
+        best = {m:m, f:f, dx:dx / dist, dy:dy / dist, dist:dist, edgeDist:edgeDist, score:score};
     });
   });
   if (!best) return;
   // speed: arrive fast enough that the foe still slides edgeDist after impact
-  var decel = FRICTION_DECEL * frictionMul("white");
-  var foeSpeed = Math.sqrt(2 * FRICTION_DECEL * frictionMul("black") *
+  var decel = FRICTION_DECEL * frictionMul("white", best.m);
+  var foeSpeed = Math.sqrt(2 * FRICTION_DECEL * frictionMul("black", best.f) *
                     Math.max(40, best.edgeDist)) * 1.18;
   var arrive = foeSpeed / 0.80;
   var need = Math.sqrt(arrive * arrive + 2 * decel * best.dist);
-  var speed = Math.min(MAX_SPEED * powerMul("white"), need) * (0.90 + Math.random() * 0.12);
+  var speed = Math.min(MAX_SPEED * powerMul("white", best.m), need) * (0.90 + Math.random() * 0.12);
   if (remainingShots("white") === 1 && aliveCount("white") < aliveCount("black"))
-    speed = Math.min(MAX_SPEED * powerMul("white"), speed * 1.08);
+    speed = Math.min(MAX_SPEED * powerMul("white", best.m), speed * 1.08);
   var ang = Math.atan2(best.dy, best.dx) + (Math.random() - 0.5) * 0.12;
+  /* カキフライ: bless the shooter when the enemy's skills are worth
+     sealing (above all 100禁), not on a shot that would drop the
+     target anyway, since a freshly fried stone cannot fall */
+  if (!renseiState && !best.m.kaki && !best.m.kakiPower &&
+      availableActiveSkills("white").indexOf("kaki") >= 0 &&
+      skills.black.length &&
+      (hasSkill("black", "kin") ? Math.random() < 0.8
+                                : best.edgeDist > 170 && Math.random() < 0.55)){
+    grantKaki("white", best.m, false);
+  }
   // telegraph: brief aim preview
   aiming = {stone:best.m, sx:best.m.x, sy:best.m.y,
             cx:best.m.x - Math.cos(ang) * Math.min(MAX_PULL,
-              MAX_PULL * Math.pow(speed / (MAX_SPEED * powerMul("white")), 1 / PULL_CURVE)),
+              MAX_PULL * Math.pow(speed / (MAX_SPEED * powerMul("white", best.m)), 1 / PULL_CURVE)),
             cy:best.m.y - Math.sin(ang) * Math.min(MAX_PULL,
-              MAX_PULL * Math.pow(speed / (MAX_SPEED * powerMul("white")), 1 / PULL_CURVE)), cpu:true};
+              MAX_PULL * Math.pow(speed / (MAX_SPEED * powerMul("white", best.m)), 1 / PULL_CURVE)), cpu:true};
   setTimeout(function(){
     if (mode !== "cpu" || phase !== "aim") { aiming = null; return; }
     fire(best.m, Math.cos(ang) * speed, Math.sin(ang) * speed, false);
@@ -2949,9 +4449,27 @@ canvas.addEventListener("pointerdown", function(e){
     e.preventDefault();
     return;
   }
+  if (phase === "hammer"){
+    if (hammer && hammer.controller === "me") releaseHammer(null);
+    e.preventDefault();
+    return;
+  }
+  if (skillSelect && myTurn()){
+    if (skillSelect.skillId === "wild" && skillSelect.stage){
+      beginWildPath(toBoard(e));
+      try{ canvas.setPointerCapture(e.pointerId); }catch(err){}
+    } else {
+      handleSkillTap(toBoard(e));
+    }
+    e.preventDefault();
+    return;
+  }
   if (!myTurn() || aiming) return;
   var p = toBoard(e);
-  var cands = stones.filter(function(s){ return s.alive && s.color === turn; });
+  var cands = stones.filter(function(s){
+    return s.alive && s.color === turn &&
+      (!renseiState || s.id === renseiState.stoneId);
+  });
   var best = null, bd = 1e9;
   cands.forEach(function(s){
     var d = Math.hypot(s.x - p.x, s.y - p.y);
@@ -2960,10 +4478,16 @@ canvas.addEventListener("pointerdown", function(e){
   if (!best || bd > Math.max(145, (best.r || R) * 2.9)) return;
   aiming = {stone:best, sx:p.x, sy:p.y, cx:p.x, cy:p.y,
             bonus:0, clientX:e.clientX, clientY:e.clientY, maxBuzzed:false};
+  updateSkillBar();
   try{ canvas.setPointerCapture(e.pointerId); }catch(err){}
   e.preventDefault();
 });
 canvas.addEventListener("pointermove", function(e){
+  if (skillSelect && skillSelect.skillId === "wild" && skillSelect.drawing){
+    extendWildPath(toBoard(e));
+    e.preventDefault();
+    return;
+  }
   if (!aiming || aiming.cpu) return;
   var p = toBoard(e);
   var wasArmed = Math.hypot(aiming.sx - aiming.cx, aiming.sy - aiming.cy) >= MIN_PULL;
@@ -2982,13 +4506,26 @@ function endAim(e, fireIt){
   var stone = aiming.stone;
   var eff = Math.min(MAX_PULL, len + (aiming.bonus || 0));
   aiming = null;
+  updateSkillBar();
   if (!fireIt || len < MIN_PULL || !myTurn()) return;
-  var speed = pullSpeed(eff, stone.color);
+  var speed = pullSpeed(eff, stone.color, stone);
   var ang = Math.atan2(dy, dx);
   fire(stone, Math.cos(ang) * speed, Math.sin(ang) * speed, false);
 }
-canvas.addEventListener("pointerup", function(e){ endAim(e, true); });
-canvas.addEventListener("pointercancel", function(e){ endAim(e, false); });
+canvas.addEventListener("pointerup", function(e){
+  if (skillSelect && skillSelect.skillId === "wild" && skillSelect.drawing){
+    finishWildPath();
+    return;
+  }
+  endAim(e, true);
+});
+canvas.addEventListener("pointercancel", function(e){
+  if (skillSelect && skillSelect.skillId === "wild" && skillSelect.drawing){
+    cancelWildPath();
+    return;
+  }
+  endAim(e, false);
+});
 canvas.addEventListener("contextmenu", function(e){ e.preventDefault(); });
 /* keep browser gestures (back-swipe, pull-to-refresh, pinch) out of the game */
 ["touchstart","touchmove"].forEach(function(type){
@@ -3018,7 +4555,9 @@ function updateStatus(){
   $("whitePips").innerHTML = trialSkill ? "" : pipsHtml("white");
   $("blackRemain").textContent = inMenu ? "" : "残り" + remainingShots("black") + "手";
   $("whiteRemain").textContent = inMenu ? "" : "残り" + remainingShots("white") + "手";
-  var activeColor = phase === "rope"
+  var activeColor = phase === "drive" && drive ? drive.color
+    : phase === "hammer" && hammer ? hammer.color
+    : phase === "rope"
     ? (ropeSetup && ropeSetup.idx < ropeSetup.queue.length
         ? ropeSetup.queue[ropeSetup.idx].color
         : isOnline() ? other(myColor) : turn)
@@ -3026,8 +4565,9 @@ function updateStatus(){
   $("blackSide").classList.toggle("active", !inMenu && activeColor === "black" && phase !== "over");
   $("whiteSide").classList.toggle("active", !inMenu && activeColor === "white" && phase !== "over");
   var ropeHint = $("ropeHint");
-  ropeHint.hidden = inMenu || phase !== "rope";
-  ropeHint.textContent = ropeHint.hidden ? "" : ropeGuidance();
+  var guide = inMenu ? "" : guidanceText();
+  ropeHint.hidden = !guide;
+  ropeHint.textContent = guide;
   $("turnStone").style.background = stoneBgCss(profiles[turn]);
   var round = "", tt = "";
   if (!inMenu){
@@ -3042,6 +4582,9 @@ function updateStatus(){
         (narrow ? "ラウンド" + roundNum : "ラウンド" + roundNum + "・3ラウンド先取");
     if (phase === "draft") tt = "スキル選択中";
     else if (phase === "rope") tt = "100均の命綱";
+    else if (phase === "hammer") tt = "ハンマー投げ";
+    else if (phase === "drive") tt = "ワイルド・スピード";
+    else if (skillSelect) tt = SKILL_MAP[skillSelect.skillId].name;
     else if (phase === "over"){
       var mine = isOnline() || mode === "cpu";
       tt = winner === "draw" ? "引き分け" :
@@ -3051,11 +4594,14 @@ function updateStatus(){
            displayName(winner) + "のラウンド勝利！";
     }
     else if (phase === "moving" || phase === "sync") tt = "石が動いています…";
+    else if (renseiState && renseiState.color === turn)
+      tt = displayName(turn) + "の番・あと" + renseiState.shotsLeft + "回";
     else tt = displayName(turn) + "の番" +
       (remainingShots(turn) === 1 ? "（最後の1手）" : "");
   }
   $("roundText").textContent = round;
   $("turnText").textContent = tt;
+  updateSkillBar();
 }
 function hideAllOverlays(){
   ["menuOverlay","waitOverlay","connectOverlay","resultOverlay","pauseOverlay","draftOverlay"]
@@ -3076,6 +4622,7 @@ function showMenu(msg, view){
   clearTimeout(revealTimer);
   clearSpin();
   draft = null; pendingShot = null;
+  pendingRemoteActions = [];
   ropeSetup = null; pendingRopeChoices = [];
   skills = {black:[], white:[]}; newlyPicked = {black:null, white:null};
   resetStones(); turn = "black";
@@ -3232,6 +4779,11 @@ function bindConn(c, asHost){
           }
         }
       }
+    }
+    else if (msg.type === "hammerStart" || msg.type === "hammerRelease" ||
+             msg.type === "rensei" || msg.type === "kaki" ||
+             msg.type === "wildDrive"){
+      queueOrApplyRemoteAction(msg, asHost ? "white" : "black");
     }
     else if (msg.type === "shot"){
       var s = stones.filter(function(x){ return x.id === msg.id; })[0];
