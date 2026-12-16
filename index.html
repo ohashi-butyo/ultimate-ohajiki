@@ -1334,8 +1334,13 @@ var SKILLS = [
    risk:"車になったコマは爆発で失われる。味方も巻き込むし、道筋には長さの上限がある。"},
   {id:"burst", name:"滅びのバーストストリーム", rarity:"epic", weight:3.5,
    tag:"自分の番に発動｜1ラウンド1回",
-   desc:"ボタンを押してからコマを弾くと、弾いた方向の一直線上6マス先までを白いドラゴンがビームで撃ち、線上のコマを敵も味方もまとめて吹き飛ばす。",
+   desc:"ボタンを押してからコマを弾くと、盤の枠を掴んで現れたドラゴンが弾いた方向の一直線上6マス先までビームで撃ち、線上のコマを敵も味方もまとめて吹き飛ばす。",
    risk:"味方も消し飛ぶ。狙う前に、直線上6マス以内に味方がいないか確認しよう。"},
+  {id:"atfield", name:"ATフィールド", rarity:"epic", weight:3.5,
+   tag:"自分の番に発動｜1ラウンド1回",
+   desc:"味方1個を選ぶとATフィールドを張る。そのコマが盤外へ落ちる時、1回だけオレンジ色のバリアが展開して落ちるのを防ぎ、盤内へ押し戻す。",
+   risk:"防げるのは1回だけ。張ったコマが落ちなければ無駄になる。カキフライ化すると消えてしまう。",
+   flavor:"心の壁"},
   /* 天鳳 never comes from the weighted pool: drawOffers rolls it
      separately at exactly 0.001% for every single offer slot */
   {id:"tenhou", name:"天鳳", rarity:"legend", weight:0,
@@ -1514,20 +1519,33 @@ function skillArt(id){
       '<circle cx="107" cy="33" r="7.5" fill="#f6c945"/>' +
       burst(107, 33, 21, "#d9534a") +
       foe(114, 68, 11) + arrow(106, 60, 118, 78, "#d9534a", 3.6),
-    /* a white dragon behind the shooter breathes a beam straight
-       ahead: foe and ally on the line are both blown away */
+    /* claws grip the frame and a light-blue head pushes in over it,
+       beaming straight ahead: foe and ally on the line both go */
     burst:
-      '<path d="M34 44 L128 34 L128 58 L34 52 Z" fill="rgba(150,205,255,.55)"/>' +
-      '<path d="M34 46 L128 40 L128 52 L34 50 Z" fill="#ffffff"/>' +
-      '<path d="M6 78 Q2 50 18 38 Q8 30 16 18 Q26 30 34 34 L46 40 L38 46 L48 50 L34 56 Q24 66 26 80 Z" fill="#f7fbff" stroke="#7d94ad" stroke-width="2.4" stroke-linejoin="round"/>' +
-      '<path d="M14 34 Q2 22 4 8 Q16 16 22 28 Z" fill="#dcecf8" stroke="#7d94ad" stroke-width="2" stroke-linejoin="round"/>' +
-      '<path d="M22 30 L10 16 M28 33 L20 18" stroke="#7d94ad" stroke-width="2.6" stroke-linecap="round"/>' +
-      '<circle cx="31" cy="42" r="2.6" fill="#1d6fb8"/>' +
-      '<path d="M38 52 l4 5 M44 50 l3 5" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round"/>' +
+      '<path d="M38 42 L128 34 L128 58 L38 52 Z" fill="rgba(47,195,242,.55)"/>' +
+      '<path d="M38 45 L128 40 L128 52 L38 50 Z" fill="#c9f2fd"/>' +
+      '<path d="M4 16 Q16 12 22 20 M4 26 Q15 24 20 30 M4 76 Q16 80 22 72 M4 66 Q15 68 20 62" fill="none" stroke="#2e4a5a" stroke-width="7" stroke-linecap="round"/>' +
+      '<path d="M4 16 Q16 12 22 20 M4 26 Q15 24 20 30 M4 76 Q16 80 22 72 M4 66 Q15 68 20 62" fill="none" stroke="#a9dff0" stroke-width="4.6" stroke-linecap="round"/>' +
+      '<path d="M8 34 Q20 24 34 28 L48 36 L40 42 L50 46 L36 54 Q22 60 14 56 Q6 46 8 34 Z" fill="#d81f26"/>' +
+      '<path d="M4 30 Q18 16 36 22 Q48 27 52 35 Q40 38 26 36 Q10 36 4 30 Z" fill="#a9dff0" stroke="#2e4a5a" stroke-width="2.2" stroke-linejoin="round"/>' +
+      '<path d="M10 56 Q24 62 40 58 Q50 55 50 49 Q34 52 20 50 Q10 50 10 56 Z" fill="#a9dff0" stroke="#2e4a5a" stroke-width="2.2" stroke-linejoin="round"/>' +
+      '<path d="M14 26 L4 16 L20 20 Z M24 22 L16 10 L30 17 Z" fill="#8fd2ea" stroke="#2e4a5a" stroke-width="1.8" stroke-linejoin="round"/>' +
+      '<path d="M32 37 l3 5 l3 -5 M42 37 l3 5 l3 -5" fill="#ffffff"/>' +
+      '<ellipse cx="26" cy="29" rx="3.4" ry="2.1" fill="#1d6fe0" transform="rotate(-18 26 29)"/>' +
       me(24, 74, 11) + arrow(36, 72, 48, 70, "#2a9d8f", 3.4) +
       ally(82, 58, 11) + arrow(92, 64, 104, 72, "#d9534a", 3.6) +
       foe(108, 42, 12) + arrow(118, 38, 127, 34, "#2a9d8f", 3.6) +
       burst(108, 42, 17, "#bfe3ff"),
+    /* ATフィールド: orange octagonal barrier around your stone,
+       the foe's attack bounces off it */
+    atfield:
+      '<polygon points="66,14 84,24 88,42 78,60 60,66 42,58 36,40 46,22" fill="rgba(255,140,40,.20)" stroke="#f07818" stroke-width="3.4" stroke-linejoin="round"/>' +
+      '<polygon points="64,24 76,31 79,43 72,54 60,57 49,51 46,40 52,29" fill="none" stroke="rgba(255,170,80,.9)" stroke-width="2.4" stroke-linejoin="round"/>' +
+      me(62, 41, 12) +
+      foe(112, 30, 11) + arrow(101, 33, 91, 37, "#d9534a", 3.6) +
+      arrow(94, 52, 108, 64, "#2a9d8f", 3.6) +
+      '<path d="M14 82 H124" stroke="rgba(90,58,20,.65)" stroke-width="3"/>' +
+      ally(24, 68, 10),
     /* 天鳳: a golden phoenix spreads its wings over the board and
        the round is decided before a single stone is flicked */
     tenhou:
@@ -1579,7 +1597,8 @@ var driveTrail = [];     // tyre marks left behind the car
 var dustFx = [];         // dust puffs while driving
 var explosionFx = [];    // the final explosion
 var burstArmed = null;   // 滅びのバーストストリーム: {color} armed, next flick beams
-var burstFx = [];        // white-dragon beam: {x, y, ux, uy, len, hits, t0, seed}
+var burstFx = [];        // frame-gripping dragon beam: {x, y, ux, uy, len, hits, t0, seed}
+var atFieldFx = [];      // ATフィールド: {x, y, t0, big} octagonal barrier
 var pendingRemoteActions = []; // online skill actions that arrived mid-shot
 var roundNum = 1;
 var draft = null;        // {offers, picker, stage, cpuOffers, oppPicked}
@@ -1588,8 +1607,8 @@ var revealTimer = null;
 var pendingShot = null;
 
 function freshSkillUses(){
-  return {black:{hammer:0, rensei:0, kaki:0, wild:0, burst:0},
-          white:{hammer:0, rensei:0, kaki:0, wild:0, burst:0}};
+  return {black:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, atfield:0},
+          white:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, atfield:0}};
 }
 function skillUsesLeft(color, id){
   /* once per round, however many stacks are held */
@@ -1794,7 +1813,7 @@ function myTurn(){
 function makeStone(id, color, x, y, isChild){
   var st = {id:id, color:color, x:x, y:y, vx:0, vy:0, alive:true, falling:false, fallT:0,
           angle:0, spin:0, child:!!isChild,
-          kaki:false, kakiPower:false, kakiShield:false,
+          kaki:false, kakiPower:false, kakiShield:false, atfield:false,
           carStyle:null, carAngle:0, driving:false,
           r:stoneRadius(color), mass:stoneMass(color)};
   if (isChild) st.r = Math.max(20, st.r * 0.62); // only the child is small;
@@ -1852,7 +1871,7 @@ function resetStones(){
   skillSelect = null; hammer = null; renseiState = null;
   magicFx = []; kakiFx = [];
   drive = null; driveTrail = []; dustFx = []; explosionFx = [];
-  burstArmed = null; burstFx = [];
+  burstArmed = null; burstFx = []; atFieldFx = [];
   winner = null; aiming = null; pendingState = null;
   shotsTaken = {black:0, white:0}; judgeReason = null; lastShooter = null;
   tenhouScoreSnapshot = null; tenhouSoundKey = null;
@@ -1959,7 +1978,7 @@ function boom(){
   var g = ac.createGain(); g.gain.value = 0.5;
   src.connect(f); f.connect(g); g.connect(masterGain); src.start(t);
 }
-function burstSound(){ // white dragon roar + beam sweep
+function burstSound(){ // dragon roar + beam sweep
   if (!soundOn) return;
   var ac = audio(); if (!ac) return;
   var t = ac.currentTime;
@@ -1986,6 +2005,35 @@ function burstSound(){ // white dragon roar + beam sweep
   g2.gain.exponentialRampToValueAtTime(0.001, t + 0.55);
   o2.connect(g2); g2.connect(masterGain);
   o2.start(t); o2.stop(t + 0.58);
+}
+function atFieldSound(big){ // ATフィールド: a rising harmonic hum as the
+  if (!soundOn) return;     // octagonal barrier unfolds
+  var ac = audio(); if (!ac) return;
+  var t = ac.currentTime;
+  var base = big ? 587 : 740;              // D5 / F#5
+  var dur = big ? 0.85 : 0.5;
+  [[1, 0.11], [2, 0.06], [3, 0.035], [4.02, 0.02]].forEach(function(part){
+    var o = ac.createOscillator(), g = ac.createGain();
+    o.type = "sine";
+    o.frequency.setValueAtTime(base * part[0] * 0.82, t);
+    o.frequency.exponentialRampToValueAtTime(base * part[0], t + 0.14);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(part[1] * (big ? 1.25 : 0.8), t + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g); g.connect(masterGain);
+    o.start(t); o.stop(t + dur + 0.05);
+  });
+  if (big){ // the shove back onto the board
+    var o2 = ac.createOscillator(), g2 = ac.createGain();
+    o2.type = "triangle";
+    o2.frequency.setValueAtTime(196, t);
+    o2.frequency.exponentialRampToValueAtTime(98, t + 0.22);
+    g2.gain.setValueAtTime(0.0001, t);
+    g2.gain.exponentialRampToValueAtTime(0.14, t + 0.02);
+    g2.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+    o2.connect(g2); g2.connect(masterGain);
+    o2.start(t); o2.stop(t + 0.34);
+  }
 }
 var lastTick = 0;
 function tick(vol, freq){ // soft roulette tick
@@ -2728,6 +2776,7 @@ function drawStone(s, t){
   var skillSelectable = !!skillSelect && phase === "aim" && s.alive &&
     s.color === turn && !s.kaki && s.id !== skillSelect.firstId &&
     !(skillSelect.skillId === "kaki" && s.kakiPower) &&
+    !(skillSelect.skillId === "atfield" && s.atfield) &&
     !(skillSelect.skillId === "wild" && skillSelect.stage === 1);
   if ((phase === "aim" && myTurn() && s.color === turn && s.alive && !aiming &&
        !skillSelect && !(burstArmed && s.kaki) &&
@@ -2816,6 +2865,21 @@ function drawSkillMarks(t){
       ctx.lineDashOffset = reducedMotion ? 0 : -t / 36;
       ctx.stroke(); ctx.setLineDash([]);
       drawStoneBadge(s, "カキ化", "#a8641e");
+    }
+    if (s.atfield){
+      /* the raised field: a slowly turning orange octagon */
+      var ar = (s.r || R) + 13 + (reducedMotion ? 0 : Math.sin(t / 300) * 2.5);
+      ctx.beginPath();
+      for (var k = 0; k < 8; k++){
+        var aa = Math.PI / 8 + k * Math.PI / 4 +
+                 (reducedMotion ? 0 : t / 2600);
+        var px = s.x + Math.cos(aa) * ar, py = s.y + Math.sin(aa) * ar;
+        if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.strokeStyle = "rgba(240,120,24,.95)"; ctx.lineWidth = 4.5;
+      ctx.stroke();
+      drawStoneBadge(s, "無敵", "#c85a10");
     }
     if (renseiState && renseiState.stoneId === s.id &&
         renseiState.color === s.color && renseiState.shotsLeft > 0 &&
@@ -3157,134 +3221,257 @@ function drawExplosionFx(t){
   });
 }
 
-/* 滅びのバーストストリーム: a white dragon rears up behind the
-   shooter and breathes a beam straight ahead. The beam band is the
-   same width the victims were tested against, so what you see is
-   what got blown away. Gone in under a second. */
-function drawBurstDragon(alpha, bob){
-  // drawn in beam space: +x is the beam direction, mouth at origin
+/* 滅びのバーストストリーム: claws slam onto the board frame behind
+   the shooter, a light-blue dragon head pushes in over the frame
+   (red mouth, one blue eye) and breathes a light-blue beam straight
+   along the shot line. The full-width part of the beam starts at the
+   shooter and matches the band the victims were tested against, so
+   what you see is what got blown away; the thinner stream between
+   the mouth and the shooter is just the beam on its way in. */
+function burstEaseOut(p){ return 1 - Math.pow(1 - p, 3); }
+function burstClamp01(p){ return Math.max(0, Math.min(1, p)); }
+
+/* one clawed hand gripping the frame at board point (gx, gy):
+   n = inward normal of that edge, tg = along the edge. Fingers curl
+   in over the frame and close as grip goes 0 -> 1 (ガシッ). */
+function drawBurstClaw(gx, gy, nx, ny, tx, ty, grip, alpha){
+  var slide = (1 - grip) * 84;          // hand shoves in from off-board
+  var close = 1.28 - 0.28 * grip;       // fingertips dig in as it grips
   ctx.save();
   ctx.globalAlpha = alpha;
-  ctx.translate(0, bob);
-  // coiled body sweeping back and down
+  ctx.translate(gx - nx * slide, gy - ny * slide);
+  // shadow the hand casts on the frame
   ctx.beginPath();
-  ctx.moveTo(-34, 26);
-  ctx.quadraticCurveTo(-120, 74, -196, 58);
-  ctx.quadraticCurveTo(-252, 46, -272, 96);
-  ctx.quadraticCurveTo(-218, 108, -168, 104);
-  ctx.quadraticCurveTo(-96, 98, -44, 58);
-  ctx.closePath();
-  ctx.fillStyle = "#f4f9ff"; ctx.fill();
-  ctx.strokeStyle = "rgba(105,135,170,.85)"; ctx.lineWidth = 4; ctx.stroke();
-  // belly shading
+  ctx.ellipse(nx * 34, ny * 34, 86, 46, Math.atan2(ty, tx), 0, 6.29);
+  ctx.fillStyle = "rgba(40,24,8,.30)"; ctx.fill();
+  // palm, half off the edge of the board
   ctx.beginPath();
-  ctx.moveTo(-52, 52);
-  ctx.quadraticCurveTo(-130, 88, -206, 76);
-  ctx.strokeStyle = "rgba(160,195,230,.8)"; ctx.lineWidth = 9;
-  ctx.lineCap = "round"; ctx.stroke();
-  // wing, spread above the body
-  ctx.beginPath();
-  ctx.moveTo(-96, 30);
-  ctx.quadraticCurveTo(-150, -66, -226, -96);
-  ctx.quadraticCurveTo(-196, -40, -206, 6);
-  ctx.quadraticCurveTo(-168, -22, -150, 22);
-  ctx.quadraticCurveTo(-124, -6, -104, 34);
-  ctx.closePath();
-  ctx.fillStyle = "rgba(220,238,252,.92)"; ctx.fill();
-  ctx.strokeStyle = "rgba(105,135,170,.8)"; ctx.lineWidth = 3.5; ctx.stroke();
-  // neck and head, jaws open around the beam
-  ctx.beginPath();
-  ctx.moveTo(-58, 44);
-  ctx.quadraticCurveTo(-84, -6, -52, -38);
-  ctx.lineTo(-16, -46);
-  ctx.lineTo(26, -22);
-  ctx.lineTo(8, -8);
-  ctx.lineTo(34, 4);
-  ctx.lineTo(2, 16);
-  ctx.lineTo(22, 34);
-  ctx.quadraticCurveTo(-16, 44, -34, 58);
-  ctx.closePath();
-  ctx.fillStyle = "#ffffff"; ctx.fill();
-  ctx.strokeStyle = "rgba(105,135,170,.9)"; ctx.lineWidth = 4;
-  ctx.lineJoin = "round"; ctx.stroke();
-  // horns swept back
-  ctx.beginPath();
-  ctx.moveTo(-34, -40); ctx.quadraticCurveTo(-78, -74, -118, -78);
-  ctx.moveTo(-16, -44); ctx.quadraticCurveTo(-48, -84, -84, -96);
-  ctx.strokeStyle = "#d7e8f6"; ctx.lineWidth = 9; ctx.lineCap = "round";
-  ctx.stroke();
-  ctx.strokeStyle = "rgba(105,135,170,.7)"; ctx.lineWidth = 2.5; ctx.stroke();
-  // mane spikes
-  ctx.beginPath();
-  ctx.moveTo(-56, -30); ctx.lineTo(-88, -44); ctx.lineTo(-62, -12);
-  ctx.lineTo(-94, -16); ctx.lineTo(-66, 6); ctx.lineTo(-96, 12);
-  ctx.lineTo(-64, 28);
-  ctx.strokeStyle = "rgba(140,180,220,.9)"; ctx.lineWidth = 5;
-  ctx.lineJoin = "round"; ctx.stroke();
-  // eye and teeth
-  ctx.beginPath(); ctx.arc(-22, -26, 6, 0, 6.29);
-  ctx.fillStyle = "#1d6fb8"; ctx.fill();
-  ctx.beginPath(); ctx.arc(-20, -28, 2, 0, 6.29);
-  ctx.fillStyle = "#ffffff"; ctx.fill();
-  ctx.beginPath();
-  ctx.moveTo(2, -10); ctx.lineTo(8, 2); ctx.lineTo(14, -8);
-  ctx.moveTo(0, 18); ctx.lineTo(7, 8); ctx.lineTo(13, 20);
-  ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 4; ctx.lineJoin = "round";
-  ctx.stroke();
+  ctx.ellipse(-nx * 16, -ny * 16, 74, 56, Math.atan2(ty, tx), 0, 6.29);
+  ctx.fillStyle = "#a9dff0"; ctx.fill();
+  ctx.strokeStyle = "rgba(46,74,90,.9)"; ctx.lineWidth = 4; ctx.stroke();
+  // four fingers curling over the frame, dark outline under the skin
+  [-58, -20, 20, 58].forEach(function(off){
+    var bx = tx * off, by = ty * off;
+    var cx = tx * off * 1.18 + nx * 58, cy = ty * off * 1.18 + ny * 58;
+    var ex = tx * off * 0.8 + nx * 96 * close;
+    var ey = ty * off * 0.8 + ny * 96 * close;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(bx, by); ctx.quadraticCurveTo(cx, cy, ex, ey);
+    ctx.strokeStyle = "rgba(46,74,90,.9)"; ctx.lineWidth = 33; ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(bx, by); ctx.quadraticCurveTo(cx, cy, ex, ey);
+    ctx.strokeStyle = "#a9dff0"; ctx.lineWidth = 25; ctx.stroke();
+    // talon at the fingertip, dug into the frame
+    var ta = Math.atan2(ey - cy, ex - cx);
+    ctx.beginPath();
+    ctx.moveTo(ex + Math.cos(ta) * 26, ey + Math.sin(ta) * 26);
+    ctx.lineTo(ex + Math.cos(ta + 2.5) * 13, ey + Math.sin(ta + 2.5) * 13);
+    ctx.lineTo(ex + Math.cos(ta - 2.5) * 13, ey + Math.sin(ta - 2.5) * 13);
+    ctx.closePath();
+    ctx.fillStyle = "#fdf6e3"; ctx.fill();
+    ctx.strokeStyle = "rgba(46,74,90,.8)"; ctx.lineWidth = 2.5; ctx.stroke();
+  });
   ctx.restore();
 }
+
+/* the head, drawn in beam space: +x is where it fires, mouth at the
+   origin, neck running back off the board. Simple flat colours —
+   light-blue skin, red mouth, one blue eye, white teeth. */
+function drawBurstHead(alpha, jaw){
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.lineJoin = "round";
+  var skin = "#a9dff0", line = "rgba(46,74,90,.9)";
+  // neck, thick where it leaves the board
+  ctx.beginPath();
+  ctx.moveTo(-360, -34);
+  ctx.quadraticCurveTo(-210, -72, -118, -56);
+  ctx.quadraticCurveTo(-84, -48, -80, -6);
+  ctx.quadraticCurveTo(-84, 44, -130, 56);
+  ctx.quadraticCurveTo(-230, 66, -360, 52);
+  ctx.closePath();
+  ctx.fillStyle = skin; ctx.fill();
+  ctx.strokeStyle = line; ctx.lineWidth = 4; ctx.stroke();
+  // back fins
+  ctx.beginPath();
+  ctx.moveTo(-128, -54); ctx.lineTo(-196, -104); ctx.lineTo(-168, -40);
+  ctx.moveTo(-196, -62); ctx.lineTo(-272, -108); ctx.lineTo(-240, -48);
+  ctx.moveTo(-268, -58); ctx.lineTo(-344, -96); ctx.lineTo(-316, -42);
+  ctx.closePath();
+  ctx.fillStyle = "#8fd2ea"; ctx.fill();
+  ctx.strokeStyle = line; ctx.lineWidth = 3.5; ctx.stroke();
+  // open mouth: the red inside, between the jaws
+  var drop = 30 + jaw * 22;
+  ctx.beginPath();
+  ctx.moveTo(-78, -20);
+  ctx.quadraticCurveTo(10, -28, 78, -18);
+  ctx.quadraticCurveTo(92, -10, 78, 2);
+  ctx.quadraticCurveTo(30, drop + 8, -34, drop + 4);
+  ctx.quadraticCurveTo(-76, drop - 6, -82, 8);
+  ctx.closePath();
+  ctx.fillStyle = "#d81f26"; ctx.fill();
+  // upper head and snout
+  ctx.beginPath();
+  ctx.moveTo(-148, -52);
+  ctx.quadraticCurveTo(-70, -88, 26, -62);
+  ctx.quadraticCurveTo(78, -48, 96, -28);
+  ctx.quadraticCurveTo(84, -16, 58, -15);
+  ctx.quadraticCurveTo(-6, -24, -66, -18);
+  ctx.quadraticCurveTo(-126, -14, -142, -30);
+  ctx.closePath();
+  ctx.fillStyle = skin; ctx.fill();
+  ctx.strokeStyle = line; ctx.lineWidth = 4; ctx.stroke();
+  // cheek fin
+  ctx.beginPath();
+  ctx.moveTo(-104, -34); ctx.lineTo(-168, -52); ctx.lineTo(-140, -14);
+  ctx.lineTo(-176, -8); ctx.lineTo(-128, 12);
+  ctx.quadraticCurveTo(-104, -6, -104, -34);
+  ctx.closePath();
+  ctx.fillStyle = "#8fd2ea"; ctx.fill();
+  ctx.strokeStyle = line; ctx.lineWidth = 3.5; ctx.stroke();
+  // lower jaw, dropped open
+  ctx.beginPath();
+  ctx.moveTo(-88, 16);
+  ctx.quadraticCurveTo(-30, drop + 30, 52, drop + 16);
+  ctx.quadraticCurveTo(86, drop + 10, 84, drop - 6);
+  ctx.quadraticCurveTo(24, drop + 2, -48, drop - 2);
+  ctx.quadraticCurveTo(-86, drop - 4, -88, 16);
+  ctx.closePath();
+  ctx.fillStyle = skin; ctx.fill();
+  ctx.strokeStyle = line; ctx.lineWidth = 4; ctx.stroke();
+  // teeth
+  ctx.fillStyle = "#ffffff";
+  ctx.strokeStyle = "rgba(46,74,90,.55)"; ctx.lineWidth = 2;
+  [-38, -6, 26, 56].forEach(function(x){
+    ctx.beginPath();
+    ctx.moveTo(x, -19); ctx.lineTo(x + 9, -3); ctx.lineTo(x + 18, -18);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+  });
+  [-22, 10, 42].forEach(function(x){
+    ctx.beginPath();
+    ctx.moveTo(x, drop + 2); ctx.lineTo(x + 8, drop - 13);
+    ctx.lineTo(x + 16, drop + 1);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+  });
+  // the eye: one blue dot
+  ctx.beginPath();
+  ctx.ellipse(-56, -46, 14, 8.5, -0.32, 0, 6.29);
+  ctx.fillStyle = "#1d6fe0"; ctx.fill();
+  ctx.restore();
+}
+
 function drawBurstFx(t){
-  burstFx = burstFx.filter(function(fx){ return t - fx.t0 < 880; });
+  burstFx = burstFx.filter(function(fx){ return t - fx.t0 < 1150; });
   burstFx.forEach(function(fx){
-    var prog = Math.min(1, (t - fx.t0) / 880);
-    var alpha = prog < 0.12 ? prog / 0.12
-      : prog > 0.55 ? Math.max(0, 1 - (prog - 0.55) / 0.45) : 1;
-    if (reducedMotion) alpha *= 0.75;
-    var reach = fx.len * Math.min(1, 0.25 + prog * 1.7);
-    var pulse = reducedMotion ? 1 : 1 + Math.sin(t / 38 + fx.seed) * 0.08;
+    var age = t - fx.t0;
+    /* sequence: claws grip the frame, head pushes in, beam fires,
+       then the whole dragon pulls back out of the board */
+    var grip = reducedMotion ? 1 : burstEaseOut(burstClamp01(age / 190));
+    var emerge = reducedMotion ? 1 : burstEaseOut(burstClamp01(age / 260));
+    var retreat = burstClamp01((age - 900) / 250);
+    var alpha = 1 - retreat;
+    if (reducedMotion) alpha *= 0.8;
+    var beamP = burstClamp01((age - 210) / 130);   // beam switches on
+    var beamFade = 1 - burstClamp01((age - 820) / 200);
+    var beamAlpha = alpha * beamP * beamFade;
+    var pulse = reducedMotion ? 1 : 1 + Math.sin(t / 38 + fx.seed) * 0.07;
+
+    /* where the shot line, extended backwards, crosses the frame:
+       that is where the dragon grips and pushes its head in */
+    var tBack = Infinity, edge = "left";
+    if (fx.ux > 0.0001){ tBack = fx.x / fx.ux; edge = "left"; }
+    if (fx.ux < -0.0001 && (BOARD_W - fx.x) / -fx.ux < tBack){
+      tBack = (BOARD_W - fx.x) / -fx.ux; edge = "right";
+    }
+    if (fx.uy > 0.0001 && fx.y / fx.uy < tBack){
+      tBack = fx.y / fx.uy; edge = "top";
+    }
+    if (fx.uy < -0.0001 && (BOARD_H - fx.y) / -fx.uy < tBack){
+      tBack = (BOARD_H - fx.y) / -fx.uy; edge = "bottom";
+    }
+    var gx = fx.x - fx.ux * tBack, gy = fx.y - fx.uy * tBack;
+    var nx = edge === "left" ? 1 : edge === "right" ? -1 : 0;
+    var ny = edge === "top" ? 1 : edge === "bottom" ? -1 : 0;
+    var tx = -ny, ty = nx;   // along the frame
+
+    // two hands gripping the frame either side of the head
+    [-1, 1].forEach(function(side){
+      var hx = gx + tx * 215 * side, hy = gy + ty * 215 * side;
+      hx = Math.max(56, Math.min(BOARD_W - 56, hx));
+      hy = Math.max(56, Math.min(BOARD_H - 56, hy));
+      drawBurstClaw(hx, hy, nx, ny, tx, ty,
+                    grip * (1 - retreat), alpha);
+    });
+
     ctx.save();
     ctx.translate(fx.x, fx.y);
     ctx.rotate(Math.atan2(fx.uy, fx.ux));
-    // beam: glow, body, core
-    var layers = [
-      [BURST_HALF * 2.15 * pulse, "rgba(130,195,255," + (0.34 * alpha) + ")"],
-      [BURST_HALF * 1.45 * pulse, "rgba(205,235,255," + (0.75 * alpha) + ")"],
-      [BURST_HALF * 0.78 * pulse, "rgba(255,255,255," + (0.96 * alpha) + ")"],
-      [16, "rgba(255,255,255," + alpha + ")"]
-    ];
-    ctx.lineCap = "round";
-    layers.forEach(function(layer){
-      ctx.beginPath();
-      ctx.moveTo(0, 0); ctx.lineTo(reach, 0);
-      ctx.strokeStyle = layer[1]; ctx.lineWidth = layer[0]; ctx.stroke();
-    });
-    // crackling edges
-    if (!reducedMotion){
-      [-1, 1].forEach(function(side){
+    if (fx.ux < 0) ctx.scale(1, -1);   // keep the head the right way up
+    var mouthX = -tBack + 175;         // mouth sits just inside the frame
+    var reach = fx.len * Math.min(1, 0.3 + beamP * 1.4);
+
+    if (beamAlpha > 0.01){
+      ctx.lineCap = "round";
+      // thin stream from the mouth up to the shooter
+      if (mouthX + 40 < 0){
         ctx.beginPath();
-        for (var d = 0; d <= reach; d += 64){
-          var off = side * BURST_HALF * (0.82 +
-            0.3 * Math.sin(fx.seed + d * 0.021 + t / 30 * side));
-          if (d === 0) ctx.moveTo(d, off * 0.4);
-          else ctx.lineTo(d, off);
-        }
-        ctx.strokeStyle = "rgba(190,228,255," + (0.8 * alpha) + ")";
-        ctx.lineWidth = 4; ctx.stroke();
+        ctx.moveTo(mouthX + 40, 0); ctx.lineTo(0, 0);
+        ctx.strokeStyle = "rgba(47,195,242," + (0.5 * beamAlpha) + ")";
+        ctx.lineWidth = 34 * pulse; ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(mouthX + 40, 0); ctx.lineTo(0, 0);
+        ctx.strokeStyle = "rgba(210,246,255," + (0.8 * beamAlpha) + ")";
+        ctx.lineWidth = 14; ctx.stroke();
+      }
+      // the beam itself: light blue, paler at the core
+      var startX = Math.max(0, mouthX + 40);
+      if (reach < startX) reach = startX;
+      var layers = [
+        [BURST_HALF * 2.1 * pulse, "rgba(47,195,242," + (0.38 * beamAlpha) + ")"],
+        [BURST_HALF * 1.5 * pulse, "rgba(47,195,242," + (0.85 * beamAlpha) + ")"],
+        [BURST_HALF * 0.85 * pulse, "rgba(150,229,252," + (0.95 * beamAlpha) + ")"],
+        [20, "rgba(240,253,255," + beamAlpha + ")"]
+      ];
+      layers.forEach(function(layer){
+        ctx.beginPath();
+        ctx.moveTo(startX, 0); ctx.lineTo(reach, 0);
+        ctx.strokeStyle = layer[1]; ctx.lineWidth = layer[0]; ctx.stroke();
       });
+      // crackling edges
+      if (!reducedMotion){
+        [-1, 1].forEach(function(side){
+          ctx.beginPath();
+          for (var d = startX; d <= reach; d += 64){
+            var off = side * BURST_HALF * (0.82 +
+              0.3 * Math.sin(fx.seed + d * 0.021 + t / 30 * side));
+            if (d === startX) ctx.moveTo(d, off * 0.4);
+            else ctx.lineTo(d, off);
+          }
+          ctx.strokeStyle = "rgba(180,238,255," + (0.8 * beamAlpha) + ")";
+          ctx.lineWidth = 4; ctx.stroke();
+        });
+      }
+      // flash where the beam leaves the mouth
+      var mg = ctx.createRadialGradient(mouthX + 60, 0, 2, mouthX + 60, 0, 130);
+      mg.addColorStop(0, "rgba(240,253,255," + (0.95 * beamAlpha) + ")");
+      mg.addColorStop(0.45, "rgba(120,220,250," + (0.55 * beamAlpha) + ")");
+      mg.addColorStop(1, "rgba(47,195,242,0)");
+      ctx.beginPath(); ctx.arc(mouthX + 60, 0, 130, 0, 6.29);
+      ctx.fillStyle = mg; ctx.fill();
     }
-    // muzzle flash where the beam leaves the mouth
-    var mg = ctx.createRadialGradient(0, 0, 2, 0, 0, 120);
-    mg.addColorStop(0, "rgba(255,255,255," + (0.95 * alpha) + ")");
-    mg.addColorStop(0.45, "rgba(180,222,255," + (0.55 * alpha) + ")");
-    mg.addColorStop(1, "rgba(140,200,255,0)");
-    ctx.beginPath(); ctx.arc(0, 0, 120, 0, 6.29);
-    ctx.fillStyle = mg; ctx.fill();
-    drawBurstDragon(alpha,
-      reducedMotion ? 0 : Math.sin(t / 90 + fx.seed) * 5);
+
+    /* the head pushes in over the frame and pulls back out again;
+       the jaw drops as the beam fires */
+    ctx.save();
+    ctx.translate(mouthX - (1 - emerge) * 300 - retreat * 320, 0);
+    drawBurstHead(alpha, beamP * beamFade);
     ctx.restore();
+    ctx.restore();
+
     // white star bursts on every stone the beam caught
     fx.hits.forEach(function(h){
-      var hp = Math.min(1, Math.max(0, (prog - 0.08) / 0.5));
+      var hp = burstClamp01((age - 240) / 430);
       if (hp <= 0 || hp >= 1) return;
       var fade = 1 - hp;
       ctx.save();
@@ -3302,6 +3489,53 @@ function drawBurstFx(t){
       }
       ctx.restore();
     });
+  });
+}
+
+/* ATフィールド: nested orange octagons unfold from the stone and
+   fade — small when the field is raised, big when it refuses a fall */
+function drawAtFieldFx(t){
+  atFieldFx = atFieldFx.filter(function(fx){
+    return t - fx.t0 < (fx.big ? 780 : 520);
+  });
+  atFieldFx.forEach(function(fx){
+    var dur = fx.big ? 780 : 520;
+    var prog = Math.min(1, (t - fx.t0) / dur);
+    var ease = 1 - Math.pow(1 - prog, 3);
+    var maxR = fx.big ? 215 : 105;
+    ctx.save();
+    ctx.translate(fx.x, fx.y);
+    ctx.lineJoin = "round";
+    for (var ring = 0; ring < 3; ring++){
+      var rp = Math.max(0, Math.min(1, ease * 1.35 - ring * 0.16));
+      if (rp <= 0) continue;
+      var r = 34 + rp * (maxR - 34) * (1 - ring * 0.24);
+      var fade = (1 - prog) * (1 - ring * 0.28);
+      ctx.beginPath();
+      for (var k = 0; k < 8; k++){
+        var a = Math.PI / 8 + k * Math.PI / 4;
+        var px = Math.cos(a) * r, py = Math.sin(a) * r;
+        if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      if (ring === 0){
+        ctx.fillStyle = "rgba(255,140,40," + (0.20 * fade) + ")";
+        ctx.fill();
+      }
+      ctx.strokeStyle = "rgba(255," + (122 + ring * 34) + ",26," +
+                        (0.95 * fade) + ")";
+      ctx.lineWidth = (fx.big ? 9 : 6) - ring * 2;
+      ctx.stroke();
+    }
+    // bright core flash at the moment of refusal
+    if (fx.big && prog < 0.35){
+      var cg = ctx.createRadialGradient(0, 0, 2, 0, 0, 120);
+      cg.addColorStop(0, "rgba(255,214,150," + (0.85 * (1 - prog / 0.35)) + ")");
+      cg.addColorStop(1, "rgba(255,140,40,0)");
+      ctx.beginPath(); ctx.arc(0, 0, 120, 0, 6.29);
+      ctx.fillStyle = cg; ctx.fill();
+    }
+    ctx.restore();
   });
 }
 
@@ -3766,6 +4000,7 @@ function render(t){
   drawHammerOver(t);
   drawExplosionFx(t);
   drawBurstFx(t);
+  drawAtFieldFx(t);
   drawWinGlow(t);
   drawImpactFx(t);
   // 100禁: a forbidden-sign flash where a stone just defected
@@ -3806,6 +4041,10 @@ function dragRopePartners(axisStone){
       rope.dragging = true; // keep the rope drawn while both fall
       if (!partner || !partner.alive || seen[partner.id]) return;
       if (partner.kakiShield) return; // fried this move: it does not fall
+      if (partner.atfield && !partner.kaki){
+        triggerAtField(partner); // the barrier refuses the drag, once
+        return;
+      }
       seen[partner.id] = true;
       partner.alive = false; partner.falling = true; partner.fallT = 0;
       var dx = ax.x - partner.x, dy = ax.y - partner.y;
@@ -3865,6 +4104,12 @@ function stepPhysics(dt){
       if (Math.abs(s.spin) < 0.02) s.spin = 0;
     }
     if (s.x < EDGE || s.x > BOARD_W - EDGE || s.y < EDGE || s.y > BOARD_H - EDGE){
+      /* ATフィールド: the barrier expands once and the stone does
+         not fall — it is shoved back toward the middle instead */
+      if (s.atfield && !s.kaki){
+        triggerAtField(s);
+        return;
+      }
       /* カキフライ: a stone fried on this move does not fall on this
          move. It is caught at the edge and bounced back in, however
          hard it was hit; from the next move it falls like any stone. */
@@ -3907,6 +4152,7 @@ function stepPhysics(dt){
       if (!s.kaki && hasSkill(s.color, "kin")){
         s.color = other(s.color);
         s.kakiPower = false; // the blessing does not defect with it
+        s.atfield = false;   // neither does the barrier
         s.x = Math.max(EDGE + 6, Math.min(BOARD_W - EDGE - 6, s.x));
         s.y = Math.max(EDGE + 6, Math.min(BOARD_H - EDGE - 6, s.y));
         var cdx = BOARD_W / 2 - s.x, cdy = BOARD_H / 2 - s.y;
@@ -3979,6 +4225,7 @@ function stepPhysics(dt){
           kakiDst.kaki = true;
           kakiDst.kakiShield = true;
           kakiDst.kakiPower = false;
+          kakiDst.atfield = false; // fried: the barrier is stripped away
           refreshStoneBody(kakiDst);
           kakiFx.push({x:kakiDst.x, y:kakiDst.y, t0:performance.now()});
           if (kakiFx.length > 6) kakiFx.shift();
@@ -4120,9 +4367,10 @@ function fire(stone, vx, vy, fromRemote){
     if (jetFx.length > 4) jetFx.shift();
     boom();
   }
-  /* 滅びのバーストストリーム: armed before the flick, the white
-     dragon beams straight along the shot direction and blows away
-     every stone on that line, allies included. A fried stone cannot
+  /* 滅びのバーストストリーム: armed before the flick, the dragon
+     grips the frame and beams straight along the shot direction,
+     blowing away every stone on that line, allies included. A fried
+     stone cannot
      call the dragon; the arming lapses with the turn either way. */
   var burstFired = false;
   if (burstArmed && burstArmed.color === stone.color){
@@ -4183,7 +4431,8 @@ function onSettled(){
                 active:r.active, length:r.length};
       }),
       stones:stones.map(function(s){ return {id:s.id, x:s.x, y:s.y, alive:s.alive,
-        color:s.color, kaki:!!s.kaki, kakiPower:!!s.kakiPower}; })});
+        color:s.color, kaki:!!s.kaki, kakiPower:!!s.kakiPower,
+        atfield:!!s.atfield}; })});
   }
 }
 
@@ -4319,6 +4568,7 @@ function applyState(msg){
       refreshStoneBody(s);
     }
     if (typeof ms.kakiPower === "boolean") s.kakiPower = ms.kakiPower;
+    if (typeof ms.atfield === "boolean") s.atfield = ms.atfield;
   });
   hammer = null; skillSelect = null; drive = null;
   stones.forEach(function(s){ s.driving = false; s.carStyle = null; });
@@ -4326,7 +4576,7 @@ function applyState(msg){
     ["black", "white"].forEach(function(c){
       var mu = msg.skillUses[c];
       if (!mu || typeof mu !== "object") return;
-      ["hammer", "rensei", "kaki", "wild", "burst"].forEach(function(id){
+      ["hammer", "rensei", "kaki", "wild", "burst", "atfield"].forEach(function(id){
         if (typeof mu[id] === "number" && isFinite(mu[id]))
           skillUses[c][id] = Math.max(0, Math.min(9, mu[id] | 0));
       });
@@ -5291,7 +5541,7 @@ function showResult(){
    100均の命綱. Online, the choice is sent to the opponent and both
    terminals apply the same thing; the host's settled state then
    confirms skill uses, fried stones and the double action. */
-var ACTIVE_SKILLS = ["hammer", "rensei", "kaki", "wild", "burst"];
+var ACTIVE_SKILLS = ["hammer", "rensei", "kaki", "wild", "burst", "atfield"];
 var skillBarSig = "";
 function ownSelectable(color){
   return stones.filter(function(s){
@@ -5317,6 +5567,8 @@ function availableActiveSkills(color){
       return ownSelectable(color).some(function(s){ return !s.kakiPower; });
     if (id === "wild") return ownSelectable(color).length >= 1;
     if (id === "burst") return ownSelectable(color).length >= 1;
+    if (id === "atfield")
+      return ownSelectable(color).some(function(s){ return !s.atfield; });
     return false;
   });
 }
@@ -5343,6 +5595,8 @@ function guidanceText(){
       return who + "2回行動するコマをタップ（生贄はランダム）";
     if (skillSelect.skillId === "kaki")
       return who + "能力を与えるコマをタップ";
+    if (skillSelect.skillId === "atfield")
+      return who + "ATフィールドを張るコマをタップ";
     if (skillSelect.skillId === "wild"){
       if (!skillSelect.stage) return who + "車にするコマをタップ";
       var pct = Math.round((skillSelect.pathLen || 0) / MAX_WILD_PATH * 100);
@@ -5466,6 +5720,16 @@ function handleSkillTap(p){
       return;
     }
     grantKaki(turn, best, true);
+    return;
+  }
+  if (id === "atfield"){
+    if (best.atfield){
+      skillSelect.hint = "もう張ってあるよ";
+      tick(1, 620);
+      updateStatus();
+      return;
+    }
+    grantAtField(turn, best, true);
     return;
   }
   if (id === "rensei"){
@@ -5713,6 +5977,43 @@ function grantKaki(color, stone, send){
   tick(1.4, 1560);
   updateStatus();
   return true;
+}
+
+/* ---- ATフィールド ----
+   Raise the barrier on one ally: the next time that stone would
+   fall off the board, the field expands once and shoves it back
+   in. One save only, and being fried strips it away. */
+function grantAtField(color, stone, send){
+  if (!stone || !stone.alive || stone.color !== color) return false;
+  if (stone.kaki || stone.atfield) return false;
+  if (skillUsesLeft(color, "atfield") <= 0) return false;
+  skillUses[color].atfield++;
+  stone.atfield = true;
+  atFieldFx.push({x:stone.x, y:stone.y, t0:performance.now(), big:false});
+  if (atFieldFx.length > 6) atFieldFx.shift();
+  skillSelect = null;
+  if (send && isOnline() && conn && conn.open)
+    conn.send({type:"atfield", round:roundNum, shots:shotsTaken[color],
+               stoneId:stone.id});
+  atFieldSound(false);
+  updateStatus();
+  return true;
+}
+/* the fall that never happens: spend the field, expand the barrier
+   where the stone crossed the edge, push it back toward the middle */
+function triggerAtField(s){
+  s.atfield = false;
+  s.x = Math.max(EDGE + 6, Math.min(BOARD_W - EDGE - 6, s.x));
+  s.y = Math.max(EDGE + 6, Math.min(BOARD_H - EDGE - 6, s.y));
+  var dx = BOARD_W / 2 - s.x, dy = BOARD_H / 2 - s.y;
+  var d = Math.hypot(dx, dy) || 1;
+  s.vx = dx / d * 360;
+  s.vy = dy / d * 360;
+  s.spin = (s.spin || 0) + 2;
+  atFieldFx.push({x:s.x, y:s.y, t0:performance.now(), big:true});
+  if (atFieldFx.length > 6) atFieldFx.shift();
+  atFieldSound(true);
+  updateStatus();
 }
 
 
@@ -6016,6 +6317,12 @@ function applyRemoteSkillAction(msg, sender){
     if (stone) grantKaki(sender, stone, false);
     return true;
   }
+  if (msg.type === "atfield"){
+    if (phase !== "aim" || turn !== sender) return false;
+    var atStone = stoneById(msg.stoneId);
+    if (atStone) grantAtField(sender, atStone, false);
+    return true;
+  }
   return true;
 }
 function queueOrApplyRemoteAction(msg, sender){
@@ -6263,6 +6570,22 @@ function cpuShot(){
       (hasSkill("black", "kin") ? Math.random() < 0.8
                                 : best.edgeDist > 170 && Math.random() < 0.55)){
     grantKaki("white", best.m, false);
+  }
+  /* ATフィールド: guard whichever of its stones stands closest to
+     an edge, where one good hit would drop it */
+  if (!renseiState &&
+      availableActiveSkills("white").indexOf("atfield") >= 0){
+    var guard = null, guardEdge = 1e9;
+    ownSelectable("white").forEach(function(m){
+      if (m.atfield) return;
+      var ed = Math.min(m.x - EDGE, BOARD_W - EDGE - m.x,
+                        m.y - EDGE, BOARD_H - EDGE - m.y);
+      if (ed < guardEdge){ guardEdge = ed; guard = m; }
+    });
+    if (guard && (guardEdge < 270 ? Math.random() < 0.8
+                                  : remainingTurns() <= 3 &&
+                                    Math.random() < 0.55))
+      grantAtField("white", guard, false);
   }
   /* 滅びのバーストストリーム: arm it when the beam line catches
      more enemies than allies (the aim preview shows the band, so
@@ -6714,7 +7037,7 @@ function bindConn(c, asHost){
     }
     else if (msg.type === "hammerStart" || msg.type === "hammerRelease" ||
              msg.type === "rensei" || msg.type === "kaki" ||
-             msg.type === "wildDrive"){
+             msg.type === "atfield" || msg.type === "wildDrive"){
       queueOrApplyRemoteAction(msg, asHost ? "white" : "black");
     }
     else if (msg.type === "shot"){
