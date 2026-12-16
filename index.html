@@ -275,10 +275,29 @@
     background:var(--panel2); color:var(--ink); border-color:var(--line);
     font-size:1rem; letter-spacing:.18em; text-indent:.18em;}
   .homeRules svg{width:21px; height:21px; flex:none; color:var(--sub);}
+  .homeSurveyWrap{text-align:center; margin-top:12px;}
+  .homeSurvey{display:inline-flex; align-items:center; gap:6px;
+    padding:.48rem 1.15rem; border-radius:999px; text-decoration:none;
+    background:var(--panel2); color:var(--sub); border:1px solid var(--line);
+    font-size:.85rem; font-weight:900; letter-spacing:.08em;
+    transition:filter .15s ease, transform .08s ease;}
+  .homeSurvey:hover{filter:brightness(1.07); color:var(--ink);}
+  .homeSurvey:active{transform:scale(.97);}
+  .homeSurvey svg{width:15px; height:15px; flex:none;}
   .divider{display:flex; align-items:center; gap:10px; color:var(--sub); font-size:.78rem; margin:14px 0 2px;}
   .divider::before,.divider::after{content:""; flex:1; height:1px; background:var(--line);}
   .rules{text-align:left; font-size:.86rem; color:var(--sub); line-height:1.8; margin:12px 2px 0; padding:0; list-style:none;}
   .rules b{color:var(--ink);}
+  .rules>li{margin-top:.55rem;}
+  .rulesSkills{list-style:none; padding:0; margin:8px 0 2px;
+    display:flex; flex-direction:column; gap:12px;}
+  .rulesSkills li{font-size:.84rem; line-height:1.65;}
+  .rulesSkills .rsHead{display:flex; align-items:baseline; gap:8px; flex-wrap:wrap;}
+  .rulesSkills .rsName{font-weight:900; color:var(--ink); font-size:.94rem;}
+  .rulesSkills .rsMeta{font-size:.7rem; font-weight:900; color:var(--sub);}
+  .rulesSkills .rsDesc b{color:var(--select);}
+  .rulesSkills .rsRisk b{color:var(--danger);}
+  .rulesSkills .rsFlavor{font-size:.74rem; font-weight:700;}
   #roomCode{font-size:2.3rem; font-weight:900; letter-spacing:.32em; margin:10px 0 2px; text-indent:.32em;
     font-family:"Zen Kaku Gothic New",sans-serif;}
   .spinner{width:34px;height:34px;margin:14px auto 4px;border-radius:50%;
@@ -570,7 +589,10 @@
   /* ---- skill draft: three cards over the board ---- */
   #draftOverlay{z-index:6; background:rgba(18,12,6,.30);}
   #draftOverlay .card{background:transparent; border:none; box-shadow:none;
-    width:min(97vw,780px); padding:8px; overflow:visible; max-height:none;}
+    width:min(97vw,780px); padding:8px;
+    max-height:calc(100dvh - 16px); overflow-y:auto; touch-action:pan-y;
+    overscroll-behavior:contain; scrollbar-width:none;}
+  #draftOverlay .card::-webkit-scrollbar{display:none;}
   #draftTitle{display:table; margin:0 auto; padding:.35rem 1.1rem; border-radius:999px;
     background:rgba(22,16,10,.85); color:#f7f1e3; font-size:1.15rem;}
   .draftWho{display:flex; align-items:center; justify-content:center; gap:8px; width:fit-content;
@@ -582,9 +604,9 @@
     background:rgba(22,16,10,.72); color:#e8dfca; font-size:.84rem;}
   #draftSub:empty{display:none;}
   .skillList{display:flex; flex-direction:row; gap:12px; margin-top:16px;}
-  .skillOpt{flex:1; min-width:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
-    text-align:center; gap:9px;
-    min-height:11rem; padding:14px 10px 16px; border-radius:18px;
+  .skillOpt{flex:1; min-width:0; display:flex; flex-direction:column; align-items:center; justify-content:flex-start;
+    text-align:center; gap:8px;
+    min-height:20.5rem; padding:14px 13px 16px; border-radius:18px;
     background:var(--panel); color:var(--ink); border:4px solid #9aa3b2;
     box-shadow:var(--shadow);
     animation:dealIn .38s ease both;}
@@ -623,12 +645,31 @@
         0 0 46px rgba(255,190,40,.98), var(--shadow);}}
   .skillOpt .sName{font-weight:900; font-size:1.18rem; letter-spacing:.03em; line-height:1.4;
     overflow-wrap:anywhere;}
-  .sText{display:flex; flex-direction:column; align-items:center; gap:2px; min-width:0;}
-  .sFlavor{font-size:.72rem; font-weight:700; color:var(--sub); line-height:1.35;
-    overflow-wrap:anywhere;}
-  .trialList .sFlavor{font-size:.66rem;}
+  .skillOpt .sName.long{font-size:1rem;}
+  .trialList .trialOpt .sName.long{font-size:.9rem;}
+  #skillBar button.burstBtn{font-size:.78rem;}
+  .sText{display:flex; flex-direction:column; align-items:center; gap:5px; min-width:0; width:100%;}
+  /* when it triggers, what it does, and what it costs: readable before
+     picking, left-aligned so the sentences are easy to follow */
+  .sTag{font-size:.68rem; font-weight:900; letter-spacing:.06em; color:var(--sub);
+    background:var(--panel2); border:1px solid var(--line); border-radius:999px;
+    padding:.14rem .6rem; line-height:1.35; white-space:nowrap;}
+  .sDesc,.sRisk{align-self:stretch; text-align:left; font-size:.83rem; font-weight:500;
+    line-height:1.58; overflow-wrap:anywhere;}
+  .sDesc b,.sRisk b{font-weight:900; margin-right:.35em;}
+  .sDesc b{color:var(--select);}
+  .sRisk b{color:var(--danger);}
+  .skillOpt.legend .sTag{color:#ffe29a; background:rgba(255,211,77,.14);
+    border-color:rgba(255,211,77,.45);}
+  .skillOpt.legend .sDesc b{color:#7fe3c3;}
+  .skillOpt.legend .sRisk b{color:#ffb59a;}
+  .sFlavor{font-size:.72rem; font-weight:700; color:var(--sub); line-height:1.4;
+    overflow-wrap:anywhere; margin-top:2px;}
+  .trialList .sFlavor{font-size:.68rem;}
   .pickedName .sFlavor{font-size:.78rem;}
   .vsSide .sFlavor{font-size:.7rem;}
+  .pickedName .sText{max-width:300px;}
+  .pickedName .sName{font-size:1.3rem;}
   .skillArt{width:min(148px,92%); flex:none; line-height:0;}
   .skillArt svg{width:100%; height:auto; display:block;
     filter:drop-shadow(0 3px 5px rgba(60,40,10,.25));}
@@ -636,16 +677,22 @@
   .skillOpt.spinning{cursor:pointer;}
   .skillOpt.spinning .skillArt{filter:saturate(.85);}
   .skillOpt.spinning .sName{opacity:.75;}
+  /* while the roulette spins only the picture and name flash past;
+     the explanation appears once the card lands, so it can be read */
+  .skillOpt.spinning .sTag,.skillOpt.spinning .sDesc,
+  .skillOpt.spinning .sRisk,.skillOpt.spinning .sFlavor{display:none;}
   .skillOpt.landed{animation:landPop .34s ease both;}
   @keyframes landPop{0%{transform:scale(1.07);} 55%{transform:scale(.985);} 100%{transform:scale(1);}}
   @media (orientation:portrait){
     .skillList{flex-direction:column; gap:9px;}
     .skillOpt{flex-direction:row; justify-content:flex-start; text-align:left;
-      min-height:5.4rem; padding:10px 14px; gap:13px;}
-    .skillOpt .skillArt{width:104px;}
-    .skillOpt .sName{font-size:1.18rem;}
-    .skillOpt .sText{align-items:flex-start;}
+      min-height:0; padding:11px 13px; gap:12px;}
+    .skillOpt .skillArt{width:88px;}
+    .skillOpt .sName{font-size:1.12rem;}
+    .skillOpt .sText{align-items:flex-start; flex:1;}
+    .sDesc,.sRisk{font-size:.79rem; line-height:1.52;}
     .trialList .trialOpt .sText{align-items:center;}
+    .trialList .trialOpt .sDesc,.trialList .trialOpt .sRisk{align-self:stretch;}
   }
   @keyframes dealIn{from{opacity:.3; transform:translateY(10px) scale(.98);} to{opacity:1; transform:none;}}
   .pickedName{display:flex; flex-direction:column; align-items:center; gap:8px; width:fit-content;
@@ -682,16 +729,19 @@
   .rarityLegend .legend{border:3px solid #ffd34d; color:#fff3c4;
     background:linear-gradient(180deg,#3a2a08,#171106);
     box-shadow:0 0 0 2px #b5761f, 0 0 16px rgba(255,190,40,.8);}
-  .trialList{display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:14px;}
-  .trialList .trialOpt{min-height:0; padding:10px 7px 12px; gap:7px; animation:none;}
-  .trialList .trialOpt .skillArt{width:100%;}
-  .trialList .trialOpt .sName{font-size:.94rem;}
+  /* one wide row per skill, picture left and explanation right,
+     so the text stays readable without towering cards */
+  .trialList{display:flex; flex-direction:column; gap:10px; margin-top:14px;}
+  .trialList .trialOpt{flex-direction:row; justify-content:flex-start; text-align:left;
+    min-height:0; padding:11px 13px; gap:12px; animation:none;}
+  .trialList .trialOpt .skillArt{width:104px;}
+  .trialList .trialOpt .sText{align-items:flex-start; flex:1;}
+  .trialList .trialOpt .sName{font-size:1.02rem;}
+  .trialList .sDesc,.trialList .sRisk{font-size:.79rem; line-height:1.55;}
   @media (orientation:portrait){
-    .trialList{grid-template-columns:repeat(2,1fr);}
-    .trialList .trialOpt{flex-direction:column; justify-content:center; text-align:center;
-      min-height:0; padding:10px 8px 12px; gap:7px;}
-    .trialList .trialOpt .skillArt{width:100%;}
-    .trialList .trialOpt .sName{font-size:1rem;}
+    .trialList .trialOpt{padding:10px 12px; gap:11px;}
+    .trialList .trialOpt .skillArt{width:88px;}
+    .trialList .trialOpt .sName{font-size:.98rem;}
   }
 
   /* ---- short landscape screens: compact cards, menu in two columns ---- */
@@ -713,10 +763,16 @@
     #viewBattle .col .ghost{grid-column:1 / -1;}
     .heldSkills{min-height:16px;}
     .heldSkill{width:23px;}
-    .skillOpt{min-height:8.6rem; padding:9px 8px 11px; gap:6px;}
-    .trialList .trialOpt{min-height:0; padding:7px 6px 9px; gap:5px;}
-    .trialList .trialOpt .sName{font-size:.86rem;}
-    .skillOpt .skillArt{width:min(118px,92%);}
+    .skillOpt{min-height:15.6rem; padding:9px 10px 11px; gap:5px;}
+    .skillList{margin-top:10px;}
+    .sDesc,.sRisk{font-size:.74rem; line-height:1.48;}
+    .sTag{font-size:.62rem; padding:.08rem .5rem;}
+    .sFlavor{font-size:.66rem;}
+    .trialList .trialOpt{min-height:0; padding:8px 9px 10px; gap:5px;}
+    .trialList .trialOpt .sName{font-size:.92rem;}
+    .trialList .sDesc,.trialList .sRisk{font-size:.74rem;}
+    .skillOpt .skillArt{width:min(96px,92%);}
+    .trialList .trialOpt .skillArt{width:min(112px,94%);}
     .skillOpt .sName{font-size:1.02rem;}
     .pickedName{padding:9px 18px 11px; font-size:1.12rem;}
     .pickedName .skillArt{width:112px;}
@@ -823,6 +879,15 @@
               </svg>
               遊び方
             </button>
+          </div>
+          <div class="homeSurveyWrap">
+            <a class="homeSurvey" href="https://docs.google.com/forms/d/e/1FAIpQLSdIBqtMGL3cRUbE2bk2MVZFVzQFONJVqglnfK8R5ib52YaoAQ/viewform" target="_blank" rel="noopener noreferrer" aria-label="アンケート（新しいタブで開く）">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 20h9"/>
+                <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>
+              </svg>
+              アンケート
+            </a>
           </div>
         </div>
 
@@ -933,7 +998,7 @@
             <span class="settingsTitle">スキルのお試し</span>
             <button class="ghost" data-goto="viewBattle">← もどる</button>
           </div>
-          <p>タップすると、そのスキルだけを装備してCPUと1ラウンド遊べるよ。CPUにスキルは付かない。</p>
+          <p>効果と注意を読んで、気になるスキルをタップしてね。そのスキルだけを装備してCPUと1ラウンド遊べるよ。CPUにスキルは付かない。</p>
           <div class="rarityLegend" aria-label="枠の色とレアリティ">
             <span class="common">コモン</span><span class="rare">レア</span><span class="epic">エピック</span>
           </div>
@@ -952,7 +1017,10 @@
           <ul class="rules">
             <li><b>操作</b>：自分の石を引っ張って離すと、その反対方向へ弾く。短い引きは細かい位置調整に、強い引きは細かく力を加減できるよ。画面の端まで引いてそのまま待つと、パワーをためられる</li>
             <li><b>勝敗</b>：相手の石を全部落としたらラウンド勝利。二人で合計14ターン打ち終わっても決まらなければ、残っている石が多い方、同数なら石の中心までの距離の合計が小さい方の勝ち。3ラウンド先取で優勝。自分の石も落ちるので注意</li>
-            <li><b>スキル</b>：ラウンド前にルーレットで止まった3つから1つ選ぶ。絵を見れば効果が分かるよ。次のラウンドにも残る。対局中は上部の名前の下に両者のスキルがアイコンで並んでいて、1ラウンド1回までのスキルを使い終わると薄くなるよ。枠の色はレアリティで、灰色がコモン、青がレア、紫と金がエピック、特別な金枠がレジェンドの「天鳳」。「天鳳」は本編のスキル選択でのみ、1枠あたり0.001%（10万分の1）で出現し、選んだ瞬間にそのラウンドを即勝利する。両者が同時に選んだら引き分け。「オールマイト」は、二人で合計14ターン打ち終わった時に敵が1個でも残っていると判定に関係なく敗北する。「100均の命綱」は、ラウンド開始前に自分のコマを「軸にするコマ」→「つなぐコマ」の順にタップして綱でつなぐ。軸じゃない方が落ちそうになると綱で軸へ引き戻されるけど、軸が落ちるとつながったコマも一緒に落ちる。「100禁」は、落ちるはずのコマが必ず助かる代わりに相手のコマになってしまう。「ハンマー投げ」「人体錬成」「カキフライ」「ワイルド・スピード」は自分の番に盤面のボタンから発動できて、どれも1ラウンドに1回まで。「ハンマー投げ」は軸にするコマと回すコマをタップすると自動で回り始め、5回転までに画面をタップすると接線方向へ飛ぶ。最初はゆっくりで、後半に急加速して威力も大きく増える。盤面上のメーターが満タンになると勝手に飛んでいく。タイミングを外すと味方に当たったり自分が落ちたりする。「人体錬成」は2回行動する味方を1人選ぶと、残りの味方からランダムに選ばれた1人が生贄として魔法陣に消えて、選んだコマだけがその番に2回弾ける。「カキフライ」は味方1人に能力を与え、そのコマが敵に当たると相手がカキフライになって、そのラウンド中はスキルの恩恵を受けられなくなる。ただし当たったその手では落ちない。「ワイルド・スピード」は味方1人を車にして、指やマウスで描いた道筋を走らせ、走り終わると爆発して近くのコマを吹っ飛ばす。車になったコマは爆発で失われる。道筋には長さの上限がある</li>
+            <li><b>スキル</b>：ラウンド前にルーレットで止まった3つから1つ選ぶ。カードに書かれた「効果」と「注意」を読んで選んでね。選んだスキルは次のラウンドにも残って積み重なっていく。対局中は上部の名前の下に両者のスキルがアイコンで並んでいて、1ラウンド1回までのスキルを使い終わると薄くなるよ。枠の色はレアリティで、灰色がコモン、青がレア、紫と金がエピック、特別な金枠がレジェンド。「自分の番に発動」のスキルは、自分の番に盤面のボタンから使える（1ラウンド1回まで）。「天鳳」は本編のスキル選択でのみ、1枠あたり0.001%（10万分の1）で出現する</li>
+            <li><b>スキル一覧</b>
+              <ul class="rulesSkills" id="rulesSkills"></ul>
+            </li>
             <li><b>オンライン</b>：部屋を作ってコードをフレンドに送ってね。名前とコマの色・形・模様・描いた絵も相手に見えるよ</li>
           </ul>
           <div class="col">
@@ -1213,24 +1281,67 @@ function saveSettings(){
 })();
 var score = {black:0, white:0}, streak = 0, lastWinner = null, scoreCounted = false;
 
-/* skills: picked from 3 random offers before each round */
+/* skills: picked from 3 random offers before each round.
+   tag = when it triggers, desc = what it does, risk = the price.
+   Shown on the draft cards, the trial list and the rules page, so a
+   first-time player knows what will happen before picking. */
 var SKILLS = [
-  {id:"jet", name:"ジェットエンジン", rarity:"common", weight:10},
-  {id:"mashi", name:"オールマイト", rarity:"rare", weight:6},
-  {id:"brake", name:"ツルツル", rarity:"common", weight:10},
-  {id:"danshari", name:"断捨離しすぎた", rarity:"common", weight:10},
-  {id:"lifeline", name:"100均の命綱", rarity:"rare", weight:6},
-  {id:"kin", name:"100禁", rarity:"epic", weight:3.5},
-  {id:"hidden", name:"隠し子", rarity:"epic", weight:3.5},
-  {id:"hammer", name:"ハンマー投げ", rarity:"rare", weight:6},
+  {id:"jet", name:"ジェットエンジン", rarity:"common", weight:10,
+   tag:"常時",
+   desc:"弾く力が1.6倍になり、相手を強く吹き飛ばせる。",
+   risk:"弾いたコマの真後ろ扇形（約70°）にいる味方は、噴射で後ろへ吹き飛んでしまう。位置取りに注意。"},
+  {id:"mashi", name:"オールマイト", rarity:"rare", weight:6,
+   tag:"常時",
+   desc:"自分のコマが約1.3倍大きく、1.2倍重くなる。近くの味方同士は引っ付いて一緒に動く。",
+   risk:"合計14ターン終わった時、敵が1個でも残っていたら判定に関係なく敗北。敵を全滅させるしかない。"},
+  {id:"brake", name:"ツルツル", rarity:"common", weight:10,
+   tag:"常時",
+   desc:"自分のコマの摩擦がほぼなくなり、弱い一撃でも長く滑って遠くまで届く。",
+   risk:"止めたい場所で止まりにくい。当てられた時もよく滑るので、そのまま盤外へ落ちやすい。"},
+  {id:"danshari", name:"断捨離しすぎた", rarity:"common", weight:10,
+   tag:"常時",
+   desc:"自分のコマが小さくなって狙われにくく、弾く力は1.12倍になる。",
+   risk:"重さが0.15倍しかない。当てても相手はあまり動かず、当てられると遠くまで吹き飛ぶ。"},
+  {id:"lifeline", name:"100均の命綱", rarity:"rare", weight:6,
+   tag:"ラウンド開始前に設定",
+   desc:"開始前に味方2個を「軸」と「つなぐコマ」に選んで綱で結ぶ。つないだコマは落ちそうになっても軸へ引き戻され、軸が残る限り落ちない。",
+   risk:"軸のコマが落ちると、つないだコマも一緒に落ちてしまう。軸には落ちにくいコマを選ぼう。"},
+  {id:"kin", name:"100禁", rarity:"epic", weight:3.5,
+   tag:"常時・自動で発動",
+   desc:"自分のコマが盤外へ落ちるたび、盤の端へ這い上がって必ず助かる。回数制限なし。",
+   risk:"助かったコマは相手のコマになる。自分の数が減り、相手の数が増えてしまう。"},
+  {id:"hidden", name:"隠し子", rarity:"epic", weight:3.5,
+   tag:"ラウンド開始時",
+   desc:"小さいコマが1個増え、6個で戦える。残り数の判定でも有利になる。",
+   risk:"大きなデメリットはない。子どもは小さい分、ぶつける面積が狭い。"},
+  {id:"hammer", name:"ハンマー投げ", rarity:"rare", weight:6,
+   tag:"自分の番に発動｜1ラウンド1回",
+   desc:"軸と回すコマを選ぶと自動で回り始める。5回転までにタップで離すと接線方向へ飛び、回すほど速く強くなる。",
+   risk:"5回転で勝手に飛ぶ。タイミングを外すと味方に当たったり、自分が落ちたりする。"},
   {id:"rensei", name:"人体錬成", rarity:"epic", weight:3.5,
+   tag:"自分の番に発動｜1ラウンド1回",
+   desc:"味方1個を選ぶと、そのコマだけその番に2回弾ける。2回目はターン数に数えない。",
+   risk:"残りの味方からランダムに1個が生贄になって消える。1回目で落ちたら2回目はなし。",
    flavor:"かんのいいガキは嫌いだよ"},
   {id:"kaki", name:"カキフライ", rarity:"rare", weight:6,
+   tag:"自分の番に発動｜1ラウンド1回",
+   desc:"味方1個に能力を与える。そのコマが敵に当たると相手はカキフライ化し、そのラウンド中スキルの恩恵を受けられなくなる。",
+   risk:"当たったその手では相手は落ちない。そのラウンド中に当てないと能力は無駄になる。",
    flavor:"旬のいい牡蠣はフライだよ"},
-  {id:"wild", name:"ワイルド・スピード", rarity:"epic", weight:3.5},
+  {id:"wild", name:"ワイルド・スピード", rarity:"epic", weight:3.5,
+   tag:"自分の番に発動｜1ラウンド1回",
+   desc:"味方1個を車にし、指で描いた道筋を走らせる。道中のコマを押しのけ、最後に爆発して周りを吹き飛ばす。",
+   risk:"車になったコマは爆発で失われる。味方も巻き込むし、道筋には長さの上限がある。"},
+  {id:"burst", name:"滅びのバーストストリーム", rarity:"epic", weight:3.5,
+   tag:"自分の番に発動｜1ラウンド1回",
+   desc:"ボタンを押してからコマを弾くと、弾いた方向の一直線上を白いドラゴンがビームで撃ち、線上のコマをまとめて吹き飛ばす。",
+   risk:"味方も巻き込まれる。狙う前に、直線上に味方がいないか確認しよう。"},
   /* 天鳳 never comes from the weighted pool: drawOffers rolls it
      separately at exactly 0.001% for every single offer slot */
   {id:"tenhou", name:"天鳳", rarity:"legend", weight:0,
+   tag:"選んだ瞬間",
+   desc:"選んだ瞬間にそのラウンドを即勝利する。コマを弾く必要はない。",
+   risk:"相手も同時に選んだら引き分けでノーカウント。出現は1枠あたり0.001%だけ。",
    flavor:"レジェンド｜0.001%・選んだ瞬間に即勝利"}
 ];
 var TENHOU_CHANCE = 0.00001; // 0.001% = 1 in 100,000, per offer slot
@@ -1403,6 +1514,20 @@ function skillArt(id){
       '<circle cx="107" cy="33" r="7.5" fill="#f6c945"/>' +
       burst(107, 33, 21, "#d9534a") +
       foe(114, 68, 11) + arrow(106, 60, 118, 78, "#d9534a", 3.6),
+    /* a white dragon behind the shooter breathes a beam straight
+       ahead: foe and ally on the line are both blown away */
+    burst:
+      '<path d="M34 44 L128 34 L128 58 L34 52 Z" fill="rgba(150,205,255,.55)"/>' +
+      '<path d="M34 46 L128 40 L128 52 L34 50 Z" fill="#ffffff"/>' +
+      '<path d="M6 78 Q2 50 18 38 Q8 30 16 18 Q26 30 34 34 L46 40 L38 46 L48 50 L34 56 Q24 66 26 80 Z" fill="#f7fbff" stroke="#7d94ad" stroke-width="2.4" stroke-linejoin="round"/>' +
+      '<path d="M14 34 Q2 22 4 8 Q16 16 22 28 Z" fill="#dcecf8" stroke="#7d94ad" stroke-width="2" stroke-linejoin="round"/>' +
+      '<path d="M22 30 L10 16 M28 33 L20 18" stroke="#7d94ad" stroke-width="2.6" stroke-linecap="round"/>' +
+      '<circle cx="31" cy="42" r="2.6" fill="#1d6fb8"/>' +
+      '<path d="M38 52 l4 5 M44 50 l3 5" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round"/>' +
+      me(24, 74, 11) + arrow(36, 72, 48, 70, "#2a9d8f", 3.4) +
+      ally(82, 58, 11) + arrow(92, 64, 104, 72, "#d9534a", 3.6) +
+      foe(108, 42, 12) + arrow(118, 38, 127, 34, "#2a9d8f", 3.6) +
+      burst(108, 42, 17, "#bfe3ff"),
     /* 天鳳: a golden phoenix spreads its wings over the board and
        the round is decided before a single stone is flicked */
     tenhou:
@@ -1453,6 +1578,8 @@ var drive = null;        // ワイルド・スピード: {color, stoneId, path, 
 var driveTrail = [];     // tyre marks left behind the car
 var dustFx = [];         // dust puffs while driving
 var explosionFx = [];    // the final explosion
+var burstArmed = null;   // 滅びのバーストストリーム: {color} armed, next flick beams
+var burstFx = [];        // white-dragon beam: {x, y, ux, uy, len, hits, t0, seed}
 var pendingRemoteActions = []; // online skill actions that arrived mid-shot
 var roundNum = 1;
 var draft = null;        // {offers, picker, stage, cpuOffers, oppPicked}
@@ -1461,8 +1588,8 @@ var revealTimer = null;
 var pendingShot = null;
 
 function freshSkillUses(){
-  return {black:{hammer:0, rensei:0, kaki:0, wild:0},
-          white:{hammer:0, rensei:0, kaki:0, wild:0}};
+  return {black:{hammer:0, rensei:0, kaki:0, wild:0, burst:0},
+          white:{hammer:0, rensei:0, kaki:0, wild:0, burst:0}};
 }
 function skillUsesLeft(color, id){
   /* once per round, however many stacks are held */
@@ -1540,6 +1667,29 @@ function jetBlastSpeed(shooter, victim, frac){
   var falloff = 1 - Math.min(dist, 900) / 1600;
   return (260 + 460 * frac) * falloff *
          Math.pow(1.35, skillCount(shooter.color, "jet") - 1);
+}
+/* 滅びのバーストストリーム: every stone standing on the straight
+   line ahead of the shooter is caught by the beam, allies included.
+   Shared by the shot itself and its aim guide, so the rings shown
+   while aiming are exactly the stones that will be blown away. */
+var BURST_HALF = 88; // beam half-width the stone centres are tested against
+function burstVictims(stone, ux, uy){
+  return stones.filter(function(o){
+    if (o === stone || !o.alive) return false;
+    var dx = o.x - stone.x, dy = o.y - stone.y;
+    var along = dx * ux + dy * uy;
+    if (along < (stone.r || R) * 0.4) return false;
+    var perp = Math.abs(dx * -uy + dy * ux);
+    return perp <= BURST_HALF + (o.r || R) * 0.3;
+  });
+}
+function burstBeamLength(x, y, ux, uy){
+  var len = 4000;
+  if (ux > 0.0001) len = Math.min(len, (BOARD_W - x) / ux);
+  if (ux < -0.0001) len = Math.min(len, (0 - x) / ux);
+  if (uy > 0.0001) len = Math.min(len, (BOARD_H - y) / uy);
+  if (uy < -0.0001) len = Math.min(len, (0 - y) / uy);
+  return Math.max(0, len);
 }
 
 /* hand-drawn art: a small PNG data URL carried inside the profile, so the
@@ -1700,6 +1850,7 @@ function resetStones(){
   skillSelect = null; hammer = null; renseiState = null;
   magicFx = []; kakiFx = [];
   drive = null; driveTrail = []; dustFx = []; explosionFx = [];
+  burstArmed = null; burstFx = [];
   winner = null; aiming = null; pendingState = null;
   shotsTaken = {black:0, white:0}; judgeReason = null; lastShooter = null;
   tenhouScoreSnapshot = null; tenhouSoundKey = null;
@@ -1805,6 +1956,34 @@ function boom(){
   f.frequency.exponentialRampToValueAtTime(120, t + 0.3);
   var g = ac.createGain(); g.gain.value = 0.5;
   src.connect(f); f.connect(g); g.connect(masterGain); src.start(t);
+}
+function burstSound(){ // white dragon roar + beam sweep
+  if (!soundOn) return;
+  var ac = audio(); if (!ac) return;
+  var t = ac.currentTime;
+  var o = ac.createOscillator(), g = ac.createGain(), f = ac.createBiquadFilter();
+  o.type = "sawtooth";
+  o.frequency.setValueAtTime(150, t);
+  o.frequency.exponentialRampToValueAtTime(420, t + 0.16);
+  o.frequency.exponentialRampToValueAtTime(90, t + 0.62);
+  f.type = "lowpass";
+  f.frequency.setValueAtTime(700, t);
+  f.frequency.exponentialRampToValueAtTime(2600, t + 0.18);
+  f.frequency.exponentialRampToValueAtTime(500, t + 0.62);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.16, t + 0.07);
+  g.gain.exponentialRampToValueAtTime(0.001, t + 0.68);
+  o.connect(f); f.connect(g); g.connect(masterGain);
+  o.start(t); o.stop(t + 0.72);
+  var o2 = ac.createOscillator(), g2 = ac.createGain();
+  o2.type = "sine";
+  o2.frequency.setValueAtTime(1900, t);
+  o2.frequency.exponentialRampToValueAtTime(520, t + 0.5);
+  g2.gain.setValueAtTime(0.0001, t);
+  g2.gain.exponentialRampToValueAtTime(0.07, t + 0.05);
+  g2.gain.exponentialRampToValueAtTime(0.001, t + 0.55);
+  o2.connect(g2); g2.connect(masterGain);
+  o2.start(t); o2.stop(t + 0.58);
 }
 var lastTick = 0;
 function tick(vol, freq){ // soft roulette tick
@@ -2549,7 +2728,7 @@ function drawStone(s, t){
     !(skillSelect.skillId === "kaki" && s.kakiPower) &&
     !(skillSelect.skillId === "wild" && skillSelect.stage === 1);
   if ((phase === "aim" && myTurn() && s.color === turn && s.alive && !aiming &&
-       !skillSelect &&
+       !skillSelect && !(burstArmed && s.kaki) &&
        (!renseiState || renseiState.stoneId === s.id)) ||
       ropeSelectable || skillSelectable){
     var pr = (s.r || R) + 9 + Math.sin(t / 340) * 3.5;
@@ -2976,6 +3155,154 @@ function drawExplosionFx(t){
   });
 }
 
+/* 滅びのバーストストリーム: a white dragon rears up behind the
+   shooter and breathes a beam straight ahead. The beam band is the
+   same width the victims were tested against, so what you see is
+   what got blown away. Gone in under a second. */
+function drawBurstDragon(alpha, bob){
+  // drawn in beam space: +x is the beam direction, mouth at origin
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(0, bob);
+  // coiled body sweeping back and down
+  ctx.beginPath();
+  ctx.moveTo(-34, 26);
+  ctx.quadraticCurveTo(-120, 74, -196, 58);
+  ctx.quadraticCurveTo(-252, 46, -272, 96);
+  ctx.quadraticCurveTo(-218, 108, -168, 104);
+  ctx.quadraticCurveTo(-96, 98, -44, 58);
+  ctx.closePath();
+  ctx.fillStyle = "#f4f9ff"; ctx.fill();
+  ctx.strokeStyle = "rgba(105,135,170,.85)"; ctx.lineWidth = 4; ctx.stroke();
+  // belly shading
+  ctx.beginPath();
+  ctx.moveTo(-52, 52);
+  ctx.quadraticCurveTo(-130, 88, -206, 76);
+  ctx.strokeStyle = "rgba(160,195,230,.8)"; ctx.lineWidth = 9;
+  ctx.lineCap = "round"; ctx.stroke();
+  // wing, spread above the body
+  ctx.beginPath();
+  ctx.moveTo(-96, 30);
+  ctx.quadraticCurveTo(-150, -66, -226, -96);
+  ctx.quadraticCurveTo(-196, -40, -206, 6);
+  ctx.quadraticCurveTo(-168, -22, -150, 22);
+  ctx.quadraticCurveTo(-124, -6, -104, 34);
+  ctx.closePath();
+  ctx.fillStyle = "rgba(220,238,252,.92)"; ctx.fill();
+  ctx.strokeStyle = "rgba(105,135,170,.8)"; ctx.lineWidth = 3.5; ctx.stroke();
+  // neck and head, jaws open around the beam
+  ctx.beginPath();
+  ctx.moveTo(-58, 44);
+  ctx.quadraticCurveTo(-84, -6, -52, -38);
+  ctx.lineTo(-16, -46);
+  ctx.lineTo(26, -22);
+  ctx.lineTo(8, -8);
+  ctx.lineTo(34, 4);
+  ctx.lineTo(2, 16);
+  ctx.lineTo(22, 34);
+  ctx.quadraticCurveTo(-16, 44, -34, 58);
+  ctx.closePath();
+  ctx.fillStyle = "#ffffff"; ctx.fill();
+  ctx.strokeStyle = "rgba(105,135,170,.9)"; ctx.lineWidth = 4;
+  ctx.lineJoin = "round"; ctx.stroke();
+  // horns swept back
+  ctx.beginPath();
+  ctx.moveTo(-34, -40); ctx.quadraticCurveTo(-78, -74, -118, -78);
+  ctx.moveTo(-16, -44); ctx.quadraticCurveTo(-48, -84, -84, -96);
+  ctx.strokeStyle = "#d7e8f6"; ctx.lineWidth = 9; ctx.lineCap = "round";
+  ctx.stroke();
+  ctx.strokeStyle = "rgba(105,135,170,.7)"; ctx.lineWidth = 2.5; ctx.stroke();
+  // mane spikes
+  ctx.beginPath();
+  ctx.moveTo(-56, -30); ctx.lineTo(-88, -44); ctx.lineTo(-62, -12);
+  ctx.lineTo(-94, -16); ctx.lineTo(-66, 6); ctx.lineTo(-96, 12);
+  ctx.lineTo(-64, 28);
+  ctx.strokeStyle = "rgba(140,180,220,.9)"; ctx.lineWidth = 5;
+  ctx.lineJoin = "round"; ctx.stroke();
+  // eye and teeth
+  ctx.beginPath(); ctx.arc(-22, -26, 6, 0, 6.29);
+  ctx.fillStyle = "#1d6fb8"; ctx.fill();
+  ctx.beginPath(); ctx.arc(-20, -28, 2, 0, 6.29);
+  ctx.fillStyle = "#ffffff"; ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(2, -10); ctx.lineTo(8, 2); ctx.lineTo(14, -8);
+  ctx.moveTo(0, 18); ctx.lineTo(7, 8); ctx.lineTo(13, 20);
+  ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 4; ctx.lineJoin = "round";
+  ctx.stroke();
+  ctx.restore();
+}
+function drawBurstFx(t){
+  burstFx = burstFx.filter(function(fx){ return t - fx.t0 < 880; });
+  burstFx.forEach(function(fx){
+    var prog = Math.min(1, (t - fx.t0) / 880);
+    var alpha = prog < 0.12 ? prog / 0.12
+      : prog > 0.55 ? Math.max(0, 1 - (prog - 0.55) / 0.45) : 1;
+    if (reducedMotion) alpha *= 0.75;
+    var reach = fx.len * Math.min(1, 0.25 + prog * 1.7);
+    var pulse = reducedMotion ? 1 : 1 + Math.sin(t / 38 + fx.seed) * 0.08;
+    ctx.save();
+    ctx.translate(fx.x, fx.y);
+    ctx.rotate(Math.atan2(fx.uy, fx.ux));
+    // beam: glow, body, core
+    var layers = [
+      [BURST_HALF * 2.15 * pulse, "rgba(130,195,255," + (0.34 * alpha) + ")"],
+      [BURST_HALF * 1.45 * pulse, "rgba(205,235,255," + (0.75 * alpha) + ")"],
+      [BURST_HALF * 0.78 * pulse, "rgba(255,255,255," + (0.96 * alpha) + ")"],
+      [16, "rgba(255,255,255," + alpha + ")"]
+    ];
+    ctx.lineCap = "round";
+    layers.forEach(function(layer){
+      ctx.beginPath();
+      ctx.moveTo(0, 0); ctx.lineTo(reach, 0);
+      ctx.strokeStyle = layer[1]; ctx.lineWidth = layer[0]; ctx.stroke();
+    });
+    // crackling edges
+    if (!reducedMotion){
+      [-1, 1].forEach(function(side){
+        ctx.beginPath();
+        for (var d = 0; d <= reach; d += 64){
+          var off = side * BURST_HALF * (0.82 +
+            0.3 * Math.sin(fx.seed + d * 0.021 + t / 30 * side));
+          if (d === 0) ctx.moveTo(d, off * 0.4);
+          else ctx.lineTo(d, off);
+        }
+        ctx.strokeStyle = "rgba(190,228,255," + (0.8 * alpha) + ")";
+        ctx.lineWidth = 4; ctx.stroke();
+      });
+    }
+    // muzzle flash where the beam leaves the mouth
+    var mg = ctx.createRadialGradient(0, 0, 2, 0, 0, 120);
+    mg.addColorStop(0, "rgba(255,255,255," + (0.95 * alpha) + ")");
+    mg.addColorStop(0.45, "rgba(180,222,255," + (0.55 * alpha) + ")");
+    mg.addColorStop(1, "rgba(140,200,255,0)");
+    ctx.beginPath(); ctx.arc(0, 0, 120, 0, 6.29);
+    ctx.fillStyle = mg; ctx.fill();
+    drawBurstDragon(alpha,
+      reducedMotion ? 0 : Math.sin(t / 90 + fx.seed) * 5);
+    ctx.restore();
+    // white star bursts on every stone the beam caught
+    fx.hits.forEach(function(h){
+      var hp = Math.min(1, Math.max(0, (prog - 0.08) / 0.5));
+      if (hp <= 0 || hp >= 1) return;
+      var fade = 1 - hp;
+      ctx.save();
+      ctx.translate(h.x, h.y);
+      ctx.rotate(fx.seed + hp * 0.7);
+      ctx.strokeStyle = "rgba(255,255,255," + (0.9 * fade) + ")";
+      ctx.lineWidth = 6 - hp * 3; ctx.lineCap = "round";
+      for (var k = 0; k < 6; k++){
+        var a = k * Math.PI / 3;
+        var r0 = 26 + hp * 58;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * r0 * 0.45, Math.sin(a) * r0 * 0.45);
+        ctx.lineTo(Math.cos(a) * r0, Math.sin(a) * r0);
+        ctx.stroke();
+      }
+      ctx.restore();
+    });
+  });
+}
+
 /* collision flash at the contact point, scaled by hit strength:
    a weak touch is a small faint ring, a hard hit bursts with a
    bright core, double ring and a spray of sparks. All gone within
@@ -3329,6 +3656,30 @@ function drawAim(t){
     ctx.strokeStyle = "rgba(255,250,235,.5)"; ctx.lineWidth = 2.6;
     ctx.setLineDash([6, 8]); ctx.stroke(); ctx.setLineDash([]);
   }
+  // burst stream armed: the beam band ahead, and a ring on every
+  // stone it would catch — red for allies, so the price is visible
+  if (burstArmed && burstArmed.color === s.color && !s.kaki &&
+      len >= MIN_PULL){
+    var beamLen = burstBeamLength(s.x, s.y, ux, uy);
+    ctx.save();
+    ctx.translate(s.x, s.y);
+    ctx.rotate(Math.atan2(uy, ux));
+    ctx.fillStyle = "rgba(170,220,255,.20)";
+    ctx.fillRect(0, -BURST_HALF, beamLen, BURST_HALF * 2);
+    ctx.strokeStyle = "rgba(230,246,255,.75)";
+    ctx.lineWidth = 3; ctx.setLineDash([16, 12]);
+    ctx.beginPath();
+    ctx.moveTo(0, -BURST_HALF); ctx.lineTo(beamLen, -BURST_HALF);
+    ctx.moveTo(0, BURST_HALF); ctx.lineTo(beamLen, BURST_HALF);
+    ctx.stroke(); ctx.setLineDash([]);
+    ctx.restore();
+    burstVictims(s, ux, uy).forEach(function(o){
+      ctx.beginPath(); ctx.arc(o.x, o.y, (o.r || R) + 11, 0, 6.29);
+      ctx.strokeStyle = o.color === s.color
+        ? "rgba(217,53,44,.95)" : "rgba(255,255,255,.95)";
+      ctx.lineWidth = 5; ctx.stroke();
+    });
+  }
   // jet: ring + arrow on every ally the exhaust would blast
   drawJetVictims({stone:s, ux:ux, uy:uy, len:len, eff:eff}, t || 0);
   // selected ring (trembles as the power builds) + power arc with
@@ -3411,6 +3762,7 @@ function render(t){
   drawSkillMarks(t);
   drawHammerOver(t);
   drawExplosionFx(t);
+  drawBurstFx(t);
   drawWinGlow(t);
   drawImpactFx(t);
   // 100禁: a forbidden-sign flash where a stone just defected
@@ -3765,8 +4117,43 @@ function fire(stone, vx, vy, fromRemote){
     if (jetFx.length > 4) jetFx.shift();
     boom();
   }
+  /* 滅びのバーストストリーム: armed before the flick, the white
+     dragon beams straight along the shot direction and blows away
+     every stone on that line, allies included. A fried stone cannot
+     call the dragon; the arming lapses with the turn either way. */
+  var burstFired = false;
+  if (burstArmed && burstArmed.color === stone.color){
+    burstArmed = null;
+    if (!stone.kaki && spd > 0 &&
+        skillUsesLeft(stone.color, "burst") > 0){
+      skillUses[stone.color].burst++;
+      burstFired = true;
+      var bux = vx / spd, buy = vy / spd;
+      var hits = burstVictims(stone, bux, buy);
+      hits.forEach(function(o){
+        var dx = o.x - stone.x, dy = o.y - stone.y;
+        var side = dx * -buy + dy * bux; // signed offset from the line
+        var power = 1080 / Math.pow(Math.max(0.12, o.mass || 1), 0.35);
+        o.vx += bux * power + -buy * Math.sign(side) * 130;
+        o.vy += buy * power + bux * Math.sign(side) * 130;
+        var osp = Math.hypot(o.vx, o.vy);
+        if (osp > 1500){ o.vx *= 1500 / osp; o.vy *= 1500 / osp; }
+      });
+      burstFx.push({x:stone.x, y:stone.y, ux:bux, uy:buy,
+        len:burstBeamLength(stone.x, stone.y, bux, buy),
+        hits:hits.map(function(o){ return {x:o.x, y:o.y}; }),
+        t0:performance.now(), seed:Math.random() * 6.283});
+      if (burstFx.length > 3) burstFx.shift();
+      burstSound();
+      if (mode === "local" || lastShooter === myColor){
+        try{
+          if (navigator.vibrate) navigator.vibrate(45);
+        }catch(e){}
+      }
+    }
+  }
   if (isOnline() && !fromRemote && conn && conn.open){
-    conn.send({type:"shot", id:stone.id, vx:vx, vy:vy});
+    conn.send({type:"shot", id:stone.id, vx:vx, vy:vy, burst:burstFired});
   }
   updateStatus();
 }
@@ -3860,6 +4247,7 @@ function resolveDoubleTenhou(){
   return true;
 }
 function finishTurn(){
+  burstArmed = null; // arming only lasts for the turn it was pressed on
   stones.forEach(function(s){ s.kakiShield = false; }); // fried shield was for that move
   var b = aliveCount("black"), w = aliveCount("white");
   if (b === 0 || w === 0){
@@ -3935,7 +4323,7 @@ function applyState(msg){
     ["black", "white"].forEach(function(c){
       var mu = msg.skillUses[c];
       if (!mu || typeof mu !== "object") return;
-      ["hammer", "rensei", "kaki", "wild"].forEach(function(id){
+      ["hammer", "rensei", "kaki", "wild", "burst"].forEach(function(id){
         if (typeof mu[id] === "number" && isFinite(mu[id]))
           skillUses[c][id] = Math.max(0, Math.min(9, mu[id] | 0));
       });
@@ -4074,18 +4462,30 @@ function draftHeader(title, whoColor, sub){
   }
   $("draftSub").textContent = sub || "";
 }
-function skillCardHtml(skill){
-  return skillArt(skill.id) + '<span class="sText"><span class="sName">' +
-    esc(skill.name) + "</span>" +
+function skillTextHtml(skill){
+  return '<span class="sText"><span class="sName' +
+    (skill.name.length > 10 ? " long" : "") + '">' + esc(skill.name) + "</span>" +
+    (skill.tag ? '<span class="sTag">' + esc(skill.tag) + "</span>" : "") +
+    (skill.desc ? '<span class="sDesc"><b>効果</b>' + esc(skill.desc) + "</span>" : "") +
+    (skill.risk ? '<span class="sRisk"><b>注意</b>' + esc(skill.risk) + "</span>" : "") +
     (skill.flavor ? '<span class="sFlavor">' + esc(skill.flavor) + "</span>" : "") +
     "</span>";
+}
+function skillCardHtml(skill){
+  return skillArt(skill.id) + skillTextHtml(skill);
+}
+function skillAriaLabel(skill){
+  return skill.name + "（" + RARITY_LABEL[skill.rarity] + "）" +
+    (skill.tag ? "。" + skill.tag : "") +
+    (skill.desc ? "。効果：" + skill.desc : "") +
+    (skill.risk ? " 注意：" + skill.risk : "");
 }
 function skillOptionButton(skill, i, onPick){
   var b = document.createElement("button");
   b.type = "button";
   b.className = "skillOpt " + skill.rarity;
   b.style.animationDelay = (i * 0.09) + "s";
-  b.setAttribute("aria-label", skill.name + "（" + RARITY_LABEL[skill.rarity] + "）");
+  b.setAttribute("aria-label", skillAriaLabel(skill));
   b.innerHTML = skillCardHtml(skill);
   b.addEventListener("click", function(){ audio(); onPick(skill); });
   return b;
@@ -4109,8 +4509,7 @@ function finishSpin(){
     card.shown = card.skill;
     card.btn.className = "skillOpt landed " + card.skill.rarity;
     card.btn.innerHTML = skillCardHtml(card.skill);
-    card.btn.setAttribute("aria-label",
-      card.skill.name + "（" + RARITY_LABEL[card.skill.rarity] + "）");
+    card.btn.setAttribute("aria-label", skillAriaLabel(card.skill));
   });
   draft.spinDone = true;
   if (wasSpinning) tick(1.6, 900);
@@ -4130,8 +4529,7 @@ function spinOffers(cards){
         card.shown = card.skill;
         card.btn.className = "skillOpt landed " + card.skill.rarity;
         card.btn.innerHTML = skillCardHtml(card.skill);
-        card.btn.setAttribute("aria-label",
-      card.skill.name + "（" + RARITY_LABEL[card.skill.rarity] + "）");
+        card.btn.setAttribute("aria-label", skillAriaLabel(card.skill));
         clack(0.55);
         if (cards.every(function(c){ return c.landed; })){
           draft.spinning = false;
@@ -4165,7 +4563,8 @@ function renderOffers(picker, offers, sub){
     return;
   }
   clearSpin();
-  draftHeader("スキルを選ぼう", picker, sub);
+  draftHeader("スキルを選ぼう", picker,
+    sub || "効果と注意を読んで、1つ選ぼう");
   var body = $("draftBody");
   body.innerHTML = "";
   var list = document.createElement("div");
@@ -4381,8 +4780,7 @@ function pickSkill(picker, skill){
       var body2 = $("draftBody");
       body2.innerHTML =
         '<div class="pickedName ' + skill.rarity + '">' + skillArt(skill.id) +
-        "<span>" + esc(skill.name) + "</span>" +
-        (skill.flavor ? '<span class="sFlavor">' + esc(skill.flavor) + "</span>" : "") +
+        skillTextHtml(skill) +
         "</div>" +
         '<div class="spinner" aria-hidden="true"></div>' +
         "<p>" + esc(displayName(other(myColor))) + "が選ぶのを待っています…</p>";
@@ -4490,7 +4888,10 @@ function startAimPhase(){
   if (pendingShot){
     var ps = pendingShot; pendingShot = null;
     var s = stones.filter(function(x){ return x.id === ps.id; })[0];
-    if (s && s.color === turn) fire(s, ps.vx, ps.vy, true);
+    if (s && s.color === turn){
+      if (ps.burst) burstArmed = {color:turn};
+      fire(s, ps.vx, ps.vy, true);
+    }
   }
   if (phase === "aim") processPendingRemoteActions();
   if (mode === "cpu" && turn === "white" && phase === "aim")
@@ -4887,7 +5288,7 @@ function showResult(){
    100均の命綱. Online, the choice is sent to the opponent and both
    terminals apply the same thing; the host's settled state then
    confirms skill uses, fried stones and the double action. */
-var ACTIVE_SKILLS = ["hammer", "rensei", "kaki", "wild"];
+var ACTIVE_SKILLS = ["hammer", "rensei", "kaki", "wild", "burst"];
 var skillBarSig = "";
 function ownSelectable(color){
   return stones.filter(function(s){
@@ -4912,6 +5313,7 @@ function availableActiveSkills(color){
     if (id === "kaki")
       return ownSelectable(color).some(function(s){ return !s.kakiPower; });
     if (id === "wild") return ownSelectable(color).length >= 1;
+    if (id === "burst") return ownSelectable(color).length >= 1;
     return false;
   });
 }
@@ -4924,6 +5326,10 @@ function guidanceText(){
       return "タップで離す！ " + rot + "/5回転";
     }
     return displayName(hammer.color) + "が回しています…";
+  }
+  if (burstArmed){
+    var bWho = mode === "local" ? displayName(burstArmed.color) + "：" : "";
+    return bWho + "弾くと一直線ビーム！味方も巻き込む";
   }
   if (skillSelect){
     var who = mode === "local" ? displayName(turn) + "：" : "";
@@ -4948,18 +5354,34 @@ function updateSkillBar(){
   if (!bar) return;
   var show = mode !== "menu" && phase === "aim" && myTurn() &&
              !aiming && !renseiState;
-  var avail = show && !skillSelect ? availableActiveSkills(turn) : [];
-  var sig = [show, skillSelect ? skillSelect.skillId : "", avail.join(","),
+  var avail = show && !skillSelect && !burstArmed
+    ? availableActiveSkills(turn) : [];
+  var sig = [show, skillSelect ? skillSelect.skillId : "",
+             burstArmed ? burstArmed.color : "", avail.join(","),
              avail.map(function(id){ return skillUsesLeft(turn, id); }).join(","),
              turn, mode].join("|");
   if (sig === skillBarSig) return;
   skillBarSig = sig;
   bar.innerHTML = "";
-  if (!show || (!skillSelect && !avail.length)){
+  if (!show || (!skillSelect && !burstArmed && !avail.length)){
     bar.style.display = "none";
     return;
   }
   bar.style.display = "flex";
+  if (burstArmed){
+    var disarm = document.createElement("button");
+    disarm.type = "button";
+    disarm.className = "cancel";
+    disarm.textContent = "バーストをやめる";
+    disarm.addEventListener("click", function(){
+      audio();
+      burstArmed = null;
+      tick(1, 900);
+      updateStatus();
+    });
+    bar.appendChild(disarm);
+    return;
+  }
   if (skillSelect){
     var cancel = document.createElement("button");
     cancel.type = "button";
@@ -4983,13 +5405,20 @@ function updateSkillBar(){
     var left = skillUsesLeft(turn, id);
     var b = document.createElement("button");
     b.type = "button";
-    b.className = skill.rarity;
+    b.className = skill.rarity + (id === "burst" ? " burstBtn" : "");
     b.textContent = skill.name + (left > 1 ? " ×" + left : "");
-    b.setAttribute("aria-label", skill.name + "を使う");
+    b.setAttribute("aria-label", skill.name + "を使う" +
+      (skill.desc ? "。効果：" + skill.desc : "") +
+      (skill.risk ? " 注意：" + skill.risk : ""));
     b.addEventListener("click", function(){
       audio();
       if (phase !== "aim" || !myTurn() || aiming) return;
-      skillSelect = {skillId:id, stage:0, firstId:null, hint:""};
+      if (id === "burst"){
+        /* no stone to choose: arm it, then the next flick beams */
+        burstArmed = {color:turn};
+      } else {
+        skillSelect = {skillId:id, stage:0, firstId:null, hint:""};
+      }
       clack(0.8);
       updateStatus();
     });
@@ -5832,6 +6261,20 @@ function cpuShot(){
                                 : best.edgeDist > 170 && Math.random() < 0.55)){
     grantKaki("white", best.m, false);
   }
+  /* 滅びのバーストストリーム: arm it when the beam line catches
+     more enemies than allies (the aim preview shows the band, so
+     the player can see it coming) */
+  if (!renseiState && !best.m.kaki &&
+      availableActiveSkills("white").indexOf("burst") >= 0){
+    var beamHits = burstVictims(best.m, Math.cos(ang), Math.sin(ang));
+    var foesHit = beamHits.filter(function(o){
+      return o.color === "black";
+    }).length;
+    var alliesHit = beamHits.length - foesHit;
+    if (foesHit >= 1 && foesHit > alliesHit &&
+        Math.random() < (foesHit >= 2 || remainingTurns() <= 3 ? 0.9 : 0.62))
+      burstArmed = {color:"white"};
+  }
   // telegraph: brief aim preview
   aiming = {stone:best.m, sx:best.m.x, sy:best.m.y,
             cx:best.m.x - Math.cos(ang) * Math.min(MAX_PULL,
@@ -5995,6 +6438,8 @@ function renderHeldSkills(color){
     return '<span class="heldSkill ' + skill.rarity +
       (spent(id) ? " used" : "") + '" title="' +
       esc(skill.name + "（" + RARITY_LABEL[skill.rarity] + "）" +
+          (skill.desc ? " 効果：" + skill.desc : "") +
+          (skill.risk ? " 注意：" + skill.risk : "") +
           (spent(id) ? " 使用済み" : "")) + '">' +
       skillArt(id) +
       (counts[id] > 1
@@ -6049,6 +6494,8 @@ function updateStatus(){
     else if (phase === "rope") tt = "100均の命綱";
     else if (phase === "hammer") tt = "ハンマー投げ";
     else if (phase === "drive") tt = "ワイルド・スピード";
+    else if (burstArmed)
+      tt = narrow ? "バースト発動中" : "滅びのバーストストリーム";
     else if (skillSelect) tt = SKILL_MAP[skillSelect.skillId].name;
     else if (phase === "over"){
       var mine = isOnline() || mode === "cpu";
@@ -6274,6 +6721,7 @@ function bindConn(c, asHost){
           String(msg.id).charAt(0) === (senderColor === "black" ? "b" : "w")){
         pendingShot = msg; // opponent started a hair earlier; fire when our round begins
       } else if (s && s.color === senderColor && turn === senderColor && phase === "aim"){
+        if (msg.burst) burstArmed = {color:senderColor};
         fire(s, msg.vx, msg.vy, true);
       }
     }
@@ -6329,6 +6777,21 @@ function startTrial(id){
   startGame("cpu", "black", "black", {trialSkill:id});
 }
 (function renderTrialList(){
+  /* the rules page lists every skill with the same explanation text
+     as the cards, 天鳳 included */
+  var rules = $("rulesSkills");
+  if (rules) rules.innerHTML = SKILLS.map(function(skill){
+    return "<li><span class=\"rsHead\"><span class=\"rsName\">" +
+      esc(skill.name) + "</span><span class=\"rsMeta\">" +
+      esc(RARITY_LABEL[skill.rarity]) +
+      (skill.tag ? "｜" + esc(skill.tag) : "") + "</span></span>" +
+      (skill.desc ? "<span class=\"rsDesc\"><b>効果</b> " +
+        esc(skill.desc) + "</span><br/>" : "") +
+      (skill.risk ? "<span class=\"rsRisk\"><b>注意</b> " +
+        esc(skill.risk) + "</span>" : "") +
+      (skill.flavor ? "<br/><span class=\"rsFlavor\">" +
+        esc(skill.flavor) + "</span>" : "") + "</li>";
+  }).join("");
   var list = $("trialList");
   /* 天鳳 is not in the trial list: it only ever appears in the real
      skill draft, at 0.001% per slot */
@@ -6337,8 +6800,7 @@ function startTrial(id){
     var b = document.createElement("button");
     b.type = "button";
     b.className = "skillOpt trialOpt " + skill.rarity;
-    b.setAttribute("aria-label",
-      skill.name + "（" + RARITY_LABEL[skill.rarity] + "）をお試し");
+    b.setAttribute("aria-label", skillAriaLabel(skill) + "。タップでお試し");
     b.innerHTML = skillCardHtml(skill);
     b.addEventListener("click", function(){ startTrial(skill.id); });
     list.appendChild(b);
