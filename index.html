@@ -1526,16 +1526,16 @@ function skillArt(id){
     /* claws grip the frame and a light-blue head pushes in over it,
        beaming straight ahead: foe and ally on the line both go */
     burst:
-      '<path d="M38 42 L128 34 L128 58 L38 52 Z" fill="rgba(47,195,242,.55)"/>' +
-      '<path d="M38 45 L128 40 L128 52 L38 50 Z" fill="#c9f2fd"/>' +
-      '<path d="M4 16 Q16 12 22 20 M4 26 Q15 24 20 30 M4 76 Q16 80 22 72 M4 66 Q15 68 20 62" fill="none" stroke="#2e4a5a" stroke-width="7" stroke-linecap="round"/>' +
-      '<path d="M4 16 Q16 12 22 20 M4 26 Q15 24 20 30 M4 76 Q16 80 22 72 M4 66 Q15 68 20 62" fill="none" stroke="#a9dff0" stroke-width="4.6" stroke-linecap="round"/>' +
-      '<path d="M8 34 Q20 24 34 28 L48 36 L40 42 L50 46 L36 54 Q22 60 14 56 Q6 46 8 34 Z" fill="#d81f26"/>' +
-      '<path d="M4 30 Q18 16 36 22 Q48 27 52 35 Q40 38 26 36 Q10 36 4 30 Z" fill="#a9dff0" stroke="#2e4a5a" stroke-width="2.2" stroke-linejoin="round"/>' +
-      '<path d="M10 56 Q24 62 40 58 Q50 55 50 49 Q34 52 20 50 Q10 50 10 56 Z" fill="#a9dff0" stroke="#2e4a5a" stroke-width="2.2" stroke-linejoin="round"/>' +
-      '<path d="M14 26 L4 16 L20 20 Z M24 22 L16 10 L30 17 Z" fill="#8fd2ea" stroke="#2e4a5a" stroke-width="1.8" stroke-linejoin="round"/>' +
-      '<path d="M32 37 l3 5 l3 -5 M42 37 l3 5 l3 -5" fill="#ffffff"/>' +
-      '<ellipse cx="26" cy="29" rx="3.4" ry="2.1" fill="#1d6fe0" transform="rotate(-18 26 29)"/>' +
+      '<path d="M54 40 L128 34 L128 58 L54 54 Z" fill="rgba(47,195,242,.55)"/>' +
+      '<path d="M54 44 L128 40 L128 52 L54 51 Z" fill="#c9f2fd"/>' +
+      '<path d="M2 10 Q9 7 13 12 M2 18 Q8 17 12 21 M2 82 Q9 85 13 80 M2 74 Q8 75 12 71" fill="none" stroke="#2e4a5a" stroke-width="5" stroke-linecap="round"/>' +
+      '<path d="M2 10 Q9 7 13 12 M2 18 Q8 17 12 21 M2 82 Q9 85 13 80 M2 74 Q8 75 12 71" fill="none" stroke="#a9dff0" stroke-width="3.2" stroke-linecap="round"/>' +
+      '<path d="M6 34 Q22 22 42 27 L60 36 L48 43 L62 48 L44 58 Q26 66 14 60 Q4 48 6 34 Z" fill="#d81f26"/>' +
+      '<path d="M2 26 Q20 8 44 16 Q60 22 66 34 Q50 38 32 36 Q12 36 2 26 Z" fill="#a9dff0" stroke="#2e4a5a" stroke-width="2.4" stroke-linejoin="round"/>' +
+      '<path d="M8 60 Q26 68 46 63 Q60 59 60 51 Q40 55 22 53 Q8 52 8 60 Z" fill="#a9dff0" stroke="#2e4a5a" stroke-width="2.4" stroke-linejoin="round"/>' +
+      '<path d="M16 20 L4 8 L24 14 Z M30 15 L20 2 L38 11 Z" fill="#8fd2ea" stroke="#2e4a5a" stroke-width="1.8" stroke-linejoin="round"/>' +
+      '<path d="M40 37 l3.5 6 l3.5 -6 M52 37 l3.5 6 l3.5 -6" fill="#ffffff"/>' +
+      '<ellipse cx="34" cy="24" rx="4.4" ry="2.7" fill="#1d6fe0" transform="rotate(-18 34 24)"/>' +
       me(24, 74, 11) + arrow(36, 72, 48, 70, "#2a9d8f", 3.4) +
       ally(82, 58, 11) + arrow(92, 64, 104, 72, "#d9534a", 3.6) +
       foe(108, 42, 12) + arrow(118, 38, 127, 34, "#2a9d8f", 3.6) +
@@ -3394,6 +3394,7 @@ function drawBurstClaw(gx, gy, nx, ny, tx, ty, grip, alpha){
   ctx.save();
   ctx.globalAlpha = alpha;
   ctx.translate(gx - nx * slide, gy - ny * slide);
+  ctx.scale(0.62, 0.62);   // small hands — the head is the star
   // shadow the hand casts on the frame
   ctx.beginPath();
   ctx.ellipse(nx * 34, ny * 34, 86, 46, Math.atan2(ty, tx), 0, 6.29);
@@ -3435,6 +3436,7 @@ function drawBurstClaw(gx, gy, nx, ny, tx, ty, grip, alpha){
 function drawBurstHead(alpha, jaw){
   ctx.save();
   ctx.globalAlpha = alpha;
+  ctx.scale(1.6, 1.6);   // a properly big head, mouth still at the origin
   ctx.lineJoin = "round";
   var skin = "#a9dff0", line = "rgba(46,74,90,.9)";
   // neck, thick where it leaves the board
@@ -3562,24 +3564,24 @@ function drawBurstFx(t){
     ctx.translate(fx.x, fx.y);
     ctx.rotate(Math.atan2(fx.uy, fx.ux));
     if (fx.ux < 0) ctx.scale(1, -1);   // keep the head the right way up
-    var mouthX = -tBack + 175;         // mouth sits just inside the frame
+    var mouthX = -tBack + 120;         // mouth sits just inside the frame
     var reach = fx.len * Math.min(1, 0.3 + beamP * 1.4);
 
     if (beamAlpha > 0.01){
       ctx.lineCap = "round";
       // thin stream from the mouth up to the shooter
-      if (mouthX + 40 < 0){
+      if (mouthX + 90 < 0){
         ctx.beginPath();
-        ctx.moveTo(mouthX + 40, 0); ctx.lineTo(0, 0);
+        ctx.moveTo(mouthX + 90, 0); ctx.lineTo(0, 0);
         ctx.strokeStyle = "rgba(47,195,242," + (0.5 * beamAlpha) + ")";
         ctx.lineWidth = 34 * pulse; ctx.stroke();
         ctx.beginPath();
-        ctx.moveTo(mouthX + 40, 0); ctx.lineTo(0, 0);
+        ctx.moveTo(mouthX + 90, 0); ctx.lineTo(0, 0);
         ctx.strokeStyle = "rgba(210,246,255," + (0.8 * beamAlpha) + ")";
         ctx.lineWidth = 14; ctx.stroke();
       }
       // the beam itself: light blue, paler at the core
-      var startX = Math.max(0, mouthX + 40);
+      var startX = Math.max(0, mouthX + 90);
       if (reach < startX) reach = startX;
       var layers = [
         [BURST_HALF * 2.1 * pulse, "rgba(47,195,242," + (0.38 * beamAlpha) + ")"],
@@ -3607,11 +3609,11 @@ function drawBurstFx(t){
         });
       }
       // flash where the beam leaves the mouth
-      var mg = ctx.createRadialGradient(mouthX + 60, 0, 2, mouthX + 60, 0, 130);
+      var mg = ctx.createRadialGradient(mouthX + 115, 0, 2, mouthX + 115, 0, 150);
       mg.addColorStop(0, "rgba(240,253,255," + (0.95 * beamAlpha) + ")");
       mg.addColorStop(0.45, "rgba(120,220,250," + (0.55 * beamAlpha) + ")");
       mg.addColorStop(1, "rgba(47,195,242,0)");
-      ctx.beginPath(); ctx.arc(mouthX + 60, 0, 130, 0, 6.29);
+      ctx.beginPath(); ctx.arc(mouthX + 115, 0, 150, 0, 6.29);
       ctx.fillStyle = mg; ctx.fill();
     }
 
