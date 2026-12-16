@@ -85,6 +85,21 @@
   .heldSkill .skillArt{width:100%; display:block;}
   .heldSkill svg{width:100%; height:100%; display:block;}
   .heldSkill.used{opacity:.34; filter:grayscale(.85);}
+  /* 断捨離コンボ: the two partner icons get a red/gold frame and a
+     badge sits beside them, so both players can see it is live */
+  .heldSkill.comboPart{border-color:#d9352c;
+    box-shadow:0 0 0 1.5px #f0b429, 0 0 8px rgba(217,53,44,.8);}
+  .comboBadge{display:inline-flex; align-items:center; flex:none;
+    padding:2px 7px; border-radius:999px; white-space:nowrap;
+    background:linear-gradient(180deg,#c0271b,#8f1a10); color:#fff3d6;
+    border:1px solid #f0b429; font-size:.62rem; font-weight:900;
+    letter-spacing:.04em; line-height:1.35;
+    box-shadow:0 0 8px rgba(217,53,44,.55);}
+  @media (prefers-reduced-motion:no-preference){
+    .comboBadge{animation:comboPulse 1.15s ease-in-out infinite alternate;}
+  }
+  @keyframes comboPulse{from{box-shadow:0 0 4px rgba(217,53,44,.4);}
+    to{box-shadow:0 0 11px rgba(217,53,44,.9);}}
   .heldSkill .heldCount{position:absolute; right:1px; bottom:1px;
     padding:0 3px; border-radius:999px; background:rgba(22,16,10,.82);
     color:#f7f1e3; font-size:9px; font-weight:900; line-height:1.3;}
@@ -149,7 +164,7 @@
     border:1px solid rgba(255,226,170,.42); box-shadow:0 8px 22px rgba(0,0,0,.35);}
   #ropeHint[hidden]{display:none;}
   /* ハンマー投げ: meter counting down to the automatic release at
-     5 rotations; the fill surges late, matching the acceleration */
+     6 rotations; the fill surges late, matching the acceleration */
   #hammerMeter{position:absolute; z-index:4; pointer-events:none;
     left:50%; transform:translateX(-50%); width:min(520px,88%);
     top:calc(60px + env(safe-area-inset-top,0px));
@@ -167,15 +182,15 @@
     box-shadow:inset 0 1px 3px rgba(0,0,0,.55);}
   /* last rotation: the danger zone where it flies off by itself */
   #hammerMeter .hmTrack::before{content:""; position:absolute; top:0; bottom:0;
-    right:0; width:20%; background:rgba(217,53,44,.34);}
+    right:0; width:16.67%; background:rgba(217,53,44,.34);}
   #hammerMeter .hmFill{position:absolute; inset:0; border-radius:999px;
     transform-origin:left center; transform:scaleX(0);
     background:linear-gradient(90deg,#2a9d8f 0%,#7fb069 38%,#e8b93c 62%,
       #e8843c 82%,#d9352c 100%);}
   #hammerMeter .hmTicks{position:absolute; inset:0;
     background:repeating-linear-gradient(90deg,
-      transparent 0, transparent calc(20% - 2px),
-      rgba(22,16,10,.75) calc(20% - 2px), rgba(22,16,10,.75) 20%);}
+      transparent 0, transparent calc(16.67% - 2px),
+      rgba(22,16,10,.75) calc(16.67% - 2px), rgba(22,16,10,.75) 16.67%);}
   #hammerMeter.danger{border-color:rgba(217,53,44,.85);}
   #hammerMeter.danger .hmRight{color:#ff8a7a;}
   @media (prefers-reduced-motion:no-preference){
@@ -228,6 +243,7 @@
     .heldSkills{gap:2px; min-height:15px;}
     .heldSkill{width:21px; border-width:1.5px; border-radius:4px;}
     .heldEmpty{font-size:.55rem;}
+    .comboBadge{font-size:.54rem; padding:1px 5px;}
     .playerSide .who{font-size:.76rem; max-width:3.8em; flex:none;}
     .playerSide .pips{font-size:.6rem; letter-spacing:0;}
     /* narrow portrait: the name and skill icons matter more than the
@@ -1017,7 +1033,7 @@
           <ul class="rules">
             <li><b>操作</b>：自分の石を引っ張って離すと、その反対方向へ弾く。短い引きは細かい位置調整に、強い引きは細かく力を加減できるよ。画面の端まで引いてそのまま待つと、パワーをためられる</li>
             <li><b>勝敗</b>：相手の石を全部落としたらラウンド勝利。二人で合計14ターン打ち終わっても決まらなければ、残っている石が多い方、同数なら石の中心までの距離の合計が小さい方の勝ち。3ラウンド先取で優勝。自分の石も落ちるので注意</li>
-            <li><b>スキル</b>：ラウンド前にルーレットで止まった3つから1つ選ぶ。カードに書かれた「効果」と「注意」を読んで選んでね。選んだスキルは次のラウンドにも残って積み重なっていく。対局中は上部の名前の下に両者のスキルがアイコンで並んでいて、1ラウンド1回までのスキルを使い終わると薄くなるよ。枠の色はレアリティで、灰色がコモン、青がレア、紫と金がエピック、特別な金枠がレジェンド。「自分の番に発動」のスキルは、自分の番に盤面のボタンから使える（1ラウンド1回まで）。「天鳳」は本編のスキル選択でのみ、1枠あたり0.001%（10万分の1）で出現する</li>
+            <li><b>スキル</b>：ラウンド前にルーレットで止まった3つから1つ選ぶ。カードに書かれた「効果」と「注意」を読んで選んでね。選んだスキルは次のラウンドにも残って積み重なっていく。対局中は上部の名前の下に両者のスキルがアイコンで並んでいて、1ラウンド1回までのスキルを使い終わると薄くなるよ。枠の色はレアリティで、灰色がコモン、青がレア、紫と金がエピック、特別な金枠がレジェンド。「自分の番に発動」のスキルは、自分の番に盤面のボタンから使える（1ラウンド1回まで）。「天鳳」は本編のスキル選択でのみ、1枠あたり0.001%（10万分の1）で出現する。「断捨離しすぎた」と「ツルツル」か「100禁」を両方持つと<b>断捨離コンボ</b>が発動して、上部のスキル欄に赤いバッジが出る。パワー70%以上で強く弾いて敵に当てると、相手と自分のコマが一緒に消し飛んで相打ちになる（この相打ちは100禁でも助からない）</li>
             <li><b>スキル一覧</b>
               <ul class="rulesSkills" id="rulesSkills"></ul>
             </li>
@@ -1191,7 +1207,7 @@ var R = 44;                // stone radius
 var FRICTION_DECEL = 685;  // sliding friction: a shot glides, then bites and stops where you meant it
 var DRAG = 0.00012;        // small quadratic drag
 var REST = 0.58;           // collision restitution: a clean hit transfers, chains still lose energy fast
-var MAX_PULL = 240, MAX_SPEED = 1180, MIN_PULL = 16;
+var MAX_PULL = 300, MAX_SPEED = 1180, MIN_PULL = 16; // long pull travel: each pixel of finger movement is a finer step of power and angle
 var CANCEL_PULL = 42; // release with less pull than this: no shot, reselect freely
 var PULL_CURVE = 0.85;     // short pulls already move the stone for fine placement;
                            // the strong end of the pull is where power is metered finely
@@ -1297,28 +1313,28 @@ var SKILLS = [
    risk:"合計14ターン終わった時、敵が1個でも残っていたら判定に関係なく敗北。敵を全滅させるしかない。"},
   {id:"brake", name:"ツルツル", rarity:"common", weight:10,
    tag:"常時",
-   desc:"自分のコマの摩擦がほぼなくなり、弱い一撃でも長く滑って遠くまで届く。",
+   desc:"自分のコマの摩擦がほぼなくなり、弱い一撃でも長く滑って遠くまで届く。断捨離しすぎたも持つと「断捨離コンボ」が発動し、パワー70%以上で強く弾いて敵に当てると、相手と自分のコマが一緒に消し飛んで相打ちになる。",
    risk:"止めたい場所で止まりにくい。当てられた時もよく滑るので、そのまま盤外へ落ちやすい。"},
   {id:"danshari", name:"断捨離しすぎた", rarity:"common", weight:10,
    tag:"常時",
-   desc:"自分のコマが小さくなって狙われにくく、弾く力は1.12倍になる。",
-   risk:"重さが0.15倍しかない。当てても相手はあまり動かず、当てられると遠くまで吹き飛ぶ。"},
+   desc:"自分のコマが小さくなって狙われにくく、弾く力は1.12倍になる。ツルツルか100禁も持つと「断捨離コンボ」が発動し、パワー70%以上で強く弾いて敵に当てると、相手と自分のコマが一緒に消し飛んで相打ちになる。",
+   risk:"重さが0.15倍しかない。当てても相手はあまり動かず、当てられると遠くまで吹き飛ぶ。コンボの相打ちでは自分のコマも必ず失い、100禁でも助からない。相手の100禁でも相打ちは防げないが、ATフィールドに防がれたら発動しない。"},
   {id:"lifeline", name:"100均の命綱", rarity:"rare", weight:6,
    tag:"ラウンド開始前に設定",
    desc:"開始前に味方2個を「軸」と「つなぐコマ」に選んで綱で結ぶ。つないだコマは落ちそうになっても軸へ引き戻され、軸が残る限り落ちない。",
    risk:"軸のコマが落ちると、つないだコマも一緒に落ちてしまう。軸には落ちにくいコマを選ぼう。"},
   {id:"kin", name:"100禁", rarity:"epic", weight:3.5,
    tag:"常時・自動で発動",
-   desc:"自分のコマが盤外へ落ちるたび、盤の端へ這い上がって必ず助かる。回数制限なし。",
-   risk:"助かったコマは相手のコマになる。自分の数が減り、相手の数が増えてしまう。"},
+   desc:"自分のコマが盤外へ落ちるたび、盤の端へ這い上がって必ず助かる。回数制限なし。断捨離しすぎたも持つと「断捨離コンボ」が発動し、パワー70%以上で強く弾いて敵に当てると、相手と自分のコマが一緒に消し飛んで相打ちになる。",
+   risk:"助かったコマは相手のコマになる。自分の数が減り、相手の数が増えてしまう。ただし断捨離コンボの相打ちで消し飛ぶ時は、100禁でも助からずそのまま落ちる。"},
   {id:"hidden", name:"隠し子", rarity:"epic", weight:3.5,
    tag:"ラウンド開始時",
    desc:"小さいコマが1個増え、6個で戦える。残り数の判定でも有利になる。",
    risk:"大きなデメリットはない。子どもは小さい分、ぶつける面積が狭い。"},
   {id:"hammer", name:"ハンマー投げ", rarity:"rare", weight:6,
    tag:"自分の番に発動｜1ラウンド1回",
-   desc:"軸と回すコマを選ぶと自動で回り始める。5回転までにタップで離すと接線方向へ飛び、回すほど速く強くなる。",
-   risk:"5回転で勝手に飛ぶ。タイミングを外すと味方に当たったり、自分が落ちたりする。"},
+   desc:"軸と回すコマを選ぶと自動で回り始める。6回転までにタップで離すと接線方向へ飛び、回すほど速く強くなる。ガイドの線が当たる相手と、落ちるかどうかを教えてくれる。",
+   risk:"6回転で勝手に飛ぶ。ガイドが赤い時に離すと味方に当たったり、自分が落ちたりする。"},
   {id:"rensei", name:"人体錬成", rarity:"epic", weight:3.5,
    tag:"自分の番に発動｜1ラウンド1回",
    desc:"味方1個を選ぶと、そのコマだけその番に2回弾ける。2回目はターン数に数えない。",
@@ -1619,6 +1635,8 @@ var burstArmed = null;   // 滅びのバーストストリーム: {color} armed,
 var burstFx = [];        // frame-gripping dragon beam: {x, y, ux, uy, len, hits, t0, seed}
 var atFieldFx = [];      // ATフィールド: {x, y, t0, big} octagonal barrier
 var naruFx = [];         // 成る: {x, y, t0, color} flip burst where a stone promoted
+var comboShot = null;    // 断捨離コンボ: {stoneId, color} armed by a strong flick
+var comboFx = [];        // 相打ち burst: {x, y, nx, ny, t0, seed}
 var pendingRemoteActions = []; // online skill actions that arrived mid-shot
 var roundNum = 1;
 var draft = null;        // {offers, picker, stage, cpuOffers, oppPicked}
@@ -1659,6 +1677,20 @@ function drawOffers(color){
   return out;
 }
 function hasSkill(color, id){ return skills[color].indexOf(id) >= 0; }
+/* 断捨離コンボ: holding 断捨離しすぎた together with ツルツル or
+   100禁 turns the featherweight stones into suicide attackers. A
+   flick at COMBO_PULL_MIN power or more that strikes an enemy blows
+   BOTH stones clean off the board — a guaranteed one-for-one trade,
+   and 100禁 cannot rescue either of them from it. */
+var COMBO_PULL_MIN = 0.7;
+function comboActiveIds(ids){
+  return ids.indexOf("danshari") >= 0 &&
+    (ids.indexOf("brake") >= 0 || ids.indexOf("kin") >= 0);
+}
+function comboActive(color){ return comboActiveIds(skills[color]); }
+function comboActiveForStone(s){
+  return !!s && !s.kaki && comboActive(s.color);
+}
 function powerMul(color, stone){
   if (stone && stone.kaki) return 1; // fried: no skill benefits
   return Math.pow(1.6, skillCount(color, "jet")) *
@@ -1834,6 +1866,7 @@ function makeStone(id, color, x, y, isChild){
   var st = {id:id, color:color, x:x, y:y, vx:0, vy:0, alive:true, falling:false, fallT:0,
           angle:0, spin:0, child:!!isChild,
           kaki:false, kakiPower:false, kakiShield:false, atfield:false,
+          comboDoomed:false,
           naruCandidate:false, promoted:false,
           carStyle:null, carAngle:0, driving:false,
           r:stoneRadius(color), mass:stoneMass(color)};
@@ -1942,6 +1975,7 @@ function resetStones(){
   magicFx = []; kakiFx = [];
   drive = null; driveTrail = []; dustFx = []; explosionFx = [];
   burstArmed = null; burstFx = []; atFieldFx = []; naruFx = [];
+  comboShot = null; comboFx = [];
   winner = null; aiming = null; pendingState = null;
   shotsTaken = {black:0, white:0}; judgeReason = null; lastShooter = null;
   tenhouScoreSnapshot = null; tenhouSoundKey = null;
@@ -2047,6 +2081,28 @@ function boom(){
   f.frequency.exponentialRampToValueAtTime(120, t + 0.3);
   var g = ac.createGain(); g.gain.value = 0.5;
   src.connect(f); f.connect(g); g.connect(masterGain); src.start(t);
+}
+function comboSound(){ // 相打ち: a deep blast under a falling whistle
+  boom();
+  if (!soundOn) return;
+  var ac = audio(); if (!ac) return;
+  var t = ac.currentTime;
+  var o = ac.createOscillator(), g = ac.createGain();
+  o.type = "sawtooth";
+  o.frequency.setValueAtTime(240, t);
+  o.frequency.exponentialRampToValueAtTime(52, t + 0.42);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.2, t + 0.03);
+  g.gain.exponentialRampToValueAtTime(0.001, t + 0.48);
+  o.connect(g); g.connect(masterGain); o.start(t); o.stop(t + 0.52);
+  var o2 = ac.createOscillator(), g2 = ac.createGain();
+  o2.type = "sine";
+  o2.frequency.setValueAtTime(1560, t);
+  o2.frequency.exponentialRampToValueAtTime(390, t + 0.38);
+  g2.gain.setValueAtTime(0.0001, t);
+  g2.gain.exponentialRampToValueAtTime(0.08, t + 0.04);
+  g2.gain.exponentialRampToValueAtTime(0.001, t + 0.44);
+  o2.connect(g2); g2.connect(masterGain); o2.start(t); o2.stop(t + 0.48);
 }
 function burstSound(){ // dragon roar + beam sweep
   if (!soundOn) return;
@@ -3006,6 +3062,20 @@ function drawStoneBadge(s, text, bg){
 function drawSkillMarks(t){
   stones.forEach(function(s){
     if (!s.alive) return;
+    if ((phase === "aim" || phase === "moving" || phase === "sync") &&
+        comboActiveForStone(s)){
+      /* 断捨離コンボ: every stone of the holder wears a red dashed
+         ring, so the suicide threat is readable from the board */
+      var cr = (s.r || R) + 7 + (reducedMotion ? 0 : Math.sin(t / 210) * 2);
+      ctx.beginPath(); ctx.arc(s.x, s.y, cr, 0, 6.29);
+      ctx.strokeStyle = "rgba(217,53,44,.92)"; ctx.lineWidth = 3.6;
+      ctx.setLineDash([10, 7]);
+      ctx.lineDashOffset = reducedMotion ? 0 : -t / 30;
+      ctx.stroke(); ctx.setLineDash([]);
+      ctx.beginPath(); ctx.arc(s.x, s.y, cr + 5, 0, 6.29);
+      ctx.strokeStyle = "rgba(240,180,41,.45)"; ctx.lineWidth = 2.4;
+      ctx.stroke();
+    }
     if (s.kakiPower){
       var pr = (s.r || R) + 10 + (reducedMotion ? 0 : Math.sin(t / 240) * 3);
       ctx.beginPath(); ctx.arc(s.x, s.y, pr, 0, 6.29);
@@ -3059,6 +3129,61 @@ function drawSkillMarks(t){
     }
   }
 }
+/* 断捨離コンボ: the 相打ち burst where the two stones met — red and
+   gold rings, streaks along the blast direction, and a popping 相打ち！ */
+function drawComboFx(t){
+  comboFx = comboFx.filter(function(fx){ return t - fx.t0 < 980; });
+  comboFx.forEach(function(fx){
+    var prog = Math.min(1, (t - fx.t0) / 980);
+    var fade = prog < 0.7 ? 1 : 1 - (prog - 0.7) / 0.3;
+    ctx.save();
+    ctx.globalAlpha = fade;
+    // streaks flying the way both stones were blown
+    var px = -fx.ny, py = fx.nx;
+    for (var k = -3; k <= 3; k++){
+      var off = k * 17;
+      var reach = (120 + prog * 330) * (1 - Math.abs(k) * 0.09);
+      ctx.beginPath();
+      ctx.moveTo(fx.x + px * off + fx.nx * prog * 60,
+                 fx.y + py * off + fx.ny * prog * 60);
+      ctx.lineTo(fx.x + px * off + fx.nx * reach,
+                 fx.y + py * off + fx.ny * reach);
+      ctx.strokeStyle = k % 2 ? "rgba(240,180,41,.85)" : "rgba(217,53,44,.9)";
+      ctx.lineWidth = k === 0 ? 7 : 4.2;
+      ctx.lineCap = "round";
+      ctx.stroke();
+    }
+    // expanding rings at the point of contact
+    ctx.beginPath(); ctx.arc(fx.x, fx.y, 36 + prog * 96, 0, 6.29);
+    ctx.strokeStyle = "#d9352c"; ctx.lineWidth = 7 - prog * 4; ctx.stroke();
+    ctx.beginPath(); ctx.arc(fx.x, fx.y, 24 + prog * 62, 0, 6.29);
+    ctx.strokeStyle = "#f0b429"; ctx.lineWidth = 4.5 - prog * 2.5; ctx.stroke();
+    // sparks bursting back against the blast
+    if (!reducedMotion){
+      for (var q = 0; q < 10; q++){
+        var sa = fx.seed + q * 0.628 + prog * 0.7;
+        var sd = 30 + prog * (95 + (q % 3) * 34);
+        ctx.beginPath();
+        ctx.arc(fx.x + Math.cos(sa) * sd, fx.y + Math.sin(sa) * sd,
+                4.5 - prog * 2.4, 0, 6.29);
+        ctx.fillStyle = q % 2 ? "#f6c945" : "#ff8a5c";
+        ctx.fill();
+      }
+    }
+    // the word itself, popping up over the impact
+    var pop = reducedMotion ? 1 : 0.55 + Math.min(1, prog * 2.8) * 0.6;
+    ctx.translate(fx.x, fx.y - viewSign() * (76 + prog * 34));
+    if (viewFlipped()) ctx.rotate(Math.PI);
+    ctx.scale(pop, pop);
+    ctx.font = "900 58px 'Zen Kaku Gothic New',sans-serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.lineWidth = 11; ctx.strokeStyle = "rgba(255,243,214,.96)";
+    ctx.strokeText("相打ち！", 0, 0);
+    ctx.fillStyle = "#c0271b";
+    ctx.fillText("相打ち！", 0, 0);
+    ctx.restore();
+  });
+}
 /* ハンマー投げ, under the stones: orbit, chain and motion trail */
 function drawHammerUnder(t){
   if (!hammer) return;
@@ -3093,7 +3218,11 @@ function drawHammerUnder(t){
   ctx.beginPath(); ctx.arc(axis.x, axis.y, (axis.r || R) + 9, 0, 6.29);
   ctx.strokeStyle = "rgba(122,74,28,.9)"; ctx.lineWidth = 4; ctx.stroke();
 }
-/* ハンマー投げ, over the stones: where it would fly if released now */
+/* ハンマー投げ, over the stones: the full predicted flight if
+   released right now — where it goes, the first stone it would
+   meet, and whether it would sail off the board by itself.
+   Green: an enemy is in the way. Red: an ally is first, or the
+   spinner would fall on its own. Teal: it stops on the board. */
 function drawHammerOver(t){
   if (!hammer) return;
   var axis = stoneById(hammer.axisId), spinner = stoneById(hammer.spinnerId);
@@ -3101,25 +3230,78 @@ function drawHammerOver(t){
   var n = Math.min(5, hammer.total / (Math.PI * 2));
   var tx = -Math.sin(hammer.angle), ty = Math.cos(hammer.angle); // tangent, clockwise
   var speed = hammerSpeed(n, hammer.radius);
-  var len = 95 + Math.max(0, Math.min(1, (speed - 380) / 1270)) * 215;
-  var col = n > 3.9 ? "rgba(217,53,44,.95)" : n > 2.7 ? "rgba(232,132,60,.95)"
-                                             : "rgba(42,157,143,.95)";
-  var sx = spinner.x + tx * ((spinner.r || R) + 8);
-  var sy = spinner.y + ty * ((spinner.r || R) + 8);
-  var ex = spinner.x + tx * len, ey = spinner.y + ty * len;
+  var decel = FRICTION_DECEL * frictionMul(spinner.color, spinner);
+  var stopDist = speed * speed / (2 * decel);
+  // distance from the spinner to the playable edge along the tangent
+  var edgeDist = 1e9;
+  if (tx > 0.0001) edgeDist = Math.min(edgeDist, (BOARD_W - EDGE - spinner.x) / tx);
+  if (tx < -0.0001) edgeDist = Math.min(edgeDist, (EDGE - spinner.x) / tx);
+  if (ty > 0.0001) edgeDist = Math.min(edgeDist, (BOARD_H - EDGE - spinner.y) / ty);
+  if (ty < -0.0001) edgeDist = Math.min(edgeDist, (EDGE - spinner.y) / ty);
+  var guideDist = Math.min(stopDist, Math.max(0, edgeDist) + 130, 1700);
+  var hit = predictHit(spinner, tx, ty, guideDist);
+  var falls = !hit && stopDist > edgeDist;
+  var endDist = hit ? hit.dist : guideDist;
+  var good = hit && hit.stone.color !== spinner.color;
+  var col = good ? "rgba(46,160,90,.97)"
+    : (hit || falls) ? "rgba(217,53,44,.97)" : "rgba(42,157,143,.97)";
+  var sx = spinner.x + tx * ((spinner.r || R) + 6);
+  var sy = spinner.y + ty * ((spinner.r || R) + 6);
+  var ex = spinner.x + tx * endDist, ey = spinner.y + ty * endDist;
+  // pale underlay first, so the line reads over wood and stones alike
   ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey);
-  ctx.strokeStyle = col; ctx.lineWidth = 6 + n * 1.1; ctx.lineCap = "round";
-  ctx.stroke();
+  ctx.strokeStyle = "rgba(255,250,235,.88)"; ctx.lineWidth = 15;
+  ctx.lineCap = "round"; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey);
+  ctx.strokeStyle = col; ctx.lineWidth = 7.5; ctx.stroke();
+  // travelling dashes on top: the direction of flight at a glance
+  ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey);
+  ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = 3;
+  ctx.setLineDash([16, 22]);
+  ctx.lineDashOffset = reducedMotion ? 0 : -t / 14;
+  ctx.stroke(); ctx.setLineDash([]);
   var bang = Math.atan2(ty, tx);
   ctx.beginPath();
-  ctx.moveTo(ex, ey);
-  ctx.lineTo(ex - Math.cos(bang - 0.46) * 24, ey - Math.sin(bang - 0.46) * 24);
-  ctx.moveTo(ex, ey);
-  ctx.lineTo(ex - Math.cos(bang + 0.46) * 24, ey - Math.sin(bang + 0.46) * 24);
-  ctx.stroke();
+  ctx.moveTo(ex + tx * 16, ey + ty * 16);
+  ctx.lineTo(ex - Math.cos(bang - 0.46) * 34, ey - Math.sin(bang - 0.46) * 34);
+  ctx.moveTo(ex + tx * 16, ey + ty * 16);
+  ctx.lineTo(ex - Math.cos(bang + 0.46) * 34, ey - Math.sin(bang + 0.46) * 34);
+  ctx.strokeStyle = col; ctx.lineWidth = 9; ctx.lineCap = "round"; ctx.stroke();
+  if (hit){
+    var o = hit.stone;
+    // ghost of the spinner at the moment of contact
+    ctx.beginPath(); ctx.arc(ex, ey, spinner.r || R, 0, 6.29);
+    ctx.strokeStyle = col; ctx.lineWidth = 4;
+    ctx.setLineDash([8, 7]); ctx.stroke(); ctx.setLineDash([]);
+    // ring + label on the stone it would meet first
+    var pr = (o.r || R) + 11 + (reducedMotion ? 0 : Math.sin(t / 160) * 3);
+    ctx.beginPath(); ctx.arc(o.x, o.y, pr, 0, 6.29);
+    ctx.strokeStyle = col; ctx.lineWidth = 7; ctx.stroke();
+    drawStoneBadge(o, good ? "当たる！" : "味方に当たる！",
+                   good ? "#1e7a46" : "#b32318");
+  } else if (falls){
+    // it would leave the board untouched: say so at the edge
+    var fx = Math.max(96, Math.min(BOARD_W - 96, ex));
+    var fy = Math.max(40, Math.min(BOARD_H - 40, ey));
+    ctx.save();
+    ctx.translate(fx, fy);
+    if (viewFlipped()) ctx.rotate(Math.PI);
+    ctx.font = "900 38px 'Zen Kaku Gothic New',sans-serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.lineWidth = 9; ctx.strokeStyle = "rgba(70,20,12,.85)";
+    ctx.strokeText("落ちる！", 0, 0);
+    ctx.fillStyle = "#ffb3a7";
+    ctx.fillText("落ちる！", 0, 0);
+    ctx.restore();
+  } else if (stopDist > (spinner.r || R) + 40){
+    // ghost of where it would come to rest
+    ctx.beginPath(); ctx.arc(ex, ey, spinner.r || R, 0, 6.29);
+    ctx.strokeStyle = "rgba(255,250,235,.75)"; ctx.lineWidth = 3.5;
+    ctx.setLineDash([7, 8]); ctx.stroke(); ctx.setLineDash([]);
+  }
   // spinner ring + axis badge
-  ctx.beginPath(); ctx.arc(spinner.x, spinner.y, (spinner.r || R) + 9, 0, 6.29);
-  ctx.strokeStyle = col; ctx.lineWidth = 4.5; ctx.stroke();
+  ctx.beginPath(); ctx.arc(spinner.x, spinner.y, (spinner.r || R) + 10, 0, 6.29);
+  ctx.strokeStyle = col; ctx.lineWidth = 5.5; ctx.stroke();
   drawAxisBadge(axis, t);
 }
 /* 人体錬成: a brief magic circle where the sacrifice vanished */
@@ -3985,11 +4167,25 @@ function drawAim(t){
   var ux = dx / len, uy = dy / len;
   var eff = Math.min(MAX_PULL, len + (aiming.bonus || 0)); // + charge held at the screen edge
   var power = eff / MAX_PULL;
-  // pull band: stretches and warms in colour as the power builds
+  // pull band: stretches and warms in colour as the power builds,
+  // drawn with a pale casing so it survives under a fingertip
   ctx.beginPath(); ctx.moveTo(s.x, s.y);
-  ctx.lineTo(s.x - ux * cl * 0.85, s.y - uy * cl * 0.85);
-  ctx.strokeStyle = power > .75 ? "rgba(190,80,40,.75)" : "rgba(90,58,20,.55)";
-  ctx.lineWidth = 4 + power * 3; ctx.lineCap = "round"; ctx.stroke();
+  ctx.lineTo(s.x - ux * cl * 0.92, s.y - uy * cl * 0.92);
+  ctx.strokeStyle = "rgba(255,250,235,.75)";
+  ctx.lineWidth = 11 + power * 5; ctx.lineCap = "round"; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(s.x, s.y);
+  ctx.lineTo(s.x - ux * cl * 0.92, s.y - uy * cl * 0.92);
+  ctx.strokeStyle = power > .75 ? "rgba(190,80,40,.9)" : "rgba(90,58,20,.8)";
+  ctx.lineWidth = 5.5 + power * 3.5; ctx.stroke();
+  /* ring around the holding finger itself (aiming.cx/cy is the
+     finger, offset from the stone by wherever it grabbed): the
+     ring peeks out from behind the fingertip, so the pull point
+     stays visible even though the finger covers its centre */
+  if (!aiming.cpu){
+    ctx.beginPath(); ctx.arc(aiming.cx, aiming.cy, 58, 0, 6.29);
+    ctx.strokeStyle = "rgba(255,250,235,.65)"; ctx.lineWidth = 5;
+    ctx.setLineDash([14, 12]); ctx.stroke(); ctx.setLineDash([]);
+  }
   // trajectory: predicted slide under wood friction, ending at the
   // first stone it would meet (or where it would stop)
   var spd = pullSpeed(eff, s.color, s);
@@ -3998,12 +4194,23 @@ function drawAim(t){
   var guideDist = Math.min(stopDist, 620);
   var hit = len >= MIN_PULL ? predictHit(s, ux, uy, guideDist) : null;
   var dotEnd = hit ? hit.dist : guideDist;
-  for (var d = (s.r || R) + 24; d < dotEnd; d += 32){
-    var a = 0.9 * (1 - d / (guideDist + 70));
+  // a continuous casing under the dots: on a phone the board is
+  // shrunk to ~0.22x, and dots alone all but vanish
+  ctx.beginPath();
+  ctx.moveTo(s.x + ux * ((s.r || R) + 10), s.y + uy * ((s.r || R) + 10));
+  ctx.lineTo(s.x + ux * dotEnd, s.y + uy * dotEnd);
+  ctx.strokeStyle = "rgba(255,250,235,.5)"; ctx.lineWidth = 9;
+  ctx.lineCap = "round"; ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(s.x + ux * ((s.r || R) + 10), s.y + uy * ((s.r || R) + 10));
+  ctx.lineTo(s.x + ux * dotEnd, s.y + uy * dotEnd);
+  ctx.strokeStyle = "rgba(90,58,20,.55)"; ctx.lineWidth = 3.5; ctx.stroke();
+  for (var d = (s.r || R) + 26; d < dotEnd; d += 38){
+    var a = 0.95 * (1 - d / (guideDist + 90));
     ctx.beginPath();
-    ctx.arc(s.x + ux * d, s.y + uy * d, 6.5 - 2.6 * (d / Math.max(1, guideDist)), 0, 6.29);
+    ctx.arc(s.x + ux * d, s.y + uy * d, 9.5 - 3.6 * (d / Math.max(1, guideDist)), 0, 6.29);
     ctx.fillStyle = "rgba(255,250,235," + a + ")"; ctx.fill();
-    ctx.strokeStyle = "rgba(90,58,20," + a * .7 + ")"; ctx.lineWidth = 1.4; ctx.stroke();
+    ctx.strokeStyle = "rgba(90,58,20," + a * .85 + ")"; ctx.lineWidth = 2.2; ctx.stroke();
   }
   if (hit){
     var o = hit.stone;
@@ -4026,8 +4233,15 @@ function drawAim(t){
       var targetSlide = targetSpd * targetSpd /
         (2 * FRICTION_DECEL * frictionMul(o.color, o));
       var ex = o.x + nx * targetSlide, ey = o.y + ny * targetSlide;
-      var falls = ex < EDGE || ex > BOARD_W - EDGE || ey < EDGE || ey > BOARD_H - EDGE;
-      var arrowLen = Math.max(46, Math.min(230, targetSlide));
+      /* 断捨離コンボ: a strong enough flick into an enemy is not a
+         normal hit at all — both stones are blown off together, so
+         the guide promises the trade instead of the feeble bounce */
+      var comboReady = power >= COMBO_PULL_MIN && o.color !== s.color &&
+        comboActiveForStone(s) && !s.kakiPower && !o.atfield && !o.kakiShield;
+      var falls = comboReady ||
+        ex < EDGE || ex > BOARD_W - EDGE || ey < EDGE || ey > BOARD_H - EDGE;
+      var arrowLen = comboReady ? 240
+        : Math.max(46, Math.min(230, targetSlide));
       var ax = o.x + nx * arrowLen, ay = o.y + ny * arrowLen;
       var col = falls ? "rgba(217,53,44,.95)" : "rgba(255,250,235,.9)";
       ctx.beginPath();
@@ -4045,11 +4259,23 @@ function drawAim(t){
       ctx.beginPath(); ctx.arc(o.x, o.y, (o.r || R) + 8, 0, 6.29);
       ctx.strokeStyle = falls ? col : "rgba(255,250,235,.55)";
       ctx.lineWidth = falls ? 5 : 3; ctx.stroke();
+      if (comboReady){
+        // the shooter's own arrow: it follows the enemy off the board
+        ctx.beginPath();
+        ctx.moveTo(hx + nx * ((s.r || R) + 6), hy + ny * ((s.r || R) + 6));
+        ctx.lineTo(hx + nx * 205, hy + ny * 205);
+        ctx.strokeStyle = "rgba(217,53,44,.95)"; ctx.lineWidth = 5;
+        ctx.setLineDash([11, 8]); ctx.lineCap = "round"; ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.beginPath(); ctx.arc(hx, hy, (s.r || R) + 8, 0, 6.29);
+        ctx.strokeStyle = "rgba(217,53,44,.95)"; ctx.lineWidth = 5; ctx.stroke();
+        drawStoneBadge(o, "相打ち！", "#b32318");
+      }
       // shooter deflection, short and quiet
       var rvx = ux * arrive - imp / ma * nx;
       var rvy = uy * arrive - imp / ma * ny;
       var rspd = Math.hypot(rvx, rvy);
-      if (rspd > 90){
+      if (!comboReady && rspd > 90){
         var rlen = Math.min(120, rspd * rspd / (2 * decel));
         ctx.beginPath();
         ctx.moveTo(hx, hy);
@@ -4109,10 +4335,47 @@ function drawAim(t){
     ctx.lineTo(s.x + Math.cos(qa) * (arcR + 6), s.y + Math.sin(qa) * (arcR + 6));
     ctx.strokeStyle = "rgba(90,58,20,.55)"; ctx.lineWidth = 3; ctx.stroke();
   });
+  if (comboActiveForStone(s)){
+    /* the 70% line: pull past this tick and the combo is live */
+    var ca = arcStart + COMBO_PULL_MIN * Math.PI * 2;
+    ctx.beginPath();
+    ctx.moveTo(s.x + Math.cos(ca) * (arcR - 10), s.y + Math.sin(ca) * (arcR - 10));
+    ctx.lineTo(s.x + Math.cos(ca) * (arcR + 10), s.y + Math.sin(ca) * (arcR + 10));
+    ctx.strokeStyle = power >= COMBO_PULL_MIN ? "#d9352c" : "rgba(217,53,44,.55)";
+    ctx.lineWidth = 5; ctx.lineCap = "round"; ctx.stroke();
+  }
   ctx.beginPath();
   ctx.arc(s.x, s.y, arcR, arcStart, arcStart + power * Math.PI * 2);
   ctx.strokeStyle = power >= .99 ? "#d9534a" : power > .7 ? "#e8843c" : "#e8a93c";
   ctx.lineWidth = 6 + power * 6; ctx.lineCap = "round"; ctx.stroke();
+  /* power as a number, parked beside the stone on the side toward
+     the board centre — the arc around the stone sits under the
+     pulling finger, this does not */
+  if (len >= CANCEL_PULL){
+    var pxn = -uy, pyn = ux;
+    if ((BOARD_W / 2 - s.x) * pxn + (BOARD_H / 2 - s.y) * pyn < 0){
+      pxn = -pxn; pyn = -pyn;
+    }
+    var bx2 = Math.max(74, Math.min(BOARD_W - 74, s.x + pxn * ((s.r || R) + 86)));
+    var by2 = Math.max(44, Math.min(BOARD_H - 44, s.y + pyn * ((s.r || R) + 86)));
+    var pct = Math.round(power * 100) + "%";
+    ctx.save();
+    ctx.translate(bx2, by2);
+    if (viewFlipped()) ctx.rotate(Math.PI);
+    ctx.font = "900 42px 'Zen Kaku Gothic New',sans-serif";
+    var bw2 = ctx.measureText(pct).width + 40;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(-bw2 / 2, -30, bw2, 60, 30);
+    else ctx.rect(-bw2 / 2, -30, bw2, 60);
+    ctx.fillStyle = power >= .99 ? "rgba(160,32,24,.92)"
+      : power > .7 ? "rgba(150,74,20,.92)" : "rgba(34,26,16,.9)";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255,244,214,.95)"; ctx.lineWidth = 3.5; ctx.stroke();
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillStyle = "#fff6e0";
+    ctx.fillText(pct, 0, 2);
+    ctx.restore();
+  }
   var label = len < CANCEL_PULL ? "キャンセル" : "";
   if (label){
     ctx.font = "900 36px 'Zen Kaku Gothic New',sans-serif";
@@ -4175,6 +4438,7 @@ function render(t){
   drawExplosionFx(t);
   drawBurstFx(t);
   drawAtFieldFx(t);
+  drawComboFx(t);
   // 成る: ring burst and a popping 成 where a stone just flipped
   naruFx = naruFx.filter(function(fx){ return t - fx.t0 < 780; });
   naruFx.forEach(function(fx){
@@ -4335,7 +4599,7 @@ function stepPhysics(dt){
          it comes back as the opponent's stone. Every fall, no limit;
          once it has defected, the next fall is the new owner's problem
          (unless they hold 100禁 too, and it defects right back). */
-      if (!s.kaki && hasSkill(s.color, "kin")){
+      if (!s.kaki && !s.comboDoomed && hasSkill(s.color, "kin")){
         s.color = other(s.color);
         s.kakiPower = false; // the blessing does not defect with it
         s.atfield = false;   // neither does the barrier
@@ -4446,6 +4710,43 @@ function stepPhysics(dt){
           if (kakiFx.length > 6) kakiFx.shift();
           tick(1.5, 660);
           updateStatus();
+        }
+        /* 断捨離コンボ: the strong flick connects with an enemy and
+           both stones are blown away together along the contact
+           normal, far too fast for friction to save either of them.
+           Only the flicked stone's own direct hit counts: clipping
+           an ally first, being rammed, frying the enemy with
+           カキフライ, or smacking into an ATフィールド spends it
+           with no trade. comboDoomed keeps 100禁 from rescuing
+           either stone, whichever side holds it. */
+        if (comboShot && (comboShot.stoneId === a.id ||
+                          comboShot.stoneId === b.id)){
+          var atk = comboShot.stoneId === a.id ? a : b;
+          var def = atk === a ? b : a;
+          var atkApproach = atk === a ? aApproach : bApproach;
+          var defWall = atk === a ? bWall : aWall;
+          var cnx = atk === a ? nx : -nx, cny = atk === a ? ny : -ny;
+          if (atkApproach > 40){
+            comboShot = null;
+            if (def.color !== atk.color && !defWall && !def.kakiShield &&
+                kakiSrc !== atk && comboActiveForStone(atk)){
+              atk.comboDoomed = true;
+              def.comboDoomed = true;
+              def.vx = cnx * 1860; def.vy = cny * 1860;
+              atk.vx = cnx * 1730; atk.vy = cny * 1730;
+              atk.spin = (atk.spin || 0) + 7;
+              def.spin = (def.spin || 0) - 7;
+              comboFx.push({x:(a.x + b.x) / 2, y:(a.y + b.y) / 2,
+                            nx:cnx, ny:cny, t0:performance.now(),
+                            seed:Math.random() * 6.283});
+              if (comboFx.length > 3) comboFx.shift();
+              shakeFx = {t0:performance.now(), mag:1.25,
+                         seed:Math.random() * 6.283};
+              comboSound();
+              try{ if (navigator.vibrate) navigator.vibrate(55); }catch(e){}
+              updateStatus();
+            }
+          }
         }
         var nowFx = performance.now();
         var fxMag = Math.min(1.25, Math.abs(vn) / 620);
@@ -4570,6 +4871,16 @@ function fire(stone, vx, vy, fromRemote){
     shotsTaken[stone.color]++;
   }
   lastShooter = stone.color;
+  /* 断捨離コンボ arms only on a strong flick: the shot speed is
+     turned back into the pull fraction that produced it, so jet
+     power and the pull curve cannot smuggle a weak pull over the
+     line. Every flick re-decides it, so a stale arming never
+     survives into the next shot. */
+  var shotSpd = Math.hypot(vx, vy);
+  var pullEquiv = Math.pow(
+    shotSpd / (MAX_SPEED * powerMul(stone.color, stone)), 1 / PULL_CURVE);
+  comboShot = (comboActiveForStone(stone) && pullEquiv >= COMBO_PULL_MIN)
+    ? {stoneId:stone.id, color:stone.color} : null;
   stone.vx = vx; stone.vy = vy;
   phase = "moving"; aiming = null; skillSelect = null;
   thock();
@@ -4722,7 +5033,11 @@ function resolveDoubleTenhou(){
 }
 function finishTurn(){
   burstArmed = null; // arming only lasts for the turn it was pressed on
-  stones.forEach(function(s){ s.kakiShield = false; }); // fried shield was for that move
+  comboShot = null;
+  stones.forEach(function(s){
+    s.kakiShield = false; // fried shield was for that move
+    s.comboDoomed = false; // a stone the rope or the fry saved is safe again
+  });
   var b = aliveCount("black"), w = aliveCount("white");
   if (b === 0 || w === 0){
     renseiState = null; hammer = null; skillSelect = null; drive = null;
@@ -4784,6 +5099,7 @@ function applyState(msg){
     s.x = ms.x; s.y = ms.y; s.vx = 0; s.vy = 0;
     s.alive = ms.alive; s.falling = false;
     s.kakiShield = false;
+    s.comboDoomed = false;
     if (ms.color === "black" || ms.color === "white") s.color = ms.color;
     if (typeof ms.kaki === "boolean" && s.kaki !== ms.kaki){
       s.kaki = ms.kaki;
@@ -4799,7 +5115,7 @@ function applyState(msg){
       refreshStoneBody(s);
     }
   });
-  hammer = null; skillSelect = null; drive = null;
+  hammer = null; skillSelect = null; drive = null; comboShot = null;
   stones.forEach(function(s){ s.driving = false; s.carStyle = null; });
   if (msg.skillUses && typeof msg.skillUses === "object"){
     ["black", "white"].forEach(function(c){
@@ -5417,7 +5733,7 @@ function handleRopeTap(p){
     var d = Math.hypot(s.x - p.x, s.y - p.y);
     if (d < bd){ bd = d; best = s; }
   });
-  if (!best || bd > Math.max(145, (best.r || R) * 2.9)) return;
+  if (!best || bd > grabRadius(best)) return;
   if (!ropeSetup.axisId){
     ropeSetup.axisId = best.id; // first tap: the axis
     clack(0.8);
@@ -5808,8 +6124,8 @@ function guidanceText(){
   if (phase === "rope") return ropeGuidance();
   if (hammer){
     if (hammer.controller === "me"){
-      var rot = Math.min(5, Math.floor(hammer.total / (Math.PI * 2)) + 1);
-      return "タップで離す！ " + rot + "/5回転";
+      var rot = Math.min(6, Math.floor(hammer.total / (Math.PI * 2)) + 1);
+      return "タップで離す！ 緑の時に離して " + rot + "/6回転";
     }
     return displayName(hammer.color) + "が回しています…";
   }
@@ -5837,6 +6153,8 @@ function guidanceText(){
                     pct > 0 ? "道筋 " + pct + "%" : "道筋を描いてね");
     }
   }
+  if (phase === "aim" && comboActive(turn))
+    return "断捨離コンボ：70%以上で当てると相打ち";
   return "";
 }
 function updateSkillBar(){
@@ -5923,7 +6241,7 @@ function handleSkillTap(p){
     var d = Math.hypot(s.x - p.x, s.y - p.y);
     if (d < bd){ bd = d; best = s; }
   });
-  if (!best || bd > Math.max(145, (best.r || R) * 2.9)) return;
+  if (!best || bd > grabRadius(best)) return;
   if (best.kaki){
     skillSelect.hint = "カキフライは選べないよ";
     tick(1, 620);
@@ -6024,27 +6342,29 @@ function handleSkillTap(p){
 }
 
 /* ---- ハンマー投げ ----
-   The spinner circles the axis stone on its own. It starts slow,
-   then the acceleration surges late: most of the speed (and power)
-   arrives in the last two rotations. Tap the board within
-   5 rotations to let go along the tangent; reach 5 rotations and
-   it flies off by itself at full power, as the meter runs out.
-   Mistime it and it smashes your own stones or sails off the board. */
+   The spinner circles the axis stone on its own, slowly enough to
+   time the release: about half a turn a second at first, still
+   only ~1.4 turns a second in the last rotation. Power arrives
+   early — two or three rotations already throw hard, five is the
+   maximum — and a sixth grace rotation runs before it flies off
+   by itself, so nobody has to gamble on the final instant.
+   Tap the board to let go along the tangent; the guide shows
+   exactly where that tangent leads. */
 function hammerSpeed(n, radius){
   var p = Math.max(0, Math.min(1, n / 5));
-  return Math.min(1650, (380 + 1150 * Math.pow(p, 2.6)) *
-                        (0.72 + radius / 620));
+  return Math.min(1420, (500 + 780 * Math.pow(p, 1.6)) *
+                        (0.78 + radius / 900));
 }
-/* the meter over the board: how far through the 5 rotations the
+/* the meter over the board: how far through the 6 rotations the
    spin is, i.e. how close the automatic release is */
 function updateHammerMeter(){
   var meter = $("hammerMeter");
   if (!meter) return;
   if (!hammer || phase !== "hammer"){ meter.hidden = true; return; }
   meter.hidden = false;
-  var p = Math.max(0, Math.min(1, hammer.total / (Math.PI * 10)));
+  var p = Math.max(0, Math.min(1, hammer.total / (Math.PI * 12)));
   $("hmFill").style.transform = "scaleX(" + p + ")";
-  var left = Math.max(0, 5 - hammer.total / (Math.PI * 2));
+  var left = Math.max(0, 6 - hammer.total / (Math.PI * 2));
   $("hmLeft").textContent = "勝手に飛ぶまで";
   $("hmRight").textContent = left <= 0.05 ? "勝手に飛ぶ！"
     : "あと" + left.toFixed(1) + "回転で勝手に飛ぶ";
@@ -6062,6 +6382,7 @@ function startHammer(color, axis, spinner, controller, opts){
   var radius = typeof opts.radius === "number" ? opts.radius
     : Math.hypot(spinner.x - cx, spinner.y - cy);
   if (!(radius >= 100 && radius <= 540)) return false;
+  comboShot = null; // the combo only arms on a flick, never a swing
   skillUses[color].hammer++;
   hammer = {
     color:color, axisId:axis.id, spinnerId:spinner.id,
@@ -6097,9 +6418,10 @@ function updateHammer(dt){
     return;
   }
   var n = hammer.total / (Math.PI * 2);
-  /* slow at first, then a sharp late surge: ~0.7 rev/s at the start,
-     still gentle through 2 rotations, ~2.9 rev/s by the fifth */
-  var omega = 4.6 + 13.5 * Math.pow(Math.min(1, n / 5), 3);
+  /* deliberately unhurried: ~0.57 rev/s at the start, ~0.85 by the
+     third rotation, ~1.43 in the last — a release window measured
+     in tenths of a second, not hundredths */
+  var omega = 3.6 + 5.4 * Math.pow(Math.min(1, n / 6), 1.7);
   hammer.total += omega * dt;
   updateHammerMeter();
   hammer.angle += omega * dt; // clockwise
@@ -6108,7 +6430,7 @@ function updateHammer(dt){
   spinner.angle = (spinner.angle || 0) + omega * dt * 0.8;
   checkPromotion(spinner); // swung into the zone: it flips mid-spin
   var rot = Math.floor(hammer.total / (Math.PI * 2));
-  if (rot !== hammer.lastRot && rot <= 5){
+  if (rot !== hammer.lastRot && rot <= 6){
     hammer.lastRot = rot;
     tick(1.1, 820 + rot * 190); // pitch climbs with the power
     if (hammer.controller === "me"){
@@ -6119,9 +6441,9 @@ function updateHammer(dt){
   if (hammer.controller === "cpu" && hammer.cpuTargetTotal &&
       hammer.total >= hammer.cpuTargetTotal){
     releaseHammer(null);
-  } else if (hammer.total >= Math.PI * 10 && hammer.controller !== "remote"){
-    releaseHammer(null); // 5 rotations: it flies off by itself
-  } else if (hammer.total >= Math.PI * 12 && hammer.controller === "remote"){
+  } else if (hammer.total >= Math.PI * 12 && hammer.controller !== "remote"){
+    releaseHammer(null); // 6 rotations: it flies off by itself
+  } else if (hammer.total >= Math.PI * 14 && hammer.controller === "remote"){
     releaseHammer(null); // release message lost: do not stay stuck
   }
 }
@@ -6400,6 +6722,7 @@ function startDrive(color, stone, path, controller, opts){
   for (var j = 1; j < pts.length; j++)
     cum.push(cum[j - 1] + Math.hypot(pts[j].x - pts[j - 1].x,
                                      pts[j].y - pts[j - 1].y));
+  comboShot = null; // nor on a drive
   skillUses[color].wild++;
   shotsTaken[color]++;
   lastShooter = color;
@@ -6638,6 +6961,17 @@ function cpuSkillValue(id){
     if (hasSkill("black", "hidden")) v -= 10;
     if (hasSkill("white", "jet")) v += 6;
   }
+  /* 断捨離コンボ: the weak pieces are worth real points as a pair.
+     With 断捨離しすぎた in hand, ツルツル / 100禁 unlock the
+     guaranteed one-for-one trade; with either partner in hand,
+     断捨離しすぎた stops being a joke pick. */
+  if (!comboActive("white")){
+    if ((id === "brake" || id === "kin") && hasSkill("white", "danshari"))
+      v += id === "brake" ? 42 : 58;
+    if (id === "danshari" &&
+        (hasSkill("white", "brake") || hasSkill("white", "kin")))
+      v += 52;
+  }
   if (hasSkill("white", id)) v *= 0.55; // a second copy adds less
   return v;
 }
@@ -6671,37 +7005,76 @@ function cpuRensei(){
 }
 function cpuHammer(){
   var mine = ownSelectable("white");
-  var foes = stones.filter(function(s){ return s.color === "black" && s.alive; });
+  var foes = stones.filter(function(st){ return st.color === "black" && st.alive; });
   if (mine.length < 2 || !foes.length) return false;
-  var target = foes.slice().sort(function(a, b){
-    var ea = Math.min(a.x - EDGE, BOARD_W - EDGE - a.x, a.y - EDGE, BOARD_H - EDGE - a.y);
-    var eb = Math.min(b.x - EDGE, BOARD_W - EDGE - b.x, b.y - EDGE, BOARD_H - EDGE - b.y);
-    return ea - eb;
-  })[0];
+  /* The spinner leaves along the tangent, so its flight line is the
+     tangent line to the orbit circle — offset a full radius from
+     the axis. Aiming that line through the target means releasing
+     at angle phi - acos(radius / dist(axis, target)), where phi is
+     the axis->target direction. (Aiming the tangent parallel to
+     axis->target misses sideways by the whole radius: that was the
+     old CPU, flinging its own stone off the board.) Every
+     axis/spinner/target triple is scored on the solved release:
+     the line must meet an enemy first, the release point must be
+     on the board, and a target near an edge is worth more. If no
+     clean throw exists the CPU keeps the skill and flicks instead
+     of killing itself. */
   var best = null;
   mine.forEach(function(spinner){
     mine.forEach(function(axis){
       if (axis === spinner) return;
-      var d = Math.hypot(spinner.x - axis.x, spinner.y - axis.y);
-      if (d < 160 || d > 440) return;
-      var score = Math.hypot(target.x - spinner.x, target.y - spinner.y) +
-                  Math.abs(d - 300) * 0.35 + Math.random() * 50;
-      if (!best || score < best.score)
-        best = {axis:axis, spinner:spinner, score:score};
+      var radius = Math.hypot(spinner.x - axis.x, spinner.y - axis.y);
+      if (radius < 160 || radius > 440) return;
+      foes.forEach(function(target){
+        var dx = target.x - axis.x, dy = target.y - axis.y;
+        var dist = Math.hypot(dx, dy);
+        if (dist < radius + 70) return; // tangent line cannot reach it
+        var phi = Math.atan2(dy, dx);
+        var theta = phi - Math.acos(Math.min(1, radius / dist));
+        var sx = axis.x + Math.cos(theta) * radius;
+        var sy = axis.y + Math.sin(theta) * radius;
+        if (sx < EDGE + 30 || sx > BOARD_W - EDGE - 30 ||
+            sy < EDGE + 30 || sy > BOARD_H - EDGE - 30) return;
+        var tx = -Math.sin(theta), ty = Math.cos(theta);
+        var travel = Math.sqrt(dist * dist - radius * radius);
+        if (travel < 90 || travel > 980) return;
+        // first stone on the flight line must be an enemy
+        var blocked = false, firstFoe = false, firstDist = 1e9;
+        stones.forEach(function(o){
+          if (o === spinner || o === axis || !o.alive) return;
+          var rx = o.x - sx, ry = o.y - sy;
+          var along = rx * tx + ry * ty;
+          if (along <= 0) return;
+          var min = (spinner.r || R) + (o.r || R);
+          var perp2 = rx * rx + ry * ry - along * along;
+          if (perp2 >= min * min) return;
+          var hitDist = along - Math.sqrt(min * min - perp2);
+          if (hitDist < firstDist){
+            firstDist = hitDist;
+            firstFoe = o.color === "black";
+          }
+        });
+        if (firstDist < travel && !firstFoe) blocked = true;
+        if (blocked) return;
+        var edgeDist = Math.min(target.x - EDGE, BOARD_W - EDGE - target.x,
+                                target.y - EDGE, BOARD_H - EDGE - target.y);
+        var score = travel * 0.55 + Math.abs(radius - 290) * 0.3 +
+                    edgeDist * 0.85 + Math.random() * 36;
+        if (!best || score < best.score)
+          best = {axis:axis, spinner:spinner, theta:theta, score:score};
+      });
     });
   });
   if (!best) return false;
-  /* release when the tangent points from the axis toward the target,
-     after a couple of rotations for power, with human timing error */
-  var phi = Math.atan2(target.y - best.axis.y, target.x - best.axis.x);
   var startAngle = Math.atan2(best.spinner.y - best.axis.y,
                               best.spinner.x - best.axis.x);
-  var delta = (phi - Math.PI / 2 - startAngle) % (Math.PI * 2);
+  var delta = (best.theta - startAngle) % (Math.PI * 2);
   if (delta < 0) delta += Math.PI * 2;
-  /* power surges late now, so the CPU waits for 3-4 rotations */
-  var rotations = Math.random() < 0.5 ? 3 : 4;
+  /* power arrives early now: two or three rotations is plenty,
+     and the timing error is a couple of degrees, not a suicide */
+  var rotations = Math.random() < 0.5 ? 2 : 3;
   var targetTotal = delta + rotations * Math.PI * 2 +
-                    (Math.random() - 0.5) * 0.15;
+                    (Math.random() - 0.5) * 0.055;
   return startHammer("white", best.axis, best.spinner, "cpu",
                      {cpuTargetTotal:targetTotal});
 }
@@ -6822,6 +7195,12 @@ function cpuShot(){
     if (wildPlan && wildPlan.score >= 1.7 && Math.random() < 0.45 &&
         cpuWild(wildPlan)) return;
   }
+  /* 断捨離コンボ: ahead or level on stones (and never down to its
+     last one), the CPU happily trades one-for-one — the target's
+     distance to an edge stops mattering, only a clean line to it */
+  var cpuComboTrade = !renseiState && comboActive("white") &&
+    aliveCount("white") >= 2 &&
+    aliveCount("white") >= aliveCount("black");
   var best = null;
   mine.forEach(function(m){
     foes.forEach(function(f){
@@ -6846,7 +7225,9 @@ function cpuShot(){
         }
       });
       var edgeDist = Math.min(dxE, dyE);
-      var score = dist + block - (420 - edgeDist) * 0.9 + Math.random() * 70;
+      var score = cpuComboTrade && !m.kaki
+        ? dist + block * 1.6 + Math.random() * 40
+        : dist + block - (420 - edgeDist) * 0.9 + Math.random() * 70;
       // jet recoil: prefer a shooter with nobody standing behind it
       if (!m.kaki && hasSkill("white", "jet")){
         var dl = Math.hypot(dx, dy) || 1;
@@ -6873,11 +7254,18 @@ function cpuShot(){
   var speed = Math.min(MAX_SPEED * powerMul("white", best.m), need) * (0.96 + Math.random() * 0.08);
   if (remainingTurns() === 1 && aliveCount("white") < aliveCount("black"))
     speed = Math.min(MAX_SPEED * powerMul("white", best.m), speed * 1.08);
-  var ang = Math.atan2(best.dy, best.dx) + (Math.random() - 0.5) * 0.07;
+  if (cpuComboTrade && !best.m.kaki){
+    /* pull well past the 70% line so the combo really arms, and
+       aim a touch straighter: a miss flies off on its own */
+    speed = Math.max(speed, MAX_SPEED * powerMul("white", best.m) *
+                     Math.pow(0.88, PULL_CURVE));
+  }
+  var ang = Math.atan2(best.dy, best.dx) +
+    (Math.random() - 0.5) * (cpuComboTrade && !best.m.kaki ? 0.035 : 0.07);
   /* カキフライ: bless the shooter when the enemy's skills are worth
      sealing (above all 100禁), not on a shot that would drop the
      target anyway, since a freshly fried stone cannot fall */
-  if (!renseiState && !best.m.kaki && !best.m.kakiPower &&
+  if (!renseiState && !cpuComboTrade && !best.m.kaki && !best.m.kakiPower &&
       availableActiveSkills("white").indexOf("kaki") >= 0 &&
       skills.black.length &&
       (hasSkill("black", "kin") ? Math.random() < 0.9
@@ -6941,6 +7329,14 @@ function cpuShot(){
 }
 
 /* ================= input ================= */
+/* How far from a stone's centre a tap still grabs it: about 48 CSS
+   pixels on screen whatever the board size, so a fingertip on a
+   phone gets the same generous target as a mouse on a desktop.
+   The nearest stone wins, so clusters still pick sensibly. */
+function grabRadius(stone){
+  var byPx = 48 * BOARD_W / Math.max(1, cssW);
+  return Math.max(165, Math.min(225, byPx), ((stone && stone.r) || R) * 3.3);
+}
 function toBoard(e){
   var r = canvas.getBoundingClientRect();
   var x = (e.clientX - r.left) / r.width * BOARD_W;
@@ -6988,7 +7384,7 @@ canvas.addEventListener("pointerdown", function(e){
     var d = Math.hypot(s.x - p.x, s.y - p.y);
     if (d < bd){ bd = d; best = s; }
   });
-  if (!best || bd > Math.max(145, (best.r || R) * 2.9)) return;
+  if (!best || bd > grabRadius(best)) return;
   aiming = {stone:best, sx:p.x, sy:p.y, cx:p.x, cy:p.y,
             bonus:0, clientX:e.clientX, clientY:e.clientY, maxBuzzed:false,
             pointerId:e.pointerId};
@@ -7003,19 +7399,32 @@ canvas.addEventListener("pointermove", function(e){
     return;
   }
   if (!aiming || aiming.cpu || e.pointerId !== aiming.pointerId) return;
-  var p = toBoard(e);
+  /* phones batch finger movement: the last coalesced point is where
+     the finger actually is, the event itself can lag behind it */
+  var ev = e;
+  if (e.getCoalescedEvents){
+    var coalesced = e.getCoalescedEvents();
+    if (coalesced.length) ev = coalesced[coalesced.length - 1];
+  }
+  var p = toBoard(ev);
   var wasArmed = Math.hypot(aiming.sx - aiming.cx, aiming.sy - aiming.cy) >= CANCEL_PULL;
   aiming.cx = p.x; aiming.cy = p.y;
   var armed = Math.hypot(aiming.sx - aiming.cx, aiming.sy - aiming.cy) >= CANCEL_PULL;
   if (armed !== wasArmed){
     try{ if (navigator.vibrate) navigator.vibrate(6); }catch(err){}
   }
-  aiming.clientX = e.clientX; aiming.clientY = e.clientY;
+  aiming.clientX = ev.clientX; aiming.clientY = ev.clientY;
   e.preventDefault();
 });
 function endAim(e, fireIt){
   if (!aiming || aiming.cpu) return;
   if (e && e.pointerId !== undefined && e.pointerId !== aiming.pointerId) return;
+  /* fire from where the finger actually let go: the last move event
+     can be a frame stale, and that staleness was bending shots */
+  if (fireIt && e && typeof e.clientX === "number"){
+    var rp = toBoard(e);
+    aiming.cx = rp.x; aiming.cy = rp.y;
+  }
   var dx = aiming.sx - aiming.cx, dy = aiming.sy - aiming.cy;
   var len = Math.hypot(dx, dy);
   var stone = aiming.stone;
@@ -7097,9 +7506,13 @@ function renderHeldSkills(color){
   function spent(id){
     return ACTIVE_SKILLS.indexOf(id) >= 0 && (skillUses[color][id] || 0) > 0;
   }
-  var sig = displayName(color) + "|" + order.map(function(id){
-    return id + "x" + counts[id] + (spent(id) ? ":used" : "");
-  }).join(",");
+  /* judged on the visible ids, so a secret draft pick cannot leak
+     the combo before the reveal */
+  var combo = comboActiveIds(visibleSkillIds(color));
+  var sig = displayName(color) + "|" + (combo ? "combo|" : "") +
+    order.map(function(id){
+      return id + "x" + counts[id] + (spent(id) ? ":used" : "");
+    }).join(",");
   if (sig === heldSkillsSig[color]) return;
   heldSkillsSig[color] = sig;
   el.setAttribute("aria-label", displayName(color) + "のスキル：" +
@@ -7107,11 +7520,13 @@ function renderHeldSkills(color){
       return SKILL_MAP[id].name +
         (counts[id] > 1 ? "×" + counts[id] : "") +
         (spent(id) ? "（使用済み）" : "");
-    }).join("、") : "なし"));
+    }).join("、") + (combo ? "。断捨離コンボ発動中" : "") : "なし"));
   el.innerHTML = order.length ? order.map(function(id){
     var skill = SKILL_MAP[id];
     return '<span class="heldSkill ' + skill.rarity +
-      (spent(id) ? " used" : "") + '" title="' +
+      (spent(id) ? " used" : "") +
+      (combo && (id === "danshari" || id === "brake" || id === "kin")
+        ? " comboPart" : "") + '" title="' +
       esc(skill.name + "（" + RARITY_LABEL[skill.rarity] + "）" +
           (skill.desc ? " 効果：" + skill.desc : "") +
           (skill.risk ? " 注意：" + skill.risk : "") +
@@ -7120,7 +7535,9 @@ function renderHeldSkills(color){
       (counts[id] > 1
         ? '<span class="heldCount">×' + counts[id] + "</span>" : "") +
       "</span>";
-  }).join("") : '<span class="heldEmpty">スキルなし</span>';
+  }).join("") + (combo
+    ? '<span class="comboBadge" title="断捨離コンボ発動中：パワー70%以上で強く弾いて敵に当てると、相手と自分のコマが一緒に消し飛んで相打ちになる">断捨離コンボ</span>'
+    : "") : '<span class="heldEmpty">スキルなし</span>';
 }
 function updateStatus(){
   var inMenu = mode === "menu";
