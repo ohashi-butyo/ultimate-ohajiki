@@ -849,7 +849,8 @@ var SKILLS = [
   {id:"hammer", name:"ハンマー投げ", rarity:"rare", weight:6},
   {id:"rensei", name:"人体錬成", rarity:"epic", weight:3.5,
    flavor:"かんのいいガキは嫌いだよ"},
-  {id:"kaki", name:"カキフライ", rarity:"rare", weight:6},
+  {id:"kaki", name:"カキフライ", rarity:"rare", weight:6,
+   flavor:"旬のいい牡蠣はフライだよ"},
   {id:"wild", name:"ワイルド・スピード", rarity:"epic", weight:3.5}
 ];
 var RARITY_LABEL = {common:"コモン", rare:"レア", epic:"エピック"};
@@ -985,18 +986,26 @@ function skillArt(id){
       arrow(112, 58, 126, 64, "#2a9d8f", 3.8),
     /* the blessed stone bumps an enemy and fries it: skills sealed
        for the round, but it cannot fall on that move */
+    /* the blessed stone bumps an enemy and fries it into a simple
+       golden oval kakifurai: skills sealed for the round, but it
+       cannot fall on that move */
     kaki:
-      me(27, 50, 14) +
-      '<circle cx="27" cy="50" r="20" fill="none" stroke="#e8b93c" stroke-width="3.4" stroke-dasharray="6 5"/>' +
-      arrow(50, 50, 68, 50, "#2a9d8f", 4.2) +
-      '<rect x="117" y="4" width="11" height="84" fill="#5a3d1e"/>' +
-      '<path d="M92 27 q6 -5 11 1 q8 -2 10 6 q7 4 3 11 q6 7 -1 12 q3 9 -6 11 q-1 9 -10 7 q-5 7 -12 2 q-9 3 -12 -5 q-9 -1 -8 -10 q-7 -6 -2 -12 q-4 -9 4 -12 q0 -9 9 -9 q4 -7 10 -2 Z" ' +
-      'fill="#d99a3c" stroke="#8a5a1e" stroke-width="2.6" stroke-linejoin="round"/>' +
-      '<circle cx="84" cy="42" r="2.2" fill="#a8641e"/><circle cx="98" cy="38" r="2" fill="#8a5a1e"/>' +
-      '<circle cx="90" cy="56" r="2.4" fill="#a8641e"/><circle cx="102" cy="54" r="1.8" fill="#8a5a1e"/>' +
-      '<circle cx="94" cy="47" r="1.7" fill="#f6c945"/><circle cx="82" cy="60" r="1.7" fill="#f6c945"/>' +
-      '<circle cx="92" cy="50" r="27" fill="none" stroke="#2a9d8f" stroke-width="3" stroke-dasharray="7 6"/>' +
-      burst(92, 14, 8, "#f6c945"),
+      me(24, 50, 14) +
+      '<circle cx="24" cy="50" r="20" fill="none" stroke="#e8b93c" stroke-width="3.4" stroke-dasharray="6 5"/>' +
+      arrow(46, 50, 60, 50, "#2a9d8f", 4.2) +
+      '<g transform="rotate(-16 94 50)">' +
+      '<ellipse cx="94" cy="50" rx="31" ry="19" fill="#e2a93d" stroke="#8a5a1e" stroke-width="2.8"/>' +
+      '<ellipse cx="86" cy="43" rx="19" ry="9" fill="rgba(246,201,105,.75)"/>' +
+      '<ellipse cx="76" cy="52" rx="3.4" ry="2" fill="#b5761f" transform="rotate(24 76 52)"/>' +
+      '<ellipse cx="88" cy="58" rx="3" ry="1.8" fill="#a8641e" transform="rotate(-18 88 58)"/>' +
+      '<ellipse cx="100" cy="44" rx="3.4" ry="2" fill="#c07f24" transform="rotate(30 100 44)"/>' +
+      '<ellipse cx="108" cy="56" rx="2.8" ry="1.7" fill="#a8641e" transform="rotate(-24 108 56)"/>' +
+      '<ellipse cx="94" cy="50" rx="2.6" ry="1.6" fill="#f6c945" transform="rotate(12 94 50)"/>' +
+      '<ellipse cx="82" cy="40" rx="2.4" ry="1.5" fill="#f6c945" transform="rotate(-30 82 40)"/>' +
+      '<ellipse cx="112" cy="46" rx="2.4" ry="1.5" fill="#b5761f" transform="rotate(20 112 46)"/>' +
+      '</g>' +
+      '<ellipse cx="94" cy="50" rx="37" ry="27" fill="none" stroke="#2a9d8f" stroke-width="3" stroke-dasharray="7 6" transform="rotate(-16 94 50)"/>' +
+      burst(94, 13, 8, "#f6c945"),
     /* an ally turned into a car, following the drawn route to a
        very final explosion */
     wild:
@@ -1737,9 +1746,9 @@ function drawStone(s, t){
   ctx.fill();
   if (s.carStyle) drawCar(s, r);
   else {
-    drawStoneBody(ctx, s.x, s.y, r, profiles[s.color],
-      s.color === "white" && colorsClose(), s.angle || 0);
     if (s.kaki) drawKakiCoating(s, r);
+    else drawStoneBody(ctx, s.x, s.y, r, profiles[s.color],
+      s.color === "white" && colorsClose(), s.angle || 0);
   }
   ctx.restore();
 
@@ -1770,42 +1779,45 @@ function drawStone(s, t){
   }
 }
 
-/* カキフライ: a craggy golden panko crust over the stone, with a
-   small dot of the owner's colour so ownership stays readable */
+/* カキフライ: a simple golden oval fry (the chosen design) with a
+   few panko grains showing, tilted at rest and tumbling a little
+   as it slides; a small dot of the owner's colour keeps ownership
+   readable */
 function drawKakiCoating(s, r){
   var seed = 0;
   for (var ci = 0; ci < s.id.length; ci++) seed += s.id.charCodeAt(ci) * (ci + 3);
-  var bumps = 15, pts = [];
-  for (var k = 0; k < bumps; k++){
-    var ang = k / bumps * Math.PI * 2 + (s.angle || 0) * 0.6;
-    var wob = 1 + Math.sin(seed + k * 2.7) * 0.09 + Math.cos(seed * 1.3 + k * 4.1) * 0.05;
-    pts.push([s.x + Math.cos(ang) * r * 1.04 * wob,
-              s.y + Math.sin(ang) * r * 0.97 * wob]);
-  }
+  var rx = r * 1.24, ry = r * 0.84;
+  var tilt = -0.3 + (s.angle || 0) * 0.6;
+  ctx.save();
+  ctx.translate(s.x, s.y);
+  ctx.rotate(tilt);
   ctx.beginPath();
-  for (var m = 0; m < bumps; m++){
-    var cur = pts[m], nxt = pts[(m + 1) % bumps];
-    var mx = (cur[0] + nxt[0]) / 2, my = (cur[1] + nxt[1]) / 2;
-    if (m === 0) ctx.moveTo(mx, my);
-    else ctx.quadraticCurveTo(cur[0], cur[1], mx, my);
-  }
-  ctx.closePath();
-  var g = ctx.createRadialGradient(s.x - r * .35, s.y - r * .4, r * .15, s.x, s.y, r * 1.15);
-  g.addColorStop(0, "#eebd63"); g.addColorStop(.55, "#d99a3c"); g.addColorStop(1, "#a8641e");
+  ctx.ellipse(0, 0, rx, ry, 0, 0, 6.29);
+  var g = ctx.createRadialGradient(-rx * .35, -ry * .45, r * .15, 0, 0, rx * 1.05);
+  g.addColorStop(0, "#f0c15c"); g.addColorStop(.55, "#e0a53a"); g.addColorStop(1, "#b5761f");
   ctx.fillStyle = g; ctx.fill();
-  ctx.strokeStyle = "rgba(122,74,20,.85)"; ctx.lineWidth = 2.6; ctx.stroke();
-  // panko speckles, fixed per stone so the crust does not shimmer
-  for (var d = 0; d < 26; d++){
+  ctx.strokeStyle = "rgba(122,74,20,.9)"; ctx.lineWidth = 2.8; ctx.stroke();
+  // soft sheen on the crust
+  ctx.beginPath();
+  ctx.ellipse(-rx * .28, -ry * .38, rx * .52, ry * .42, -0.15, 0, 6.29);
+  ctx.fillStyle = "rgba(246,201,105,.55)"; ctx.fill();
+  // panko grains, fixed per stone so the crust does not shimmer
+  for (var d = 0; d < 22; d++){
     var da = seed * 1.7 + d * 2.39996;
-    var dr = r * (0.18 + 0.72 * ((seed + d * 37) % 10) / 10);
+    var dr = 0.16 + 0.74 * ((seed + d * 37) % 10) / 10;
     ctx.beginPath();
-    ctx.arc(s.x + Math.cos(da) * dr, s.y + Math.sin(da) * dr * 0.94,
-            2 + ((seed + d * 13) % 3), 0, 6.29);
-    ctx.fillStyle = d % 3 === 0 ? "rgba(246,201,69,.8)" : "rgba(138,90,30,.55)";
+    ctx.ellipse(Math.cos(da) * dr * rx * .92, Math.sin(da) * dr * ry * .92,
+                3.4 + ((seed + d * 13) % 3), 2 + ((seed + d * 7) % 2),
+                da, 0, 6.29);
+    ctx.fillStyle = d % 3 === 0 ? "rgba(246,201,69,.85)" : "rgba(150,96,28,.55)";
     ctx.fill();
   }
-  // owner dot
-  ctx.beginPath(); ctx.arc(s.x + r * .72, s.y - r * .72, Math.max(7, r * .2), 0, 6.29);
+  ctx.restore();
+  // owner dot near one end of the oval
+  var ox = rx * .8, oy = -ry * .42;
+  var dx = s.x + ox * Math.cos(tilt) - oy * Math.sin(tilt);
+  var dy = s.y + ox * Math.sin(tilt) + oy * Math.cos(tilt);
+  ctx.beginPath(); ctx.arc(dx, dy, Math.max(7, r * .2), 0, 6.29);
   ctx.fillStyle = profiles[s.color].color; ctx.fill();
   ctx.strokeStyle = "rgba(255,244,214,.95)"; ctx.lineWidth = 2.6; ctx.stroke();
 }
