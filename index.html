@@ -14,6 +14,8 @@
   :root{
     --bg:#232733; --bg2:#171a22; --panel:#2b3040; --panel2:#343a4d;
     --ink:#f2eee3; --sub:#a9adbc; --accent:#e0a83c; --accent-ink:#241a05;
+    --secondary:#3f5d86; --secondary-ink:#eef3fa; --select:#2a9d8f; --select-ink:#ffffff;
+    --skill-bg:#333d57;
     --line:rgba(255,255,255,.12); --danger:#e0655a;
     --shadow:0 18px 50px rgba(0,0,0,.45);
   }
@@ -21,6 +23,8 @@
     :root{
       --bg:#e9e4d8; --bg2:#dcd4c2; --panel:#faf7ef; --panel2:#f1ebdb;
       --ink:#2c2620; --sub:#7a7264; --accent:#c98a1e; --accent-ink:#fff8ea;
+      --secondary:#3d5a80; --secondary-ink:#ffffff; --select:#1f7a6d; --select-ink:#ffffff;
+      --skill-bg:#e3e9f4;
       --line:rgba(60,45,20,.16); --danger:#c0453a;
       --shadow:0 18px 44px rgba(90,70,35,.28);
     }
@@ -28,63 +32,144 @@
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
   html,body{height:100%;}
   body{
-    margin:0; overflow:hidden; overscroll-behavior:none;
+    margin:0; overflow:hidden; overscroll-behavior:none; touch-action:none;
     font-family:"Zen Kaku Gothic New",system-ui,sans-serif;
-    background:radial-gradient(120% 90% at 50% 0%, var(--bg) 0%, var(--bg2) 100%);
+    background:
+      repeating-linear-gradient(90deg, rgba(255,255,255,.016) 0 2px, transparent 2px 110px),
+      radial-gradient(130% 105% at 50% 0%, #3d2d1e 0%, #261b11 55%, #150e07 100%);
     color:var(--ink);
     padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
     user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;
   }
-  button,input{font:inherit; min-height:2.75rem;}
+  button,input{font:inherit; min-height:2.75rem; touch-action:manipulation;}
   button{cursor:pointer; border:none; border-radius:14px; font-weight:700; padding:.6rem 1rem;
-    background:var(--panel2); color:var(--ink); border:1px solid var(--line);
+    background:var(--secondary); color:var(--secondary-ink); border:1px solid transparent;
     transition:transform .08s ease, filter .15s ease;}
   button:active{transform:scale(.97);}
   button:disabled{opacity:.45; cursor:default;}
   button.primary{background:var(--accent); color:var(--accent-ink); border-color:transparent;}
-  button.ghost{background:transparent;}
+  button.ghost{background:transparent; color:var(--sub); border-color:var(--line);}
   input{border-radius:14px; border:1px solid var(--line); background:var(--bg2); color:var(--ink);
     padding:.6rem .9rem; text-transform:uppercase; letter-spacing:.35em; text-align:center; font-weight:900; width:100%;}
   input::placeholder{letter-spacing:.1em; color:var(--sub); font-weight:500;}
 
-  #app{height:100%; display:flex; flex-direction:column; align-items:center;
-    padding:10px 14px calc(10px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px))); gap:8px;}
+  #app{height:100dvh; display:flex; flex-direction:column; align-items:stretch;
+    padding:0 0 max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)); gap:0;}
 
-  /* ---- status bar ---- */
-  #status{width:min(100%,560px); display:flex; align-items:center; justify-content:space-between; gap:8px;}
-  .side{display:flex; align-items:center; gap:7px; min-width:0;}
-  .side .who{font-size:.78rem; font-weight:700; color:var(--sub); white-space:nowrap;}
-  .dots{display:flex; gap:3px;}
-  .dot{width:15px; height:15px; border-radius:50%; flex:none;
-    box-shadow:inset -2px -3px 5px rgba(0,0,0,.35), 0 1px 2px rgba(0,0,0,.4);}
-  .dot.black{background:radial-gradient(circle at 32% 28%, #6a6a72, #101014 70%);}
-  .dot.white{background:radial-gradient(circle at 32% 28%, #ffffff, #c9c2b2 75%);}
-  .dot.gone{opacity:.18; box-shadow:none;}
-  #turnPill{flex:none; padding:.42rem 1rem; border-radius:999px; font-weight:900; font-size:.92rem;
-    background:var(--panel); border:1px solid var(--line); display:flex; align-items:center; gap:.5rem; min-height:2.4rem;}
-  #turnPill .stone{width:17px;height:17px;border-radius:50%;flex:none;
-    box-shadow:inset -2px -3px 5px rgba(0,0,0,.35), 0 1px 2px rgba(0,0,0,.4);}
-  #turnPill .stone.black{background:radial-gradient(circle at 32% 28%, #6a6a72, #101014 70%);}
-  #turnPill .stone.white{background:radial-gradient(circle at 32% 28%, #ffffff, #c9c2b2 75%);}
+  /* ---- top bar: black | round & turn | white (the only chrome in play) ---- */
+  #topBar{display:grid; grid-template-columns:1fr auto 1fr auto; align-items:center; gap:8px;
+    padding:calc(6px + env(safe-area-inset-top,0px))
+            calc(10px + env(safe-area-inset-right,0px)) 6px
+            calc(10px + env(safe-area-inset-left,0px));
+    background:rgba(22,16,10,.82); color:#f2eee3;
+    border-bottom:1px solid rgba(255,226,170,.16);}
+  body.menuMode #topBar{display:none;}
+  .playerSide{display:flex; align-items:center; gap:7px; min-width:0; justify-self:start;
+    padding:5px 10px; border-radius:999px; border:1px solid transparent;}
+  .playerSide.right{justify-self:end;}
+  .playerSide.active{background:rgba(224,168,60,.20); border-color:rgba(224,168,60,.45);}
+  .stoneDot{width:18px; height:18px; border-radius:50%; flex:none;
+    box-shadow:inset -2px -3px 5px rgba(0,0,0,.35), 0 1px 2px rgba(0,0,0,.5);}
+  .playerSide .who{font-size:.92rem; font-weight:900; white-space:nowrap;
+    max-width:7em; overflow:hidden; text-overflow:ellipsis;}
+  .playerSide .pips{letter-spacing:.14em; font-size:.85rem; flex:none;}
+  .playerSide .pips .on{color:#e8b93c;}
+  .playerSide .pips .off{color:rgba(255,255,255,.28);}
+  .playerSide .remain{font-size:.72rem; font-weight:700; color:#cbbfa8; white-space:nowrap; flex:none;}
+  .playerSide.active .remain{color:#f2d492;}
+  #centerInfo{text-align:center; min-width:0; line-height:1.25;}
+  #roundText{font-size:.66rem; font-weight:700; color:#cbbfa8; letter-spacing:.1em; white-space:nowrap;}
+  #turnLine{display:flex; align-items:center; justify-content:center; gap:6px;
+    font-weight:900; font-size:.95rem; white-space:nowrap;}
+  #turnStone{width:15px; height:15px; border-radius:50%; flex:none;
+    box-shadow:inset -2px -3px 5px rgba(0,0,0,.35), 0 1px 2px rgba(0,0,0,.5);}
+  #topActions{display:flex; gap:5px;}
+  #topActions button{min-height:36px; width:38px; padding:0; border-radius:10px;
+    background:rgba(255,255,255,.08); color:#f2eee3;
+    border:1px solid rgba(255,255,255,.16); font-size:1rem; line-height:1;}
+  #btnSound.off{opacity:.45; text-decoration:line-through;}
 
-  /* ---- board ---- */
+  .resultScore{display:flex; align-items:center; justify-content:space-between; gap:10px;
+    background:var(--panel2); border:1px solid var(--line); border-radius:16px;
+    padding:10px 14px; margin:12px 0 2px; font-weight:900; font-size:.92rem;}
+  .resultScore .pips{letter-spacing:.14em;}
+  .resultScore .pips .on{color:var(--accent);}
+  .resultScore .pips .off{color:var(--sub); opacity:.45;}
+  .resultScore strong{font-family:"Shippori Mincho B1",serif; font-size:1.5rem; white-space:nowrap;}
+  .resultScore .rSide{min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+
+  /* ---- board: as large as the screen allows ---- */
   #boardWrap{position:relative; flex:1; width:100%; display:flex; align-items:center; justify-content:center; min-height:0;}
-  #board{display:block; touch-action:none; border-radius:10px;
-    box-shadow:0 24px 55px rgba(0,0,0,.5), 0 4px 14px rgba(0,0,0,.4);}
-  #hint{width:min(100%,560px); text-align:center; color:var(--sub); font-size:.85rem; min-height:1.3em; font-weight:500;}
-
-  /* ---- bottom controls ---- */
-  #controls{width:min(100%,560px); display:flex; gap:8px; align-items:center; justify-content:center; flex-wrap:wrap;}
-  #controls button{min-height:2.5rem; padding:.45rem .9rem; font-size:.9rem;}
-  #stamps{display:none; gap:6px;}
-  #stamps button{border-radius:999px; font-size:.82rem; padding:.4rem .8rem;}
+  #board{display:block; touch-action:none; border-radius:14px;
+    box-shadow:0 26px 60px rgba(0,0,0,.62), 0 5px 16px rgba(0,0,0,.5);}
+  /* stamps float over a corner, online only */
+  #stamps{position:absolute; z-index:4; display:none; gap:6px; flex-wrap:wrap; justify-content:flex-end;
+    right:calc(10px + env(safe-area-inset-right,0px));
+    bottom:calc(10px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    max-width:72%;}
+  #stamps button{border-radius:999px; font-size:.8rem; padding:.35rem .75rem; min-height:2.2rem;
+    background:rgba(22,16,10,.78); color:#f2eee3; border:1px solid rgba(255,226,170,.28);}
+  /* trial only: end the trial at any moment and go back to the list */
+  #btnTrialEnd{position:absolute; z-index:4; display:none;
+    right:calc(10px + env(safe-area-inset-right,0px));
+    bottom:calc(10px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    border-radius:999px; font-size:.85rem; padding:.45rem 1rem; min-height:2.5rem;
+    background:rgba(22,16,10,.82); color:#f2eee3; border:1px solid rgba(255,226,170,.4);}
+  body.trial #btnTrialEnd{display:block;}
+  /* 100均の命綱: one short instruction while tying the rope before a round */
+  #ropeHint{position:absolute; z-index:4; pointer-events:none; white-space:nowrap;
+    left:50%; transform:translateX(-50%); max-width:94%;
+    overflow:hidden; text-overflow:ellipsis;
+    top:calc(10px + env(safe-area-inset-top,0px));
+    padding:.5rem 1.05rem; border-radius:999px;
+    background:rgba(22,16,10,.86); color:#f7f1e3; font-weight:900; font-size:.95rem;
+    border:1px solid rgba(255,226,170,.42); box-shadow:0 8px 22px rgba(0,0,0,.35);}
+  #ropeHint[hidden]{display:none;}
+  @media (orientation:portrait){
+    /* keep clear of the rotate hint along the bottom edge */
+    body.trial #btnTrialEnd{
+      bottom:calc(62px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));}
+  }
+  /* portrait: nudge toward landscape, but play still fits */
+  #rotateHint{position:absolute; z-index:4; display:none; align-items:center; gap:7px;
+    left:calc(10px + env(safe-area-inset-left,0px));
+    bottom:calc(10px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    padding:.45rem .85rem; border-radius:999px; pointer-events:none; white-space:nowrap;
+    background:rgba(22,16,10,.82); color:#f2eee3; font-size:.8rem; font-weight:700;
+    border:1px solid rgba(255,226,170,.28);}
+  #rotateHint .rotIcon{display:inline-block; font-size:1rem; color:#e8b93c;}
+  .portraitNote{display:none;}
+  @media (orientation:portrait){
+    body.playing #rotateHint{display:flex;}
+    .portraitNote{display:block !important;}
+  }
+  @media (max-width:560px){
+    #topBar{gap:3px; padding-left:calc(6px + env(safe-area-inset-left,0px));
+      padding-right:calc(6px + env(safe-area-inset-right,0px));}
+    .playerSide{gap:3px; padding:4px 5px;}
+    .playerSide .who{font-size:.76rem; max-width:3.4em;}
+    .playerSide .pips{font-size:.6rem; letter-spacing:0;}
+    .playerSide .remain{font-size:.6rem;}
+    .stoneDot{width:13px; height:13px;}
+    #centerInfo{overflow:hidden;}
+    #turnLine{font-size:.78rem; gap:4px;}
+    #turnStone{width:12px; height:12px;}
+    #roundText{font-size:.58rem; letter-spacing:.03em;}
+    #topActions{gap:4px;}
+    #topActions button{width:30px; min-height:30px; font-size:.9rem;}
+  }
 
   /* ---- overlays ---- */
   .overlay{position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
     padding:14px; z-index:5;}
   .overlay[hidden]{display:none;}
+  #menuOverlay{position:fixed; inset:0; z-index:8;
+    padding:12px 12px calc(20px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));}
+  #menuOverlay .card{width:min(96vw,420px);}
   .card{background:var(--panel); border:1px solid var(--line); border-radius:22px; box-shadow:var(--shadow);
-    padding:22px 20px; width:min(94vw,400px); max-height:100%; overflow-y:auto; text-align:center;}
+    padding:22px 20px; width:min(94vw,400px); overflow-y:auto; text-align:center;
+    max-height:calc(100dvh - 36px - max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    touch-action:pan-y; overscroll-behavior:contain;}
   .card h1{font-family:"Shippori Mincho B1",serif; font-size:1.55rem; margin:0 0 4px; letter-spacing:.06em;}
   .card h2{font-family:"Shippori Mincho B1",serif; font-size:1.3rem; margin:0 0 6px;}
   .card p{color:var(--sub); font-size:.9rem; line-height:1.65; margin:.4rem 0;}
@@ -92,12 +177,21 @@
   .card .row{display:flex; gap:9px;}
   .card .row>*{flex:1; min-width:0;}
   .card .row button{white-space:nowrap; padding:.6rem .5rem;}
-  @media (max-width:480px){
-    .dot{width:12px;height:12px;}
-    .side{gap:4px;} .side .who{font-size:.68rem;}
-    #turnPill{padding:.35rem .7rem; font-size:.82rem;}
-    #status{gap:4px;}
-  }
+  /* ---- home: two big squares (battle / settings), rules wide below ---- */
+  .homeGrid{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:16px auto 0;
+    width:min(100%, 380px, max(240px, calc((100dvh - 310px) * 2 + 12px)));}
+  .homeSquare{aspect-ratio:1 / 1; min-height:0; border-radius:22px; padding:14px 10px;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:7px;
+    text-align:center;}
+  .homeSquare svg{width:52px; height:52px; flex:none;}
+  .homeSquare .homeLabel{font-family:"Shippori Mincho B1",serif; font-weight:800;
+    font-size:1.65rem; letter-spacing:.14em; text-indent:.14em; line-height:1.15;}
+  .homeSquare .homeSub{font-size:.76rem; font-weight:700; line-height:1.45; opacity:.82;}
+  .homeRules{grid-column:1 / -1; min-height:3rem; border-radius:14px; padding:.55rem 1rem;
+    display:flex; align-items:center; justify-content:center; gap:9px;
+    background:var(--panel2); color:var(--ink); border-color:var(--line);
+    font-size:1rem; letter-spacing:.18em; text-indent:.18em;}
+  .homeRules svg{width:21px; height:21px; flex:none; color:var(--sub);}
   .divider{display:flex; align-items:center; gap:10px; color:var(--sub); font-size:.78rem; margin:14px 0 2px;}
   .divider::before,.divider::after{content:""; flex:1; height:1px; background:var(--line);}
   .rules{text-align:left; font-size:.86rem; color:var(--sub); line-height:1.8; margin:12px 2px 0; padding:0; list-style:none;}
@@ -114,6 +208,93 @@
   .bigStone.black{background:radial-gradient(circle at 32% 26%, #77777f, #0c0c10 72%);}
   .bigStone.white{background:radial-gradient(circle at 32% 26%, #ffffff, #c4bca8 78%);}
 
+  /* ---- profile editor ---- */
+  .menuView[hidden]{display:none;}
+  .profileBox{background:var(--panel2); border:1px solid var(--line); border-radius:16px;
+    padding:12px; margin-top:14px; text-align:left;}
+  .fieldLabel{font-size:.74rem; font-weight:900; color:var(--sub); letter-spacing:.14em; margin:12px 2px 0;}
+  .seg{display:flex; gap:4px; background:var(--bg2); border-radius:999px; padding:4px; margin-bottom:12px;}
+  .seg button{flex:1; min-height:2.3rem; border-radius:999px; border:none; background:transparent;
+    color:var(--sub); font-size:.9rem; padding:.35rem .5rem;}
+  .seg button.active{background:var(--select); color:var(--select-ink);}
+  .profileMain{display:flex; gap:12px; align-items:center;}
+  #previewStone{width:66px; height:66px; flex:none; display:flex;
+    align-items:center; justify-content:center;}
+  #previewCanvas{width:66px; height:66px; display:block;
+    filter:drop-shadow(0 6px 10px rgba(0,0,0,.35));}
+  .profileFields{flex:1; min-width:0; display:flex; flex-direction:column; gap:9px;}
+  input.nameInput{text-transform:none; letter-spacing:.04em; text-align:left; font-weight:700;
+    min-height:2.6rem; padding:.5rem .8rem;}
+  #swatches{display:flex; flex-wrap:wrap; gap:7px;}
+  .swatch{width:27px; height:27px; min-height:0; padding:0; border-radius:50%; flex:none;
+    border:2px solid rgba(0,0,0,.18); box-shadow:inset -2px -3px 5px rgba(0,0,0,.28);}
+  .swatch.selected{outline:3px solid var(--select); outline-offset:2px;}
+  .swatch.custom{position:relative; overflow:hidden; display:inline-block; cursor:pointer;
+    width:27px; height:27px; flex:none; vertical-align:top;
+    background:conic-gradient(#e05252,#e8b93c,#5fae5f,#4fb6c9,#3a6fd8,#7d5fc0,#e87fa8,#e05252);}
+  .swatch.custom input{position:absolute; inset:0; opacity:0; cursor:pointer; min-height:0;}
+  .designRow{display:flex; flex-wrap:wrap; gap:6px; margin-top:6px;}
+  .designRow button{min-height:2.4rem; padding:.3rem .75rem; border-radius:999px; font-size:.84rem;
+    background:var(--panel); color:var(--ink); border-color:var(--line);}
+  .designRow button.selected{background:var(--select); color:var(--select-ink); border-color:transparent;}
+  .designRow .randomBtn{margin-left:auto; background:transparent; border-style:dashed; color:var(--sub);}
+  .settingsHead{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:14px;}
+  .settingsHead .settingsTitle{font-weight:900; font-size:.95rem;}
+  .settingsHead button{min-height:2.6rem; padding:.45rem 1.4rem;}
+  .stickyActions{position:sticky; bottom:-22px; margin:14px -20px -22px; padding:12px 20px
+    calc(14px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    background:var(--panel); border-top:1px solid var(--line);}
+  .stickyActions button{width:100%;}
+  .profileNote{font-size:.74rem !important; margin:9px 2px 0 !important; line-height:1.5 !important;}
+  /* ---- home name entry ---- */
+  .homeName{display:flex; align-items:center; gap:10px; margin:14px auto 0;
+    width:min(100%,380px); text-align:left;}
+  .homeName label{font-size:.8rem; font-weight:900; color:var(--sub);
+    letter-spacing:.14em; flex:none;}
+  .homeName input{flex:1; min-width:0;}
+  /* ---- sound settings ---- */
+  .soundBox{background:var(--panel2); border:1px solid var(--line); border-radius:16px;
+    padding:12px; margin-top:12px; text-align:left;}
+  .soundRow{display:flex; align-items:center; gap:10px; margin-top:8px;}
+  .soundRow .volIcon{font-size:1.15rem; flex:none; width:1.4em; text-align:center;}
+  .soundRow .volValue{font-weight:900; font-size:.9rem; min-width:3.2em;
+    text-align:right; font-variant-numeric:tabular-nums;}
+  input[type="range"].volSlider{flex:1; min-width:0; min-height:2.75rem; padding:0;
+    border:none; background:transparent; letter-spacing:normal;
+    -webkit-appearance:none; appearance:none; cursor:pointer;}
+  input[type="range"].volSlider::-webkit-slider-runnable-track{height:8px;
+    border-radius:999px; background:var(--bg2); border:1px solid var(--line);}
+  input[type="range"].volSlider::-webkit-slider-thumb{-webkit-appearance:none;
+    width:26px; height:26px; margin-top:-10px; border-radius:50%;
+    background:var(--accent); border:2px solid rgba(0,0,0,.25);
+    box-shadow:0 2px 6px rgba(0,0,0,.35);}
+  input[type="range"].volSlider::-moz-range-track{height:8px; border-radius:999px;
+    background:var(--bg2); border:1px solid var(--line);}
+  input[type="range"].volSlider::-moz-range-thumb{width:24px; height:24px;
+    border-radius:50%; background:var(--accent); border:2px solid rgba(0,0,0,.25);}
+  .muteRow{display:flex; align-items:center; justify-content:space-between; gap:10px;
+    margin-top:6px;}
+  .muteRow .muteLabel{font-weight:900; font-size:.92rem;}
+  #btnMute{min-height:2.6rem; padding:.45rem 1.2rem; border-radius:999px;
+    background:var(--panel); color:var(--sub); border-color:var(--line);}
+  #btnMute[aria-pressed="true"]{background:var(--danger); color:#fff; border-color:transparent;}
+  /* ---- hand-drawn stone art ---- */
+  #artCanvas{display:block; margin:10px auto 4px; width:min(230px,72vw);
+    aspect-ratio:1 / 1; border-radius:50%; touch-action:none; cursor:crosshair;
+    box-shadow:0 10px 24px rgba(0,0,0,.35), inset 0 0 0 1px rgba(0,0,0,.15);
+    background:var(--panel);}
+  .penSwatches{display:flex; flex-wrap:wrap; gap:7px; justify-content:center; margin-top:8px;}
+  .artTools{justify-content:center;}
+  .artTools .clearBtn{margin-left:0; color:var(--danger); border-color:var(--line);
+    background:transparent;}
+  @media (orientation:landscape) and (max-height:560px){
+    #artCanvas{width:min(180px,60vh);}
+    .homeName{margin-top:8px;}
+  }
+  .bigStone{display:flex; align-items:center; justify-content:center; background:none; box-shadow:none;}
+  #resultCanvas{width:80px; height:80px; display:block;
+    filter:drop-shadow(0 10px 16px rgba(0,0,0,.4));}
+
   /* stamp bubbles */
   .bubble{position:absolute; z-index:6; padding:.5rem 1rem; border-radius:999px; font-weight:900;
     background:var(--panel); border:1px solid var(--line); box-shadow:var(--shadow);
@@ -124,51 +305,352 @@
     75%{opacity:1;}
     100%{opacity:0; transform:translateY(-34px) scale(.96);}
   }
-  #toast{position:absolute; left:50%; top:14px; transform:translateX(-50%); z-index:7;
-    background:var(--panel); border:1px solid var(--line); color:var(--ink);
-    padding:.55rem 1.1rem; border-radius:999px; font-weight:700; font-size:.88rem;
-    box-shadow:var(--shadow); opacity:0; pointer-events:none; transition:opacity .25s ease; white-space:nowrap;}
-  #toast.show{opacity:1;}
+  /* ---- skill draft: three cards over the board ---- */
+  #draftOverlay{z-index:6; background:rgba(18,12,6,.30);}
+  #draftOverlay .card{background:transparent; border:none; box-shadow:none;
+    width:min(97vw,780px); padding:8px; overflow:visible; max-height:none;}
+  #draftTitle{display:table; margin:0 auto; padding:.35rem 1.1rem; border-radius:999px;
+    background:rgba(22,16,10,.85); color:#f7f1e3; font-size:1.15rem;}
+  .draftWho{display:flex; align-items:center; justify-content:center; gap:8px; width:fit-content;
+    margin:8px auto 0; padding:.3rem .95rem; border-radius:999px;
+    background:rgba(22,16,10,.85); color:#f7f1e3; font-weight:900; font-size:.98rem;}
+  .draftWho .stone{width:19px;height:19px;border-radius:50%;flex:none;
+    box-shadow:inset -2px -3px 5px rgba(0,0,0,.35), 0 1px 2px rgba(0,0,0,.4);}
+  #draftSub{display:table; margin:8px auto 0; padding:.25rem .9rem; border-radius:999px;
+    background:rgba(22,16,10,.72); color:#e8dfca; font-size:.84rem;}
+  #draftSub:empty{display:none;}
+  .skillList{display:flex; flex-direction:row; gap:12px; margin-top:16px;}
+  .skillOpt{flex:1; min-width:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center; gap:9px;
+    min-height:11rem; padding:14px 10px 16px; border-radius:18px;
+    background:var(--panel); color:var(--ink); border:4px solid #9aa3b2;
+    box-shadow:var(--shadow);
+    animation:dealIn .38s ease both;}
+  .skillOpt:hover{filter:brightness(1.06); transform:translateY(-2px);}
+  /* rarity is read from the frame: silver-grey common, blue rare,
+     violet-and-gold double frame epic */
+  .skillOpt.common,.vsSide.common,.pickedName.common{border-color:#9aa3b2;
+    background:linear-gradient(180deg, rgba(154,163,178,.16), rgba(154,163,178,.03)), var(--panel);}
+  .skillOpt.rare,.vsSide.rare,.pickedName.rare{border-color:#3b82f6;
+    background:linear-gradient(180deg, rgba(59,130,246,.20), rgba(59,130,246,.04)), var(--panel);
+    box-shadow:0 0 0 2px rgba(59,130,246,.35), var(--shadow);}
+  .skillOpt.epic,.vsSide.epic,.pickedName.epic{border-color:#8b5cf6;
+    background:linear-gradient(180deg, rgba(240,180,41,.24), rgba(139,92,246,.10)), var(--panel);
+    box-shadow:0 0 0 3px #f0b429, 0 0 18px rgba(240,180,41,.45), var(--shadow);}
+  .skillOpt .sName{font-weight:900; font-size:1.18rem; letter-spacing:.03em; line-height:1.4;
+    overflow-wrap:anywhere;}
+  .skillArt{width:min(148px,92%); flex:none; line-height:0;}
+  .skillArt svg{width:100%; height:auto; display:block;
+    filter:drop-shadow(0 3px 5px rgba(60,40,10,.25));}
+  /* roulette: cards cycle through skills, then land one by one */
+  .skillOpt.spinning{cursor:pointer;}
+  .skillOpt.spinning .skillArt{filter:saturate(.85);}
+  .skillOpt.spinning .sName{opacity:.75;}
+  .skillOpt.landed{animation:landPop .34s ease both;}
+  @keyframes landPop{0%{transform:scale(1.07);} 55%{transform:scale(.985);} 100%{transform:scale(1);}}
+  @media (orientation:portrait){
+    .skillList{flex-direction:column; gap:9px;}
+    .skillOpt{flex-direction:row; justify-content:flex-start; text-align:left;
+      min-height:5.4rem; padding:10px 14px; gap:13px;}
+    .skillOpt .skillArt{width:104px;}
+    .skillOpt .sName{font-size:1.18rem;}
+  }
+  @keyframes dealIn{from{opacity:.3; transform:translateY(10px) scale(.98);} to{opacity:1; transform:none;}}
+  .pickedName{display:flex; flex-direction:column; align-items:center; gap:8px; width:fit-content;
+    margin:16px auto 2px; padding:14px 22px 16px; border-radius:20px;
+    background:var(--panel); color:var(--ink); box-shadow:var(--shadow);
+    border:4px solid #9aa3b2;
+    font-weight:900; font-size:1.3rem; letter-spacing:.04em;}
+  .pickedName .skillArt{width:148px;}
+  #draftBody > p{display:table; margin:12px auto 0; padding:.35rem 1rem; border-radius:999px;
+    background:rgba(22,16,10,.85); color:#f7f1e3;}
+  #draftBody .col{max-width:340px; margin:14px auto 0;}
+  .vsMark{font-family:"Shippori Mincho B1",serif; font-weight:800; color:var(--accent);
+    font-size:1.05rem; letter-spacing:.2em; margin:2px 0;}
+  .vsPlayers{display:grid; grid-template-columns:1fr auto 1fr; align-items:start;
+    gap:10px; margin:16px auto 0; max-width:560px;}
+  .vsPlayers .vsMark{align-self:center; font-size:1.3rem; margin:0;
+    text-shadow:0 2px 8px rgba(0,0,0,.6);}
+  .vsSide{display:flex; flex-direction:column; align-items:center; gap:5px;
+    min-width:0; text-align:center; background:var(--panel);
+    border:4px solid #9aa3b2; border-radius:17px; padding:14px 8px 12px;
+    box-shadow:var(--shadow);}
+  .vsSide .stone{width:34px; height:34px; border-radius:50%; flex:none;
+    box-shadow:inset -3px -5px 9px rgba(0,0,0,.35), 0 3px 8px rgba(0,0,0,.3);}
+  .vsName{font-weight:900; font-size:1.12rem; line-height:1.3; overflow-wrap:anywhere;}
+  .vsSkill{font-size:.98rem; color:var(--ink); font-weight:900; line-height:1.4;}
+  .vsSide .skillArt{width:min(132px,94%);}
+  /* ---- skill trial list ---- */
+  .rarityLegend{display:flex; justify-content:center; gap:8px; flex-wrap:wrap; margin-top:10px;}
+  .rarityLegend span{font-size:.78rem; font-weight:900; padding:.22rem .7rem;
+    border-radius:999px; background:var(--panel2); color:var(--ink);}
+  .rarityLegend .common{border:3px solid #9aa3b2;}
+  .rarityLegend .rare{border:3px solid #3b82f6; box-shadow:0 0 0 1.5px rgba(59,130,246,.4);}
+  .rarityLegend .epic{border:3px solid #8b5cf6; box-shadow:0 0 0 2px #f0b429;}
+  .trialList{display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:14px;}
+  .trialList .trialOpt{min-height:0; padding:10px 7px 12px; gap:7px; animation:none;}
+  .trialList .trialOpt .skillArt{width:100%;}
+  .trialList .trialOpt .sName{font-size:.94rem;}
+  @media (orientation:portrait){
+    .trialList{grid-template-columns:repeat(2,1fr);}
+    .trialList .trialOpt{flex-direction:column; justify-content:center; text-align:center;
+      min-height:0; padding:10px 8px 12px; gap:7px;}
+    .trialList .trialOpt .skillArt{width:100%;}
+    .trialList .trialOpt .sName{font-size:1rem;}
+  }
+
+  /* ---- short landscape screens: compact cards, menu in two columns ---- */
+  @media (orientation:landscape) and (max-height:560px){
+    .card{padding:14px 18px; max-height:calc(100dvh - 20px);}
+    .card h1{font-size:1.28rem;}
+    .card h2{font-size:1.15rem;}
+    .card p{font-size:.84rem; margin:.25rem 0;}
+    .card .col{gap:7px; margin-top:10px;}
+    button{min-height:2.55rem;}
+    #menuOverlay .card{width:min(94vw,580px);}
+    .homeGrid{gap:10px; margin-top:10px;}
+    .homeSquare{border-radius:18px; padding:10px 8px; gap:4px;}
+    .homeSquare svg{width:38px; height:38px;}
+    .homeSquare .homeLabel{font-size:1.35rem;}
+    .homeSquare .homeSub{font-size:.7rem;}
+    .homeRules{min-height:2.55rem;}
+    #viewBattle .col{display:grid; grid-template-columns:1fr 1fr;}
+    #viewBattle .col .ghost{grid-column:1 / -1;}
+    .skillOpt{min-height:8.6rem; padding:9px 8px 11px; gap:6px;}
+    .trialList .trialOpt{min-height:0; padding:7px 6px 9px; gap:5px;}
+    .trialList .trialOpt .sName{font-size:.86rem;}
+    .skillOpt .skillArt{width:min(118px,92%);}
+    .skillOpt .sName{font-size:1.02rem;}
+    .pickedName{padding:9px 18px 11px; font-size:1.12rem;}
+    .pickedName .skillArt{width:112px;}
+    .vsSide .skillArt{width:min(104px,94%);}
+    #resultCanvas{width:52px; height:52px;}
+    .bigStone{width:52px; height:52px; margin:2px auto 4px;}
+    #resultTitle{font-size:1.5rem;}
+    .resultScore{margin:8px 0 2px; padding:7px 12px;}
+    .spinner{margin:8px auto 2px;}
+    #roomCode{font-size:1.9rem;}
+  }
   @media (prefers-reduced-motion: reduce){
     .spinner{animation:none;} .bubble{animation-duration:.01s;}
+    .skillOpt,.skillOpt.landed{animation:none;}
   }
 </style>
 </head>
-<body>
+<body class="menuMode">
 <div id="app">
-  <div id="status">
-    <div class="side"><span class="who" id="blackWho">黒</span><div class="dots" id="blackDots"></div></div>
-    <div id="turnPill"><span class="stone black" id="turnStone"></span><span id="turnText">黒の番</span></div>
-    <div class="side"><div class="dots" id="whiteDots"></div><span class="who" id="whiteWho">白</span></div>
-  </div>
+  <header id="topBar">
+    <div class="playerSide" id="blackSide">
+      <span class="stoneDot" id="blackDot"></span>
+      <span class="who" id="blackWho">黒</span>
+      <span class="pips" id="blackPips" aria-label="黒のラウンドスコア"></span>
+      <span class="remain" id="blackRemain"></span>
+    </div>
+    <div id="centerInfo">
+      <div id="roundText">ラウンド1</div>
+      <div id="turnLine"><span id="turnStone"></span><span id="turnText">黒の番</span></div>
+    </div>
+    <div class="playerSide right" id="whiteSide">
+      <span class="remain" id="whiteRemain"></span>
+      <span class="pips" id="whitePips" aria-label="白のラウンドスコア"></span>
+      <span class="who" id="whiteWho">白</span>
+      <span class="stoneDot" id="whiteDot"></span>
+    </div>
+    <div id="topActions">
+      <button id="btnSound" aria-label="音を消す" title="音のオン・オフ">&#9834;</button>
+      <button id="btnMenu" aria-label="メニューへ戻る" title="メニュー">&#9776;</button>
+    </div>
+  </header>
 
   <div id="boardWrap">
     <canvas id="board" aria-label="囲碁盤。自分の石を引っ張って離すと弾きます"></canvas>
-    <div id="toast" role="status"></div>
+    <div id="ropeHint" hidden></div>
+    <div id="rotateHint"><span class="rotIcon">&#8635;</span>横向きにすると盤面が大きくなるよ</div>
+    <button id="btnTrialEnd" type="button">お試しを終える</button>
+    <div id="stamps">
+      <button data-stamp="ナイス！">ナイス！</button>
+      <button data-stamp="おしい！">おしい！</button>
+      <button data-stamp="まじか…">まじか…</button>
+      <button data-stamp="gg">gg</button>
+    </div>
 
     <!-- menu -->
     <div class="overlay" id="menuOverlay">
       <div class="card">
         <h1>コマ落とし対戦</h1>
-        <p>囲碁盤の上で石を弾き合い、相手の石を全部盤外へ落としたら勝ち。</p>
-        <div class="col">
-          <button class="primary" id="btnCreate">オンライン対戦の部屋を作る</button>
-          <div class="row">
-            <input id="joinCode" maxlength="6" placeholder="部屋コード" autocomplete="off" autocapitalize="characters" aria-label="部屋コード" />
-            <button id="btnJoin" style="flex:0 0 7.5rem;">コードで入る</button>
+        <p>自分の石を引っ張って離すと弾く。相手の石を全部落とすか、10手ずつ打ち終わった時の判定でラウンド勝利。3ラウンド先取で優勝。</p>
+        <p class="portraitNote">横向きにすると盤面が大きくなるよ。</p>
+
+        <!-- main menu: name entry, battle / settings squares, rules wide below -->
+        <div class="menuView" id="viewMain">
+          <div class="homeName">
+            <label for="homeNameInput">なまえ</label>
+            <input id="homeNameInput" class="nameInput" maxlength="8" placeholder="なまえ（空でもOK）" autocomplete="off" aria-label="プレイヤーネーム" />
           </div>
-          <div class="err" id="menuErr"></div>
+          <div class="homeGrid">
+            <button type="button" class="primary homeSquare" data-goto="viewBattle">
+              <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" aria-hidden="true">
+                <circle cx="20" cy="38" r="13" fill="currentColor" stroke="none" opacity=".92"/>
+                <circle cx="46" cy="26" r="11"/>
+                <path d="M34 14 L38 8 M42 12 L48 7 M30 22 L24 17"/>
+              </svg>
+              <span class="homeLabel">対戦</span>
+              <span class="homeSub">オンライン・2人・CPU<br/>スキルのお試し</span>
+            </button>
+            <button type="button" class="homeSquare" data-goto="viewSettings">
+              <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" aria-hidden="true">
+                <path d="M12 20 H52 M12 32 H52 M12 44 H52"/>
+                <circle cx="24" cy="20" r="5.5" fill="var(--secondary)"/>
+                <circle cx="42" cy="32" r="5.5" fill="var(--secondary)"/>
+                <circle cx="20" cy="44" r="5.5" fill="var(--secondary)"/>
+              </svg>
+              <span class="homeLabel">設定</span>
+              <span class="homeSub">コマの色・形・絵<br/>音量</span>
+            </button>
+            <button type="button" class="homeRules" data-goto="viewRules">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9.2"/>
+                <path d="M9.4 9.2c.4-1.5 1.5-2.3 2.8-2.3 1.5 0 2.7 1 2.7 2.3 0 1.8-2.6 2-2.6 3.8"/>
+                <circle cx="12.2" cy="16.9" r=".4" fill="currentColor"/>
+              </svg>
+              遊び方
+            </button>
+          </div>
         </div>
-        <div class="divider">この端末で遊ぶ</div>
-        <div class="col">
-          <button id="btnLocal">同じ端末で2人対戦</button>
-          <button id="btnCpu">CPUと対戦</button>
+
+        <!-- battle modes -->
+        <div class="menuView" id="viewBattle" hidden>
+          <div class="settingsHead">
+            <span class="settingsTitle">対戦</span>
+            <button type="button" class="ghost" data-goto="viewMain">← もどる</button>
+          </div>
+          <div class="col">
+            <button class="primary" data-goto="viewOnline">オンライン対戦</button>
+            <button id="btnLocal">同じ端末で2人対戦</button>
+            <button id="btnCpu">CPUと対戦</button>
+            <button data-goto="viewTrial">スキルのお試し</button>
+          </div>
         </div>
-        <ul class="rules">
-          <li><b>操作</b>：自分の石を引っ張って離すと、その反対方向へ弾く</li>
-          <li><b>勝敗</b>：相手の石を全部落としたら勝ち。自分の石も落ちるので注意</li>
-          <li><b>オンライン</b>：部屋を作って招待リンクをフレンドに送ってね</li>
-        </ul>
+
+        <!-- online -->
+        <div class="menuView" id="viewOnline" hidden>
+          <div class="settingsHead">
+            <span class="settingsTitle">オンライン対戦</span>
+            <button type="button" class="ghost" data-goto="viewBattle">← もどる</button>
+          </div>
+          <div class="col">
+            <button class="primary" id="btnCreate">部屋を作る</button>
+            <div class="divider">フレンドの部屋に入る</div>
+            <div class="row">
+              <input id="joinCode" maxlength="6" placeholder="部屋コード" autocomplete="off" autocapitalize="characters" aria-label="部屋コード" />
+              <button id="btnJoin" style="flex:0 0 7.5rem;">コードで入る</button>
+            </div>
+            <div class="err" id="menuErr"></div>
+            <button class="ghost" data-goto="viewBattle">← もどる</button>
+          </div>
+        </div>
+
+        <!-- settings -->
+        <div class="menuView" id="viewSettings" hidden>
+          <div class="settingsHead">
+            <span class="settingsTitle">設定</span>
+            <button type="button" class="ghost" data-goto="viewMain">← もどる</button>
+          </div>
+          <div class="profileBox">
+            <div class="seg" role="group" aria-label="設定するプレイヤー">
+              <button id="segMe" class="active" type="button">あなた</button>
+              <button id="segRival" type="button">あいて</button>
+            </div>
+            <div class="profileMain">
+              <div id="previewStone" aria-hidden="true"><canvas id="previewCanvas" width="132" height="132"></canvas></div>
+              <div class="profileFields">
+                <input id="nameInput" class="nameInput" maxlength="8" placeholder="なまえ（空でもOK）" autocomplete="off" aria-label="プレイヤーネーム" />
+                <div id="swatches" aria-label="コマの色"></div>
+              </div>
+            </div>
+            <div class="fieldLabel">形</div>
+            <div class="designRow" id="shapeRow" aria-label="コマの形">
+              <button type="button" data-shape="circle">まる</button>
+              <button type="button" data-shape="cat">ねこ</button>
+              <button type="button" data-shape="bear">くま</button>
+              <button type="button" data-shape="rabbit">うさぎ</button>
+              <button type="button" data-shape="star">ほし</button>
+              <button type="button" data-shape="heart">ハート</button>
+              <button type="button" data-shape="fish">さかな</button>
+              <button type="button" data-shape="onigiri">おにぎり</button>
+            </div>
+            <div class="fieldLabel">模様</div>
+            <div class="designRow" id="designRow" aria-label="コマの模様">
+              <button type="button" data-design="none">模様なし</button>
+              <button type="button" data-design="ring">わっか</button>
+              <button type="button" data-design="star">ほし</button>
+              <button type="button" data-design="dots">ドット</button>
+              <button type="button" data-design="flower">はな</button>
+              <button type="button" id="btnRandomProfile" class="randomBtn">おまかせ</button>
+            </div>
+            <div class="fieldLabel">コマに絵を描く</div>
+            <canvas id="artCanvas" width="256" height="256" aria-label="コマの丸の中に指やマウスで絵を描くキャンバス"></canvas>
+            <div class="penSwatches" id="penSwatches" aria-label="ペンの色"></div>
+            <div class="designRow artTools" aria-label="描く道具">
+              <button type="button" id="btnPen" class="selected">ペン</button>
+              <button type="button" id="btnEraser">消しゴム</button>
+              <button type="button" data-brush="4">ほそい</button>
+              <button type="button" data-brush="8" class="selected">ふつう</button>
+              <button type="button" data-brush="15">ふとい</button>
+              <button type="button" id="btnArtClear" class="clearBtn">全消し</button>
+            </div>
+            <p class="profileNote">丸の中に指やマウスで描けるよ。描いた絵はコマに表示されて、オンラインでも相手に見える。全消しすると模様に戻るよ。形の足りない部分は透明なレジンみたいになるよ。「あいて」は同じ端末・CPU対戦用。オンラインでは相手の名前とコマがそのまま表示されます。</p>
+          </div>
+          <div class="soundBox">
+            <div class="fieldLabel" style="margin-top:0;">効果音の音量</div>
+            <div class="soundRow">
+              <span class="volIcon" aria-hidden="true">&#9834;</span>
+              <input type="range" id="volSlider" class="volSlider" min="0" max="100" step="1" value="100" aria-label="効果音の音量" />
+              <span class="volValue" id="volValue">100%</span>
+            </div>
+            <div class="muteRow">
+              <span class="muteLabel">ミュート</span>
+              <button type="button" id="btnMute" aria-pressed="false">オフ</button>
+            </div>
+            <p class="profileNote">音量・ミュート・名前・コマ・描いた絵はこの端末に保存されて、次回も残るよ。</p>
+          </div>
+          <div class="stickyActions">
+            <button class="primary" data-goto="viewMain">決定</button>
+          </div>
+        </div>
+
+        <!-- skill trial -->
+        <div class="menuView" id="viewTrial" hidden>
+          <div class="settingsHead">
+            <span class="settingsTitle">スキルのお試し</span>
+            <button class="ghost" data-goto="viewBattle">← もどる</button>
+          </div>
+          <p>タップすると、そのスキルだけを装備してCPUと1ラウンド遊べるよ。CPUにスキルは付かない。</p>
+          <div class="rarityLegend" aria-label="枠の色とレアリティ">
+            <span class="common">コモン</span><span class="rare">レア</span><span class="epic">エピック</span>
+          </div>
+          <div class="trialList" id="trialList"></div>
+          <div class="col">
+            <button class="ghost" data-goto="viewBattle">← もどる</button>
+          </div>
+        </div>
+
+        <!-- rules -->
+        <div class="menuView" id="viewRules" hidden>
+          <div class="settingsHead">
+            <span class="settingsTitle">遊び方</span>
+            <button type="button" class="ghost" data-goto="viewMain">← もどる</button>
+          </div>
+          <ul class="rules">
+            <li><b>操作</b>：自分の石を引っ張って離すと、その反対方向へ弾く。短い引きは細かい位置調整に、強い引きは細かく力を加減できるよ。画面の端まで引いてそのまま待つと、パワーをためられる</li>
+            <li><b>勝敗</b>：相手の石を全部落としたらラウンド勝利。お互い10手ずつ打ち終わっても決まらなければ、残っている石が多い方、同数なら石の中心までの距離の合計が小さい方の勝ち。3ラウンド先取で優勝。自分の石も落ちるので注意</li>
+            <li><b>スキル</b>：ラウンド前にルーレットで止まった3つから1つ選ぶ。絵を見れば効果が分かるよ。次のラウンドにも残る。枠の色はレアリティで、灰色がコモン、青がレア、紫と金がエピック。「オールマイト」は、10手ずつ打ち終わった時に敵が1個でも残っていると判定に関係なく敗北する。「100均の命綱」は、ラウンド開始前に自分のコマを「軸にするコマ」→「つなぐコマ」の順にタップして綱でつなぐ。軸じゃない方が落ちそうになると綱で軸へ引き戻されるけど、軸が落ちるとつながったコマも一緒に落ちる。「100禁」は、落ちるはずのコマが必ず助かる代わりに相手のコマになってしまう</li>
+            <li><b>オンライン</b>：部屋を作ってコードをフレンドに送ってね。名前とコマの色・形・模様・描いた絵も相手に見えるよ</li>
+          </ul>
+          <div class="col">
+            <button class="ghost" data-goto="viewMain">← もどる</button>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -176,13 +658,12 @@
     <div class="overlay" id="waitOverlay" hidden>
       <div class="card">
         <h2>フレンドを待っています</h2>
-        <p>招待リンクをフレンドに送ると、<br/>開くだけでこの部屋に入れるよ。</p>
+        <p>この部屋コードをフレンドに送って、<br/>同じページで「コードで入る」から入ってもらってね。</p>
         <div id="roomCode">------</div>
         <div class="spinner" aria-hidden="true"></div>
         <p id="waitMsg">接続を待っています…</p>
         <div class="col">
-          <button class="primary" id="btnCopyInvite">招待リンクを送る／コピー</button>
-          <button id="btnCopyCode">コードだけコピー</button>
+          <button class="primary" id="btnCopyCode">コードをコピー</button>
           <button class="ghost" id="btnCancelWait">やめる</button>
         </div>
       </div>
@@ -201,13 +682,24 @@
     <!-- result -->
     <div class="overlay" id="resultOverlay" hidden>
       <div class="card">
-        <div class="bigStone black" id="resultStone"></div>
-        <h2 id="resultTitle">黒の勝ち</h2>
+        <div class="bigStone" id="resultStone"><canvas id="resultCanvas" width="160" height="160"></canvas></div>
+        <h2 id="resultTitle">ラウンド勝利！</h2>
+        <div class="resultScore" id="resultScore"></div>
         <p id="resultSub"></p>
         <div class="col">
-          <button class="primary" id="btnRematch">もう一回</button>
+          <button class="primary" id="btnRematch">次のラウンドへ</button>
           <button class="ghost" id="btnResultMenu">メニューへ</button>
         </div>
+      </div>
+    </div>
+
+    <!-- skill draft -->
+    <div class="overlay" id="draftOverlay" hidden>
+      <div class="card">
+        <h2 id="draftTitle">スキルを選ぼう</h2>
+        <div class="draftWho" id="draftWho"></div>
+        <p id="draftSub"></p>
+        <div id="draftBody"></div>
       </div>
     </div>
 
@@ -224,29 +716,23 @@
     </div>
   </div>
 
-  <div id="hint">自分の石を引っ張って、離して弾こう</div>
-  <div id="controls">
-    <div id="stamps">
-      <button data-stamp="ナイス！">ナイス！</button>
-      <button data-stamp="おしい！">おしい！</button>
-      <button data-stamp="まじか…">まじか…</button>
-      <button data-stamp="gg">gg</button>
-    </div>
-    <button id="btnSound" aria-label="音のオン・オフ">音：オン</button>
-    <button id="btnMenu">メニュー</button>
-  </div>
 </div>
 
 <script>
 (function(){
 "use strict";
 /* ================= constants ================= */
-var BOARD = 1000;          // board coordinate space
+var BOARD_W = 1680, BOARD_H = 1000;  // wide board: open flanks to swing around, room to set up angles
 var EDGE = 46;             // playable edge (stone center beyond this falls)
 var R = 44;                // stone radius
-var FRICTION = 1.02;       // exponential damping /s
-var REST = 0.94;           // collision restitution
-var MAX_PULL = 300, POWER = 4.7, MIN_PULL = 26;
+var FRICTION_DECEL = 685;  // sliding friction: a shot glides, then bites and stops where you meant it
+var DRAG = 0.00012;        // small quadratic drag
+var REST = 0.58;           // collision restitution: a clean hit transfers, chains still lose energy fast
+var MAX_PULL = 240, MAX_SPEED = 1180, MIN_PULL = 16;
+var PULL_CURVE = 0.85;     // short pulls already move the stone for fine placement;
+                           // the strong end of the pull is where power is metered finely
+var MATCH_TARGET = 3;      // first to 3 rounds wins the match
+var TURN_LIMIT = 10;       // shots per player per round; then count, then centre distance decides
 var PEER_PREFIX = "ohashi-koma-otoshi-";
 var CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 
@@ -261,14 +747,345 @@ var myColor = null;        // black | white | null(local)
 var stones = [];
 var turn = "black";
 var startTurn = "black";
-var phase = "aim";         // aim | moving | sync | over
+var phase = "aim";         // draft | rope | aim | moving | sync | over
 var winner = null;
+var shotsTaken = {black:0, white:0};  // shots fired this round, per player
+var judgeReason = null;    // null (elimination) | "count" | "center" | "allmight"
+var lastShooter = null;
 var aiming = null;         // {stone, sx, sy, cx, cy}
+var jetFx = [];            // short-lived exhaust bursts after a jet shot
+var impactFx = [];         // short-lived rings where stones collide hard
+var lastImpactFx = 0, lastBuzz = 0;
+var reducedMotion = !!(window.matchMedia &&
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 var peer = null, conn = null, roomCode = "";
 var pendingState = null, syncTimer = null;
 var cpuTimer = null;
-var soundOn = true;
+var soundOn = true;        // kept in sync with !soundMuted
+var soundVolume = 1;       // 0..1, effects volume from settings
+var soundMuted = false;
 var lastClack = 0;
+
+/* player profiles: name / stone colour / pattern */
+var DESIGNS = ["none","ring","star","dots","flower"];
+var SHAPES = ["circle","cat","bear","rabbit","star","heart","fish","onigiri"];
+var PALETTE = [
+  ["#26262c","黒"],["#f4efe2","白"],["#d94f43","赤"],["#3a6fd8","青"],
+  ["#3f9e5f","緑"],["#e8b93c","黄"],["#7d5fc0","紫"],["#e87fa8","ピンク"],
+  ["#4fb6c9","水色"],["#8a5a33","茶"]
+];
+var myProfile = {name:"", color:"#26262c", design:"none", shape:"circle", art:""};
+var rivalProfile = {name:"", color:"#f4efe2", design:"none", shape:"circle", art:""};
+var rivalTouched = false;
+var profiles = {
+  black:{name:"", color:"#26262c", design:"none", shape:"circle", art:""},
+  white:{name:"", color:"#f4efe2", design:"none", shape:"circle", art:""}
+};
+
+/* settings persist on this device: volume / mute / name / stone / drawn art.
+   The art travels to the online opponent inside the profile, so it is kept
+   small (a 128px PNG, shrunk further if a dense scribble gets heavy). */
+var SETTINGS_KEY = "koma-otoshi-settings-v1";
+function saveSettings(){
+  try{
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({
+      volume:soundVolume, muted:soundMuted,
+      myProfile:myProfile, rivalProfile:rivalProfile,
+      rivalTouched:rivalTouched
+    }));
+  }catch(e){ /* storage unavailable: settings just won't persist */ }
+}
+(function loadSettings(){
+  var saved = null;
+  try{ saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "null"); }catch(e){}
+  if (!saved || typeof saved !== "object") return;
+  if (typeof saved.volume === "number" && isFinite(saved.volume))
+    soundVolume = Math.max(0, Math.min(1, saved.volume));
+  soundMuted = !!saved.muted;
+  soundOn = !soundMuted;
+  myProfile = cleanProfile(saved.myProfile,
+    {name:"", color:"#26262c", design:"none", shape:"circle", art:""});
+  rivalProfile = cleanProfile(saved.rivalProfile,
+    {name:"", color:"#f4efe2", design:"none", shape:"circle", art:""});
+  rivalTouched = !!saved.rivalTouched;
+})();
+var score = {black:0, white:0}, streak = 0, lastWinner = null, scoreCounted = false;
+
+/* skills: picked from 3 random offers before each round */
+var SKILLS = [
+  {id:"jet", name:"ジェットエンジン", rarity:"common", weight:10},
+  {id:"mashi", name:"オールマイト", rarity:"common", weight:10},
+  {id:"brake", name:"ツルツル", rarity:"common", weight:10},
+  {id:"danshari", name:"断捨離しすぎた", rarity:"common", weight:10},
+  {id:"lifeline", name:"100均の命綱", rarity:"rare", weight:6},
+  {id:"kin", name:"100禁", rarity:"epic", weight:3.5},
+  {id:"hidden", name:"隠し子", rarity:"epic", weight:3.5}
+];
+var RARITY_LABEL = {common:"コモン", rare:"レア", epic:"エピック"};
+var SKILL_MAP = {};
+SKILLS.forEach(function(s){ SKILL_MAP[s.id] = s; });
+
+/* Skill illustrations: one little board scene per skill, drawn so both
+   the strength and the price are visible without any explanation text.
+   Dark stone = you, blue-grey = your ally, pale stone = opponent,
+   teal arrow = good for you, red arrow = the painful part. */
+function skillArt(id){
+  var ink = "#3a2c18";
+  function stone(x, y, r, fill){
+    return '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + fill +
+      '" stroke="' + ink + '" stroke-width="2.4"/>' +
+      '<ellipse cx="' + (x - r * .36) + '" cy="' + (y - r * .42) + '" rx="' + (r * .3) +
+      '" ry="' + (r * .17) + '" fill="rgba(255,255,255,.55)" transform="rotate(-24 ' +
+      (x - r * .36) + ' ' + (y - r * .42) + ')"/>';
+  }
+  function me(x, y, r){ return stone(x, y, r, "#333a4d"); }
+  function ally(x, y, r){ return stone(x, y, r, "#8fa3bf"); }
+  function foe(x, y, r){ return stone(x, y, r, "#f7f2e4"); }
+  function arrow(x1, y1, x2, y2, col, w, dash){
+    var ang = Math.atan2(y2 - y1, x2 - x1), s = 8;
+    var hx1 = x2 - Math.cos(ang - .48) * s, hy1 = y2 - Math.sin(ang - .48) * s;
+    var hx2 = x2 - Math.cos(ang + .48) * s, hy2 = y2 - Math.sin(ang + .48) * s;
+    return '<path d="M' + x1 + ' ' + y1 + ' L' + x2 + ' ' + y2 + '" stroke="' + col +
+      '" stroke-width="' + (w || 3.4) + '" stroke-linecap="round" fill="none"' +
+      (dash ? ' stroke-dasharray="5 4"' : "") + '/>' +
+      '<path d="M' + hx1 + ' ' + hy1 + ' L' + x2 + ' ' + y2 + ' L' + hx2 + ' ' + hy2 +
+      '" stroke="' + col + '" stroke-width="' + (w || 3.4) +
+      '" stroke-linecap="round" stroke-linejoin="round" fill="none"/>';
+  }
+  function burst(x, y, r, col){
+    var p = "";
+    for (var k = 0; k < 8; k++){
+      var a = k * Math.PI / 4;
+      p += '<path d="M' + (x + Math.cos(a) * r * .45) + ' ' + (y + Math.sin(a) * r * .45) +
+        ' L' + (x + Math.cos(a) * r) + ' ' + (y + Math.sin(a) * r) + '" stroke="' + col +
+        '" stroke-width="2.6" stroke-linecap="round"/>';
+    }
+    return p;
+  }
+  var scenes = {
+    /* a 70-degree cone of flame behind you blasts the ally in it */
+    jet:
+      '<path d="M66 46 L18 16 L30 46 L18 76 Z" fill="rgba(232,132,60,.55)"/>' +
+      '<path d="M64 46 L34 28 L42 46 L34 64 Z" fill="#e8843c"/>' +
+      '<path d="M62 46 L46 36 L50 46 L46 56 Z" fill="#f6c945"/>' +
+      ally(24, 46, 11) + arrow(16, 52, 7, 60, "#d9534a", 3.4) +
+      me(78, 46, 16) + foe(116, 46, 12) + arrow(95, 46, 102, 46, "#2a9d8f", 4),
+    /* huge stone, allies stuck to it, and one foe still standing when
+       time runs out: that remaining foe is the defeat condition */
+    mashi:
+      '<circle cx="24" cy="24" r="12" fill="#f7f2e4" stroke="' + ink + '" stroke-width="2.4"/>' +
+      '<path d="M24 24 L24 16 M24 24 L30 27" stroke="#d9534a" stroke-width="2.8" stroke-linecap="round"/>' +
+      ally(22, 66, 12) + ally(94, 66, 12) +
+      '<path d="M31 58 q4 -6 8 0 M79 58 q4 -6 8 0" stroke="#d9534a" stroke-width="2.6" fill="none" stroke-linecap="round"/>' +
+      me(58, 54, 27) +
+      '<circle cx="112" cy="30" r="16" fill="none" stroke="#d9534a" stroke-width="2.8" stroke-dasharray="5 4"/>' +
+      foe(112, 30, 11) + arrow(82, 42, 97, 35, "#2a9d8f", 3.6),
+    /* skating on ice: a gentle push slides forever, straight off the edge */
+    brake:
+      '<rect x="108" y="4" width="20" height="84" fill="#5a3d1e"/>' +
+      '<path d="M4 66 Q60 56 124 66 L124 88 L4 88 Z" fill="rgba(150,214,235,.75)"/>' +
+      '<path d="M10 74 h44 M66 78 h40 M22 82 h30" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>' +
+      '<path d="M6 30 h40 M4 42 h34 M12 54 h38" stroke="#7fc4d8" stroke-width="3.6" stroke-linecap="round"/>' +
+      '<ellipse cx="72" cy="66" rx="38" ry="7" fill="rgba(127,196,216,.6)"/>' +
+      me(72, 44, 16) + arrow(90, 44, 104, 44, "#d9534a", 4.2) +
+      '<path d="M30 12 l3 7 l7 3 l-7 3 l-3 7 l-3 -7 l-7 -3 l7 -3 Z" fill="#f6c945"/>' +
+      '<path d="M54 8 l2 5 l5 2 l-5 2 l-2 5 l-2 -5 l-5 -2 l5 -2 Z" fill="#f6c945"/>',
+    /* tiny stone, its shot just bounces off the big opponent */
+    danshari:
+      foe(94, 48, 25) + me(30, 56, 8) +
+      arrow(40, 52, 64, 48, "#2a9d8f", 3) +
+      '<path d="M66 44 q-14 -16 -28 -10" stroke="#d9534a" stroke-width="3" stroke-dasharray="5 4" fill="none" stroke-linecap="round"/>' +
+      arrow(44, 36, 36, 34, "#d9534a", 3) + burst(68, 47, 11, "#f6c945"),
+    /* two stones tied with a cheap rope: the anchor holds, the other
+       is hauled back from the edge toward it */
+    lifeline:
+      '<rect x="110" y="4" width="18" height="84" fill="#5a3d1e"/>' +
+      '<path d="M46 46 Q76 34 98 44" stroke="#b07a3f" stroke-width="4" fill="none" stroke-linecap="round"/>' +
+      '<path d="M46 50 Q76 40 98 48" stroke="#8a5a33" stroke-width="2" fill="none" stroke-linecap="round" stroke-dasharray="4 3"/>' +
+      me(36, 50, 15) +
+      '<circle cx="36" cy="50" r="20" fill="none" stroke="#b07a3f" stroke-width="3.4"/>' +
+      '<circle cx="36" cy="50" r="4" fill="#8a5a33"/>' +
+      ally(102, 48, 13) +
+      arrow(88, 62, 62, 64, "#2a9d8f", 3.8),
+    /* the falling stone is saved and climbs back on, but it comes
+       back wearing the opponent's colour: the forbidden rescue */
+    kin:
+      '<rect x="108" y="4" width="20" height="84" fill="#5a3d1e"/>' +
+      me(112, 70, 13) + arrow(118, 82, 124, 88, "#d9534a", 3.2) +
+      '<path d="M104 58 Q84 30 66 34" stroke="#2a9d8f" stroke-width="3.4" stroke-dasharray="6 5" fill="none" stroke-linecap="round"/>' +
+      arrow(74, 31, 62, 34, "#2a9d8f", 3.4) +
+      foe(46, 46, 16) +
+      '<circle cx="46" cy="46" r="23" fill="none" stroke="#d9534a" stroke-width="4.4"/>' +
+      '<path d="M30 62 L62 30" stroke="#d9534a" stroke-width="4.4" stroke-linecap="round"/>',
+    /* one extra little stone peeking out behind full-size allies */
+    hidden:
+      ally(22, 64, 14) + ally(110, 64, 14) +
+      stone(72, 34, 8, "#e8b93c") +
+      '<circle cx="69" cy="32" r="1.6" fill="' + ink + '"/><circle cx="75" cy="32" r="1.6" fill="' + ink + '"/>' +
+      '<path d="M69 37 q3 2.4 6 0" stroke="' + ink + '" stroke-width="1.6" fill="none" stroke-linecap="round"/>' +
+      me(52, 64, 15) + ally(84, 64, 14) +
+      burst(94, 22, 10, "#f6c945")
+  };
+  var grid = "";
+  for (var gx = 28; gx < 132; gx += 24)
+    grid += '<path d="M' + gx + ' 4 V88" stroke="rgba(74,50,22,.18)" stroke-width="1.6"/>';
+  for (var gy = 24; gy < 92; gy += 22)
+    grid += '<path d="M4 ' + gy + ' H128" stroke="rgba(74,50,22,.18)" stroke-width="1.6"/>';
+  return '<span class="skillArt" aria-hidden="true"><svg viewBox="0 0 132 92" role="img">' +
+    '<rect x="3" y="3" width="126" height="86" rx="12" fill="#e8c078" stroke="rgba(90,58,20,.55)" stroke-width="2.4"/>' +
+    grid + (scenes[id] || "") + "</svg></span>";
+}
+var skills = {black:[], white:[]};   // accumulated skill ids per colour (kept across rounds)
+var newlyPicked = {black:null, white:null};
+var ropes = [];        // 100均の命綱: {color, axisId, partnerId, length, active, chosen, dragging}
+var ropeSetup = null;  // tying ropes before the round: {queue:[{color,ropeIndex}], idx, axisId}
+var pendingRopeChoices = []; // online: opponent's rope choices that arrived during the draft
+var defectFx = [];     // 100禁: brief forbidden-sign flash where a stone defects
+var roundNum = 1;
+var draft = null;        // {offers, picker, stage, cpuOffers, oppPicked}
+var trialSkill = null;   // skill id when playing the one-round CPU trial
+var revealTimer = null;
+var pendingShot = null;
+
+function skillCount(color, id){
+  return skills[color].filter(function(x){ return x === id; }).length;
+}
+function drawOffers(color){
+  var owned = color ? skills[color] : [];
+  var pool = SKILLS.filter(function(s){ return owned.indexOf(s.id) < 0; });
+  if (pool.length < 3) pool = SKILLS.slice(); // everything owned: repeats stack further
+  var out = [];
+  while (out.length < 3 && pool.length){
+    var total = pool.reduce(function(a, s){ return a + s.weight; }, 0);
+    var roll = Math.random() * total, idx = 0;
+    while (idx < pool.length - 1 && roll > pool[idx].weight){ roll -= pool[idx].weight; idx++; }
+    out.push(pool.splice(idx, 1)[0]);
+  }
+  return out;
+}
+function hasSkill(color, id){ return skills[color].indexOf(id) >= 0; }
+function powerMul(color){
+  return Math.pow(1.6, skillCount(color, "jet")) *
+         Math.pow(1.12, skillCount(color, "danshari"));
+}
+function frictionMul(color){
+  /* ツルツル: barely any friction at all. One stack slides about
+     five times as far as a normal stone, so even a gentle push
+     glides and glides and is very hard to stop on purpose. */
+  return Math.max(0.045, Math.pow(0.19, skillCount(color, "brake")));
+}
+function stoneRadius(color){
+  /* 隠し子 no longer shrinks the whole team: only the child stone
+     itself is small (see resetStones), the other five stay normal */
+  var r = R * Math.pow(1.32, skillCount(color, "mashi")) *
+              Math.pow(0.68, skillCount(color, "danshari"));
+  return Math.max(R * 0.55, Math.min(R * 1.55, r));
+}
+function stoneMass(color){
+  return Math.pow(1.2, skillCount(color, "mashi")) *
+         Math.pow(0.15, skillCount(color, "danshari"));
+}
+function pullSpeed(pull, color){
+  var t = Math.min(pull, MAX_PULL) / MAX_PULL;
+  return MAX_SPEED * Math.pow(t, PULL_CURVE) * powerMul(color);
+}
+/* jet: allies standing in the 70-degree cone of flame behind the
+   shooter (35 degrees either side of straight back) get blasted */
+var JET_HALF_COS = Math.cos(35 * Math.PI / 180);
+function jetVictims(stone, ux, uy){
+  if (!hasSkill(stone.color, "jet")) return [];
+  return stones.filter(function(o){
+    if (o === stone || !o.alive || o.color !== stone.color) return false;
+    var dx = o.x - stone.x, dy = o.y - stone.y;
+    var d = Math.hypot(dx, dy);
+    if (d < 10) return false;
+    return (dx * -ux + dy * -uy) / d > JET_HALF_COS;
+  });
+}
+/* blast speed for one ally; shared by the shot itself and its guide,
+   so what the guide promises is what actually happens */
+function jetBlastSpeed(shooter, victim, frac){
+  var dist = Math.hypot(victim.x - shooter.x, victim.y - shooter.y);
+  var falloff = 1 - Math.min(dist, 900) / 1600;
+  return (260 + 460 * frac) * falloff *
+         Math.pow(1.35, skillCount(shooter.color, "jet") - 1);
+}
+
+/* hand-drawn art: a small PNG data URL carried inside the profile, so the
+   online opponent receives it with the name / colour / shape */
+function validArt(a){
+  return typeof a === "string" && a.length <= 70000 &&
+    /^data:image\/(png|webp);base64,[A-Za-z0-9+/=]+$/.test(a);
+}
+var artImageCache = {};
+function getArtImage(art){
+  if (!validArt(art)) return null;
+  var img = artImageCache[art];
+  if (img) return img;
+  if (Object.keys(artImageCache).length > 24) artImageCache = {};
+  img = new Image();
+  img.onload = function(){
+    try{
+      drawPreview($("previewCanvas"), editProfile());
+      updateStatus();
+    }catch(e){}
+  };
+  img.src = art;
+  artImageCache[art] = img;
+  return img;
+}
+function cleanProfile(p, fallback){
+  var f = fallback || {name:"", color:"#f4efe2", design:"none", shape:"circle", art:""};
+  if (!p || typeof p !== "object")
+    return {name:f.name, color:f.color, design:f.design,
+            shape:f.shape || "circle", art:validArt(f.art) ? f.art : ""};
+  return {
+    name: String(p.name || "").replace(/[<>]/g, "").slice(0, 8),
+    color: /^#[0-9a-fA-F]{6}$/.test(p.color || "") ? p.color.toLowerCase() : f.color,
+    design: DESIGNS.indexOf(p.design) >= 0 ? p.design : "none",
+    shape: SHAPES.indexOf(p.shape) >= 0 ? p.shape : "circle",
+    art: validArt(p.art) ? p.art : ""
+  };
+}
+function displayName(color){
+  var n = (profiles[color].name || "").trim();
+  if (n) return n;
+  if (mode === "local") return color === "black" ? "黒" : "白";
+  if (mode === "cpu") return color === "black" ? "あなた" : "CPU";
+  if (isOnline()) return color === myColor ? "あなた" : "フレンド";
+  return color === "black" ? "黒" : "白";
+}
+function hexRgb(h){
+  return [parseInt(h.slice(1,3),16), parseInt(h.slice(3,5),16), parseInt(h.slice(5,7),16)];
+}
+function shade(h, f){ /* f>0 lighten, f<0 darken */
+  var c = hexRgb(h), t = f > 0 ? 255 : 0, a = Math.abs(f);
+  return "rgb(" + c.map(function(v){ return Math.round(v + (t - v) * a); }).join(",") + ")";
+}
+function luminance(h){
+  var c = hexRgb(h);
+  return (0.299*c[0] + 0.587*c[1] + 0.114*c[2]) / 255;
+}
+function stoneGradientCss(h){
+  return "radial-gradient(circle at 32% 28%, " + shade(h,.48) + ", " + h + " 55%, " + shade(h,-.34) + " 100%)";
+}
+function stoneBgCss(prof){ /* small stone dots show the drawn art too */
+  var grad = stoneGradientCss(prof.color);
+  return validArt(prof.art)
+    ? 'url("' + prof.art + '") center / cover no-repeat, ' + grad
+    : grad;
+}
+function contrastInk(h){
+  return luminance(h) > 0.55 ? "rgba(70,52,28,.78)" : "rgba(255,250,240,.92)";
+}
+function designMark(d){
+  return {ring:"○", star:"★", dots:"∴", flower:"✿"}[d] || "";
+}
+function colorsClose(){
+  var a = hexRgb(profiles.black.color), b = hexRgb(profiles.white.color);
+  var d = Math.hypot(a[0]-b[0], a[1]-b[1], a[2]-b[2]);
+  return d < 70;
+}
 
 function other(c){ return c === "black" ? "white" : "black"; }
 function isOnline(){ return mode === "host" || mode === "guest"; }
@@ -280,23 +1097,90 @@ function myTurn(){
   return false;
 }
 
+function makeStone(id, color, x, y, isChild){
+  var st = {id:id, color:color, x:x, y:y, vx:0, vy:0, alive:true, falling:false, fallT:0,
+          angle:0, spin:0, child:!!isChild,
+          r:stoneRadius(color), mass:stoneMass(color)};
+  if (isChild) st.r = Math.max(20, st.r * 0.62); // only the child is small;
+  return st;                                     // its weight stays normal
+}
+function stoneById(id){
+  for (var i = 0; i < stones.length; i++)
+    if (stones[i].id === id) return stones[i];
+  return null;
+}
 function resetStones(){
   stones = [];
-  var xs = [205, 352, 500, 648, 795];
-  for (var i = 0; i < 5; i++){
-    stones.push({id:"w"+i, color:"white", x:xs[i], y:205, vx:0, vy:0, alive:true, falling:false, fallT:0});
-    stones.push({id:"b"+i, color:"black", x:xs[i], y:795, vx:0, vy:0, alive:true, falling:false, fallT:0});
-  }
+  /* two staggered ranks on the wide board: a front line of three with
+     gaps to snipe through, two reserves behind, open flanks either side.
+     Front stones shield the back; the back stones sit nearer the edge. */
+  var front = [[340, 735], [840, 712], [1340, 735]];
+  var back = [[590, 852], [1090, 852]];
+  front.forEach(function(p, i){
+    stones.push(makeStone("b" + i, "black", p[0], p[1]));
+    stones.push(makeStone("w" + i, "white", p[0], BOARD_H - p[1]));
+  });
+  back.forEach(function(p, i){
+    stones.push(makeStone("b" + (3 + i), "black", p[0], p[1]));
+    stones.push(makeStone("w" + (3 + i), "white", p[0], BOARD_H - p[1]));
+  });
+  for (var e = 0; e < skillCount("white", "hidden"); e++)
+    stones.push(makeStone("w" + (5 + e), "white", BOARD_W / 2 + (e % 2 ? 150 : -150) * Math.ceil(e / 2), 196, true));
+  for (var e2 = 0; e2 < skillCount("black", "hidden"); e2++)
+    stones.push(makeStone("b" + (5 + e2), "black", BOARD_W / 2 + (e2 % 2 ? 150 : -150) * Math.ceil(e2 / 2), BOARD_H - 196, true));
+  /* 100均の命綱: one rope slot per stack, in a fixed black-then-white
+     order so both online terminals agree on rope indices. The stones
+     are not tied here: before the round starts, each holder taps
+     "axis stone" then "stone to tie" (the CPU picks automatically).
+     Until then the slot stays empty and no rope is drawn. */
+  ropes = [];
+  ["black", "white"].forEach(function(color){
+    for (var ri = 0; ri < skillCount(color, "lifeline"); ri++)
+      ropes.push({color:color, axisId:null, partnerId:null, length:0,
+                  active:false, chosen:false, dragging:false});
+  });
+  defectFx = [];
   winner = null; aiming = null; pendingState = null;
+  shotsTaken = {black:0, white:0}; judgeReason = null; lastShooter = null; impactFx = [];
 }
 resetStones();
 
 /* ================= audio ================= */
-var AC = null;
+var AC = null, masterGain = null;
 function audio(){
   if (!AC){ try{ AC = new (window.AudioContext || window.webkitAudioContext)(); }catch(e){} }
+  if (AC && !masterGain){
+    masterGain = AC.createGain();
+    masterGain.gain.value = soundMuted ? 0 : soundVolume;
+    masterGain.connect(AC.destination);
+  }
   if (AC && AC.state === "suspended") AC.resume();
   return AC;
+}
+/* every effect runs through the master gain, so the settings volume and
+   mute apply to all of them at once */
+function applyVolume(){
+  soundOn = !soundMuted;
+  if (AC && masterGain)
+    masterGain.gain.setTargetAtTime(soundMuted ? 0 : soundVolume,
+      AC.currentTime, 0.015);
+  syncSoundUI();
+}
+function syncSoundUI(){
+  var slider = $("volSlider"), value = $("volValue"), mute = $("btnMute");
+  if (slider && document.activeElement !== slider)
+    slider.value = String(Math.round(soundVolume * 100));
+  if (value) value.textContent = Math.round(soundVolume * 100) + "%";
+  if (mute){
+    mute.setAttribute("aria-pressed", soundMuted ? "true" : "false");
+    mute.textContent = soundMuted ? "オン" : "オフ";
+    mute.setAttribute("aria-label", soundMuted ? "ミュートを解除する" : "ミュートする");
+  }
+  var btn = $("btnSound");
+  if (btn){
+    btn.classList.toggle("off", soundMuted);
+    btn.setAttribute("aria-label", soundMuted ? "音を出す" : "音を消す");
+  }
 }
 function clack(vol){
   if (!soundOn) return;
@@ -312,7 +1196,7 @@ function clack(vol){
   o.frequency.exponentialRampToValueAtTime(1150, t + 0.045);
   g.gain.setValueAtTime(0.22 * vol, t);
   g.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
-  o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 0.1);
+  o.connect(g); g.connect(masterGain); o.start(t); o.stop(t + 0.1);
   // noise tick
   var len = ac.sampleRate * 0.03, buf = ac.createBuffer(1, len, ac.sampleRate);
   var d = buf.getChannelData(0);
@@ -320,7 +1204,7 @@ function clack(vol){
   var src = ac.createBufferSource(); src.buffer = buf;
   var f = ac.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = 3400; f.Q.value = 1.2;
   var g2 = ac.createGain(); g2.gain.value = 0.35 * vol;
-  src.connect(f); f.connect(g2); g2.connect(ac.destination); src.start(t);
+  src.connect(f); f.connect(g2); g2.connect(masterGain); src.start(t);
 }
 function thock(){ // shot release
   if (!soundOn) return;
@@ -331,7 +1215,34 @@ function thock(){ // shot release
   o.frequency.exponentialRampToValueAtTime(140, t + 0.09);
   g.gain.setValueAtTime(0.16, t);
   g.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
-  o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 0.12);
+  o.connect(g); g.connect(masterGain); o.start(t); o.stop(t + 0.12);
+}
+function boom(){
+  if (!soundOn) return;
+  var ac = audio(); if (!ac) return;
+  var t = ac.currentTime;
+  var len = ac.sampleRate * 0.32, buf = ac.createBuffer(1, len, ac.sampleRate);
+  var d = buf.getChannelData(0);
+  for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.6);
+  var src = ac.createBufferSource(); src.buffer = buf;
+  var f = ac.createBiquadFilter(); f.type = "lowpass";
+  f.frequency.setValueAtTime(900, t);
+  f.frequency.exponentialRampToValueAtTime(120, t + 0.3);
+  var g = ac.createGain(); g.gain.value = 0.5;
+  src.connect(f); f.connect(g); g.connect(masterGain); src.start(t);
+}
+var lastTick = 0;
+function tick(vol, freq){ // soft roulette tick
+  if (!soundOn) return;
+  var now = performance.now();
+  if (now - lastTick < 55) return;
+  lastTick = now;
+  var ac = audio(); if (!ac) return;
+  var t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
+  o.type = "square"; o.frequency.value = freq || 1500;
+  g.gain.setValueAtTime(0.035 * (vol || 1), t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + 0.035);
+  o.connect(g); g.connect(masterGain); o.start(t); o.stop(t + 0.04);
 }
 function jingle(win){
   if (!soundOn) return;
@@ -344,46 +1255,50 @@ function jingle(win){
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(0.18, t + 0.02);
     g.gain.exponentialRampToValueAtTime(0.001, t + 0.4);
-    o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 0.45);
+    o.connect(g); g.connect(masterGain); o.start(t); o.stop(t + 0.45);
   });
 }
 
 /* ================= rendering ================= */
-var cssSize = 300, dpr = 1;
+var cssW = 432, cssH = 300, dpr = 1;
 function resize(){
   var r = wrap.getBoundingClientRect();
-  var avail = Math.min(r.width - 8, r.height - 8, 620);
-  cssSize = Math.max(240, avail);
+  var aspect = BOARD_W / BOARD_H;
+  cssW = Math.max(220, Math.min(r.width - 14, (r.height - 14) * aspect));
+  cssH = cssW / aspect;
   dpr = Math.min(2.5, window.devicePixelRatio || 1);
-  canvas.style.width = cssSize + "px";
-  canvas.style.height = cssSize + "px";
-  canvas.width = Math.round(cssSize * dpr);
-  canvas.height = Math.round(cssSize * dpr);
+  canvas.style.width = cssW + "px";
+  canvas.style.height = cssH + "px";
+  canvas.width = Math.round(cssW * dpr);
+  canvas.height = Math.round(cssH * dpr);
 }
-window.addEventListener("resize", resize);
+window.addEventListener("resize", function(){ resize(); updateStatus(); });
+window.addEventListener("orientationchange", function(){
+  setTimeout(function(){ resize(); updateStatus(); }, 60);
+});
 
 /* wood grain, pre-rendered */
 var woodCanvas = document.createElement("canvas");
 (function makeWood(){
-  woodCanvas.width = woodCanvas.height = 1000;
+  woodCanvas.width = BOARD_W; woodCanvas.height = BOARD_H;
   var c = woodCanvas.getContext("2d");
-  var g = c.createLinearGradient(0, 0, 1000, 1000);
+  var g = c.createLinearGradient(0, 0, BOARD_W, BOARD_H);
   g.addColorStop(0, "#e8c078"); g.addColorStop(.5, "#deb068"); g.addColorStop(1, "#d2a254");
-  c.fillStyle = g; c.fillRect(0, 0, 1000, 1000);
-  for (var i = 0; i < 130; i++){
-    var y = Math.random() * 1000, amp = 2 + Math.random() * 7, per = 260 + Math.random() * 420;
+  c.fillStyle = g; c.fillRect(0, 0, BOARD_W, BOARD_H);
+  for (var i = 0; i < 170; i++){
+    var y = Math.random() * BOARD_H, amp = 2 + Math.random() * 7, per = 260 + Math.random() * 420;
     var ph = Math.random() * 6.28;
     c.strokeStyle = "rgba(146,98,38," + (0.05 + Math.random() * 0.10) + ")";
     c.lineWidth = 0.8 + Math.random() * 2.2;
     c.beginPath();
-    for (var x = 0; x <= 1000; x += 14){
+    for (var x = 0; x <= BOARD_W; x += 14){
       var yy = y + Math.sin(x / per * 6.28 + ph) * amp;
       if (x === 0) c.moveTo(x, yy); else c.lineTo(x, yy);
     }
     c.stroke();
   }
   for (var j = 0; j < 7; j++){ // knots
-    var kx = Math.random() * 1000, ky = Math.random() * 1000;
+    var kx = Math.random() * BOARD_W, ky = Math.random() * BOARD_H;
     var rg = c.createRadialGradient(kx, ky, 1, kx, ky, 26 + Math.random() * 30);
     rg.addColorStop(0, "rgba(120,76,28,.35)"); rg.addColorStop(1, "rgba(120,76,28,0)");
     c.fillStyle = rg; c.beginPath(); c.arc(kx, ky, 60, 0, 6.29); c.fill();
@@ -391,39 +1306,297 @@ var woodCanvas = document.createElement("canvas");
 })();
 
 function drawBoard(){
-  // frame
-  ctx.drawImage(woodCanvas, 0, 0, BOARD, BOARD);
+  // dark wooden frame around the lighter playing surface
+  ctx.drawImage(woodCanvas, 0, 0, BOARD_W, BOARD_H);
+  ctx.fillStyle = "rgba(96,54,20,.64)";
+  ctx.fillRect(0, 0, BOARD_W, BOARD_H);
+  var inset = 38;
+  ctx.save();
+  ctx.beginPath(); ctx.rect(inset, inset, BOARD_W - inset * 2, BOARD_H - inset * 2); ctx.clip();
+  ctx.drawImage(woodCanvas, inset, inset, BOARD_W - inset * 2, BOARD_H - inset * 2);
+  ctx.restore();
+  ctx.strokeStyle = "rgba(255,226,170,.35)"; ctx.lineWidth = 2;
+  ctx.strokeRect(inset + 2, inset + 2, BOARD_W - inset * 2 - 4, BOARD_H - inset * 2 - 4);
+  ctx.strokeStyle = "rgba(60,36,12,.7)"; ctx.lineWidth = 3;
+  ctx.strokeRect(inset, inset, BOARD_W - inset * 2, BOARD_H - inset * 2);
+  // fall edge: a stone centre past this line drops off
   ctx.strokeStyle = "rgba(90,58,20,.55)"; ctx.lineWidth = 3;
-  ctx.strokeRect(EDGE, EDGE, BOARD - EDGE * 2, BOARD - EDGE * 2);
-  // grid 9x9
-  var lo = 118, hi = 882, step = (hi - lo) / 8;
+  ctx.strokeRect(EDGE, EDGE, BOARD_W - EDGE * 2, BOARD_H - EDGE * 2);
+  // grid: 15 x 9 lines on the wide board
+  var loX = 120, hiX = BOARD_W - 120, loY = 100, hiY = BOARD_H - 100;
+  var stepX = (hiX - loX) / 14, stepY = (hiY - loY) / 8;
   ctx.strokeStyle = "rgba(74,50,22,.85)"; ctx.lineWidth = 2.4;
   ctx.beginPath();
-  for (var i = 0; i < 9; i++){
-    var p = lo + step * i;
-    ctx.moveTo(lo, p); ctx.lineTo(hi, p);
-    ctx.moveTo(p, lo); ctx.lineTo(p, hi);
+  for (var i = 0; i < 15; i++){
+    var px = loX + stepX * i;
+    ctx.moveTo(px, loY); ctx.lineTo(px, hiY);
+  }
+  for (var j = 0; j < 9; j++){
+    var py = loY + stepY * j;
+    ctx.moveTo(loX, py); ctx.lineTo(hiX, py);
   }
   ctx.stroke();
-  ctx.lineWidth = 4; ctx.strokeRect(lo, lo, hi - lo, hi - lo);
+  ctx.lineWidth = 4; ctx.strokeRect(loX, loY, hiX - loX, hiY - loY);
+  // centre mark: the turn-limit judgement measures every remaining
+  // stone's distance to this point
+  ctx.beginPath(); ctx.arc(BOARD_W / 2, BOARD_H / 2, 96, 0, 6.29);
+  ctx.strokeStyle = "rgba(74,50,22,.28)"; ctx.lineWidth = 2.2;
+  ctx.setLineDash([8, 9]); ctx.stroke(); ctx.setLineDash([]);
+  ctx.beginPath(); ctx.arc(BOARD_W / 2, BOARD_H / 2, 34, 0, 6.29);
+  ctx.strokeStyle = "rgba(74,50,22,.55)"; ctx.lineWidth = 2.6; ctx.stroke();
+  ctx.beginPath(); ctx.arc(BOARD_W / 2, BOARD_H / 2, 6, 0, 6.29);
+  ctx.fillStyle = "rgba(74,50,22,.65)"; ctx.fill();
   // hoshi
   ctx.fillStyle = "rgba(74,50,22,.9)";
-  [2, 4, 6].forEach(function(a){ [2, 4, 6].forEach(function(b){
-    ctx.beginPath(); ctx.arc(lo + step * a, lo + step * b, 6.5, 0, 6.29); ctx.fill();
+  [2, 7, 12].forEach(function(a){ [2, 4, 6].forEach(function(b){
+    ctx.beginPath(); ctx.arc(loX + stepX * a, loY + stepY * b, 6.5, 0, 6.29); ctx.fill();
   });});
-  // edge danger tint
-  var eg = ctx.createLinearGradient(0, 0, 0, EDGE + 26);
-  eg.addColorStop(0, "rgba(160,60,30,.28)"); eg.addColorStop(1, "rgba(160,60,30,0)");
-  ctx.fillStyle = eg; ctx.fillRect(0, 0, BOARD, EDGE + 26);
-  ctx.save(); ctx.translate(BOARD, BOARD); ctx.rotate(Math.PI);
-  ctx.fillStyle = eg; ctx.fillRect(0, 0, BOARD, EDGE + 26); ctx.restore();
+  // edge danger tint on all four sides
+  var tints = [
+    [0, 0, 0, EDGE + 26, 0, 0, BOARD_W, EDGE + 26],
+    [0, BOARD_H, 0, BOARD_H - EDGE - 26, 0, BOARD_H - EDGE - 26, BOARD_W, EDGE + 26],
+    [0, 0, EDGE + 26, 0, 0, 0, EDGE + 26, BOARD_H],
+    [BOARD_W, 0, BOARD_W - EDGE - 26, 0, BOARD_W - EDGE - 26, 0, EDGE + 26, BOARD_H]
+  ];
+  tints.forEach(function(t){
+    var eg = ctx.createLinearGradient(t[0], t[1], t[2], t[3]);
+    eg.addColorStop(0, "rgba(160,60,30,.26)"); eg.addColorStop(1, "rgba(160,60,30,0)");
+    ctx.fillStyle = eg; ctx.fillRect(t[4], t[5], t[6], t[7]);
+  });
 }
 
+/* stone shapes: the coloured part is the shape, the rest of the disc
+   is clear resin so the piece still reads as one round stone */
+function shapePath(c, shape, x, y, r){
+  c.beginPath();
+  if (shape === "cat"){
+    c.moveTo(x - r*.60, y - r*.34); c.lineTo(x - r*.74, y - r*.96); c.lineTo(x - r*.14, y - r*.66); c.closePath();
+    c.moveTo(x + r*.60, y - r*.34); c.lineTo(x + r*.74, y - r*.96); c.lineTo(x + r*.14, y - r*.66); c.closePath();
+    c.ellipse(x, y + r*.10, r*.79, r*.72, 0, 0, 6.29);
+  } else if (shape === "bear"){
+    c.arc(x - r*.57, y - r*.56, r*.35, 0, 6.29);
+    c.arc(x + r*.57, y - r*.56, r*.35, 0, 6.29);
+    c.arc(x, y + r*.06, r*.79, 0, 6.29);
+  } else if (shape === "rabbit"){
+    c.ellipse(x - r*.35, y - r*.58, r*.21, r*.47, -0.16, 0, 6.29);
+    c.ellipse(x + r*.35, y - r*.58, r*.21, r*.47, 0.16, 0, 6.29);
+    c.ellipse(x, y + r*.24, r*.73, r*.62, 0, 0, 6.29);
+  } else if (shape === "star"){
+    for (var k = 0; k < 10; k++){
+      var ang = -Math.PI / 2 + k * Math.PI / 5;
+      var rad = k % 2 === 0 ? r * .97 : r * .47;
+      var px = x + Math.cos(ang) * rad, py = y + Math.sin(ang) * rad;
+      if (k === 0) c.moveTo(px, py); else c.lineTo(px, py);
+    }
+    c.closePath();
+  } else if (shape === "heart"){
+    c.moveTo(x, y + r*.82);
+    c.bezierCurveTo(x - r*1.08, y + r*.02, x - r*.74, y - r*.88, x, y - r*.34);
+    c.bezierCurveTo(x + r*.74, y - r*.88, x + r*1.08, y + r*.02, x, y + r*.82);
+    c.closePath();
+  } else if (shape === "fish"){
+    c.moveTo(x + r*.42, y); c.lineTo(x + r*.97, y - r*.5); c.lineTo(x + r*.97, y + r*.5); c.closePath();
+    c.ellipse(x - r*.14, y, r*.74, r*.52, 0, 0, 6.29);
+  } else if (shape === "onigiri"){
+    c.moveTo(x, y - r*.88);
+    c.quadraticCurveTo(x + r*.16, y - r*.88, x + r*.80, y + r*.52);
+    c.quadraticCurveTo(x + r*.92, y + r*.78, x + r*.58, y + r*.78);
+    c.lineTo(x - r*.58, y + r*.78);
+    c.quadraticCurveTo(x - r*.92, y + r*.78, x - r*.80, y + r*.52);
+    c.quadraticCurveTo(x - r*.16, y - r*.88, x, y - r*.88);
+    c.closePath();
+  } else {
+    c.arc(x, y, r, 0, 6.29);
+  }
+}
+function drawStoneBody(c, x, y, r, prof, forceRing, angle){
+  var base = prof.color, shape = prof.shape || "circle";
+  var rs = shape === "circle" ? r : r * .93;
+  if (shape !== "circle"){
+    // clear resin disc filling the rest of the circle
+    var rg = c.createRadialGradient(x - r*.4, y - r*.45, r*.1, x, y, r*1.02);
+    rg.addColorStop(0, "rgba(255,255,255,.46)");
+    rg.addColorStop(.55, "rgba(214,236,244,.20)");
+    rg.addColorStop(1, "rgba(168,205,224,.34)");
+    c.beginPath(); c.arc(x, y, r, 0, 6.29); c.fillStyle = rg; c.fill();
+    c.strokeStyle = "rgba(255,255,255,.7)"; c.lineWidth = Math.max(1.2, r*.045); c.stroke();
+    c.beginPath(); c.arc(x, y, r*.9, Math.PI*1.05, Math.PI*1.62);
+    c.strokeStyle = "rgba(255,255,255,.55)"; c.lineWidth = Math.max(1, r*.035); c.stroke();
+  }
+  // coloured shape (rotates with the stone's spin; resin + specular stay put)
+  c.save();
+  if (angle){ c.translate(x, y); c.rotate(angle); c.translate(-x, -y); }
+  var g = c.createRadialGradient(x - rs*.38, y - rs*.42, rs*.12, x, y, rs*1.05);
+  g.addColorStop(0, shade(base, .5));
+  g.addColorStop(.48, shade(base, .06));
+  g.addColorStop(1, shade(base, -.38));
+  shapePath(c, shape, x, y, rs); c.fillStyle = g; c.fill();
+  if (shape === "circle"){
+    c.strokeStyle = "rgba(60,42,18,.5)"; c.lineWidth = 1.6; c.stroke();
+  }
+  // hand-drawn art replaces the pattern, clipped to the shape
+  var artImg = prof.art ? getArtImage(prof.art) : null;
+  if (artImg && artImg.complete && artImg.naturalWidth){
+    c.save();
+    shapePath(c, shape, x, y, rs); c.clip();
+    c.drawImage(artImg, x - rs, y - rs, rs * 2, rs * 2);
+    c.restore();
+  }
+  // pattern, clipped to the shape
+  var design = prof.design;
+  if (design === "none" && forceRing) design = "ring";
+  if (artImg && artImg.complete && artImg.naturalWidth){
+    /* the drawing is the design */
+  } else if (design !== "none"){
+    c.save();
+    shapePath(c, shape, x, y, rs); c.clip();
+    c.fillStyle = contrastInk(base);
+    c.strokeStyle = contrastInk(base);
+    if (design === "ring"){
+      c.beginPath(); c.arc(x, y, rs*.58, 0, 6.29);
+      c.lineWidth = rs*.17; c.stroke();
+    } else if (design === "star"){
+      c.beginPath();
+      for (var k = 0; k < 10; k++){
+        var ang = -Math.PI / 2 + k * Math.PI / 5;
+        var rad = k % 2 === 0 ? rs*.52 : rs*.22;
+        var px = x + Math.cos(ang) * rad, py = y + Math.sin(ang) * rad;
+        if (k === 0) c.moveTo(px, py); else c.lineTo(px, py);
+      }
+      c.closePath(); c.fill();
+    } else if (design === "dots"){
+      [[0,0],[-.4,-.32],[.4,-.32],[-.4,.34],[.4,.34]].forEach(function(o){
+        c.beginPath(); c.arc(x + o[0]*rs, y + o[1]*rs, rs*.115, 0, 6.29); c.fill();
+      });
+    } else if (design === "flower"){
+      for (var f2 = 0; f2 < 5; f2++){
+        var fa = -Math.PI / 2 + f2 * Math.PI * 2 / 5;
+        c.beginPath();
+        c.ellipse(x + Math.cos(fa)*rs*.3, y + Math.sin(fa)*rs*.3, rs*.2, rs*.3, fa + Math.PI/2, 0, 6.29);
+        c.fill();
+      }
+      c.beginPath(); c.arc(x, y, rs*.13, 0, 6.29);
+      c.fillStyle = shade(base, .55); c.fill();
+    }
+    c.restore();
+  } else if (shape === "cat" || shape === "bear" || shape === "rabbit"){
+    // little face
+    var fy = shape === "rabbit" ? y + rs*.18 : y + rs*.02;
+    c.fillStyle = contrastInk(base);
+    c.beginPath(); c.arc(x - rs*.3, fy, rs*.075, 0, 6.29); c.fill();
+    c.beginPath(); c.arc(x + rs*.3, fy, rs*.075, 0, 6.29); c.fill();
+    c.beginPath(); c.ellipse(x, fy + rs*.24, rs*.1, rs*.07, 0, 0, 6.29); c.fill();
+    if (shape === "cat"){
+      c.strokeStyle = contrastInk(base); c.lineWidth = Math.max(1, rs*.035); c.lineCap = "round";
+      [[-1,-.06],[-1,.14],[1,-.06],[1,.14]].forEach(function(w){
+        c.beginPath();
+        c.moveTo(x + w[0]*rs*.42, fy + rs*(.16 + w[1]*.5));
+        c.lineTo(x + w[0]*rs*.78, fy + rs*(.1 + w[1]));
+        c.stroke();
+      });
+    }
+  } else if (shape === "fish" && design === "none"){
+    c.fillStyle = contrastInk(base);
+    c.beginPath(); c.arc(x - rs*.48, y - rs*.14, rs*.09, 0, 6.29); c.fill();
+  }
+  c.restore();
+  // specular, clipped to the disc
+  c.save();
+  c.beginPath(); c.arc(x, y, r, 0, 6.29); c.clip();
+  c.beginPath();
+  c.ellipse(x - r*.36, y - r*.44, r*.30, r*.17, -0.6, 0, 6.29);
+  c.fillStyle = shape !== "circle" ? "rgba(255,255,255,.5)" :
+    (luminance(base) > 0.6 ? "rgba(255,255,255,.8)" : "rgba(255,255,255,.34)");
+  c.fill();
+  c.restore();
+}
+function drawPreview(canvasEl, prof){
+  if (!canvasEl) return;
+  var c = canvasEl.getContext("2d");
+  var size = canvasEl.width;
+  c.clearRect(0, 0, size, size);
+  drawStoneBody(c, size/2, size/2, size/2 - 4, prof, false);
+}
+/* 100均の命綱: the rope itself, drawn under the stones. Slack rope
+   sags; a taut rope straightens and darkens. The axis stone wears a
+   double ring plus a 「軸」 badge (drawRopeMarks, over the stones) so
+   everyone can see which end is the axis. A rope whose axis just fell
+   stays drawn while it drags its partner down with it. */
+function drawRopes(t){
+  ropes.forEach(function(rope){
+    if (!rope.active && !rope.dragging) return;
+    var axis = stoneById(rope.axisId), partner = stoneById(rope.partnerId);
+    if (!axis || !partner) return;
+    if (!(axis.alive || axis.falling) || !(partner.alive || partner.falling)) return;
+    var d = Math.hypot(partner.x - axis.x, partner.y - axis.y);
+    var taut = d >= rope.length - 4;
+    var mx = (axis.x + partner.x) / 2, my = (axis.y + partner.y) / 2;
+    var sag = taut ? 0 : Math.min(90, (rope.length - d) * 0.32);
+    ctx.beginPath();
+    ctx.moveTo(axis.x, axis.y);
+    ctx.quadraticCurveTo(mx, my + sag, partner.x, partner.y);
+    ctx.strokeStyle = taut ? "rgba(122,74,28,.95)" : "rgba(150,98,44,.8)";
+    ctx.lineWidth = taut ? 7 : 5.5;
+    ctx.lineCap = "round";
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(axis.x, axis.y);
+    ctx.quadraticCurveTo(mx, my + sag, partner.x, partner.y);
+    ctx.strokeStyle = "rgba(232,196,138,.85)";
+    ctx.lineWidth = 2.2;
+    ctx.setLineDash([7, 6]);
+    ctx.lineDashOffset = reducedMotion ? 0 : -t / 60;
+    ctx.stroke();
+    ctx.setLineDash([]);
+    // anchor: double ring + centre peg
+    ctx.beginPath(); ctx.arc(axis.x, axis.y, (axis.r || R) + 9, 0, 6.29);
+    ctx.strokeStyle = "rgba(122,74,28,.9)"; ctx.lineWidth = 4; ctx.stroke();
+    ctx.beginPath(); ctx.arc(axis.x, axis.y, (axis.r || R) + 16, 0, 6.29);
+    ctx.strokeStyle = "rgba(150,98,44,.55)"; ctx.lineWidth = 2.6; ctx.stroke();
+    // knot on the partner
+    ctx.beginPath(); ctx.arc(partner.x, partner.y, (partner.r || R) + 7, 0, 6.29);
+    ctx.strokeStyle = "rgba(150,98,44,.75)"; ctx.lineWidth = 3.4;
+    ctx.setLineDash([6, 6]); ctx.stroke(); ctx.setLineDash([]);
+  });
+}
+/* axis badge: a small 「軸」 peg on the axis stone, drawn over the
+   stones. Also marks the stone just tapped as the axis while its
+   partner is still being chosen. */
+function drawAxisBadge(s, t){
+  var r = s.r || R;
+  var bx = Math.max(28, Math.min(BOARD_W - 28, s.x + r * 0.82));
+  var by = Math.max(28, Math.min(BOARD_H - 28, s.y - r * 0.82));
+  ctx.beginPath(); ctx.arc(bx, by, 25, 0, 6.29);
+  ctx.fillStyle = "#8a5a33"; ctx.fill();
+  ctx.strokeStyle = "rgba(255,244,214,.95)"; ctx.lineWidth = 3.4; ctx.stroke();
+  ctx.font = "900 29px 'Zen Kaku Gothic New',sans-serif";
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillStyle = "#fff6e0";
+  ctx.fillText("軸", bx, by + 1);
+}
+function drawRopeMarks(t){
+  ropes.forEach(function(rope){
+    if (!rope.active) return;
+    var axis = stoneById(rope.axisId);
+    if (axis && axis.alive) drawAxisBadge(axis, t);
+  });
+  if (phase === "rope" && ropeSetup && ropeSetup.axisId){
+    var picked = stoneById(ropeSetup.axisId);
+    if (picked && picked.alive){
+      var pr = (picked.r || R) + 13 + (reducedMotion ? 0 : Math.sin(t / 260) * 3);
+      ctx.beginPath(); ctx.arc(picked.x, picked.y, pr, 0, 6.29);
+      ctx.strokeStyle = "rgba(138,90,51,.95)"; ctx.lineWidth = 5; ctx.stroke();
+      ctx.beginPath(); ctx.arc(picked.x, picked.y, pr + 8, 0, 6.29);
+      ctx.strokeStyle = "rgba(150,98,44,.5)"; ctx.lineWidth = 3; ctx.stroke();
+      drawAxisBadge(picked, t);
+    }
+  }
+}
 function drawStone(s, t){
   if (!s.alive && !s.falling) return;
   var scale = 1, alpha = 1;
   if (s.falling){ scale = 1 - s.fallT * 0.6; alpha = 1 - s.fallT; }
-  var r = R * scale;
+  var r = (s.r || R) * scale;
   ctx.save();
   ctx.globalAlpha = Math.max(0, alpha);
   // shadow
@@ -432,30 +1605,182 @@ function drawStone(s, t){
     r * 0.96, r * 0.88, 0, 0, 6.29);
   ctx.fillStyle = "rgba(60,38,10," + (0.34 * (1 - (s.falling ? s.fallT : 0))) + ")";
   ctx.fill();
-  // body
-  var g = ctx.createRadialGradient(s.x - r * .38, s.y - r * .42, r * .12, s.x, s.y, r * 1.05);
-  if (s.color === "black"){ g.addColorStop(0, "#7b7b85"); g.addColorStop(.45, "#2c2c33"); g.addColorStop(1, "#0a0a0e"); }
-  else { g.addColorStop(0, "#ffffff"); g.addColorStop(.55, "#f3eee1"); g.addColorStop(1, "#c6bda6"); }
-  ctx.beginPath(); ctx.arc(s.x, s.y, r, 0, 6.29); ctx.fillStyle = g; ctx.fill();
-  ctx.strokeStyle = s.color === "black" ? "rgba(0,0,0,.6)" : "rgba(120,105,75,.55)";
-  ctx.lineWidth = 1.6; ctx.stroke();
-  // specular
-  ctx.beginPath();
-  ctx.ellipse(s.x - r * .36, s.y - r * .44, r * .30, r * .17, -0.6, 0, 6.29);
-  ctx.fillStyle = s.color === "black" ? "rgba(255,255,255,.34)" : "rgba(255,255,255,.85)";
-  ctx.fill();
+  drawStoneBody(ctx, s.x, s.y, r, profiles[s.color],
+    s.color === "white" && colorsClose(), s.angle || 0);
   ctx.restore();
 
-  // movable pulse
-  if (phase === "aim" && myTurn() && s.color === turn && s.alive && !aiming){
-    var pr = R + 9 + Math.sin(t / 340) * 3.5;
+  // 隠し子: a small gold ring so the little one is easy to spot
+  if (s.alive && s.child){
+    ctx.beginPath(); ctx.arc(s.x, s.y, (s.r || R) + 6, 0, 6.29);
+    ctx.strokeStyle = "rgba(232,185,60,.9)"; ctx.lineWidth = 3.5;
+    ctx.stroke();
+  }
+  // movable pulse; while tying a rope, the stones you may tap pulse
+  var ropeSelectable = phase === "rope" && ropeSetup &&
+    ropeSetup.idx < ropeSetup.queue.length &&
+    s.color === ropeSetup.queue[ropeSetup.idx].color &&
+    s.alive && s.id !== ropeSetup.axisId;
+  if ((phase === "aim" && myTurn() && s.color === turn && s.alive && !aiming) ||
+      ropeSelectable){
+    var pr = (s.r || R) + 9 + Math.sin(t / 340) * 3.5;
     ctx.beginPath(); ctx.arc(s.x, s.y, pr, 0, 6.29);
     ctx.strokeStyle = "rgba(255,244,214,.75)"; ctx.lineWidth = 3;
     ctx.setLineDash([7, 9]); ctx.lineDashOffset = -t / 40; ctx.stroke(); ctx.setLineDash([]);
   }
 }
 
-function drawAim(){
+/* ---- jet exhaust guide ----
+   While aiming with the jet skill: the 70-degree cone behind the
+   shooter is washed as the danger zone (that really is the blast
+   area), a flame plume shows the exhaust direction and grows with
+   power, and every ally who would be blasted gets a ring plus an
+   arrow to where the blast would carry it. No text, only while aiming. */
+function currentAim(){
+  if (!aiming) return null;
+  var dx = aiming.sx - aiming.cx, dy = aiming.sy - aiming.cy;
+  var len = Math.hypot(dx, dy);
+  if (len < 4) return null;
+  return {stone:aiming.stone, ux:dx / len, uy:dy / len, len:len,
+          eff:Math.min(MAX_PULL, len + (aiming.bonus || 0))};
+}
+function drawJetPlume(x, y, r, ux, uy, power, t, alpha){
+  var flick = reducedMotion ? 0 :
+    Math.sin(t / 42) * 0.06 + Math.sin(t / 23 + 1.7) * 0.04;
+  var len = (150 + 430 * power) * (1 + flick * power);
+  var wid = 66 + 196 * power; // wide enough to read as a 70-degree cone
+  var bx = x - ux * r * 0.55, by = y - uy * r * 0.55;
+  var px = -uy, py = ux;
+  var layers = [
+    [1.00, "rgba(217,83,44,.30)"],
+    [0.68, "rgba(242,140,40,.44)"],
+    [0.42, "rgba(250,199,72,.60)"],
+    [0.22, "rgba(255,246,214,.80)"]
+  ];
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  layers.forEach(function(layer){
+    var sc = layer[0];
+    var w = wid * sc, bw = r * 0.55 * sc + 5;
+    var tipLen = len * (0.45 + 0.55 * sc);
+    var tx = bx - ux * tipLen, ty = by - uy * tipLen;
+    ctx.beginPath();
+    ctx.moveTo(bx + px * bw, by + py * bw);
+    ctx.quadraticCurveTo(bx - ux * tipLen * 0.55 + px * w,
+                         by - uy * tipLen * 0.55 + py * w, tx, ty);
+    ctx.quadraticCurveTo(bx - ux * tipLen * 0.55 - px * w,
+                         by - uy * tipLen * 0.55 - py * w,
+                         bx - px * bw, by - py * bw);
+    ctx.closePath();
+    ctx.fillStyle = layer[1];
+    ctx.fill();
+  });
+  // exhaust puffs streaming backwards
+  if (!reducedMotion){
+    for (var i = 0; i < 6; i++){
+      var ph = ((t / 520) + i / 6) % 1;
+      var d = r + ph * len * 0.92;
+      ctx.beginPath();
+      ctx.arc(x - ux * d, y - uy * d, 9 + ph * (24 + 34 * power), 0, 6.29);
+      ctx.fillStyle = "rgba(255,176,92," + ((1 - ph) * 0.20) + ")";
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+function drawJetZone(a, t){
+  var s = a.stone;
+  if (!hasSkill(s.color, "jet") || a.len < MIN_PULL) return;
+  var power = a.eff / MAX_PULL;
+  var L = 1900;
+  // danger wash: the 70-degree sector behind the shooter, nothing else
+  var backAng = Math.atan2(-a.uy, -a.ux);
+  var half = 35 * Math.PI / 180;
+  ctx.beginPath();
+  ctx.moveTo(s.x, s.y);
+  ctx.arc(s.x, s.y, L, backAng - half, backAng + half);
+  ctx.closePath();
+  ctx.fillStyle = "rgba(217,83,44," + (0.06 + 0.06 * power) + ")";
+  ctx.fill();
+  // the two boundary rays of the cone
+  ctx.strokeStyle = "rgba(217,83,44,.45)";
+  ctx.lineWidth = 3;
+  ctx.setLineDash([10, 10]);
+  ctx.lineDashOffset = reducedMotion ? 0 : -t / 30;
+  [backAng - half, backAng + half].forEach(function(ang){
+    ctx.beginPath();
+    ctx.moveTo(s.x, s.y);
+    ctx.lineTo(s.x + Math.cos(ang) * L, s.y + Math.sin(ang) * L);
+    ctx.stroke();
+  });
+  ctx.setLineDash([]);
+  drawJetPlume(s.x, s.y, s.r || R, a.ux, a.uy, power, t, 1);
+}
+function drawJetVictims(a, t){
+  var s = a.stone;
+  if (!hasSkill(s.color, "jet") || a.len < MIN_PULL) return;
+  var spd = pullSpeed(a.eff, s.color);
+  var frac = Math.min(1, spd / (MAX_SPEED * powerMul(s.color)));
+  jetVictims(s, a.ux, a.uy).forEach(function(o){
+    var blast = jetBlastSpeed(s, o, frac);
+    var slide = blast * blast / (2 * FRICTION_DECEL * frictionMul(o.color));
+    var ex = o.x - a.ux * slide, ey = o.y - a.uy * slide;
+    var falls = ex < EDGE || ex > BOARD_W - EDGE || ey < EDGE || ey > BOARD_H - EDGE;
+    var col = falls ? "rgba(217,53,44,.95)" : "rgba(242,140,40,.92)";
+    var orad = o.r || R;
+    // arrow: where the blast carries this ally
+    var drawLen = Math.max(54, slide);
+    var ax = o.x - a.ux * drawLen, ay = o.y - a.uy * drawLen;
+    ctx.beginPath();
+    ctx.moveTo(o.x - a.ux * (orad + 7), o.y - a.uy * (orad + 7));
+    ctx.lineTo(ax, ay);
+    ctx.strokeStyle = col; ctx.lineWidth = 5; ctx.lineCap = "round";
+    ctx.setLineDash([9, 7]);
+    ctx.lineDashOffset = reducedMotion ? 0 : -t / 26;
+    ctx.stroke();
+    ctx.setLineDash([]);
+    var bang = Math.atan2(-a.uy, -a.ux);
+    ctx.beginPath();
+    ctx.moveTo(ax, ay);
+    ctx.lineTo(ax - Math.cos(bang - 0.46) * 19, ay - Math.sin(bang - 0.46) * 19);
+    ctx.moveTo(ax, ay);
+    ctx.lineTo(ax - Math.cos(bang + 0.46) * 19, ay - Math.sin(bang + 0.46) * 19);
+    ctx.strokeStyle = col; ctx.lineWidth = 5; ctx.stroke();
+    // ghost of where it would stop (only if it stays on the board)
+    if (!falls && slide > orad){
+      ctx.beginPath(); ctx.arc(ex, ey, orad, 0, 6.29);
+      ctx.strokeStyle = falls ? col : "rgba(242,140,40,.55)";
+      ctx.lineWidth = 3; ctx.setLineDash([6, 7]); ctx.stroke(); ctx.setLineDash([]);
+    }
+    // pulsing ring on the ally itself; solid red if it would fall
+    var pr = orad + 9 + (reducedMotion ? 0 : Math.sin(t / 180) * 3);
+    ctx.beginPath(); ctx.arc(o.x, o.y, pr, 0, 6.29);
+    ctx.strokeStyle = falls ? col : "rgba(242,140,40,.85)";
+    ctx.lineWidth = falls ? 6 : 4.5;
+    ctx.stroke();
+  });
+}
+
+/* First stone the shot would meet, and what the hit would do to both
+   stones. The guide shows this so the angle you pick is the angle you
+   get; it stops at the first contact, chains are still up to physics. */
+function predictHit(s, ux, uy, maxDist){
+  var best = null;
+  stones.forEach(function(o){
+    if (o === s || !o.alive) return;
+    var rx = o.x - s.x, ry = o.y - s.y;
+    var along = rx * ux + ry * uy;
+    if (along <= 0) return;
+    var min = (s.r || R) + (o.r || R);
+    var perp2 = rx * rx + ry * ry - along * along;
+    if (perp2 >= min * min) return;
+    var hitDist = along - Math.sqrt(min * min - perp2);
+    if (hitDist < 0 || hitDist > maxDist) return;
+    if (!best || hitDist < best.dist) best = {stone:o, dist:hitDist};
+  });
+  return best;
+}
+
+function drawAim(t){
   if (!aiming) return;
   var s = aiming.stone;
   var dx = aiming.sx - aiming.cx, dy = aiming.sy - aiming.cy;
@@ -463,40 +1788,221 @@ function drawAim(){
   if (len < 4) return;
   var cl = Math.min(len, MAX_PULL);
   var ux = dx / len, uy = dy / len;
-  var power = cl / MAX_PULL;
-  // pull band
+  var eff = Math.min(MAX_PULL, len + (aiming.bonus || 0)); // + charge held at the screen edge
+  var power = eff / MAX_PULL;
+  // pull band: stretches and warms in colour as the power builds
   ctx.beginPath(); ctx.moveTo(s.x, s.y);
   ctx.lineTo(s.x - ux * cl * 0.85, s.y - uy * cl * 0.85);
-  ctx.strokeStyle = "rgba(90,58,20,.55)"; ctx.lineWidth = 5; ctx.lineCap = "round"; ctx.stroke();
-  // trajectory dots
-  var dist = 130 + power * 430;
-  for (var d = R + 26; d < dist; d += 34){
-    var a = 0.85 * (1 - d / (dist + 60));
+  ctx.strokeStyle = power > .75 ? "rgba(190,80,40,.75)" : "rgba(90,58,20,.55)";
+  ctx.lineWidth = 4 + power * 3; ctx.lineCap = "round"; ctx.stroke();
+  // trajectory: predicted slide under wood friction, ending at the
+  // first stone it would meet (or where it would stop)
+  var spd = pullSpeed(eff, s.color);
+  var decel = FRICTION_DECEL * frictionMul(s.color);
+  var stopDist = spd * spd / (2 * decel);
+  var guideDist = Math.min(stopDist, 620);
+  var hit = len >= MIN_PULL ? predictHit(s, ux, uy, guideDist) : null;
+  var dotEnd = hit ? hit.dist : guideDist;
+  for (var d = (s.r || R) + 24; d < dotEnd; d += 32){
+    var a = 0.9 * (1 - d / (guideDist + 70));
     ctx.beginPath();
-    ctx.arc(s.x + ux * d, s.y + uy * d, 6.5 - 3 * (d / dist), 0, 6.29);
+    ctx.arc(s.x + ux * d, s.y + uy * d, 6.5 - 2.6 * (d / Math.max(1, guideDist)), 0, 6.29);
     ctx.fillStyle = "rgba(255,250,235," + a + ")"; ctx.fill();
     ctx.strokeStyle = "rgba(90,58,20," + a * .7 + ")"; ctx.lineWidth = 1.4; ctx.stroke();
   }
-  // selected ring + power arc
-  ctx.beginPath(); ctx.arc(s.x, s.y, R + 10, 0, 6.29);
+  if (hit){
+    var o = hit.stone;
+    var hx = s.x + ux * hit.dist, hy = s.y + uy * hit.dist;
+    // ghost of the shooter at the moment of contact
+    ctx.beginPath(); ctx.arc(hx, hy, s.r || R, 0, 6.29);
+    ctx.strokeStyle = "rgba(255,250,235,.85)"; ctx.lineWidth = 3;
+    ctx.setLineDash([7, 7]); ctx.stroke(); ctx.setLineDash([]);
+    // what the hit does: target flies along the contact normal,
+    // shooter deflects with whatever is left
+    var nx = (o.x - hx), ny = (o.y - hy), nd = Math.hypot(nx, ny) || 1;
+    nx /= nd; ny /= nd;
+    var arrive = Math.sqrt(Math.max(0, spd * spd - 2 * decel * hit.dist));
+    var vn = arrive * (ux * nx + uy * ny);
+    if (vn > 0){
+      var rest = REST;
+      var ma = s.mass || 1, mb = o.mass || 1;
+      var imp = (1 + rest) * vn / (1 / ma + 1 / mb);
+      var targetSpd = imp / mb;
+      var targetSlide = targetSpd * targetSpd /
+        (2 * FRICTION_DECEL * frictionMul(o.color));
+      var ex = o.x + nx * targetSlide, ey = o.y + ny * targetSlide;
+      var falls = ex < EDGE || ex > BOARD_W - EDGE || ey < EDGE || ey > BOARD_H - EDGE;
+      var arrowLen = Math.max(46, Math.min(230, targetSlide));
+      var ax = o.x + nx * arrowLen, ay = o.y + ny * arrowLen;
+      var col = falls ? "rgba(217,53,44,.95)" : "rgba(255,250,235,.9)";
+      ctx.beginPath();
+      ctx.moveTo(o.x + nx * ((o.r || R) + 6), o.y + ny * ((o.r || R) + 6));
+      ctx.lineTo(ax, ay);
+      ctx.strokeStyle = col; ctx.lineWidth = 5; ctx.lineCap = "round"; ctx.stroke();
+      var bang = Math.atan2(ny, nx);
+      ctx.beginPath();
+      ctx.moveTo(ax, ay);
+      ctx.lineTo(ax - Math.cos(bang - 0.46) * 19, ay - Math.sin(bang - 0.46) * 19);
+      ctx.moveTo(ax, ay);
+      ctx.lineTo(ax - Math.cos(bang + 0.46) * 19, ay - Math.sin(bang + 0.46) * 19);
+      ctx.strokeStyle = col; ctx.lineWidth = 5; ctx.stroke();
+      // ring on the target itself; solid red when the hit would drop it
+      ctx.beginPath(); ctx.arc(o.x, o.y, (o.r || R) + 8, 0, 6.29);
+      ctx.strokeStyle = falls ? col : "rgba(255,250,235,.55)";
+      ctx.lineWidth = falls ? 5 : 3; ctx.stroke();
+      // shooter deflection, short and quiet
+      var rvx = ux * arrive - imp / ma * nx;
+      var rvy = uy * arrive - imp / ma * ny;
+      var rspd = Math.hypot(rvx, rvy);
+      if (rspd > 90){
+        var rlen = Math.min(120, rspd * rspd / (2 * decel));
+        ctx.beginPath();
+        ctx.moveTo(hx, hy);
+        ctx.lineTo(hx + rvx / rspd * rlen, hy + rvy / rspd * rlen);
+        ctx.strokeStyle = "rgba(255,250,235,.5)"; ctx.lineWidth = 3.5;
+        ctx.setLineDash([5, 7]); ctx.stroke(); ctx.setLineDash([]);
+      }
+    }
+  } else if (len >= MIN_PULL && stopDist <= guideDist + 1 && stopDist > (s.r || R) + 30){
+    // no contact: ghost of where the stone would come to rest
+    ctx.beginPath();
+    ctx.arc(s.x + ux * stopDist, s.y + uy * stopDist, s.r || R, 0, 6.29);
+    ctx.strokeStyle = "rgba(255,250,235,.5)"; ctx.lineWidth = 2.6;
+    ctx.setLineDash([6, 8]); ctx.stroke(); ctx.setLineDash([]);
+  }
+  // jet: ring + arrow on every ally the exhaust would blast
+  drawJetVictims({stone:s, ux:ux, uy:uy, len:len, eff:eff}, t || 0);
+  // selected ring (trembles as the power builds) + power arc with
+  // quarter ticks so the same power can be found again by eye
+  var tremble = power > .8 && !reducedMotion ? Math.sin(performance.now() / 26) * 2.2 * power : 0;
+  ctx.beginPath(); ctx.arc(s.x, s.y, (s.r || R) + 10 + tremble, 0, 6.29);
   ctx.strokeStyle = "rgba(255,250,235,.9)"; ctx.lineWidth = 4; ctx.stroke();
+  var arcR = (s.r || R) + 21;
   ctx.beginPath();
-  ctx.arc(s.x, s.y, R + 19, -Math.PI / 2, -Math.PI / 2 + power * Math.PI * 2);
-  ctx.strokeStyle = power > .85 ? "#d9534a" : "#e8a93c"; ctx.lineWidth = 8; ctx.lineCap = "round"; ctx.stroke();
+  ctx.arc(s.x, s.y, arcR, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2);
+  ctx.strokeStyle = "rgba(90,58,20,.30)"; ctx.lineWidth = 5; ctx.stroke();
+  [0.25, 0.5, 0.75].forEach(function(q){
+    var qa = -Math.PI / 2 + q * Math.PI * 2;
+    ctx.beginPath();
+    ctx.moveTo(s.x + Math.cos(qa) * (arcR - 6), s.y + Math.sin(qa) * (arcR - 6));
+    ctx.lineTo(s.x + Math.cos(qa) * (arcR + 6), s.y + Math.sin(qa) * (arcR + 6));
+    ctx.strokeStyle = "rgba(90,58,20,.55)"; ctx.lineWidth = 3; ctx.stroke();
+  });
+  ctx.beginPath();
+  ctx.arc(s.x, s.y, arcR, -Math.PI / 2, -Math.PI / 2 + power * Math.PI * 2);
+  ctx.strokeStyle = power >= .99 ? "#d9534a" : power > .7 ? "#e8843c" : "#e8a93c";
+  ctx.lineWidth = 6 + power * 6; ctx.lineCap = "round"; ctx.stroke();
+  var label = len < MIN_PULL ? "キャンセル" : "";
+  if (label){
+    ctx.font = "900 36px 'Zen Kaku Gothic New',sans-serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    var lx = Math.max(80, Math.min(BOARD_W - 80, s.x - ux * ((s.r || R) + 62)));
+    var ly = Math.max(42, Math.min(BOARD_H - 42, s.y - uy * ((s.r || R) + 62)));
+    ctx.lineWidth = 7; ctx.strokeStyle = "rgba(70,45,15,.75)";
+    ctx.strokeText(label, lx, ly);
+    ctx.fillStyle = "#ffd9d4";
+    ctx.fillText(label, lx, ly);
+  }
 }
 
 function render(t){
-  ctx.setTransform(dpr * cssSize / BOARD, 0, 0, dpr * cssSize / BOARD, 0, 0);
+  ctx.setTransform(dpr * cssW / BOARD_W, 0, 0, dpr * cssH / BOARD_H, 0, 0);
   drawBoard();
+  // jet guide wash + plume sit under the stones
+  var aimNow = currentAim();
+  if (aimNow) drawJetZone(aimNow, t);
+  // exhaust burst left behind by a jet shot just fired
+  jetFx = jetFx.filter(function(fx){ return t - fx.t0 < 430; });
+  jetFx.forEach(function(fx){
+    var prog = Math.min(1, (t - fx.t0) / 430);
+    drawJetPlume(fx.x, fx.y, fx.r, fx.ux, fx.uy,
+                 fx.power * (1 + prog * 0.35), t, (1 - prog) * 0.95);
+  });
+  drawRopes(t);
   // falling stones under, then alive
   stones.forEach(function(s){ if (s.falling) drawStone(s, t); });
   stones.forEach(function(s){ if (!s.falling) drawStone(s, t); });
-  drawAim();
+  drawRopeMarks(t);
+  // impact rings: a hard hit flashes once at the contact point
+  impactFx = impactFx.filter(function(fx){ return t - fx.t0 < 270; });
+  if (!reducedMotion) impactFx.forEach(function(fx){
+    var prog = Math.min(1, (t - fx.t0) / 270);
+    ctx.beginPath();
+    ctx.arc(fx.x, fx.y, 12 + prog * (34 + fx.mag * 46), 0, 6.29);
+    ctx.strokeStyle = "rgba(255,244,214," + ((1 - prog) * 0.55 * fx.mag) + ")";
+    ctx.lineWidth = 4 - prog * 2.4;
+    ctx.stroke();
+  });
+  // 100禁: a forbidden-sign flash where a stone just defected
+  defectFx = defectFx.filter(function(fx){ return t - fx.t0 < 900; });
+  defectFx.forEach(function(fx){
+    var prog = Math.min(1, (t - fx.t0) / 900);
+    var rr = 30 + prog * 26;
+    ctx.save();
+    ctx.globalAlpha = (1 - prog) * 0.95;
+    ctx.beginPath(); ctx.arc(fx.x, fx.y, rr, 0, 6.29);
+    ctx.strokeStyle = "#d9352c"; ctx.lineWidth = 7; ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(fx.x - rr * 0.72, fx.y + rr * 0.72);
+    ctx.lineTo(fx.x + rr * 0.72, fx.y - rr * 0.72);
+    ctx.stroke();
+    ctx.restore();
+  });
+  drawAim(t);
 }
 
 /* ================= physics ================= */
+/* 100均の命綱: when the axis stone falls, every stone tied to it is
+   dragged down with it — the rope's price. The partner falls wherever
+   it stands, sliding toward the axis as it drops; if that partner is
+   itself an axis, its own partner is dragged in turn. This drag is
+   not a rescue target: 100禁 does not save a dragged stone. */
+function dragRopePartners(axisStone){
+  var seen = {};
+  seen[axisStone.id] = true;
+  var queue = [axisStone];
+  var dragged = false;
+  while (queue.length){
+    var ax = queue.shift();
+    ropes.forEach(function(rope){
+      if (!rope.active || rope.axisId !== ax.id) return;
+      var partner = stoneById(rope.partnerId);
+      rope.active = false;
+      rope.dragging = true; // keep the rope drawn while both fall
+      if (!partner || !partner.alive || seen[partner.id]) return;
+      seen[partner.id] = true;
+      partner.alive = false; partner.falling = true; partner.fallT = 0;
+      var dx = ax.x - partner.x, dy = ax.y - partner.y;
+      var d = Math.hypot(dx, dy) || 1;
+      partner.vx = dx / d * 540 + ax.vx * 0.3;
+      partner.vy = dy / d * 540 + ax.vy * 0.3;
+      queue.push(partner);
+      dragged = true;
+    });
+  }
+  if (dragged){ clack(0.7); updateStatus(); }
+}
 function stepPhysics(dt){
-  var damp = Math.exp(-FRICTION * dt);
+  /* 100均の命綱: once the rope is taut it hauls the partner back
+     toward the anchor stone. The anchor itself is not dragged. */
+  ropes.forEach(function(rope){
+    if (!rope.active) return;
+    var axis = stoneById(rope.axisId), partner = stoneById(rope.partnerId);
+    if (!axis || !partner || !axis.alive || !partner.alive){
+      rope.active = false; return;
+    }
+    var dx = axis.x - partner.x, dy = axis.y - partner.y;
+    var d = Math.hypot(dx, dy);
+    if (d <= rope.length || d === 0) return;
+    var excess = d - rope.length;
+    var pull = Math.min(2600, excess * 7.5); // acceleration toward the anchor
+    partner.vx += dx / d * pull * dt;
+    partner.vy += dy / d * pull * dt;
+    // a taut rope also bleeds off speed, so the partner swings and
+    // settles instead of orbiting the anchor forever
+    var damp = Math.exp(-1.5 * dt);
+    partner.vx *= damp; partner.vy *= damp;
+  });
   stones.forEach(function(s){
     if (!s.alive && !s.falling) return;
     s.x += s.vx * dt; s.y += s.vy * dt;
@@ -505,10 +2011,66 @@ function stepPhysics(dt){
       if (s.fallT >= 1){ s.falling = false; }
       return;
     }
-    s.vx *= damp; s.vy *= damp;
-    if (s.x < EDGE || s.x > BOARD - EDGE || s.y < EDGE || s.y > BOARD - EDGE){
+    // sliding friction: near-constant deceleration, so the stone
+    // glides, then bites and stops instead of floating forever
+    var sp = Math.hypot(s.vx, s.vy);
+    if (sp > 0){
+      var dec = (FRICTION_DECEL * frictionMul(s.color) + DRAG * sp * sp) * dt;
+      var nsp = Math.max(0, sp - dec);
+      if (nsp < 6) nsp = 0;
+      s.vx *= nsp / sp; s.vy *= nsp / sp;
+    }
+    if (s.spin){
+      s.angle = (s.angle || 0) + s.spin * dt;
+      s.spin *= Math.exp(-2.4 * dt);
+      if (Math.abs(s.spin) < 0.02) s.spin = 0;
+    }
+    if (s.x < EDGE || s.x > BOARD_W - EDGE || s.y < EDGE || s.y > BOARD_H - EDGE){
+      /* 100均の命綱: the partner never falls while its anchor stands.
+         The rope catches it at the edge and hauls it back toward the
+         anchor, so it ends up hugging the axis instead of dropping. */
+      var rope = null;
+      for (var rpi = 0; rpi < ropes.length; rpi++){
+        if (ropes[rpi].active && ropes[rpi].partnerId === s.id){
+          var axStone = stoneById(ropes[rpi].axisId);
+          if (axStone && axStone.alive){ rope = ropes[rpi]; break; }
+        }
+      }
+      if (rope){
+        var anchor = stoneById(rope.axisId);
+        s.x = Math.max(EDGE + 4, Math.min(BOARD_W - EDGE - 4, s.x));
+        s.y = Math.max(EDGE + 4, Math.min(BOARD_H - EDGE - 4, s.y));
+        var rdx = anchor.x - s.x, rdy = anchor.y - s.y;
+        var rd = Math.hypot(rdx, rdy) || 1;
+        var haul = Math.max(400, Math.min(760, Math.hypot(s.vx, s.vy) * 0.55 + 340));
+        s.vx = rdx / rd * haul; s.vy = rdy / rd * haul;
+        clack(0.9);
+        updateStatus();
+        return;
+      }
+      /* 100禁: the forbidden rescue. A stone that should have fallen
+         always climbs back onto the board just inside the edge — but
+         it comes back as the opponent's stone. Every fall, no limit;
+         once it has defected, the next fall is the new owner's problem
+         (unless they hold 100禁 too, and it defects right back). */
+      if (hasSkill(s.color, "kin")){
+        s.color = other(s.color);
+        s.x = Math.max(EDGE + 6, Math.min(BOARD_W - EDGE - 6, s.x));
+        s.y = Math.max(EDGE + 6, Math.min(BOARD_H - EDGE - 6, s.y));
+        var cdx = BOARD_W / 2 - s.x, cdy = BOARD_H / 2 - s.y;
+        var cd = Math.hypot(cdx, cdy) || 1;
+        s.vx = cdx / cd * 260; // old momentum cancelled: it always
+        s.vy = cdy / cd * 260; // climbs back on, never straight back off
+        s.spin = (s.spin || 0) + 3;
+        defectFx.push({x:s.x, y:s.y, t0:performance.now()});
+        if (defectFx.length > 6) defectFx.shift();
+        clack(0.95);
+        updateStatus();
+        return;
+      }
       s.alive = false; s.falling = true; s.fallT = 0;
       clack(0.5);
+      dragRopePartners(s); // an axis takes its tied stone down with it
       updateStatus();
     }
   });
@@ -518,27 +2080,99 @@ function stepPhysics(dt){
     for (var j = i + 1; j < stones.length; j++){
       var b = stones[j]; if (!b.alive) continue;
       var dx = b.x - a.x, dy = b.y - a.y;
-      var d2 = dx * dx + dy * dy, min = R * 2;
+      var d2 = dx * dx + dy * dy, min = (a.r || R) + (b.r || R);
       if (d2 >= min * min || d2 === 0) continue;
       var d = Math.sqrt(d2), nx = dx / d, ny = dy / d;
-      var overlap = (min - d) / 2;
-      a.x -= nx * overlap; a.y -= ny * overlap;
-      b.x += nx * overlap; b.y += ny * overlap;
+      var ma = a.mass || 1, mb = b.mass || 1;
+      var overlap = min - d;
+      a.x -= nx * overlap * (mb / (ma + mb)); a.y -= ny * overlap * (mb / (ma + mb));
+      b.x += nx * overlap * (ma / (ma + mb)); b.y += ny * overlap * (ma / (ma + mb));
       var rvx = b.vx - a.vx, rvy = b.vy - a.vy;
       var vn = rvx * nx + rvy * ny;
       if (vn < 0){
-        var imp = -(1 + REST) * vn / 2;
-        a.vx -= imp * nx; a.vy -= imp * ny;
-        b.vx += imp * nx; b.vy += imp * ny;
-        clack(Math.min(1, Math.abs(vn) / 650));
+        var rest = REST;
+        var imp = -(1 + rest) * vn / (1 / ma + 1 / mb);
+        a.vx -= imp / ma * nx; a.vy -= imp / ma * ny;
+        b.vx += imp / mb * nx; b.vy += imp / mb * ny;
+        // contact friction: kills some sideways slide, sets stones spinning
+        var tx = -ny, ty = nx;
+        var vt = (b.vx - a.vx) * tx + (b.vy - a.vy) * ty;
+        var jt = -vt / (1 / ma + 1 / mb);
+        var maxJt = 0.22 * imp;
+        jt = Math.max(-maxJt, Math.min(maxJt, jt));
+        a.vx -= jt / ma * tx; a.vy -= jt / ma * ty;
+        b.vx += jt / mb * tx; b.vy += jt / mb * ty;
+        a.spin = (a.spin || 0) - jt / ma / Math.max(20, a.r || R) * 0.55;
+        b.spin = (b.spin || 0) - jt / mb / Math.max(20, b.r || R) * 0.55;
+        [a, b].forEach(function(st){
+          var sp2 = Math.hypot(st.vx, st.vy);
+          if (sp2 > 1350){ st.vx *= 1350 / sp2; st.vy *= 1350 / sp2; }
+        });
+        var hitMag = Math.min(1, Math.abs(vn) / 620);
+        clack(Math.pow(hitMag, 0.75));
+        var nowFx = performance.now();
+        if (Math.abs(vn) > 200 && nowFx - lastImpactFx > 45){
+          lastImpactFx = nowFx;
+          impactFx.push({x:(a.x + b.x) / 2, y:(a.y + b.y) / 2,
+                         t0:nowFx, mag:hitMag});
+          if (impactFx.length > 6) impactFx.shift();
+        }
+        if (Math.abs(vn) > 640 && nowFx - lastBuzz > 160 &&
+            (mode === "local" || lastShooter === myColor)){
+          lastBuzz = nowFx;
+          try{ if (navigator.vibrate) navigator.vibrate(9); }catch(e){}
+        }
       }
+    }
+  }
+  // mashi: oversized stones stick to their neighbours and drag them along
+  for (var mi = 0; mi < stones.length; mi++){
+    var ma2 = stones[mi];
+    if (!ma2.alive || !hasSkill(ma2.color, "mashi")) continue;
+    for (var mj = mi + 1; mj < stones.length; mj++){
+      var mb2 = stones[mj];
+      if (!mb2.alive || mb2.color !== ma2.color) continue;
+      var mdx = mb2.x - ma2.x, mdy = mb2.y - ma2.y;
+      var md = Math.hypot(mdx, mdy);
+      var range = ((ma2.r || R) + (mb2.r || R)) * 1.9;
+      if (md === 0 || md > range) continue;
+      var closeness = 1 - md / range;
+      var k = 1 - Math.exp(-dt * (2.5 + 5 * closeness));
+      var dvx = (mb2.vx - ma2.vx) * k * 0.5;
+      var dvy = (mb2.vy - ma2.vy) * k * 0.5;
+      ma2.vx += dvx; ma2.vy += dvy;
+      mb2.vx -= dvx; mb2.vy -= dvy;
     }
   }
 }
 function allStopped(){
   return stones.every(function(s){
-    return !s.alive || Math.hypot(s.vx, s.vy) < 14;
+    return !s.alive || Math.hypot(s.vx, s.vy) < 8;
   }) && !stones.some(function(s){ return s.falling; });
+}
+
+/* Holding the pull against the screen edge charges the shot up to full
+   power, so a sideways flick never runs out of finger room. */
+function updateAimCharge(dt){
+  if (!aiming || aiming.cpu) return;
+  var dx = aiming.sx - aiming.cx, dy = aiming.sy - aiming.cy;
+  var len = Math.hypot(dx, dy);
+  var atEdge = len > 55 && (
+    (dx > 28 && aiming.clientX < 42) ||
+    (dx < -28 && aiming.clientX > window.innerWidth - 42) ||
+    (dy > 28 && aiming.clientY < 42) ||
+    (dy < -28 && aiming.clientY > window.innerHeight - 42));
+  if (atEdge){
+    aiming.bonus = Math.min(Math.max(0, MAX_PULL - len), (aiming.bonus || 0) + dt * 330);
+  } else if (aiming.bonus){
+    aiming.bonus = Math.max(0, aiming.bonus - dt * 560);
+  }
+  var eff = len + (aiming.bonus || 0);
+  if (eff >= MAX_PULL - 1 && !aiming.maxBuzzed){
+    aiming.maxBuzzed = true;
+    try{ if (navigator.vibrate) navigator.vibrate(18); }catch(e){}
+  }
+  if (eff < MAX_PULL - 26) aiming.maxBuzzed = false;
 }
 
 var lastT = performance.now(), acc = 0;
@@ -554,18 +2188,43 @@ function loop(t){
       onSettled();
     }
   }
+  updateAimCharge(dt);
   render(t);
 }
 requestAnimationFrame(loop);
 
 /* ================= game flow ================= */
 function aliveCount(c){ return stones.filter(function(s){ return s.color === c && s.alive; }).length; }
+function remainingShots(c){ return Math.max(0, TURN_LIMIT - shotsTaken[c]); }
+function centerDistSum(c){
+  return stones.reduce(function(sum, st){
+    return st.color === c && st.alive
+      ? sum + Math.hypot(st.x - BOARD_W / 2, st.y - BOARD_H / 2) : sum;
+  }, 0);
+}
 
 function fire(stone, vx, vy, fromRemote){
   if (phase !== "aim" || !stone.alive) return;
+  shotsTaken[stone.color]++;
+  lastShooter = stone.color;
   stone.vx = vx; stone.vy = vy;
   phase = "moving"; aiming = null;
   thock();
+  var spd = Math.hypot(vx, vy);
+  if (hasSkill(stone.color, "jet") && spd > 0){
+    var ux = vx / spd, uy = vy / spd;
+    var frac = Math.min(1, spd / (MAX_SPEED * powerMul(stone.color)));
+    var victims = jetVictims(stone, ux, uy);
+    victims.forEach(function(o){
+      var blast = jetBlastSpeed(stone, o, frac);
+      o.vx += -ux * blast; o.vy += -uy * blast;
+    });
+    // visible exhaust burst, so the other player sees where it went too
+    jetFx.push({x:stone.x, y:stone.y, r:stone.r || R, ux:ux, uy:uy,
+                power:frac, t0:performance.now()});
+    if (jetFx.length > 4) jetFx.shift();
+    boom();
+  }
   if (isOnline() && !fromRemote && conn && conn.open){
     conn.send({type:"shot", id:stone.id, vx:vx, vy:vy});
   }
@@ -586,15 +2245,63 @@ function onSettled(){
   finishTurn();
   if (mode === "host" && conn && conn.open){
     conn.send({type:"state", turn:turn, winner:winner,
-      stones:stones.map(function(s){ return {id:s.id, x:s.x, y:s.y, alive:s.alive}; })});
+      score:score, streak:streak, lastWinner:lastWinner, roundNum:roundNum,
+      shotsTaken:shotsTaken, judgeReason:judgeReason,
+      ropes:ropes.map(function(r){
+        return {axisId:r.axisId, partnerId:r.partnerId,
+                active:r.active, length:r.length};
+      }),
+      stones:stones.map(function(s){ return {id:s.id, x:s.x, y:s.y, alive:s.alive, color:s.color}; })});
   }
 }
 
+function matchWinnerColor(){
+  if (score.black >= MATCH_TARGET) return "black";
+  if (score.white >= MATCH_TARGET) return "white";
+  return null;
+}
+function pipsHtml(color){
+  var out = "";
+  for (var i = 0; i < MATCH_TARGET; i++)
+    out += '<span class="' + (i < score[color] ? "on" : "off") + '">★</span>';
+  return out;
+}
+function countWin(){
+  if (scoreCounted) return;
+  scoreCounted = true;
+  if (!winner || winner === "draw"){ streak = 0; lastWinner = null; return; }
+  score[winner]++;
+  if (lastWinner === winner) streak++;
+  else { lastWinner = winner; streak = 1; }
+}
 function finishTurn(){
   var b = aliveCount("black"), w = aliveCount("white");
   if (b === 0 || w === 0){
     winner = (b === 0 && w === 0) ? "draw" : (b === 0 ? "white" : "black");
+    judgeReason = null;
     phase = "over";
+    countWin();
+    showResult();
+  } else if (shotsTaken.black >= TURN_LIMIT && shotsTaken.white >= TURN_LIMIT){
+    // both players have used their 10 shots. All Might first: its holder
+    // loses unless every enemy stone is gone, whatever the count says.
+    var blackFailed = hasSkill("black", "mashi") && w > 0;
+    var whiteFailed = hasSkill("white", "mashi") && b > 0;
+    if (blackFailed || whiteFailed){
+      winner = (blackFailed && whiteFailed) ? "draw"
+        : (blackFailed ? "white" : "black");
+      judgeReason = "allmight";
+    } else if (b !== w){
+      winner = b > w ? "black" : "white";
+      judgeReason = "count";
+    } else {
+      var distB = centerDistSum("black"), distW = centerDistSum("white");
+      winner = Math.abs(distB - distW) < 1 ? "draw"
+        : (distB < distW ? "black" : "white");
+      judgeReason = "center";
+    }
+    phase = "over";
+    countWin();
     showResult();
   } else {
     turn = other(turn);
@@ -613,45 +2320,526 @@ function applyState(msg){
     if (!s) return;
     s.x = ms.x; s.y = ms.y; s.vx = 0; s.vy = 0;
     s.alive = ms.alive; s.falling = false;
+    if (ms.color === "black" || ms.color === "white") s.color = ms.color;
   });
   turn = msg.turn;
+  if (msg.score){
+    score = {black:msg.score.black|0, white:msg.score.white|0};
+    if (typeof msg.streak === "number") streak = msg.streak;
+    lastWinner = msg.lastWinner || null;
+    if (msg.winner) scoreCounted = true; // host already counted this round
+  }
+  if (msg.roundNum) roundNum = msg.roundNum;
+  if (msg.shotsTaken) shotsTaken = {
+    black:Math.min(TURN_LIMIT, msg.shotsTaken.black|0),
+    white:Math.min(TURN_LIMIT, msg.shotsTaken.white|0)};
+  judgeReason = (msg.judgeReason === "count" || msg.judgeReason === "center" ||
+                 msg.judgeReason === "allmight") ? msg.judgeReason : null;
+  if (Array.isArray(msg.ropes))
+    ropes.forEach(function(r, i){
+      var mr = msg.ropes[i];
+      if (typeof mr === "boolean"){ r.active = mr; return; }
+      if (!mr || typeof mr !== "object") return;
+      /* host is authoritative for the tied pairs too, so both
+         terminals always show the same axis and partner */
+      var ax = stoneById(mr.axisId), pa = stoneById(mr.partnerId);
+      if (ax && pa && ax.color === r.color && pa.color === r.color && ax !== pa){
+        r.axisId = ax.id; r.partnerId = pa.id; r.chosen = true;
+        r.length = (typeof mr.length === "number" && mr.length > 0)
+          ? mr.length : Math.hypot(pa.x - ax.x, pa.y - ax.y);
+      }
+      if (typeof mr.active === "boolean") r.active = mr.active;
+      if (!r.active) r.dragging = false;
+    });
   if (msg.winner){
-    winner = msg.winner; phase = "over"; showResult();
+    winner = msg.winner; phase = "over"; countWin(); showResult();
   } else {
     phase = "aim";
   }
   updateStatus();
 }
 
-function startGame(newMode, color, firstTurn){
+var CPU_PERSONAS = [
+  {name:"たぬき", color:"#8a5a33", design:"dots", shape:"bear"},
+  {name:"ねこ", color:"#e87fa8", design:"none", shape:"cat"},
+  {name:"ロボ", color:"#7d8a99", design:"ring", shape:"circle"},
+  {name:"ほしぞら", color:"#7d5fc0", design:"none", shape:"star"},
+  {name:"まっちゃ", color:"#3f9e5f", design:"none", shape:"onigiri"},
+  {name:"ゴーレム", color:"#5a5a63", design:"ring", shape:"bear"},
+  {name:"うさぎ", color:"#f4efe2", design:"none", shape:"rabbit"},
+  {name:"さかな", color:"#4fb6c9", design:"dots", shape:"fish"}
+];
+function startGame(newMode, color, firstTurn, opts){
+  opts = opts || {};
+  trialSkill = (opts.trialSkill && SKILL_MAP[opts.trialSkill]) ? opts.trialSkill : null;
   mode = newMode; myColor = color;
+  if (!opts.keepScore){
+    score = {black:0, white:0}; streak = 0; lastWinner = null;
+    if (opts.keepProfiles){ /* new match, same players */ }
+    else if (newMode === "host"){
+      profiles.black = cleanProfile(myProfile);
+      profiles.white = cleanProfile(opts.oppProfile, {name:"", color:"#f4efe2", design:"none"});
+    } else if (newMode === "guest"){
+      profiles.white = cleanProfile(myProfile);
+      profiles.black = cleanProfile(opts.oppProfile, {name:"", color:"#26262c", design:"none"});
+    } else if (newMode === "local"){
+      profiles.black = cleanProfile(myProfile);
+      profiles.white = cleanProfile(rivalProfile);
+    } else if (newMode === "cpu"){
+      profiles.black = cleanProfile(myProfile);
+      profiles.white = rivalTouched
+        ? cleanProfile(rivalProfile, {name:"CPU", color:"#f4efe2", design:"none"})
+        : cleanProfile(CPU_PERSONAS[Math.floor(Math.random() * CPU_PERSONAS.length)]);
+    }
+  }
+  scoreCounted = false;
+  roundNum = opts.keepScore ? roundNum + 1 : 1;
   startTurn = firstTurn || "black";
   turn = startTurn;
+  if (!opts.keepScore) skills = trialSkill
+    ? {black:[trialSkill], white:[]}   // trial: only you carry the one skill
+    : {black:[], white:[]};            // rematch: skills keep stacking
+  newlyPicked = {black:trialSkill, white:null};
+  pendingShot = null;
+  ropeSetup = null; pendingRopeChoices = [];
+  clearTimeout(revealTimer);
+  clearTimeout(cpuTimer);
+  clearSpin();
   resetStones();
-  phase = "aim";
+  phase = "draft";
   hideAllOverlays();
   $("stamps").style.display = isOnline() ? "flex" : "none";
-  updateStatus();
   pushPlayState();
-  if (mode === "cpu" && turn === "white") cpuTimer = setTimeout(cpuShot, 800);
+  if (!trialSkill) beginDraft();
+  else beginRopeSetupOrAim(); // trial: tie the rope first if that is the skill
+  updateStatus();
+}
+
+/* ================= skill draft ================= */
+function esc(s){
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+function draftHeader(title, whoColor, sub){
+  $("draftTitle").textContent = title;
+  var who = $("draftWho");
+  if (whoColor){
+    who.innerHTML = '<span class="stone"></span><span>' + esc(displayName(whoColor)) + "</span>";
+    who.querySelector(".stone").style.background = stoneBgCss(profiles[whoColor]);
+    who.style.display = "flex";
+  } else {
+    who.innerHTML = ""; who.style.display = "none";
+  }
+  $("draftSub").textContent = sub || "";
+}
+function skillCardHtml(skill){
+  return skillArt(skill.id) + '<span class="sName">' + esc(skill.name) + "</span>";
+}
+function skillOptionButton(skill, i, onPick){
+  var b = document.createElement("button");
+  b.type = "button";
+  b.className = "skillOpt " + skill.rarity;
+  b.style.animationDelay = (i * 0.09) + "s";
+  b.setAttribute("aria-label", skill.name + "（" + RARITY_LABEL[skill.rarity] + "）");
+  b.innerHTML = skillCardHtml(skill);
+  b.addEventListener("click", function(){ audio(); onPick(skill); });
+  return b;
+}
+/* Roulette presentation: the three cards cycle through every skill,
+   slowing down, and land one by one on the actual offers. Tapping a
+   card while it spins stops the roulette instead of picking. */
+var spinTimers = [];
+function clearSpin(){
+  spinTimers.forEach(function(t){ clearTimeout(t); });
+  spinTimers = [];
+  if (draft) draft.spinning = false;
+}
+function finishSpin(){
+  if (!draft || !draft.spinCards) return;
+  var wasSpinning = draft.spinning;
+  clearSpin();
+  draft.spinCards.forEach(function(card){
+    if (card.landed) return;
+    card.landed = true;
+    card.shown = card.skill;
+    card.btn.className = "skillOpt landed " + card.skill.rarity;
+    card.btn.innerHTML = skillCardHtml(card.skill);
+    card.btn.setAttribute("aria-label",
+      card.skill.name + "（" + RARITY_LABEL[card.skill.rarity] + "）");
+  });
+  draft.spinDone = true;
+  if (wasSpinning) tick(1.6, 900);
+}
+function spinOffers(cards){
+  if (reducedMotion || !draft){ finishSpin(); return; }
+  draft.spinning = true;
+  var t0 = performance.now();
+  cards.forEach(function(card, i){
+    var settleAt = 620 + i * 270;
+    card.btn.className = "skillOpt spinning " + card.shown.rarity;
+    var step = function(){
+      if (!draft || !draft.spinning || card.landed) return;
+      var elapsed = performance.now() - t0;
+      if (elapsed >= settleAt){
+        card.landed = true;
+        card.shown = card.skill;
+        card.btn.className = "skillOpt landed " + card.skill.rarity;
+        card.btn.innerHTML = skillCardHtml(card.skill);
+        card.btn.setAttribute("aria-label",
+      card.skill.name + "（" + RARITY_LABEL[card.skill.rarity] + "）");
+        clack(0.55);
+        if (cards.every(function(c){ return c.landed; })){
+          draft.spinning = false;
+          draft.spinDone = true;
+        }
+        return;
+      }
+      var taken = cards.map(function(c){ return c.shown; });
+      var pool = SKILLS.filter(function(s){ return taken.indexOf(s) < 0; });
+      var shown = pool[Math.floor(Math.random() * pool.length)] || SKILLS[0];
+      card.shown = shown;
+      card.btn.className = "skillOpt spinning " + shown.rarity;
+      card.btn.innerHTML = skillCardHtml(shown);
+      tick(0.7, 1300 + i * 160);
+      var progress = elapsed / settleAt;
+      spinTimers.push(setTimeout(step, 48 + progress * progress * 150));
+    };
+    step();
+  });
+}
+function renderOffers(picker, offers, sub){
+  /* a re-render for the same picker mid-spin (opponent profile or pick
+     arriving online) only refreshes the header, never restarts the spin */
+  if (draft && draft.spinning && draft.picker === picker && draft.offers === offers){
+    draftHeader("スキルを選ぼう", picker, sub);
+    $("draftOverlay").hidden = false;
+    return;
+  }
+  clearSpin();
+  draftHeader("スキルを選ぼう", picker, sub);
+  var body = $("draftBody");
+  body.innerHTML = "";
+  var list = document.createElement("div");
+  list.className = "skillList";
+  var cards = offers.map(function(skill, i){
+    var btn = skillOptionButton(skill, i, function(picked){
+      if (draft && draft.spinning){ finishSpin(); return; }
+      pickSkill(picker, picked);
+    });
+    list.appendChild(btn);
+    return {btn:btn, skill:skill, landed:false, shown:skill};
+  });
+  body.appendChild(list);
+  $("draftOverlay").hidden = false;
+  if (draft){
+    draft.spinCards = cards;
+    if (!draft.spinDone) spinOffers(cards);
+    else cards.forEach(function(c){ c.landed = true; });
+  }
+}
+function beginDraft(){
+  if (mode === "local"){
+    draft = {stage:"pick", picker:startTurn, offers:drawOffers(startTurn), oppPicked:false};
+    renderOffers(draft.picker, draft.offers, "相手には見せないでね");
+  } else if (mode === "cpu"){
+    draft = {stage:"pick", picker:"black", offers:drawOffers("black"),
+             cpuOffers:drawOffers("white"), oppPicked:false};
+    renderOffers("black", draft.offers, "");
+  } else if (isOnline()){
+    draft = {stage:"pick", picker:myColor, offers:drawOffers(myColor), oppPicked:false};
+    renderOffers(myColor, draft.offers, "");
+  }
+}
+function pickSkill(picker, skill){
+  if (phase !== "draft" || !draft || draft.stage !== "pick" || draft.picker !== picker) return;
+  if (draft.spinning) return;
+  if (newlyPicked[picker]) return;
+  skills[picker].push(skill.id);
+  newlyPicked[picker] = skill.id;
+  thock();
+  if (mode === "local"){
+    if (picker === startTurn){
+      draft.stage = "pass";
+      var next = other(picker);
+      draftHeader("選んだよ！", null, "");
+      var body = $("draftBody");
+      body.innerHTML = "";
+      var p = document.createElement("p");
+      p.textContent = "次は" + displayName(next) + "の番。端末を渡してね。";
+      body.appendChild(p);
+      var col = document.createElement("div"); col.className = "col";
+      var btn = document.createElement("button");
+      btn.className = "primary";
+      btn.textContent = displayName(next) + "が選ぶ";
+      btn.addEventListener("click", function(){
+        draft.stage = "pick"; draft.picker = next; draft.offers = drawOffers(next);
+        draft.spinDone = false; // second player gets their own roulette
+        renderOffers(next, draft.offers, "相手には見せないでね");
+      });
+      col.appendChild(btn); body.appendChild(col);
+    } else {
+      revealSkills();
+    }
+  } else if (mode === "cpu"){
+    var cpuPick = draft.cpuOffers[Math.floor(Math.random() * draft.cpuOffers.length)];
+    skills.white.push(cpuPick.id);
+    newlyPicked.white = cpuPick.id;
+    revealSkills();
+  } else if (isOnline()){
+    if (conn && conn.open) conn.send({type:"skill", skill:skill.id, round:roundNum});
+    if (newlyPicked[other(myColor)]) revealSkills();
+    else {
+      draft.stage = "waiting";
+      draftHeader("スキル決定！", myColor, "");
+      var body2 = $("draftBody");
+      body2.innerHTML =
+        '<div class="pickedName ' + skill.rarity + '">' + skillArt(skill.id) +
+        "<span>" + esc(skill.name) + "</span></div>" +
+        '<div class="spinner" aria-hidden="true"></div>' +
+        "<p>" + esc(displayName(other(myColor))) + "が選ぶのを待っています…</p>";
+    }
+  }
+  updateStatus();
+}
+function revealSkills(){
+  if (!draft || draft.stage === "reveal") return;
+  clearSpin();
+  draft.stage = "reveal";
+  jingle(true);
+  if (roundNum > 1){ beginRound(); return; }  // VS画面はラウンド1だけ
+  draftHeader("ラウンド" + roundNum + " スタート！", null, "");
+  var body = $("draftBody");
+  body.innerHTML = "";
+  var list = document.createElement("div");
+  list.className = "vsPlayers";
+  ["black", "white"].forEach(function(color, i){
+    if (i === 1){
+      var vs = document.createElement("div");
+      vs.className = "vsMark"; vs.textContent = "VS";
+      list.appendChild(vs);
+    }
+    var skill = SKILL_MAP[newlyPicked[color]];
+    var side = document.createElement("div");
+    side.className = "vsSide " + (skill ? skill.rarity : "");
+    side.innerHTML =
+      '<span class="stone" style="background:' +
+        stoneBgCss(profiles[color]) + '"></span>' +
+      '<span class="vsName">' + esc(displayName(color)) + "</span>" +
+      (skill ? skillArt(skill.id) : "") +
+      '<span class="vsSkill">' + esc(skill ? skill.name : "") + "</span>";
+    list.appendChild(side);
+  });
+  body.appendChild(list);
+  $("draftOverlay").hidden = false;
+  updateStatus();
+  clearTimeout(revealTimer);
+  revealTimer = setTimeout(beginRound, 1700);
+}
+/* ================= 100均の命綱: tying before the round =================
+   Each holder taps an axis stone, then the stone to tie to it, before
+   the first shot. Same-device 2P ties in turn (first player first);
+   the CPU ties automatically; online, each side ties its own and the
+   choice is sent so both terminals show the same pair, and the round
+   waits until both sides are done. */
+function setRopeChoice(ropeIndex, axisId, partnerId){
+  var rope = ropes[ropeIndex];
+  if (!rope || rope.chosen) return false;
+  var axis = stoneById(axisId), partner = stoneById(partnerId);
+  if (!axis || !partner || axis === partner) return false;
+  if (axis.color !== rope.color || partner.color !== rope.color) return false;
+  rope.axisId = axis.id; rope.partnerId = partner.id;
+  rope.length = Math.hypot(partner.x - axis.x, partner.y - axis.y);
+  rope.active = true; rope.chosen = true; rope.dragging = false;
+  return true;
+}
+function allRopesChosen(){
+  return ropes.every(function(r){ return r.chosen; });
+}
+function autoTieRopes(color){ // CPU: safest stone as axis, most exposed as partner
+  var usedPartner = {};
+  ropes.forEach(function(rope, i){
+    if (rope.color !== color || rope.chosen) return;
+    var mine = stones.filter(function(s){ return s.color === color && s.alive; });
+    if (mine.length < 2) return;
+    var byCenter = mine.slice().sort(function(a, b){
+      return Math.hypot(a.x - BOARD_W / 2, a.y - BOARD_H / 2) -
+             Math.hypot(b.x - BOARD_W / 2, b.y - BOARD_H / 2);
+    });
+    var axis = byCenter[0];
+    var partner = null;
+    for (var k = byCenter.length - 1; k >= 1; k--){
+      if (!usedPartner[byCenter[k].id]){ partner = byCenter[k]; break; }
+    }
+    if (!partner) partner = byCenter[byCenter.length - 1];
+    usedPartner[partner.id] = true;
+    setRopeChoice(i, axis.id, partner.id);
+  });
+}
+function ropeGuidance(){
+  if (phase !== "rope") return "";
+  if (ropeSetup && ropeSetup.idx < ropeSetup.queue.length){
+    var entry = ropeSetup.queue[ropeSetup.idx];
+    var who = mode === "local" ? displayName(entry.color) + "：" : "";
+    return who + (ropeSetup.axisId ? "つなぐコマをタップ" : "軸にするコマをタップ");
+  }
+  if (isOnline()) return displayName(other(myColor)) + "が綱をつないでいます…";
+  return "綱をつないでいます…";
+}
+function startAimPhase(){
+  ropeSetup = null;
+  phase = "aim";
+  updateStatus();
+  if (pendingShot){
+    var ps = pendingShot; pendingShot = null;
+    var s = stones.filter(function(x){ return x.id === ps.id; })[0];
+    if (s && s.color === turn) fire(s, ps.vx, ps.vy, true);
+  }
+  if (mode === "cpu" && turn === "white" && phase === "aim")
+    cpuTimer = setTimeout(cpuShot, 800);
+}
+function maybeFinishRopeSetup(){
+  if (phase === "rope" && allRopesChosen()) startAimPhase();
+}
+function beginRopeSetupOrAim(){
+  if (mode === "cpu") autoTieRopes("white");
+  if (isOnline() && pendingRopeChoices.length){
+    var oppColor = other(myColor);
+    pendingRopeChoices.forEach(function(msg){
+      var rope = ropes[msg.ropeIndex];
+      if ((msg.round === undefined || msg.round === roundNum) &&
+          rope && rope.color === oppColor)
+        setRopeChoice(msg.ropeIndex, msg.axisId, msg.partnerId);
+    });
+    pendingRopeChoices = [];
+  }
+  var queue = [];
+  var order = mode === "local" ? [startTurn, other(startTurn)]
+            : mode === "cpu" ? ["black"]
+            : isOnline() ? [myColor] : [];
+  order.forEach(function(color){
+    ropes.forEach(function(rope, i){
+      if (rope.color === color && !rope.chosen)
+        queue.push({color:color, ropeIndex:i});
+    });
+  });
+  if (!queue.length && allRopesChosen()){ startAimPhase(); return; }
+  ropeSetup = {queue:queue, idx:0, axisId:null};
+  phase = "rope";
+  updateStatus();
+}
+function handleRopeTap(p){
+  if (phase !== "rope" || !ropeSetup) return;
+  if (ropeSetup.idx >= ropeSetup.queue.length) return; // waiting on the opponent
+  var entry = ropeSetup.queue[ropeSetup.idx];
+  var best = null, bd = 1e9;
+  stones.forEach(function(s){
+    if (!s.alive || s.color !== entry.color) return;
+    var d = Math.hypot(s.x - p.x, s.y - p.y);
+    if (d < bd){ bd = d; best = s; }
+  });
+  if (!best || bd > Math.max(145, (best.r || R) * 2.9)) return;
+  if (!ropeSetup.axisId){
+    ropeSetup.axisId = best.id; // first tap: the axis
+    clack(0.8);
+    updateStatus();
+    return;
+  }
+  if (best.id === ropeSetup.axisId){
+    ropeSetup.axisId = null; // tap the axis again to choose over
+    tick(1, 900);
+    updateStatus();
+    return;
+  }
+  if (!setRopeChoice(entry.ropeIndex, ropeSetup.axisId, best.id)) return;
+  clack(1);
+  if (isOnline() && conn && conn.open)
+    conn.send({type:"rope", round:roundNum, ropeIndex:entry.ropeIndex,
+               axisId:ropeSetup.axisId, partnerId:best.id});
+  ropeSetup.idx++;
+  ropeSetup.axisId = null;
+  if (ropeSetup.idx >= ropeSetup.queue.length && allRopesChosen())
+    startAimPhase();
+  else
+    updateStatus(); // next rope, next player, or waiting online
+}
+function beginRound(){
+  if (phase !== "draft") return;
+  draft = null;
+  resetStones();
+  turn = startTurn;
+  $("draftOverlay").hidden = true;
+  beginRopeSetupOrAim();
 }
 
 function showResult(){
+  var mw = matchWinnerColor();
   var title, sub;
-  if (winner === "draw"){ title = "引き分け"; sub = "両方の石が全部落ちました。"; }
-  else {
-    var iWon = (isOnline() || mode === "cpu") && winner === myColor;
-    var iLost = (isOnline() || mode === "cpu") && winner !== myColor;
-    title = (winner === "black" ? "黒" : "白") + "の勝ち" + (iWon ? "！" : "");
-    sub = iWon ? "見事な弾きっぷりでした。" :
-          iLost ? "次はリベンジしよう。" :
-          "相手の石を全部落としました。";
+  var iWon = (isOnline() || mode === "cpu") && winner === myColor;
+  var iLost = (isOnline() || mode === "cpu") && winner !== myColor && winner !== "draw";
+  if (winner === "draw" && judgeReason === "allmight"){
+    title = "引き分け";
+    sub = "オールマイト判定｜両方とも敵が残っていたため、両者敗北。このラウンドはノーカウント。";
+  } else if (winner === "draw" && judgeReason === "center"){
+    title = "引き分け";
+    sub = "中心判定｜残りも中心までの距離も互角。このラウンドはノーカウント、スコアはそのまま。";
+  } else if (winner === "draw"){
+    title = "引き分け";
+    sub = "両方の石が全部落ちました。このラウンドはノーカウント、スコアはそのまま。";
+  } else if (trialSkill){
+    title = iWon ? "お試し勝利！" : "お試し敗北…";
+    sub = "「" + SKILL_MAP[trialSkill].name + "」だけでCPUと対戦しました。";
+    jingle(iWon);
+  } else if (mw){
+    title = displayName(mw) + "の優勝！";
+    sub = "3ラウンド先取！" + (iWon ? "見事な弾きっぷりでした。" :
+          iLost ? "次こそリベンジしよう。" : "熱い対戦でした。");
+    jingle(!iLost);
+  } else {
+    title = iWon ? score[winner] + "ラウンド勝利！" :
+            iLost ? "ラウンド敗北…" :
+            displayName(winner) + "のラウンド勝利！";
+    sub = score[winner] === MATCH_TARGET - 1
+      ? displayName(winner) + "はあと1ラウンドで優勝。"
+      : (score.black === score.white ? "スコアは互角。次のラウンドへ。" :
+         "次のラウンドで巻き返せるかな。");
     jingle(!iLost);
   }
-  $("resultStone").className = "bigStone " + (winner === "white" ? "white" : "black");
+  if (judgeReason === "allmight" && winner !== "draw"){
+    sub = "オールマイト判定｜敵が残っていたため" +
+      displayName(other(winner)) + "の敗北。" + sub;
+  } else if (judgeReason === "count" && winner !== "draw"){
+    sub = "個数判定｜残り " + displayName("black") + " " + aliveCount("black") +
+      "個・" + displayName("white") + " " + aliveCount("white") + "個。" + sub;
+  } else if (judgeReason === "center" && winner !== "draw"){
+    sub = "中心判定｜中心までの距離合計 " + displayName("black") + " " +
+      Math.round(centerDistSum("black")) + "・" + displayName("white") + " " +
+      Math.round(centerDistSum("white")) + "。" + sub;
+  }
+  if (streak >= 2 && winner !== "draw" && !mw){
+    sub += " " + displayName(winner) + "、" + streak + "連勝中！";
+  }
+  if (winner === "draw"){
+    drawPreview($("resultCanvas"), {color:"#8a8a92", design:"none", shape:"circle"});
+  } else {
+    drawPreview($("resultCanvas"), profiles[winner]);
+  }
   $("resultTitle").textContent = title;
+  $("resultScore").innerHTML = trialSkill
+    ? '<span class="rSide">' + esc(displayName("black")) + "（" +
+        esc(SKILL_MAP[trialSkill].name) + "）</span><strong>お試し</strong>" +
+        '<span class="rSide">' + esc(displayName("white")) + "（スキルなし）</span>"
+    : '<span class="rSide">' + esc(displayName("black")) +
+        ' <span class="pips">' + pipsHtml("black") + "</span></span>" +
+        "<strong>" + score.black + " - " + score.white + "</strong>" +
+        '<span class="rSide"><span class="pips">' + pipsHtml("white") + "</span> " +
+        esc(displayName("white")) + "</span>";
   $("resultSub").textContent = sub;
-  setTimeout(function(){ if (phase === "over") $("resultOverlay").hidden = false; }, 650);
+  $("btnRematch").textContent = trialSkill ? "もう一度お試し"
+    : mw ? "新しい対戦をはじめる" : "次のラウンドへ";
+  $("btnResultMenu").textContent = trialSkill ? "スキル一覧へ" : "メニューへ";
+  setTimeout(function(){
+    if (phase !== "over") return;
+    $("resultOverlay").hidden = false;
+  }, 650);
 }
 
 /* ================= CPU ================= */
@@ -660,20 +2848,46 @@ function cpuShot(){
   var mine = stones.filter(function(s){ return s.color === "white" && s.alive; });
   var foes = stones.filter(function(s){ return s.color === "black" && s.alive; });
   if (!mine.length || !foes.length) return;
+  // last shot with the judgement already in hand: don't gamble it away,
+  // roll the stone farthest from the centre back toward the middle
+  if (remainingShots("white") === 1 && !hasSkill("white", "mashi") &&
+      (aliveCount("white") > aliveCount("black") ||
+       (aliveCount("white") === aliveCount("black") &&
+        centerDistSum("white") <= centerDistSum("black")))){
+    var far = null, farDist = 170;
+    mine.forEach(function(m){
+      var d = Math.hypot(m.x - BOARD_W / 2, m.y - BOARD_H / 2);
+      if (d > farDist){ farDist = d; far = m; }
+    });
+    if (far){
+      var pAng = Math.atan2(BOARD_H / 2 - far.y, BOARD_W / 2 - far.x) +
+        (Math.random() - 0.5) * 0.05;
+      var pSpeed = Math.min(MAX_SPEED * powerMul("white"),
+        Math.sqrt(2 * FRICTION_DECEL * frictionMul("white") * farDist) * 0.94);
+      aiming = {stone:far, sx:far.x, sy:far.y,
+        cx:far.x - Math.cos(pAng) * Math.min(MAX_PULL,
+          MAX_PULL * Math.pow(pSpeed / (MAX_SPEED * powerMul("white")), 1 / PULL_CURVE)),
+        cy:far.y - Math.sin(pAng) * Math.min(MAX_PULL,
+          MAX_PULL * Math.pow(pSpeed / (MAX_SPEED * powerMul("white")), 1 / PULL_CURVE)), cpu:true};
+      setTimeout(function(){
+        if (mode !== "cpu" || phase !== "aim") { aiming = null; return; }
+        fire(far, Math.cos(pAng) * pSpeed, Math.sin(pAng) * pSpeed, false);
+      }, 620);
+      return;
+    }
+  }
   var best = null;
   mine.forEach(function(m){
     foes.forEach(function(f){
-      // aim point: slightly offset so the foe is pushed toward its nearest edge
-      var ex = f.x < 500 ? EDGE - 60 : BOARD - EDGE + 60;
-      var ey = f.y < 500 ? EDGE - 60 : BOARD - EDGE + 60;
       // push direction: mostly toward nearest vertical/horizontal edge
-      var dxE = Math.min(f.x - EDGE, BOARD - EDGE - f.x);
-      var dyE = Math.min(f.y - EDGE, BOARD - EDGE - f.y);
+      var dxE = Math.min(f.x - EDGE, BOARD_W - EDGE - f.x);
+      var dyE = Math.min(f.y - EDGE, BOARD_H - EDGE - f.y);
       var px, py;
-      if (dxE < dyE){ px = f.x < 500 ? -1 : 1; py = (f.y - m.y) * 0.0015; }
-      else { py = f.y < 500 ? -1 : 1; px = (f.x - m.x) * 0.0015; }
+      if (dxE < dyE){ px = f.x < BOARD_W / 2 ? -1 : 1; py = (f.y - m.y) * 0.0015; }
+      else { py = f.y < BOARD_H / 2 ? -1 : 1; px = (f.x - m.x) * 0.0015; }
       var pl = Math.hypot(px, py); px /= pl; py /= pl;
-      var aimX = f.x - px * R * 1.55, aimY = f.y - py * R * 1.55;
+      var aimOff = ((m.r || R) + (f.r || R)) * 0.78;
+      var aimX = f.x - px * aimOff, aimY = f.y - py * aimOff;
       var dx = aimX - m.x, dy = aimY - m.y, dist = Math.hypot(dx, dy);
       // clearance: other stones near the path penalise
       var block = 0;
@@ -682,24 +2896,40 @@ function cpuShot(){
         var t = ((s.x - m.x) * dx + (s.y - m.y) * dy) / (dist * dist);
         if (t > 0.05 && t < 0.95){
           var qx = m.x + dx * t, qy = m.y + dy * t;
-          if (Math.hypot(s.x - qx, s.y - qy) < R * 2.1) block += 260;
+          if (Math.hypot(s.x - qx, s.y - qy) < (s.r || R) + (m.r || R) + 9) block += 260;
         }
       });
       var edgeDist = Math.min(dxE, dyE);
       var score = dist + block - (420 - edgeDist) * 0.9 + Math.random() * 130;
+      // jet recoil: prefer a shooter with nobody standing behind it
+      if (hasSkill("white", "jet")){
+        var dl = Math.hypot(dx, dy) || 1;
+        jetVictims(m, dx / dl, dy / dl).forEach(function(o){
+          score += 520;
+          if (o.y < EDGE + 260) score += 520; // ally near own (top) edge
+        });
+      }
       if (!best || score < best.score)
         best = {m:m, dx:dx / dist, dy:dy / dist, dist:dist, edgeDist:edgeDist, score:score};
     });
   });
   if (!best) return;
-  // speed: reach target with enough left to knock it edgeDist further
-  var need = best.dist * 1.55 + best.edgeDist * 2.6 + 260;
-  var speed = Math.min(MAX_PULL * POWER, need) * (0.92 + Math.random() * 0.16);
-  var ang = Math.atan2(best.dy, best.dx) + (Math.random() - 0.5) * 0.075;
+  // speed: arrive fast enough that the foe still slides edgeDist after impact
+  var decel = FRICTION_DECEL * frictionMul("white");
+  var foeSpeed = Math.sqrt(2 * FRICTION_DECEL * frictionMul("black") *
+                    Math.max(40, best.edgeDist)) * 1.18;
+  var arrive = foeSpeed / 0.80;
+  var need = Math.sqrt(arrive * arrive + 2 * decel * best.dist);
+  var speed = Math.min(MAX_SPEED * powerMul("white"), need) * (0.90 + Math.random() * 0.12);
+  if (remainingShots("white") === 1 && aliveCount("white") < aliveCount("black"))
+    speed = Math.min(MAX_SPEED * powerMul("white"), speed * 1.08);
+  var ang = Math.atan2(best.dy, best.dx) + (Math.random() - 0.5) * 0.12;
   // telegraph: brief aim preview
   aiming = {stone:best.m, sx:best.m.x, sy:best.m.y,
-            cx:best.m.x - Math.cos(ang) * Math.min(MAX_PULL, speed / POWER),
-            cy:best.m.y - Math.sin(ang) * Math.min(MAX_PULL, speed / POWER), cpu:true};
+            cx:best.m.x - Math.cos(ang) * Math.min(MAX_PULL,
+              MAX_PULL * Math.pow(speed / (MAX_SPEED * powerMul("white")), 1 / PULL_CURVE)),
+            cy:best.m.y - Math.sin(ang) * Math.min(MAX_PULL,
+              MAX_PULL * Math.pow(speed / (MAX_SPEED * powerMul("white")), 1 / PULL_CURVE)), cpu:true};
   setTimeout(function(){
     if (mode !== "cpu" || phase !== "aim") { aiming = null; return; }
     fire(best.m, Math.cos(ang) * speed, Math.sin(ang) * speed, false);
@@ -709,11 +2939,16 @@ function cpuShot(){
 /* ================= input ================= */
 function toBoard(e){
   var r = canvas.getBoundingClientRect();
-  return { x:(e.clientX - r.left) / r.width * BOARD,
-           y:(e.clientY - r.top) / r.height * BOARD };
+  return { x:(e.clientX - r.left) / r.width * BOARD_W,
+           y:(e.clientY - r.top) / r.height * BOARD_H };
 }
 canvas.addEventListener("pointerdown", function(e){
   audio();
+  if (phase === "rope"){
+    handleRopeTap(toBoard(e));
+    e.preventDefault();
+    return;
+  }
   if (!myTurn() || aiming) return;
   var p = toBoard(e);
   var cands = stones.filter(function(s){ return s.alive && s.color === turn; });
@@ -722,15 +2957,22 @@ canvas.addEventListener("pointerdown", function(e){
     var d = Math.hypot(s.x - p.x, s.y - p.y);
     if (d < bd){ bd = d; best = s; }
   });
-  if (!best || bd > R * 2.1) return;
-  aiming = {stone:best, sx:p.x, sy:p.y, cx:p.x, cy:p.y};
+  if (!best || bd > Math.max(145, (best.r || R) * 2.9)) return;
+  aiming = {stone:best, sx:p.x, sy:p.y, cx:p.x, cy:p.y,
+            bonus:0, clientX:e.clientX, clientY:e.clientY, maxBuzzed:false};
   try{ canvas.setPointerCapture(e.pointerId); }catch(err){}
   e.preventDefault();
 });
 canvas.addEventListener("pointermove", function(e){
   if (!aiming || aiming.cpu) return;
   var p = toBoard(e);
+  var wasArmed = Math.hypot(aiming.sx - aiming.cx, aiming.sy - aiming.cy) >= MIN_PULL;
   aiming.cx = p.x; aiming.cy = p.y;
+  var armed = Math.hypot(aiming.sx - aiming.cx, aiming.sy - aiming.cy) >= MIN_PULL;
+  if (armed !== wasArmed){
+    try{ if (navigator.vibrate) navigator.vibrate(6); }catch(err){}
+  }
+  aiming.clientX = e.clientX; aiming.clientY = e.clientY;
   e.preventDefault();
 });
 function endAim(e, fireIt){
@@ -738,66 +2980,108 @@ function endAim(e, fireIt){
   var dx = aiming.sx - aiming.cx, dy = aiming.sy - aiming.cy;
   var len = Math.hypot(dx, dy);
   var stone = aiming.stone;
+  var eff = Math.min(MAX_PULL, len + (aiming.bonus || 0));
   aiming = null;
   if (!fireIt || len < MIN_PULL || !myTurn()) return;
-  var cl = Math.min(len, MAX_PULL);
-  var speed = cl * POWER;
-  fire(stone, dx / len * speed, dy / len * speed, false);
+  var speed = pullSpeed(eff, stone.color);
+  var ang = Math.atan2(dy, dx);
+  fire(stone, Math.cos(ang) * speed, Math.sin(ang) * speed, false);
 }
 canvas.addEventListener("pointerup", function(e){ endAim(e, true); });
 canvas.addEventListener("pointercancel", function(e){ endAim(e, false); });
 canvas.addEventListener("contextmenu", function(e){ e.preventDefault(); });
+/* keep browser gestures (back-swipe, pull-to-refresh, pinch) out of the game */
+["touchstart","touchmove"].forEach(function(type){
+  document.addEventListener(type, function(e){
+    if (e.target.closest && e.target.closest(".card,button,input,label")) return; // menus scroll, buttons tap
+    e.preventDefault();
+  }, {passive:false});
+});
+document.addEventListener("gesturestart", function(e){ e.preventDefault(); });
+document.addEventListener("dblclick", function(e){ e.preventDefault(); });
 
 /* ================= UI ================= */
-function dots(el, color){
-  el.innerHTML = "";
-  var n = aliveCount(color);
-  for (var i = 0; i < 5; i++){
-    var d = document.createElement("span");
-    d.className = "dot " + color + (i < n ? "" : " gone");
-    el.appendChild(d);
-  }
-}
 function whoLabel(color){
-  if (mode === "local") return color === "black" ? "黒" : "白";
-  if (mode === "cpu") return color === "black" ? "あなた" : "CPU";
-  if (isOnline()) return color === myColor ? "あなた" : "フレンド";
-  return color === "black" ? "黒" : "白";
+  return displayName(color);
 }
 function updateStatus(){
-  dots($("blackDots"), "black");
-  dots($("whiteDots"), "white");
+  var inMenu = mode === "menu";
+  document.body.classList.toggle("menuMode", inMenu);
+  document.body.classList.toggle("playing", !inMenu);
+  document.body.classList.toggle("trial", !!trialSkill && !inMenu);
+  if (updateStatus._menu !== inMenu){ updateStatus._menu = inMenu; resize(); }
   $("blackWho").textContent = whoLabel("black");
   $("whiteWho").textContent = whoLabel("white");
-  $("turnStone").className = "stone " + turn;
-  var tt, hint;
-  if (mode === "menu"){ tt = "対戦方法を選んでね"; hint = "自分の石を引っ張って、離して弾こう"; }
-  else if (phase === "over"){ tt = winner === "draw" ? "引き分け" : (winner === "black" ? "黒" : "白") + "の勝ち"; hint = ""; }
-  else if (phase === "moving" || phase === "sync"){ tt = "石が動いています…"; hint = ""; }
-  else if (mode === "local"){ tt = (turn === "black" ? "黒" : "白") + "の番"; hint = "石を引っ張って離すと弾くよ"; }
-  else if (mode === "cpu"){ tt = turn === "black" ? "あなたの番" : "CPUの番"; hint = turn === "black" ? "黒い石を引っ張って離そう" : "CPUが狙っています…"; }
-  else { tt = turn === myColor ? "あなたの番" : "フレンドの番";
-         hint = turn === myColor ? "石を引っ張って離そう" : "フレンドが狙っています…"; }
+  $("blackDot").style.background = stoneBgCss(profiles.black);
+  $("whiteDot").style.background = stoneBgCss(profiles.white);
+  $("blackPips").innerHTML = trialSkill ? "" : pipsHtml("black");
+  $("whitePips").innerHTML = trialSkill ? "" : pipsHtml("white");
+  $("blackRemain").textContent = inMenu ? "" : "残り" + remainingShots("black") + "手";
+  $("whiteRemain").textContent = inMenu ? "" : "残り" + remainingShots("white") + "手";
+  var activeColor = phase === "rope"
+    ? (ropeSetup && ropeSetup.idx < ropeSetup.queue.length
+        ? ropeSetup.queue[ropeSetup.idx].color
+        : isOnline() ? other(myColor) : turn)
+    : turn;
+  $("blackSide").classList.toggle("active", !inMenu && activeColor === "black" && phase !== "over");
+  $("whiteSide").classList.toggle("active", !inMenu && activeColor === "white" && phase !== "over");
+  var ropeHint = $("ropeHint");
+  ropeHint.hidden = inMenu || phase !== "rope";
+  ropeHint.textContent = ropeHint.hidden ? "" : ropeGuidance();
+  $("turnStone").style.background = stoneBgCss(profiles[turn]);
+  var round = "", tt = "";
+  if (!inMenu){
+    var mwNow = matchWinnerColor();
+    var narrow = window.innerWidth < 620; // short centre label so the bar never overlaps
+    round = trialSkill ? "スキルのお試し" :
+      mwNow ? "優勝決定" :
+      (score.black === MATCH_TARGET - 1 && score.white === MATCH_TARGET - 1)
+        ? (narrow ? "次で優勝決定！" : "ラウンド" + roundNum + "・次で優勝決定") :
+      (score.black === MATCH_TARGET - 1 || score.white === MATCH_TARGET - 1)
+        ? (narrow ? "マッチポイント！" : "ラウンド" + roundNum + "・マッチポイント") :
+        (narrow ? "ラウンド" + roundNum : "ラウンド" + roundNum + "・3ラウンド先取");
+    if (phase === "draft") tt = "スキル選択中";
+    else if (phase === "rope") tt = "100均の命綱";
+    else if (phase === "over"){
+      var mine = isOnline() || mode === "cpu";
+      tt = winner === "draw" ? "引き分け" :
+           mwNow ? displayName(mwNow) + "の優勝！" :
+           mine && winner === myColor ? score[winner] + "ラウンド勝利！" :
+           mine ? "ラウンド敗北…" :
+           displayName(winner) + "のラウンド勝利！";
+    }
+    else if (phase === "moving" || phase === "sync") tt = "石が動いています…";
+    else tt = displayName(turn) + "の番" +
+      (remainingShots(turn) === 1 ? "（最後の1手）" : "");
+  }
+  $("roundText").textContent = round;
   $("turnText").textContent = tt;
-  $("hint").textContent = hint;
-}
-var toastTimer = null;
-function toast(msg){
-  var el = $("toast"); el.textContent = msg; el.classList.add("show");
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(function(){ el.classList.remove("show"); }, 2600);
 }
 function hideAllOverlays(){
-  ["menuOverlay","waitOverlay","connectOverlay","resultOverlay","pauseOverlay"]
+  ["menuOverlay","waitOverlay","connectOverlay","resultOverlay","pauseOverlay","draftOverlay"]
     .forEach(function(id){ $(id).hidden = true; });
 }
-function showMenu(msg){
+function showMenuView(id){
+  document.querySelectorAll(".menuView").forEach(function(v){
+    v.hidden = v.id !== id;
+  });
+}
+document.querySelectorAll("[data-goto]").forEach(function(b){
+  b.addEventListener("click", function(){ audio(); showMenuView(b.getAttribute("data-goto")); });
+});
+function showMenu(msg, view){
   teardownPeer();
-  mode = "menu"; myColor = null; phase = "aim";
+  mode = "menu"; myColor = null; phase = "aim"; trialSkill = null;
   clearTimeout(cpuTimer);
+  clearTimeout(revealTimer);
+  clearSpin();
+  draft = null; pendingShot = null;
+  ropeSetup = null; pendingRopeChoices = [];
+  skills = {black:[], white:[]}; newlyPicked = {black:null, white:null};
   resetStones(); turn = "black";
   hideAllOverlays();
   $("menuOverlay").hidden = false;
+  showMenuView(view || (msg ? "viewOnline" : "viewMain"));
   $("stamps").style.display = "none";
   $("menuErr").textContent = msg || "";
   updateStatus();
@@ -886,28 +3170,76 @@ function bindConn(c, asHost){
   c.on("open", function(){
     if (asHost){
       startGame("host", "black", "black");
-      toast("フレンドが入りました。あなたは黒、先攻です");
-      c.send({type:"start"});
+      c.send({type:"start", profile:myProfile});
     } else {
+      c.send({type:"hello", profile:myProfile});
       // wait for host start (fallback timer in case it raced)
       setTimeout(function(){
         if (mode === "menu" && conn && conn.open){
           startGame("guest", "white", "black");
-          toast("接続しました。あなたは白、後攻です");
         }
       }, 2500);
     }
   });
   c.on("data", function(msg){
     if (!msg || !msg.type) return;
-    if (msg.type === "start" && !asHost){
-      startGame("guest", "white", "black");
-      toast("接続しました。あなたは白、後攻です");
+    if (msg.type === "hello" && asHost){
+      profiles.white = cleanProfile(msg.profile, profiles.white);
+      updateStatus();
+      if (phase === "draft" && draft && draft.stage === "pick")
+        renderOffers(myColor, draft.offers,
+          displayName(other(myColor)) + "も同時にスキルを選んでいるよ");
+    }
+    else if (msg.type === "start" && !asHost){
+      if (mode === "guest"){
+        profiles.black = cleanProfile(msg.profile, profiles.black);
+        updateStatus();
+        if (phase === "draft" && draft && draft.stage === "pick")
+          renderOffers(myColor, draft.offers,
+            displayName(other(myColor)) + "も同時にスキルを選んでいるよ");
+      } else {
+        startGame("guest", "white", "black", {oppProfile:msg.profile});
+      }
+    }
+    else if (msg.type === "skill"){
+      var oppColor = asHost ? "white" : "black";
+      if (SKILL_MAP[msg.skill] && !newlyPicked[oppColor] &&
+          (msg.round === undefined || msg.round === roundNum)){
+        skills[oppColor].push(msg.skill);
+        newlyPicked[oppColor] = msg.skill;
+        if (draft) draft.oppPicked = true;
+        if (phase === "draft" && newlyPicked[myColor]) revealSkills();
+        else if (phase === "draft" && draft && draft.stage === "pick"){
+          renderOffers(myColor, draft.offers,
+            displayName(oppColor) + "は選び終わったよ。あとはあなただけ！");
+        }
+      }
+    }
+    else if (msg.type === "rope"){
+      /* the opponent tied their rope: apply the same axis/partner here.
+         It can arrive while we are still drafting or on the VS screen;
+         then it is buffered and applied when the round is set up. */
+      var ropeOpp = asHost ? "white" : "black";
+      if (msg.round === undefined || msg.round === roundNum){
+        if (phase === "draft"){
+          pendingRopeChoices.push(msg);
+        } else if (phase === "rope" || phase === "aim"){
+          var ropeSlot = ropes[msg.ropeIndex];
+          if (ropeSlot && ropeSlot.color === ropeOpp &&
+              setRopeChoice(msg.ropeIndex, msg.axisId, msg.partnerId)){
+            maybeFinishRopeSetup();
+            updateStatus();
+          }
+        }
+      }
     }
     else if (msg.type === "shot"){
       var s = stones.filter(function(x){ return x.id === msg.id; })[0];
       var senderColor = asHost ? "white" : "black";
-      if (s && s.color === senderColor && turn === senderColor && phase === "aim"){
+      if (phase === "draft" && turn === senderColor &&
+          String(msg.id).charAt(0) === (senderColor === "black" ? "b" : "w")){
+        pendingShot = msg; // opponent started a hair earlier; fire when our round begins
+      } else if (s && s.color === senderColor && turn === senderColor && phase === "aim"){
         fire(s, msg.vx, msg.vy, true);
       }
     }
@@ -916,20 +3248,22 @@ function bindConn(c, asHost){
       else pendingState = msg;
     }
     else if (msg.type === "rematch"){
-      startGame(mode, myColor, msg.startTurn);
-      toast("再戦スタート！");
+      if (phase !== "over") return; // already started it ourselves
+      if (msg.newMatch){
+        startGame(mode, myColor, msg.startTurn, {keepProfiles:true});
+      } else {
+        startGame(mode, myColor, msg.startTurn, {keepScore:true});
+      }
     }
     else if (msg.type === "stamp"){
       showBubble(String(msg.text).slice(0, 20), false);
     }
     else if (msg.type === "bye"){
-      toast("フレンドが退出しました");
       setTimeout(function(){ showMenu("フレンドが退出しました。"); }, 600);
     }
   });
   c.on("close", function(){
     if (isOnline()){
-      toast("接続が切れました");
       setTimeout(function(){ showMenu("フレンドとの接続が切れました。"); }, 600);
     }
   });
@@ -946,38 +3280,51 @@ $("joinCode").addEventListener("keydown", function(e){
 });
 $("btnLocal").addEventListener("click", function(){ audio(); startGame("local", null, "black"); });
 $("btnCpu").addEventListener("click", function(){ audio(); startGame("cpu", "black", "black"); });
+function startTrial(id){
+  audio();
+  startGame("cpu", "black", "black", {trialSkill:id});
+}
+(function renderTrialList(){
+  var list = $("trialList");
+  SKILLS.forEach(function(skill){
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "skillOpt trialOpt " + skill.rarity;
+    b.setAttribute("aria-label",
+      skill.name + "（" + RARITY_LABEL[skill.rarity] + "）をお試し");
+    b.innerHTML = skillCardHtml(skill);
+    b.addEventListener("click", function(){ startTrial(skill.id); });
+    list.appendChild(b);
+  });
+})();
+$("btnTrialEnd").addEventListener("click", function(){
+  audio();
+  aiming = null;
+  showMenu(null, "viewTrial"); // back to the skill list, any time
+});
 $("btnCancelWait").addEventListener("click", function(){ showMenu(); });
 $("btnCancelConnect").addEventListener("click", function(){ showMenu(); });
 $("btnCopyCode").addEventListener("click", function(){
-  var done = function(){ toast("コードをコピーしました"); };
-  if (navigator.clipboard && navigator.clipboard.writeText){
-    navigator.clipboard.writeText(roomCode).then(done, function(){ toast("コード：" + roomCode); });
-  } else toast("コード：" + roomCode);
-});
-$("btnCopyInvite").addEventListener("click", function(){
-  if (window.location.protocol !== "http:" && window.location.protocol !== "https:"){
-    toast("先にこのファイルをWebに置いてね。コード：" + roomCode);
-    return;
-  }
-  var inviteUrl = window.location.origin + window.location.pathname + "?room=" + roomCode;
-  var copyInvite = function(){
-    if (navigator.clipboard && navigator.clipboard.writeText){
-      navigator.clipboard.writeText(inviteUrl).then(
-        function(){ toast("招待リンクをコピーしました"); },
-        function(){ toast(inviteUrl); });
-    } else toast(inviteUrl);
+  var btn = $("btnCopyCode");
+  var done = function(){
+    btn.textContent = "コピーしました";
+    setTimeout(function(){ btn.textContent = "コードをコピー"; }, 1600);
   };
-  if (navigator.share){
-    navigator.share({title:"コマ落とし対戦", text:"コマ落とし対戦しよう！", url:inviteUrl})
-      .catch(function(err){ if (!err || err.name !== "AbortError") copyInvite(); });
-  } else copyInvite();
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(roomCode).then(done, function(){});
+  }
 });
 $("btnRematch").addEventListener("click", function(){
+  if (trialSkill){ startTrial(trialSkill); return; }
   var next = other(startTurn);
-  if (isOnline() && conn && conn.open) conn.send({type:"rematch", startTurn:next});
-  startGame(mode, myColor, next);
+  var newMatch = !!matchWinnerColor(); // match decided: reset score and skills
+  if (isOnline() && conn && conn.open)
+    conn.send({type:"rematch", startTurn:next, newMatch:newMatch});
+  if (newMatch) startGame(mode, myColor, next, {keepProfiles:true});
+  else startGame(mode, myColor, next, {keepScore:true});
 });
 $("btnResultMenu").addEventListener("click", function(){
+  if (trialSkill){ showMenu(null, "viewTrial"); return; }
   if (isOnline() && conn && conn.open) conn.send({type:"bye"});
   showMenu();
 });
@@ -987,9 +3334,11 @@ $("btnMenu").addEventListener("click", function(){
   showMenu();
 });
 $("btnSound").addEventListener("click", function(){
-  soundOn = !soundOn;
-  $("btnSound").textContent = soundOn ? "音：オン" : "音：オフ";
-  if (soundOn) audio();
+  soundMuted = !soundMuted;
+  audio();
+  applyVolume();
+  saveSettings();
+  if (!soundMuted) tick(1, 1500);
 });
 $("btnResume").addEventListener("click", function(){ $("pauseOverlay").hidden = true; });
 $("btnQuit").addEventListener("click", function(){
@@ -1011,8 +3360,331 @@ window.addEventListener("popstate", function(){
   }
 });
 
+/* ================= profile editor ================= */
+var editTarget = "me";
+function editProfile(){ return editTarget === "me" ? myProfile : rivalProfile; }
+function touchRival(){ if (editTarget === "rival") rivalTouched = true; }
+function refreshEditor(){
+  var prof = editProfile();
+  $("segMe").className = editTarget === "me" ? "active" : "";
+  $("segRival").className = editTarget === "rival" ? "active" : "";
+  var ni = $("nameInput");
+  if (ni.value !== prof.name) ni.value = prof.name;
+  ni.placeholder = editTarget === "me" ? "なまえ（空でもOK）" : "あいてのなまえ（空でもOK）";
+  document.querySelectorAll("#swatches .swatch[data-color]").forEach(function(b){
+    b.className = "swatch" + (b.getAttribute("data-color") === prof.color ? " selected" : "");
+  });
+  document.querySelectorAll("#designRow button[data-design]").forEach(function(b){
+    b.className = b.getAttribute("data-design") === prof.design ? "selected" : "";
+  });
+  document.querySelectorAll("#shapeRow button[data-shape]").forEach(function(b){
+    b.className = b.getAttribute("data-shape") === prof.shape ? "selected" : "";
+  });
+  drawPreview($("previewCanvas"), prof);
+  var hn = $("homeNameInput");
+  if (hn && document.activeElement !== hn && hn.value !== myProfile.name)
+    hn.value = myProfile.name;
+  syncArtEditor();
+  if (mode === "menu"){
+    profiles.black = cleanProfile(myProfile);
+    profiles.white = cleanProfile(rivalProfile);
+    updateStatus();
+  }
+  saveSettings();
+}
+
+/* ---- hand-drawn stone art editor ----
+   Strokes live on a 128px transparent canvas; on release they are exported
+   as a small PNG into the profile (shrunk if heavy), which is what gets
+   saved on this device and sent to the online opponent. */
+var ART_SIZE = 128;
+var artCanvas = document.createElement("canvas");
+artCanvas.width = artCanvas.height = ART_SIZE;
+var artCtx = artCanvas.getContext("2d");
+var penColor = "#d94f43", penTool = "pen", brushSize = 8;
+var artEditorTarget = null, artEditorValue = null;
+var artLoadToken = 0, artLoading = false, drawingArt = null;
+function syncArtEditor(){
+  var prof = editProfile(), art = prof.art || "";
+  if (artEditorTarget !== editTarget || artEditorValue !== art){
+    artEditorTarget = editTarget; artEditorValue = art;
+    var token = ++artLoadToken;
+    artCtx.clearRect(0, 0, ART_SIZE, ART_SIZE);
+    if (validArt(art)){
+      artLoading = true;
+      var img = getArtImage(art);
+      var done = function(){
+        if (token !== artLoadToken) return;
+        artLoading = false;
+        artCtx.clearRect(0, 0, ART_SIZE, ART_SIZE);
+        artCtx.drawImage(img, 0, 0, ART_SIZE, ART_SIZE);
+        paintArtEditor();
+      };
+      if (img.complete && img.naturalWidth) done();
+      else {
+        img.addEventListener("load", done);
+        img.addEventListener("error", function(){
+          if (token === artLoadToken) artLoading = false;
+        });
+      }
+    } else artLoading = false;
+  }
+  paintArtEditor();
+  refreshArtTools();
+}
+function paintArtEditor(){
+  var cv = $("artCanvas"); if (!cv) return;
+  var c = cv.getContext("2d"), prof = editProfile();
+  var size = cv.width, ctr = size / 2, r = ctr - 3;
+  var shape = prof.shape || "circle", rs = shape === "circle" ? r : r * .93;
+  c.clearRect(0, 0, size, size);
+  if (shape !== "circle"){
+    var rg = c.createRadialGradient(ctr - r*.4, ctr - r*.45, r*.1, ctr, ctr, r*1.02);
+    rg.addColorStop(0, "rgba(255,255,255,.46)");
+    rg.addColorStop(.55, "rgba(214,236,244,.20)");
+    rg.addColorStop(1, "rgba(168,205,224,.34)");
+    c.beginPath(); c.arc(ctr, ctr, r, 0, 6.29); c.fillStyle = rg; c.fill();
+    c.strokeStyle = "rgba(255,255,255,.7)"; c.lineWidth = 2; c.stroke();
+  }
+  var g = c.createRadialGradient(ctr - rs*.38, ctr - rs*.42, rs*.12, ctr, ctr, rs*1.05);
+  g.addColorStop(0, shade(prof.color, .5));
+  g.addColorStop(.48, shade(prof.color, .06));
+  g.addColorStop(1, shade(prof.color, -.38));
+  shapePath(c, shape, ctr, ctr, rs); c.fillStyle = g; c.fill();
+  if (shape === "circle"){
+    c.strokeStyle = "rgba(60,42,18,.5)"; c.lineWidth = 2; c.stroke();
+  }
+  c.save();
+  shapePath(c, shape, ctr, ctr, rs); c.clip();
+  c.drawImage(artCanvas, ctr - rs, ctr - rs, rs * 2, rs * 2);
+  c.restore();
+  c.save();
+  c.beginPath(); c.arc(ctr, ctr, r, 0, 6.29); c.clip();
+  c.beginPath();
+  c.ellipse(ctr - r*.36, ctr - r*.44, r*.30, r*.17, -0.6, 0, 6.29);
+  c.fillStyle = "rgba(255,255,255,.22)"; c.fill();
+  c.restore();
+}
+function refreshArtTools(){
+  $("btnPen").className = penTool === "pen" ? "selected" : "";
+  $("btnEraser").className = penTool === "eraser" ? "selected" : "";
+  document.querySelectorAll("[data-brush]").forEach(function(b){
+    b.className = Number(b.getAttribute("data-brush")) === brushSize ? "selected" : "";
+  });
+  var inPalette = false;
+  document.querySelectorAll("#penSwatches .swatch[data-color]").forEach(function(b){
+    var sel = penTool === "pen" && b.getAttribute("data-color") === penColor;
+    if (b.getAttribute("data-color") === penColor) inPalette = true;
+    b.className = "swatch" + (sel ? " selected" : "");
+  });
+  var custom = $("penCustom");
+  if (custom) custom.className = "swatch custom" +
+    (penTool === "pen" && !inPalette ? " selected" : "");
+}
+function exportArt(){
+  var data = artCtx.getImageData(0, 0, ART_SIZE, ART_SIZE).data, has = false;
+  for (var i = 3; i < data.length; i += 4) if (data[i]){ has = true; break; }
+  if (!has) return "";
+  var out = "";
+  [128, 96, 64].forEach(function(sz){
+    if (out && out.length <= 55000) return;
+    if (sz === ART_SIZE) out = artCanvas.toDataURL("image/png");
+    else {
+      var tmp = document.createElement("canvas");
+      tmp.width = tmp.height = sz;
+      tmp.getContext("2d").drawImage(artCanvas, 0, 0, sz, sz);
+      out = tmp.toDataURL("image/png");
+    }
+  });
+  return out;
+}
+function commitArt(){
+  var prof = editProfile();
+  prof.art = exportArt();
+  artEditorTarget = editTarget; artEditorValue = prof.art;
+  touchRival();
+  refreshEditor(); /* preview, board profiles and saving */
+}
+function strokeArt(a, b){
+  artCtx.save();
+  artCtx.beginPath(); artCtx.arc(ART_SIZE/2, ART_SIZE/2, ART_SIZE/2 - .5, 0, 6.29);
+  artCtx.clip();
+  artCtx.globalCompositeOperation =
+    penTool === "eraser" ? "destination-out" : "source-over";
+  artCtx.strokeStyle = penColor; artCtx.fillStyle = penColor;
+  artCtx.lineWidth = brushSize * (penTool === "eraser" ? 1.7 : 1);
+  artCtx.lineCap = "round"; artCtx.lineJoin = "round";
+  if (a.x === b.x && a.y === b.y){
+    artCtx.beginPath();
+    artCtx.arc(a.x, a.y, artCtx.lineWidth / 2, 0, 6.29);
+    artCtx.fill();
+  } else {
+    artCtx.beginPath(); artCtx.moveTo(a.x, a.y); artCtx.lineTo(b.x, b.y);
+    artCtx.stroke();
+  }
+  artCtx.restore();
+}
+(function buildPenSwatches(){
+  var box = $("penSwatches");
+  PALETTE.forEach(function(pair){
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "swatch";
+    b.setAttribute("data-color", pair[0]);
+    b.setAttribute("aria-label", "ペンの色：" + pair[1]);
+    b.title = pair[1];
+    b.style.background = pair[0];
+    b.addEventListener("click", function(){
+      penColor = pair[0]; penTool = "pen"; refreshArtTools();
+    });
+    box.appendChild(b);
+  });
+  var label = document.createElement("label");
+  label.className = "swatch custom"; label.id = "penCustom";
+  label.title = "好きな色を選ぶ";
+  label.setAttribute("aria-label", "ペンの好きな色を選ぶ");
+  var picker = document.createElement("input");
+  picker.type = "color"; picker.value = penColor;
+  picker.setAttribute("aria-label", "ペンの好きな色を選ぶ");
+  picker.addEventListener("input", function(){
+    penColor = picker.value; penTool = "pen"; refreshArtTools();
+  });
+  label.appendChild(picker);
+  box.appendChild(label);
+})();
+$("btnPen").addEventListener("click", function(){ penTool = "pen"; refreshArtTools(); });
+$("btnEraser").addEventListener("click", function(){ penTool = "eraser"; refreshArtTools(); });
+document.querySelectorAll("[data-brush]").forEach(function(b){
+  b.addEventListener("click", function(){
+    brushSize = Number(b.getAttribute("data-brush")); refreshArtTools();
+  });
+});
+$("btnArtClear").addEventListener("click", function(){
+  artCtx.clearRect(0, 0, ART_SIZE, ART_SIZE);
+  commitArt();
+});
+(function bindArtCanvas(){
+  var cv = $("artCanvas");
+  function pos(e){
+    var rect = cv.getBoundingClientRect();
+    return {x:(e.clientX - rect.left) / rect.width * ART_SIZE,
+            y:(e.clientY - rect.top) / rect.height * ART_SIZE};
+  }
+  cv.addEventListener("pointerdown", function(e){
+    if (artLoading) return;
+    e.preventDefault();
+    try{ cv.setPointerCapture(e.pointerId); }catch(err){}
+    drawingArt = pos(e);
+    strokeArt(drawingArt, drawingArt);
+    paintArtEditor();
+  });
+  cv.addEventListener("pointermove", function(e){
+    if (!drawingArt) return;
+    e.preventDefault();
+    var p = pos(e);
+    strokeArt(drawingArt, p);
+    drawingArt = p;
+    paintArtEditor();
+  });
+  function end(e){
+    if (!drawingArt) return;
+    drawingArt = null;
+    commitArt();
+  }
+  cv.addEventListener("pointerup", end);
+  cv.addEventListener("pointercancel", end);
+  cv.addEventListener("contextmenu", function(e){ e.preventDefault(); });
+})();
+
+/* ---- sound settings ---- */
+$("volSlider").addEventListener("input", function(e){
+  soundVolume = Number(e.target.value) / 100;
+  if (soundVolume > 0) soundMuted = false; /* dragging the slider un-mutes */
+  audio(); applyVolume(); saveSettings();
+});
+$("volSlider").addEventListener("change", function(){
+  if (!soundMuted && soundVolume > 0) clack(0.9); /* hear the new level */
+});
+$("btnMute").addEventListener("click", function(){
+  soundMuted = !soundMuted;
+  audio(); applyVolume(); saveSettings();
+  if (!soundMuted) clack(0.9);
+});
+
+/* ---- name entry on the first screen (same name as in settings) ---- */
+$("homeNameInput").addEventListener("input", function(e){
+  myProfile.name = e.target.value.slice(0, 8);
+  if (editTarget === "me") $("nameInput").value = myProfile.name;
+  profiles.black = cleanProfile(myProfile);
+  profiles.white = cleanProfile(rivalProfile);
+  updateStatus();
+  saveSettings();
+});
+(function buildSwatches(){
+  var box = $("swatches");
+  PALETTE.forEach(function(pair){
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "swatch";
+    b.setAttribute("data-color", pair[0]);
+    b.setAttribute("aria-label", "コマの色：" + pair[1]);
+    b.title = pair[1];
+    b.style.background = stoneGradientCss(pair[0]);
+    b.addEventListener("click", function(){
+      editProfile().color = pair[0]; touchRival(); refreshEditor();
+    });
+    box.appendChild(b);
+  });
+  var label = document.createElement("label");
+  label.className = "swatch custom";
+  label.title = "好きな色を選ぶ";
+  label.setAttribute("aria-label", "好きな色を選ぶ");
+  var picker = document.createElement("input");
+  picker.type = "color"; picker.value = "#e05252";
+  picker.setAttribute("aria-label", "好きな色を選ぶ");
+  picker.addEventListener("input", function(){
+    editProfile().color = picker.value; touchRival(); refreshEditor();
+  });
+  label.appendChild(picker);
+  box.appendChild(label);
+})();
+$("segMe").addEventListener("click", function(){ editTarget = "me"; refreshEditor(); });
+$("segRival").addEventListener("click", function(){ editTarget = "rival"; refreshEditor(); });
+$("nameInput").addEventListener("input", function(e){
+  editProfile().name = e.target.value.slice(0, 8);
+  touchRival();
+  if (editTarget === "me") $("homeNameInput").value = myProfile.name;
+  if (mode === "menu"){
+    profiles.black = cleanProfile(myProfile);
+    profiles.white = cleanProfile(rivalProfile);
+    updateStatus();
+  }
+  saveSettings();
+});
+document.querySelectorAll("#designRow button[data-design]").forEach(function(b){
+  b.addEventListener("click", function(){
+    editProfile().design = b.getAttribute("data-design");
+    touchRival(); refreshEditor();
+  });
+});
+document.querySelectorAll("#shapeRow button[data-shape]").forEach(function(b){
+  b.addEventListener("click", function(){
+    editProfile().shape = b.getAttribute("data-shape");
+    touchRival(); refreshEditor();
+  });
+});
+$("btnRandomProfile").addEventListener("click", function(){
+  var prof = editProfile();
+  var names = ["もち","そら","ぽんず","くるみ","あんこ","ゆず","まめ","しろ"];
+  prof.color = PALETTE[Math.floor(Math.random() * PALETTE.length)][0];
+  prof.design = DESIGNS[Math.floor(Math.random() * DESIGNS.length)];
+  prof.shape = SHAPES[Math.floor(Math.random() * SHAPES.length)];
+  if (!prof.name.trim()) prof.name = names[Math.floor(Math.random() * names.length)];
+  touchRival(); refreshEditor();
+});
+
 /* ================= init ================= */
 resize();
+syncSoundUI();
+refreshEditor();
 updateStatus();
 var params = new URLSearchParams(window.location.search);
 var roomParam = params.get("room");
