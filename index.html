@@ -1377,8 +1377,8 @@ var SKILLS = [
    risk:"成る前に候補が落ちたら、そのラウンドは成れない。成れるのは指定した1個だけ。カキフライ化すると候補も成った姿も失われる。"},
   {id:"ryu", name:"龍の舞", rarity:"rare", weight:6,
    tag:"常時・自動で発動",
-   desc:"コマを弾くたび、必ず自分自身を軸にしてその場で渦を巻いてぐるっと回転してから、弾いた方向へ飛んでいく。回転の勢いで弾いた時より速く飛ぶ。回る向きはいつも同じ（時計回り）。回数制限なし。",
-   risk:"回り終わるまで飛んでいけない。弱く弾いてそっと置くこともできないし、回転の勢いで速く飛ぶ分、盤の端ではそのまま飛び出して落ちやすい。グングニルも回転してから突進する。ハンマー投げで飛ぶ時と、カキフライ化したコマは回らない。",
+   desc:"コマを弾くたび、必ず回転する縁の外側を時計回りにぐるっと1周してから、元の場所に戻って弾いた方向へ飛んでいく。回転の勢いで弾いた時より速く飛ぶ。回る向きはいつも同じ（時計回り）。回数制限なし。",
+   risk:"1周し終わるまで飛んでいけない。弱く弾いてそっと置くこともできないし、盤の端の近くで弾くと、回っている途中で盤の外に出てそのまま落ちることがある。グングニルも1周してから突進する。ハンマー投げで飛ぶ時と、カキフライ化したコマは回らない。",
    flavor:"舞え、龍巻"},
   {id:"bat", name:"バット", rarity:"rare", weight:6,
    tag:"常時・自動で発動",
@@ -1628,19 +1628,20 @@ function skillArt(id){
       '<path d="M92 38 L101 49 L98 71 L86 71 L83 49 Z" fill="none" stroke="rgba(138,90,30,.55)" stroke-width="2" stroke-linejoin="round"/>' +
       '<text x="92" y="66" text-anchor="middle" font-size="25" font-weight="800" fill="#c0271b" font-family="\'Shippori Mincho B1\',serif">成</text>' +
       burst(92, 24, 9, "#f6c945"),
-    /* 龍の舞: the flicked stone is its own axis — it whirls in place
-       inside the dragon's coil, always clockwise, then launches
-       toward the foe faster than the flick */
+    /* 龍の舞: the flicked stone travels once clockwise around the
+       OUTSIDE of the rotating rim — its body clears the rim circle
+       — then launches from where it started, faster than the flick */
     ryu:
       '<rect x="112" y="4" width="16" height="84" fill="#5a3d1e"/>' +
-      '<circle cx="46" cy="46" r="27" fill="none" stroke="rgba(42,157,143,.75)" stroke-width="4" stroke-dasharray="8 6"/>' +
-      '<path d="M46 19 A27 27 0 0 1 73 46" fill="none" stroke="#2a9d8f" stroke-width="5" stroke-linecap="round"/>' +
-      '<path d="M73 46 l-3 -13 M73 46 l-13 2" stroke="#2a9d8f" stroke-width="5" stroke-linecap="round" fill="none"/>' +
-      me(46, 46, 13) +
-      '<path d="M62 62 l14 -6 l-4 12 l10 2 l-13 7 Z" fill="#2a9d8f" stroke="#17685c" stroke-width="2" stroke-linejoin="round"/>' +
-      arrow(76, 66, 98, 66, "#2a9d8f", 4.4) +
-      foe(108, 66, 11) + burst(108, 66, 16, "#7fd8c8") +
-      ally(20, 24, 10),
+      '<circle cx="46" cy="54" r="35" fill="rgba(42,157,143,.10)" stroke="rgba(42,157,143,.55)" stroke-width="3" stroke-dasharray="7 6"/>' +
+      '<circle cx="46" cy="54" r="20" fill="none" stroke="#2a9d8f" stroke-width="4.5"/>' +
+      '<path d="M46 19 A35 35 0 0 1 81 54" fill="none" stroke="#2a9d8f" stroke-width="5" stroke-linecap="round"/>' +
+      '<path d="M81 54 l-3 -13 M81 54 l-13 2" stroke="#2a9d8f" stroke-width="5" stroke-linecap="round" fill="none"/>' +
+      '<path d="M30 82 l14 -6 l-4 12 l10 2 l-13 7 Z" fill="#2a9d8f" stroke="#17685c" stroke-width="2" stroke-linejoin="round"/>' +
+      me(46, 19, 12) +
+      arrow(62, 19, 92, 19, "#2a9d8f", 4.4) +
+      foe(104, 19, 11) + burst(104, 19, 16, "#7fd8c8") +
+      ally(16, 80, 9),
     /* バット: after the shot settles, the shot stone itself swings;
        a nearby foe goes flying in a home-run arc toward the edge,
        allies are never hit */
@@ -1731,7 +1732,7 @@ var spear = null;        // flying flame spear: {stoneId, color, ux, uy, x0, y0,
 var spearFx = [];        // グングニル: {x, y, t0, text, big} launch / pierce pops
 var windFx = [];         // グングニル wind pressure: {x, y, dx, dy, t0, power} gust streaks
 var spearWakeFx = [];    // fading flame wake after the spear stops
-var ryuOrbit = null;     // 龍の舞: live in-place spin, stone as its own axis {stoneId, color, cx, cy, radius, angle, total, omega, ux, uy, launchSpeed, x0, y0}
+var ryuOrbit = null;     // 龍の舞: live loop around the outside of the rim {stoneId, color, cx, cy, radius, rimRadius, angle, total, omega, ux, uy, launchSpeed, x0, y0}
 var ryuFx = [];          // 龍の舞: {x, y, t0, text, big} spin / launch pops
 var batSwings = [];      // バット: live swings {stoneId, color, age, hit, aim, angle, sign, ux, uy}
 var batPending = null;   // バット: shot stone that will swing once the shot settles {stoneId, color, ux, uy}
@@ -2051,14 +2052,17 @@ function applyGungnirWind(o, perp, speed){
   return true;
 }
 /* 龍の舞: always on, no button. Every flick of a holder stone must
-   first spin exactly once in place — the stone itself is the axis,
-   whirling like a vortex on its own spot, the dragon coiling
-   around it — and only then launches along the flick direction,
-   faster than the flick itself. The rotation is ALWAYS clockwise
-   (angle increasing, the same sense as ハンマー投げ), whoever flicks
-   and whichever way; the stone never leaves its spot while it
-   spins, so the dance itself cannot drop it off the edge — the
-   boosted launch still can. While spinning the stone is a ghost:
+   first travel exactly once clockwise around the OUTSIDE of the
+   rotating rim — the stone's body clears the rim circle the whole
+   way round — and only then launches along the flick direction,
+   faster than the flick itself. The loop's circle sits beside the
+   stone so the stone starts on its path, the flick direction is
+   the clockwise tangent there, and after one full revolution the
+   stone is back on its starting spot and launches from there.
+   The rotation is ALWAYS clockwise (angle increasing, the same
+   sense as ハンマー投げ), whoever flicks and whichever way; near
+   the board edge the loop itself carries the stone off the board
+   mid-dance and it falls. While looping the stone is a ghost:
    no collisions, no bat swings at it, no rope drag — like the
    hammer spinner. A fried stone does not dance, and neither does
    a hammer release (it has already spun); a グングニル charge
@@ -2066,25 +2070,35 @@ function applyGungnirWind(o, perp, speed){
 function ryuLaunchSpeed(spd){
   return Math.min(1500, spd * 1.3 + 80);
 }
-/* the dragon's coil around the stone: just outside the stone's rim,
-   a touch wider the harder the flick */
-function ryuCoilRadius(stone, spd){
-  return (stone.r || R) + 30 + Math.min(26, spd * 0.02);
+/* the loop geometry: the stone's centre rides a circle of `radius`
+   around (cx, cy); the rim it must stay outside of is the smaller
+   concentric circle of `rimRadius`, a small gap inside the stone's
+   inner edge. A touch wider the harder the flick. */
+function ryuGeometry(stone, ux, uy, spd){
+  var radius = (stone.r || R) + 34 + Math.min(24, spd * 0.018);
+  return {cx:stone.x - uy * radius, cy:stone.y + ux * radius,
+          radius:radius,
+          rimRadius:radius - (stone.r || R) - 7,
+          startAngle:Math.atan2(-ux, uy)};
 }
 function isRyuOrbiting(s){
   return !!(ryuOrbit && s && ryuOrbit.stoneId === s.id);
 }
 function startRyuOrbit(stone, ux, uy, spd, opts){
+  var geo = ryuGeometry(stone, ux, uy, spd);
   ryuOrbit = {stoneId:stone.id, color:stone.color,
-              cx:stone.x, cy:stone.y, // the stone itself is the axis
-              radius:ryuCoilRadius(stone, spd),
-              angle:Math.atan2(-uy, -ux), // coil starts behind the stone
+              cx:geo.cx, cy:geo.cy,
+              radius:geo.radius, rimRadius:geo.rimRadius,
+              angle:geo.startAngle, // on the path, outside the rim
               total:0,
               omega:Math.max(6.2, Math.min(11, 4.4 + spd / 130)),
               ux:ux, uy:uy, launchSpeed:ryuLaunchSpeed(spd),
               spearPending:!!(opts && opts.spearPending),
               x0:stone.x, y0:stone.y};
-  stone.vx = 0; stone.vy = 0; // pinned to its spot while it whirls
+  /* tangent velocity along the loop, so a mid-dance fall or a
+     100禁 swap inherits the speed it was actually travelling at */
+  stone.vx = ux * ryuOrbit.omega * geo.radius;
+  stone.vy = uy * ryuOrbit.omega * geo.radius;
   stone.spin = 0;
   ryuFx.push({x:stone.x, y:stone.y, t0:performance.now(),
               text:"龍の舞！", big:true});
@@ -2095,8 +2109,9 @@ function startRyuOrbit(stone, ux, uy, spd, opts){
   }
   updateStatus();
 }
-/* advance the spin inside stepPhysics; the stone stays pinned on
-   its own axis here and the movement loop only edge-checks it */
+/* advance the loop inside stepPhysics; the stone rides the path
+   outside the rim here and the movement loop only edge-checks it,
+   so a loop that leaves the board drops the stone mid-dance */
 function updateRyuOrbit(dt){
   if (!ryuOrbit) return;
   var stone = stoneById(ryuOrbit.stoneId);
@@ -2104,8 +2119,8 @@ function updateRyuOrbit(dt){
   ryuOrbit.total += ryuOrbit.omega * dt;
   ryuOrbit.angle += ryuOrbit.omega * dt; // always clockwise, never reversed
   if (ryuOrbit.total >= Math.PI * 2){
-    /* one full revolution done: launch from the spot it spun on,
-       along the original flick direction with the spin's boost */
+    /* one full revolution done, back on the starting spot: launch
+       along the original flick direction with the dance's boost */
     stone.x = ryuOrbit.x0; stone.y = ryuOrbit.y0;
     stone.vx = ryuOrbit.ux * ryuOrbit.launchSpeed;
     stone.vy = ryuOrbit.uy * ryuOrbit.launchSpeed;
@@ -2131,11 +2146,15 @@ function updateRyuOrbit(dt){
     updateStatus();
     return;
   }
-  /* still whirling on its own axis: the stone does not move, only
-     its face spins — twice the coil's rate, so it reads as a vortex */
-  stone.x = ryuOrbit.x0; stone.y = ryuOrbit.y0;
-  stone.vx = 0; stone.vy = 0;
-  stone.angle = (stone.angle || 0) + ryuOrbit.omega * 2 * dt;
+  /* still looping: the stone's centre rides the path outside the
+     rim, its face turning clockwise with the dance, and its
+     velocity is the loop's tangent speed */
+  stone.x = ryuOrbit.cx + Math.cos(ryuOrbit.angle) * ryuOrbit.radius;
+  stone.y = ryuOrbit.cy + Math.sin(ryuOrbit.angle) * ryuOrbit.radius;
+  var tangentSpeed = ryuOrbit.omega * ryuOrbit.radius;
+  stone.vx = -Math.sin(ryuOrbit.angle) * tangentSpeed;
+  stone.vy = Math.cos(ryuOrbit.angle) * tangentSpeed;
+  stone.angle = (stone.angle || 0) + ryuOrbit.omega * dt;
   stone.spin = 0;
 }
 function spearStone(){
@@ -4825,10 +4844,10 @@ function drawAim(t){
   var stopDist = spd * spd / (2 * decel);
   var gungnirReady = !!(gungnirArmed && gungnirArmed.color === s.color &&
                         !s.kaki && len >= MIN_PULL);
-  /* 龍の舞 is always on: the flick first spins once in place, the
-     stone itself the axis, then launches from that same spot faster
-     than the flick — so the guide is drawn for the launch speed,
-     and the coil around the stone is previewed below */
+  /* 龍の舞 is always on: the flick first loops once clockwise
+     around the outside of the rim, then launches from the starting
+     spot faster than the flick — so the guide is drawn for the
+     launch speed, and the loop beside the stone is previewed below */
   var ryuReady = !!(hasSkill(s.color, "ryu") && !s.kaki &&
                     len >= MIN_PULL);
   var launchSpd = ryuReady ? ryuLaunchSpeed(spd) : spd;
@@ -5127,26 +5146,38 @@ function drawAim(t){
         gSkewer.color === s.color ? "#b32318" : "#a83c0e");
     }
   }
-  // 龍の舞 preview: the coil the dragon will wrap around the stone
-  // while it spins in place on its own axis — always clockwise —
-  // before it may launch from this same spot
+  // 龍の舞 preview: the rim beside the stone and the path its centre
+  // will ride around the rim's outside — always clockwise — before
+  // it may launch from this same spot. Red when the loop itself
+  // would carry the stone off the board mid-dance.
   if (ryuReady){
-    var coilR = ryuCoilRadius(s, spd);
+    var geo = ryuGeometry(s, ux, uy, spd);
+    var loopFalls = geo.cx - geo.radius < EDGE ||
+                    geo.cx + geo.radius > BOARD_W - EDGE ||
+                    geo.cy - geo.radius < EDGE ||
+                    geo.cy + geo.radius > BOARD_H - EDGE;
     ctx.save();
-    ctx.beginPath(); ctx.arc(s.x, s.y, coilR, 0, 6.29);
-    ctx.fillStyle = "rgba(42,157,143,.12)";
+    ctx.beginPath(); ctx.arc(geo.cx, geo.cy, geo.radius, 0, 6.29);
+    ctx.fillStyle = loopFalls ? "rgba(217,53,44,.10)"
+                              : "rgba(42,157,143,.10)";
     ctx.fill();
-    ctx.strokeStyle = "rgba(42,157,143,.85)";
+    ctx.strokeStyle = loopFalls ? "rgba(217,53,44,.85)"
+                                : "rgba(42,157,143,.65)";
     ctx.lineWidth = 3.5;
     ctx.setLineDash([16, 11]);
     ctx.lineDashOffset = reducedMotion ? 0 : -(t || 0) / 26;
     ctx.stroke(); ctx.setLineDash([]);
-    /* clockwise direction arrow on the coil, a quarter turn in */
-    var arrowAng = Math.atan2(-uy, -ux) + Math.PI / 2;
-    var axx = s.x + Math.cos(arrowAng) * coilR;
-    var ayy = s.y + Math.sin(arrowAng) * coilR;
+    /* the rim itself: the stone loops outside this circle */
+    ctx.beginPath(); ctx.arc(geo.cx, geo.cy, geo.rimRadius, 0, 6.29);
+    ctx.strokeStyle = loopFalls ? "rgba(217,53,44,.95)" : "#2a9d8f";
+    ctx.lineWidth = 5;
+    ctx.stroke();
+    /* clockwise direction arrow on the path, a quarter turn in */
+    var arrowAng = geo.startAngle + Math.PI / 2;
+    var axx = geo.cx + Math.cos(arrowAng) * geo.radius;
+    var ayy = geo.cy + Math.sin(arrowAng) * geo.radius;
     var tangAng = arrowAng + Math.PI / 2; // clockwise tangent
-    ctx.strokeStyle = "#2a9d8f";
+    ctx.strokeStyle = loopFalls ? "#d9352c" : "#2a9d8f";
     ctx.lineWidth = 6; ctx.lineCap = "round";
     ctx.beginPath();
     ctx.moveTo(axx - Math.cos(tangAng) * 26, ayy - Math.sin(tangAng) * 26);
@@ -5161,6 +5192,7 @@ function drawAim(t){
                ayy + Math.sin(tangAng) * 12 + Math.sin(tangAng - Math.PI / 2) * 13);
     ctx.stroke();
     ctx.restore();
+    if (loopFalls) drawStoneBadge(s, "回って盤外！", "#b32318");
   }
   // jet: ring + arrow on every ally the exhaust would blast
   drawJetVictims({stone:s, ux:ux, uy:uy, len:len, eff:eff}, t || 0);
@@ -5260,9 +5292,9 @@ function spearGeometry(){
 /* the flame wake along the part of the trajectory already passed:
    a scorched band with gust arrows streaming perpendicular outward
    on both sides, so the wind pressure reads at a glance */
-/* 龍の舞: the coil ring under the stone — the stone itself is the
-   axis, so the dashed ring hugs it and the travelled arc fills in
-   clockwise around it */
+/* 龍の舞: the rim and the stone's path around its outside, under
+   the stones — the solid rim circle, the dashed path the stone's
+   centre rides, and the travelled arc filling in clockwise */
 function drawRyuUnder(t){
   if (!ryuOrbit) return;
   var stone = stoneById(ryuOrbit.stoneId);
@@ -5277,7 +5309,13 @@ function drawRyuUnder(t){
   ctx.setLineDash([16, 11]);
   ctx.lineDashOffset = reducedMotion ? 0 : -t / 26;
   ctx.stroke(); ctx.setLineDash([]);
-  /* travelled arc: from the start angle, clockwise to the dragon */
+  /* the rim itself: the stone's body stays outside this circle */
+  ctx.beginPath();
+  ctx.arc(ryuOrbit.cx, ryuOrbit.cy, ryuOrbit.rimRadius, 0, 6.29);
+  ctx.strokeStyle = "rgba(23,104,92,.9)";
+  ctx.lineWidth = 5;
+  ctx.stroke();
+  /* travelled arc: from the start angle, clockwise to the stone */
   var startAng = ryuOrbit.angle - ryuOrbit.total;
   ctx.beginPath();
   ctx.arc(ryuOrbit.cx, ryuOrbit.cy, ryuOrbit.radius, startAng, ryuOrbit.angle);
@@ -5286,15 +5324,16 @@ function drawRyuUnder(t){
   ctx.restore();
 }
 function drawRyuOver(t){
-  // the dragon coils around the stone like a vortex, body spiralling
-  // in behind the head as both whirl clockwise around the stone
+  // the dragon leads the stone around the outside of the rim, head
+  // just ahead of it on the path and body trailing behind, both
+  // travelling clockwise with the stone
   if (ryuOrbit){
     var stone = stoneById(ryuOrbit.stoneId);
     if (stone && stone.alive){
       ctx.save();
       for (var seg = 16; seg >= 1; seg--){
         var sa = ryuOrbit.angle - seg * 0.17;
-        var sr = ryuOrbit.radius * (1 - seg * 0.032);
+        var sr = ryuOrbit.radius + 26 - seg * 1.6;
         ctx.beginPath();
         ctx.arc(ryuOrbit.cx + Math.cos(sa) * sr,
                 ryuOrbit.cy + Math.sin(sa) * sr,
@@ -5303,10 +5342,12 @@ function drawRyuOver(t){
                                 : "rgba(42,157,143,.88)";
         ctx.fill();
       }
-      /* head on the coil, facing along the clockwise tangent */
-      ctx.translate(ryuOrbit.cx + Math.cos(ryuOrbit.angle) * ryuOrbit.radius,
-                    ryuOrbit.cy + Math.sin(ryuOrbit.angle) * ryuOrbit.radius);
-      ctx.rotate(ryuOrbit.angle + Math.PI / 2);
+      /* head just ahead of the stone on the path, facing along the
+         clockwise tangent */
+      var headAng = ryuOrbit.angle + 0.62;
+      ctx.translate(ryuOrbit.cx + Math.cos(headAng) * ryuOrbit.radius,
+                    ryuOrbit.cy + Math.sin(headAng) * ryuOrbit.radius);
+      ctx.rotate(headAng + Math.PI / 2);
       ctx.beginPath();
       ctx.moveTo(30, 0); ctx.lineTo(4, -16); ctx.lineTo(-16, -10);
       ctx.lineTo(-21, 4); ctx.lineTo(-4, 15); ctx.lineTo(13, 11);
@@ -5909,8 +5950,9 @@ function stepPhysics(dt){
       }
     }
   }
-  /* 龍の舞: advance the mandatory in-place spin; the stone stays
-     pinned on its own axis here and is only edge-checked below */
+  /* 龍の舞: advance the mandatory loop around the outside of the
+     rim; the stone rides that path here and is only edge-checked
+     below, so a loop off the board drops it mid-dance */
   updateRyuOrbit(dt);
   /* 100均の命綱: once the rope is taut it hauls the partner back
      toward the anchor stone. The anchor itself is not dragged. */
@@ -6025,6 +6067,7 @@ function stepPhysics(dt){
       var spearRiders = (spear && s.id === spear.stoneId)
         ? spear.victims.slice() : null;
       if (!spearRiders) removeFromSpear(s);
+      if (isRyuOrbiting(s)) ryuOrbit = null; // fell mid-dance: no launch
       s.alive = false; s.falling = true; s.fallT = 0;
       clack(0.5);
       dragRopePartners(s); // an axis takes its tied stone down with it
@@ -6272,8 +6315,8 @@ function stepPhysics(dt){
   updateBats(dt);
 }
 function allStopped(){
-  /* a 龍の舞 stone spins pinned in place with no velocity, so the
-     dance itself must hold the settle until it launches */
+  /* a 龍の舞 stone is still dancing until its loop ends and it
+     launches (or falls), so the dance holds the settle */
   return !ryuOrbit && stones.every(function(s){
     return !s.alive || (Math.hypot(s.vx, s.vy) < 8 && !(s.airT > 0));
   }) && !stones.some(function(s){ return s.falling; });
@@ -6451,14 +6494,15 @@ function fire(stone, vx, vy, fromRemote, opts){
       } /* with 龍の舞 the spear forms after the mandatory orbit */
     }
   }
-  /* 龍の舞: always on. Every flick of a holder stone first spins
-     exactly once in place, the stone itself the axis (always
-     clockwise), then launches along the flick direction with a
-     boost. No button, no once-per-round, and no combo on a dancing
-     stone — a グングニル charge dances too and becomes the spear
-     only at launch. The exceptions are a fried stone and a hammer
-     release (it has already spun). Online both terminals know the
-     holder's skills, so the same spin happens on both sides. */
+  /* 龍の舞: always on. Every flick of a holder stone first loops
+     exactly once clockwise around the outside of the rim, then
+     launches from its starting spot along the flick direction with
+     a boost. No button, no once-per-round, and no combo on a
+     dancing stone — a グングニル charge dances too and becomes
+     the spear only at launch. The exceptions are a fried stone and
+     a hammer release (it has already spun). Online both terminals
+     know the holder's skills, so the same loop happens on both
+     sides. */
   if (!(opts && opts.noRyu) && !stone.kaki && spd > 0 &&
       hasSkill(stone.color, "ryu")){
     comboShot = null;
@@ -7691,7 +7735,7 @@ function guidanceText(){
     var gWho = mode === "local" ? displayName(gungnirArmed.color) + "：" : "";
     return gWho + "弾くと炎の槍で突進！最初に当たった1個を串刺し・両側は風圧で吹き飛ぶ";
   }
-  if (ryuOrbit) return "龍の舞：その場で回ってから飛ぶ！";
+  if (ryuOrbit) return "龍の舞：縁の外側を1周してから飛ぶ！";
   if (batSwings.length) return "バットを振る！当たればホームラン！";
   if (skillSelect){
     var who = mode === "local" ? displayName(turn) + "：" : "";
@@ -7714,7 +7758,7 @@ function guidanceText(){
     }
   }
   if (phase === "aim" && hasSkill(turn, "ryu"))
-    return "龍の舞：自分を軸にその場で回ってから飛ぶ";
+    return "龍の舞：縁の外側を1周してから飛ぶ";
   if (phase === "aim" && hasSkill(turn, "bat"))
     return "バット：打ち終わったコマが振る・近くの敵を吹き飛ばす";
   if (phase === "aim" && hasSkill(turn, "suiken"))
