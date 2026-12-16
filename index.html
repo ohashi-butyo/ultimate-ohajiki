@@ -297,8 +297,18 @@
   .rulesSkills .rsDesc b{color:var(--select);}
   .rulesSkills .rsRisk b{color:var(--danger);}
   .rulesSkills .rsFlavor{font-size:.74rem; font-weight:700;}
-  #roomCode{font-size:2.3rem; font-weight:900; letter-spacing:.32em; margin:10px 0 2px; text-indent:.32em;
+  #roomCode{font-size:2rem; font-weight:900; letter-spacing:.04em; margin:10px 0 2px;
+    line-height:1.35; overflow-wrap:anywhere;
     font-family:"Zen Kaku Gothic New",sans-serif;}
+  input#passInput{text-transform:none; letter-spacing:.06em; font-size:1.15rem;
+    padding:.8rem .9rem;}
+  .passNote{font-size:.85rem; line-height:1.65; margin:2px 2px 0;}
+  .passHistoryLabel{font-size:.72rem; font-weight:900; color:var(--sub);
+    letter-spacing:.14em; margin:2px 0 6px;}
+  .passHistory{display:flex; flex-wrap:wrap; gap:6px; justify-content:center;}
+  .passHistory button{border-radius:999px; font-size:.85rem; font-weight:700;
+    padding:.35rem .85rem; min-height:2.2rem; background:var(--panel2);
+    color:var(--ink); border:1px solid var(--line); overflow-wrap:anywhere;}
   .spinner{width:34px;height:34px;margin:14px auto 4px;border-radius:50%;
     border:4px solid var(--line); border-top-color:var(--accent); animation:spin 0.9s linear infinite;}
   @keyframes spin{to{transform:rotate(360deg);}}
@@ -909,11 +919,15 @@
             <button type="button" class="ghost" data-goto="viewBattle">← もどる</button>
           </div>
           <div class="col">
-            <button class="primary" id="btnCreate">部屋を作る</button>
-            <div class="divider">フレンドの部屋に入る</div>
+            <p class="passNote">2人で同じ合言葉を決めてね。先に1人が「部屋を作る」、相手は同じ合言葉を入れて「入る」。合言葉はこの端末に残るので、次回もそのまま使えるよ。</p>
+            <input id="passInput" maxlength="20" placeholder="合言葉（例：さくらもち）" autocomplete="off" aria-label="合言葉" />
+            <div id="passHistoryWrap" hidden>
+              <div class="passHistoryLabel">前に使った合言葉</div>
+              <div class="passHistory" id="passHistory"></div>
+            </div>
             <div class="row">
-              <input id="joinCode" maxlength="6" placeholder="部屋コード" autocomplete="off" autocapitalize="characters" aria-label="部屋コード" />
-              <button id="btnJoin" style="flex:0 0 7.5rem;">コードで入る</button>
+              <button class="primary" id="btnCreate">部屋を作る</button>
+              <button id="btnJoin">入る</button>
             </div>
             <div class="err" id="menuErr"></div>
             <button class="ghost" data-goto="viewBattle">← もどる</button>
@@ -982,7 +996,7 @@
               <span class="muteLabel">ミュート</span>
               <button type="button" id="btnMute" aria-pressed="false">オフ</button>
             </div>
-            <p class="profileNote">音量・ミュート・名前・コマ・描いた絵はこの端末に保存されて、次回も残るよ。</p>
+            <p class="profileNote">音量・ミュート・名前・コマ・描いた絵・オンラインの合言葉はこの端末に保存されて、次回も残るよ。</p>
           </div>
           <div class="stickyActions">
             <button class="primary" data-goto="viewMain">決定</button>
@@ -1018,7 +1032,7 @@
             <li><b>スキル一覧</b>
               <ul class="rulesSkills" id="rulesSkills"></ul>
             </li>
-            <li><b>オンライン</b>：部屋を作ってコードをフレンドに送ってね。名前とコマの色・形・模様・描いた絵も相手に見えるよ</li>
+            <li><b>オンライン</b>：2人で同じ合言葉を決めて、先に1人が「部屋を作る」、相手は同じ合言葉で「入る」。合言葉はこの端末に残るので次回もそのまま使える。招待リンクを送れば開くだけで入れるよ。名前とコマの色・形・模様・描いた絵も相手に見えるよ</li>
           </ul>
           <div class="col">
             <button class="ghost" data-goto="viewMain">← もどる</button>
@@ -1031,12 +1045,13 @@
     <div class="overlay" id="waitOverlay" hidden>
       <div class="card">
         <h2>フレンドを待っています</h2>
-        <p>この部屋コードをフレンドに送って、<br/>同じページで「コードで入る」から入ってもらってね。</p>
+        <p>この合言葉をフレンドに伝えて、<br/>同じ合言葉で「入る」から入ってもらってね。<br/>招待リンクを送れば、開くだけで入れるよ。</p>
         <div id="roomCode">------</div>
         <div class="spinner" aria-hidden="true"></div>
         <p id="waitMsg">接続を待っています…</p>
         <div class="col">
-          <button class="primary" id="btnCopyCode">コードをコピー</button>
+          <button class="primary" id="btnCopyInvite">招待リンクをコピー</button>
+          <button id="btnCopyCode">合言葉をコピー</button>
           <button class="ghost" id="btnCancelWait">やめる</button>
         </div>
       </div>
@@ -1199,8 +1214,7 @@ var PULL_CURVE = 0.85;     // short pulls already move the stone for fine placem
 var MATCH_TARGET = 3;      // first to 3 rounds wins the match
 var TURN_LIMIT = 14;       // shared total turns per round, both players combined;
                            // then count, then centre distance decides
-var PEER_PREFIX = "ohashi-koma-otoshi-";
-var CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+var PEER_PREFIX = "ohashi-koma-pass-"; // + hex of the passphrase (see passPeerId)
 
 var canvas = document.getElementById("board");
 var ctx = canvas.getContext("2d");
@@ -1230,7 +1244,9 @@ var celebrate = null;      // active victory celebration, if any
 var confetti = [], confettiRaf = 0, resultTimer = null;
 var reducedMotion = !!(window.matchMedia &&
   window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-var peer = null, conn = null, roomCode = "";
+var peer = null, conn = null, roomPass = ""; // passphrase of the current room
+var lastPass = "";       // passphrase as last typed, restored into the input
+var passHistory = [];    // passphrases actually used, newest first (max 5)
 var pendingState = null, syncTimer = null;
 var cpuTimer = null;
 var soundOn = true;        // kept in sync with !soundMuted
@@ -1263,7 +1279,8 @@ function saveSettings(){
     localStorage.setItem(SETTINGS_KEY, JSON.stringify({
       volume:soundVolume, muted:soundMuted,
       myProfile:myProfile, rivalProfile:rivalProfile,
-      rivalTouched:rivalTouched
+      rivalTouched:rivalTouched,
+      lastPass:lastPass, passHistory:passHistory
     }));
   }catch(e){ /* storage unavailable: settings just won't persist */ }
 }
@@ -1280,6 +1297,12 @@ function saveSettings(){
   rivalProfile = cleanProfile(saved.rivalProfile,
     {name:"", color:"#f4efe2", design:"none", shape:"circle", art:""});
   rivalTouched = !!saved.rivalTouched;
+  if (typeof saved.lastPass === "string")
+    lastPass = saved.lastPass.slice(0, 20);
+  if (Array.isArray(saved.passHistory))
+    passHistory = saved.passHistory.filter(function(p){
+      return typeof p === "string" && p.trim();
+    }).map(function(p){ return p.slice(0, 20); }).slice(0, 5);
 })();
 var score = {black:0, white:0}, streak = 0, lastWinner = null, scoreCounted = false;
 
@@ -7652,11 +7675,72 @@ document.querySelectorAll("#stamps button").forEach(function(btn){
   });
 });
 
-/* ================= online (PeerJS / WebRTC) ================= */
-function makeCode(){
-  var s = "";
-  for (var i = 0; i < 6; i++) s += CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)];
-  return s;
+/* ================= online (PeerJS / WebRTC) =================
+   God-Field style rooms: the two players agree on a passphrase
+   (合言葉). One creates the room, the other joins with the same
+   passphrase. The passphrase is kept on this device (last typed
+   value + a short history) so it is already filled in next time,
+   and it travels in the invite link as ?room=<passphrase>. */
+/* matching is forgiving: full/half width, letter case and stray
+   spaces do not matter, so 「さくらもち」 and 「 さくらもち 」 meet */
+function normalizePass(pass){
+  var s = String(pass || "");
+  if (s.normalize) s = s.normalize("NFKC");
+  return s.trim().replace(/\s+/g, " ").toLowerCase();
+}
+function displayPass(pass){
+  return String(pass || "").trim().replace(/\s+/g, " ").slice(0, 20);
+}
+/* PeerJS ids only allow [A-Za-z0-9_-], so a Japanese passphrase is
+   carried as the hex of its UTF-8 bytes */
+function passPeerId(pass){
+  var s = normalizePass(pass), bytes = [], i;
+  if (window.TextEncoder){
+    var enc = new TextEncoder().encode(s);
+    for (i = 0; i < enc.length; i++) bytes.push(enc[i]);
+  } else {
+    var u = unescape(encodeURIComponent(s));
+    for (i = 0; i < u.length; i++) bytes.push(u.charCodeAt(i));
+  }
+  var hex = "";
+  for (i = 0; i < bytes.length; i++)
+    hex += ("0" + bytes[i].toString(16)).slice(-2);
+  return PEER_PREFIX + hex;
+}
+function renderPassHistory(){
+  var wrap = $("passHistoryWrap"), list = $("passHistory");
+  if (!wrap || !list) return;
+  list.innerHTML = "";
+  wrap.hidden = !passHistory.length;
+  passHistory.forEach(function(p){
+    var b = document.createElement("button");
+    b.type = "button";
+    b.textContent = p;
+    b.setAttribute("aria-label", "合言葉「" + p + "」を使う");
+    b.addEventListener("click", function(){
+      audio();
+      $("passInput").value = p;
+      lastPass = p;
+      $("menuErr").textContent = "";
+      saveSettings();
+    });
+    list.appendChild(b);
+  });
+}
+/* a passphrase that was actually used goes to the front of the
+   history and becomes the value restored next time */
+function rememberPass(pass){
+  var shown = displayPass(pass), key = normalizePass(pass);
+  if (!key) return shown;
+  passHistory = passHistory.filter(function(p){
+    return normalizePass(p) !== key;
+  });
+  passHistory.unshift(shown);
+  passHistory = passHistory.slice(0, 5);
+  lastPass = shown;
+  saveSettings();
+  renderPassHistory();
+  return shown;
 }
 function teardownPeer(){
   try{ if (conn) conn.close(); }catch(e){}
@@ -7667,15 +7751,20 @@ function peerUnavailable(){
   return typeof window.Peer === "undefined";
 }
 
-function createRoom(){
-  if (peerUnavailable()){ $("menuErr").textContent = "オンライン接続の読み込みに失敗しました。通信環境を確認して再読み込みしてね。"; return; }
+function createRoom(pass){
+  if (!normalizePass(pass)){
+    $("menuErr").textContent = "合言葉を入れてね。2人で同じ言葉を決めよう。";
+    $("passInput").focus();
+    return;
+  }
+  roomPass = rememberPass(pass);
+  if (peerUnavailable()){ showMenu("オンライン接続の読み込みに失敗しました。通信環境を確認して再読み込みしてね。"); return; }
   teardownPeer();
-  roomCode = makeCode();
   hideAllOverlays();
   $("waitOverlay").hidden = false;
-  $("roomCode").textContent = roomCode;
+  $("roomCode").textContent = roomPass;
   $("waitMsg").textContent = "部屋を用意しています…";
-  peer = new Peer(PEER_PREFIX + roomCode.toLowerCase(), {debug:0});
+  peer = new Peer(passPeerId(roomPass), {debug:0});
   peer.on("open", function(){
     $("waitMsg").textContent = "フレンドの接続を待っています…";
   });
@@ -7685,28 +7774,37 @@ function createRoom(){
     bindConn(c, true);
   });
   peer.on("error", function(err){
-    if (err && err.type === "unavailable-id"){ createRoom(); return; }
+    if (err && err.type === "unavailable-id"){
+      showMenu("合言葉「" + roomPass + "」の部屋はもうあるよ。" +
+        "相手が作っているなら、そのまま「入る」を押してね。" +
+        "知らない人の部屋かもしれない時は、別の合言葉にしよう。");
+      return;
+    }
     if (mode === "menu") showMenu("接続エラーが起きました。もう一度試してね。");
   });
 }
 
-function joinRoom(code){
-  code = (code || "").trim().toUpperCase();
-  if (code.length !== 6){ $("menuErr").textContent = "6文字の部屋コードを入れてね。"; return; }
-  if (peerUnavailable()){ $("menuErr").textContent = "オンライン接続の読み込みに失敗しました。通信環境を確認して再読み込みしてね。"; return; }
+function joinRoom(pass){
+  if (!normalizePass(pass)){
+    $("menuErr").textContent = "合言葉を入れてね。部屋を作った人と同じ言葉だよ。";
+    $("passInput").focus();
+    return;
+  }
+  roomPass = rememberPass(pass);
+  if (peerUnavailable()){ showMenu("オンライン接続の読み込みに失敗しました。通信環境を確認して再読み込みしてね。"); return; }
   teardownPeer();
-  roomCode = code;
   hideAllOverlays();
   $("connectOverlay").hidden = false;
-  $("connectMsg").textContent = "部屋 " + code + " につないでいます…";
+  $("connectMsg").textContent = "合言葉「" + roomPass + "」の部屋につないでいます…";
   peer = new Peer({debug:0});
   peer.on("open", function(){
-    conn = peer.connect(PEER_PREFIX + code.toLowerCase(), {reliable:true});
+    conn = peer.connect(passPeerId(roomPass), {reliable:true});
     bindConn(conn, false);
   });
   peer.on("error", function(err){
     if (err && err.type === "peer-unavailable"){
-      showMenu("部屋 " + code + " が見つかりません。コードを確認してね。");
+      showMenu("合言葉「" + roomPass + "」の部屋が見つかりません。" +
+        "相手が先に「部屋を作る」を押しているか、合言葉が同じか確認してね。");
     } else if (mode === "menu"){
       showMenu("接続エラーが起きました。もう一度試してね。");
     }
@@ -7848,10 +7946,17 @@ function bindConn(c, asHost){
 }
 
 /* ================= buttons ================= */
-$("btnCreate").addEventListener("click", function(){ audio(); createRoom(); });
-$("btnJoin").addEventListener("click", function(){ audio(); joinRoom($("joinCode").value); });
-$("joinCode").addEventListener("keydown", function(e){
-  if (e.key === "Enter") joinRoom($("joinCode").value);
+$("btnCreate").addEventListener("click", function(){ audio(); createRoom($("passInput").value); });
+$("btnJoin").addEventListener("click", function(){ audio(); joinRoom($("passInput").value); });
+$("passInput").addEventListener("keydown", function(e){
+  if (e.key === "Enter") joinRoom($("passInput").value);
+});
+/* whatever is typed stays on this device, so the passphrase is
+   already in the box when the page is opened again */
+$("passInput").addEventListener("input", function(){
+  lastPass = $("passInput").value.slice(0, 20);
+  $("menuErr").textContent = "";
+  saveSettings();
 });
 $("btnLocal").addEventListener("click", function(){ audio(); startGame("local", null, "black"); });
 $("btnCpu").addEventListener("click", function(){ audio(); startGame("cpu", "black", "black"); });
@@ -7896,15 +8001,25 @@ $("btnTrialEnd").addEventListener("click", function(){
 });
 $("btnCancelWait").addEventListener("click", function(){ showMenu(); });
 $("btnCancelConnect").addEventListener("click", function(){ showMenu(); });
-$("btnCopyCode").addEventListener("click", function(){
-  var btn = $("btnCopyCode");
+function copyWithFeedback(btn, text, resetLabel){
   var done = function(){
     btn.textContent = "コピーしました";
-    setTimeout(function(){ btn.textContent = "コードをコピー"; }, 1600);
+    setTimeout(function(){ btn.textContent = resetLabel; }, 1600);
   };
   if (navigator.clipboard && navigator.clipboard.writeText){
-    navigator.clipboard.writeText(roomCode).then(done, function(){});
+    navigator.clipboard.writeText(text).then(done, function(){});
   }
+}
+$("btnCopyCode").addEventListener("click", function(){
+  copyWithFeedback($("btnCopyCode"), roomPass, "合言葉をコピー");
+});
+$("btnCopyInvite").addEventListener("click", function(){
+  /* invite link carries the passphrase: opening it joins the room.
+     It points at the public GitHub Pages copy so it works wherever
+     this page itself was opened from. */
+  var url = "https://rikuroid0928.github.io/koma-otoshi/?room=" +
+    encodeURIComponent(roomPass);
+  copyWithFeedback($("btnCopyInvite"), url, "招待リンクをコピー");
 });
 $("btnRematch").addEventListener("click", function(){
   if (trialSkill){ startTrial(trialSkill); return; }
@@ -8317,10 +8432,14 @@ resize();
 syncSoundUI();
 refreshEditor();
 updateStatus();
+/* restore the passphrase from last time into the box, with the
+   recent ones as tappable chips below it */
+renderPassHistory();
+$("passInput").value = lastPass || passHistory[0] || "";
 var params = new URLSearchParams(window.location.search);
 var roomParam = params.get("room");
 if (roomParam){
-  $("joinCode").value = roomParam.toUpperCase().slice(0, 6);
+  $("passInput").value = displayPass(roomParam);
   joinRoom(roomParam);
 }
 })();
