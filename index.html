@@ -1332,9 +1332,9 @@ var SKILLS = [
    desc:"開始前に味方2個を「軸」と「つなぐコマ」に選んで綱で結ぶ。つないだコマは落ちそうになっても軸へ引き戻され、軸が残る限り落ちない。",
    risk:"軸のコマが落ちると、つないだコマも一緒に落ちてしまう。軸には落ちにくいコマを選ぼう。"},
   {id:"kin", name:"100禁", rarity:"epic", weight:3.5,
-   tag:"常時・自動で発動",
-   desc:"自分のコマが盤外へ落ちるたび、盤の端へ這い上がって必ず助かる。回数制限なし。断捨離も持つと「断捨離コンボ」が発動し、パワー70%以上で強く弾いて敵に当てると、相手と自分のコマが一緒に消し飛んで相打ちになる。",
-   risk:"助かったコマは相手のコマになる。自分の数が減り、相手の数が増えてしまう。ただし断捨離コンボの相打ちで消し飛ぶ時は、100禁でも助からずそのまま落ちる。"},
+   tag:"常時・自動で発動｜1ラウンド1回",
+   desc:"自分のコマが盤外へ落ちるたび50%で抽選し、当たった瞬間にそのコマと相手のランダムなコマ1個の位置が入れ替わる。何回目の落下で当たるかは分からない。断捨離も持つと「断捨離コンボ」が発動し、パワー70%以上で強く弾いて敵に当てると、相手と自分のコマが一緒に消し飛んで相打ちになる。",
+   risk:"外れたらそのコマはそのまま落ちるし、当たる前にラウンドが終わることもある。相手のコマは落ちかけの盤端へ行くので大抵そのまま落ちるが、相手も100禁を持っていると入れ替え返されることがある。断捨離コンボの相打ちでは発動しない。"},
   {id:"hidden", name:"隠し子", rarity:"epic", weight:3.5,
    tag:"ラウンド開始時",
    desc:"小さいコマが1個増え、6個で戦える。残り数の判定でも有利になる。",
@@ -1486,16 +1486,18 @@ function skillArt(id){
       '<circle cx="36" cy="50" r="4" fill="#8a5a33"/>' +
       ally(102, 48, 13) +
       arrow(88, 62, 62, 64, "#2a9d8f", 3.8),
-    /* the falling stone is saved and climbs back on, but it comes
-       back wearing the opponent's colour: the forbidden rescue */
+    /* the falling stone and a random foe trade places on the spot:
+       two curved arrows crossing, forbidden sign in the middle */
     kin:
-      '<rect x="108" y="4" width="20" height="84" fill="#5a3d1e"/>' +
-      me(112, 70, 13) + arrow(118, 82, 124, 88, "#d9534a", 3.2) +
-      '<path d="M104 58 Q84 30 66 34" stroke="#2a9d8f" stroke-width="3.4" stroke-dasharray="6 5" fill="none" stroke-linecap="round"/>' +
-      arrow(74, 31, 62, 34, "#2a9d8f", 3.4) +
-      foe(46, 46, 16) +
-      '<circle cx="46" cy="46" r="23" fill="none" stroke="#d9534a" stroke-width="4.4"/>' +
-      '<path d="M30 62 L62 30" stroke="#d9534a" stroke-width="4.4" stroke-linecap="round"/>',
+      '<rect x="110" y="4" width="18" height="84" fill="#5a3d1e"/>' +
+      foe(38, 34, 15) +
+      me(94, 64, 13) + arrow(102, 74, 110, 84, "#d9534a", 3.2) +
+      '<path d="M86 52 Q66 22 56 25" stroke="#2a9d8f" stroke-width="3.6" stroke-dasharray="6 5" fill="none" stroke-linecap="round"/>' +
+      arrow(64, 22, 53, 26, "#2a9d8f", 3.6) +
+      '<path d="M48 44 Q64 72 79 71" stroke="#d9534a" stroke-width="3.6" stroke-dasharray="6 5" fill="none" stroke-linecap="round"/>' +
+      arrow(69, 73, 80, 71, "#d9534a", 3.6) +
+      '<circle cx="66" cy="46" r="12" fill="rgba(247,242,228,.92)" stroke="#d9352c" stroke-width="4"/>' +
+      '<path d="M58 54 L74 38" stroke="#d9352c" stroke-width="4" stroke-linecap="round"/>',
     /* one extra little stone peeking out behind full-size allies */
     hidden:
       ally(22, 64, 14) + ally(110, 64, 14) +
@@ -1705,7 +1707,8 @@ var draftSyncTimer = null;  // online draft watchdog: resend / re-ask until both
 var ropes = [];        // 100均の命綱: {color, axisId, partnerId, length, active, chosen, dragging}
 var ropeSetup = null;  // tying ropes before the round: {queue:[{color,ropeIndex}], idx, axisId}
 var pendingRopeChoices = []; // online: opponent's rope choices that arrived during the draft
-var defectFx = [];     // 100禁: brief forbidden-sign flash where a stone defects
+var kinSwapFx = [];    // 100禁: forbidden-sign flash at both ends of a swap
+var kinFalls = {black:0, white:0}; // 100禁: eligible falls this round, per colour
 /* active skills, fired from the board on your own turn, once per
    round each: ハンマー投げ / 人体錬成 / カキフライ */
 var skillUses = freshSkillUses(); // uses spent this round, per colour
@@ -1746,8 +1749,8 @@ var revealTimer = null;
 var pendingShot = null;
 
 function freshSkillUses(){
-  return {black:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0},
-          white:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0}};
+  return {black:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0},
+          white:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0}};
 }
 function skillUsesLeft(color, id){
   /* once per round, however many stacks are held */
@@ -1782,7 +1785,7 @@ function hasSkill(color, id){ return skills[color].indexOf(id) >= 0; }
    100禁 turns the featherweight stones into suicide attackers. A
    flick at COMBO_PULL_MIN power or more that strikes an enemy blows
    BOTH stones clean off the board — a guaranteed one-for-one trade,
-   and 100禁 cannot rescue either of them from it. */
+   and 100禁 never swaps either of them out of it. */
 var COMBO_PULL_MIN = 0.7;
 function comboActiveIds(ids){
   return ids.indexOf("danshari") >= 0 &&
@@ -1791,6 +1794,69 @@ function comboActiveIds(ids){
 function comboActive(color){ return comboActiveIds(skills[color]); }
 function comboActiveForStone(s){
   return !!s && !s.kaki && comboActive(s.color);
+}
+/* 100禁: once per round, the instant one of the holder's stones
+   falls, a coin flip decides whether it trades places with a random
+   enemy stone instead. Nobody knows which fall will trigger it —
+   every eligible fall is a fresh 50% draw until it fires once.
+   The swap is literal: positions and velocities change hands, so
+   the enemy arrives at the falling spot still carrying the outward
+   speed and usually drops, while the saved stone lands wherever
+   the enemy stood, moving however the enemy was moving. The draw
+   and the target are hashed from shared match state rather than
+   Math.random, so both online terminals roll the same fall and
+   pick the same enemy without either player being able to read
+   the result in advance. */
+var KIN_CHANCE = 0.5;
+function kinRoll(key){
+  var h = 2166136261;
+  for (var i = 0; i < key.length; i++){
+    h ^= key.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  h ^= h >>> 16;
+  h = Math.imul(h, 2246822519);
+  h ^= h >>> 13;
+  return (h >>> 0) / 4294967296;
+}
+function tryKinSwap(s){
+  if (!s || !s.alive || s.kaki || s.comboDoomed) return false;
+  if (!hasSkill(s.color, "kin") || skillUses[s.color].kin) return false;
+  /* the trade partner must be standing on the board in the ordinary
+     way: not the driving car, not mid-home-run flight, not whirling
+     in a 龍の舞, and not riding the グングニル shaft */
+  var pool = stones.filter(function(o){
+    return o.alive && o.color !== s.color && !o.driving &&
+           !(o.airT > 0) && !isRyuOrbiting(o) && !isSpearMember(o) &&
+           o.x >= EDGE && o.x <= BOARD_W - EDGE &&
+           o.y >= EDGE && o.y <= BOARD_H - EDGE;
+  });
+  if (!pool.length) return false; // nobody to trade with: no draw spent
+  kinFalls[s.color]++;
+  var key = [roundNum, score.black, score.white, s.color,
+             kinFalls[s.color], s.id,
+             shotsTaken.black, shotsTaken.white,
+             stones.filter(function(o){ return o.alive; })
+                   .map(function(o){ return o.id; }).join(",")].join("|");
+  if (kinRoll(key) >= KIN_CHANCE) return false; // missed: it just falls
+  var target = pool[Math.floor(kinRoll(key + "|target") * pool.length)];
+  skillUses[s.color].kin++;
+  if (isRyuOrbiting(s)) ryuOrbit = null; // swapped away: dance over
+  detachFromSpear(s); // off the shaft, whichever end it was on
+  var sx = s.x, sy = s.y, svx = s.vx, svy = s.vy, sSpin = s.spin || 0;
+  s.x = target.x; s.y = target.y;
+  s.vx = target.vx; s.vy = target.vy; s.spin = target.spin || 0;
+  target.x = sx; target.y = sy;
+  target.vx = svx; target.vy = svy; target.spin = sSpin;
+  kinSwapFx.push({x:s.x, y:s.y, x2:target.x, y2:target.y,
+                  t0:performance.now()});
+  if (kinSwapFx.length > 4) kinSwapFx.shift();
+  kinSwapSound();
+  if (mode === "local" || s.color === myColor){
+    try{ if (navigator.vibrate) navigator.vibrate(45); }catch(e){}
+  }
+  updateStatus();
+  return true;
 }
 function powerMul(color, stone){
   if (stone && stone.kaki) return 1; // fried: no skill benefits
@@ -2352,7 +2418,8 @@ function resetStones(){
       ropes.push({color:color, axisId:null, partnerId:null, length:0,
                   active:false, chosen:false, dragging:false});
   });
-  defectFx = [];
+  kinSwapFx = [];
+  kinFalls = {black:0, white:0};
   skillUses = freshSkillUses();
   skillSelect = null; hammer = null; renseiState = null;
   magicFx = []; kakiFx = [];
@@ -2629,6 +2696,31 @@ function suikenSound(){ // a tipsy wobble: pitch lurches sideways
   g.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
   o.connect(g); g.connect(masterGain);
   o.start(t); o.stop(t + 0.32);
+}
+function kinSwapSound(){ // 100禁: two pitches trade places, then a stamp
+  if (!soundOn) return;
+  var ac = audio(); if (!ac) return;
+  var t = ac.currentTime;
+  [[880, 440], [440, 880]].forEach(function(pair, k){
+    var o = ac.createOscillator(), g = ac.createGain();
+    o.type = "triangle";
+    o.frequency.setValueAtTime(pair[0], t + k * 0.02);
+    o.frequency.exponentialRampToValueAtTime(pair[1], t + 0.16);
+    g.gain.setValueAtTime(0.0001, t + k * 0.02);
+    g.gain.exponentialRampToValueAtTime(0.13, t + 0.04 + k * 0.02);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
+    o.connect(g); g.connect(masterGain);
+    o.start(t + k * 0.02); o.stop(t + 0.28);
+  });
+  var o2 = ac.createOscillator(), g2 = ac.createGain();
+  o2.type = "sine";
+  o2.frequency.setValueAtTime(220, t + 0.14);
+  o2.frequency.exponentialRampToValueAtTime(110, t + 0.3);
+  g2.gain.setValueAtTime(0.0001, t + 0.14);
+  g2.gain.exponentialRampToValueAtTime(0.16, t + 0.17);
+  g2.gain.exponentialRampToValueAtTime(0.001, t + 0.36);
+  o2.connect(g2); g2.connect(masterGain);
+  o2.start(t + 0.14); o2.stop(t + 0.4);
 }
 function batSwingSound(){ // the bat cuts the air
   if (!soundOn) return;
@@ -5688,19 +5780,42 @@ function render(t){
   });
   drawWinGlow(t);
   drawImpactFx(t);
-  // 100禁: a forbidden-sign flash where a stone just defected
-  defectFx = defectFx.filter(function(fx){ return t - fx.t0 < 900; });
-  defectFx.forEach(function(fx){
-    var prog = Math.min(1, (t - fx.t0) / 900);
+  // 100禁: a dashed thread between the two swapped spots, a
+  // forbidden sign at each end, and the 入替！ pop in the middle
+  kinSwapFx = kinSwapFx.filter(function(fx){ return t - fx.t0 < 1050; });
+  kinSwapFx.forEach(function(fx){
+    var prog = Math.min(1, (t - fx.t0) / 1050);
     var rr = 30 + prog * 26;
     ctx.save();
-    ctx.globalAlpha = (1 - prog) * 0.95;
-    ctx.beginPath(); ctx.arc(fx.x, fx.y, rr, 0, 6.29);
-    ctx.strokeStyle = "#d9352c"; ctx.lineWidth = 7; ctx.stroke();
+    ctx.globalAlpha = (prog < .72 ? 1 : 1 - (prog - .72) / .28) * 0.95;
     ctx.beginPath();
-    ctx.moveTo(fx.x - rr * 0.72, fx.y + rr * 0.72);
-    ctx.lineTo(fx.x + rr * 0.72, fx.y - rr * 0.72);
+    ctx.moveTo(fx.x, fx.y); ctx.lineTo(fx.x2, fx.y2);
+    ctx.strokeStyle = "rgba(217,53,44,.75)"; ctx.lineWidth = 5;
+    ctx.setLineDash([16, 12]);
+    ctx.lineDashOffset = reducedMotion ? 0 : -prog * 90;
     ctx.stroke();
+    ctx.setLineDash([]);
+    [[fx.x, fx.y], [fx.x2, fx.y2]].forEach(function(p){
+      ctx.beginPath(); ctx.arc(p[0], p[1], rr, 0, 6.29);
+      ctx.strokeStyle = "#d9352c"; ctx.lineWidth = 7; ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(p[0] - rr * 0.72, p[1] + rr * 0.72);
+      ctx.lineTo(p[0] + rr * 0.72, p[1] - rr * 0.72);
+      ctx.stroke();
+    });
+    var pop = reducedMotion ? 1 : 0.62 + Math.min(1, prog * 3) * 0.5;
+    var mx = (fx.x + fx.x2) / 2, my = (fx.y + fx.y2) / 2;
+    ctx.translate(Math.max(150, Math.min(BOARD_W - 150, mx)),
+                  Math.max(56, Math.min(BOARD_H - 56,
+                    my - viewSign() * (64 + prog * 24))));
+    if (viewFlipped()) ctx.rotate(Math.PI);
+    ctx.scale(pop, pop);
+    ctx.font = "800 58px 'Shippori Mincho B1',serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.lineWidth = 10; ctx.strokeStyle = "rgba(255,244,214,.95)";
+    ctx.strokeText("100禁・入替！", 0, 0);
+    ctx.fillStyle = "#c0271b";
+    ctx.fillText("100禁・入替！", 0, 0);
     ctx.restore();
   });
   drawAim(t);
@@ -5711,7 +5826,7 @@ function render(t){
    dragged down with it — the rope's price. The partner falls wherever
    it stands, sliding toward the axis as it drops; if that partner is
    itself an axis, its own partner is dragged in turn. This drag is
-   not a rescue target: 100禁 does not save a dragged stone. */
+   not a swap target: 100禁 does not trade a dragged stone away. */
 function dragRopePartners(axisStone){
   var seen = {};
   seen[axisStone.id] = true;
@@ -5901,32 +6016,12 @@ function stepPhysics(dt){
         updateStatus();
         return;
       }
-      /* 100禁: the forbidden rescue. A stone that should have fallen
-         always climbs back onto the board just inside the edge — but
-         it comes back as the opponent's stone. Every fall, no limit;
-         once it has defected, the next fall is the new owner's problem
-         (unless they hold 100禁 too, and it defects right back). */
-      if (!s.kaki && !s.comboDoomed && hasSkill(s.color, "kin")){
-        s.color = other(s.color);
-        s.kakiPower = false; // the blessing does not defect with it
-        s.atfield = false;   // neither does the barrier
-        s.naruCandidate = false; // nor the promotion candidacy
-        if (s.promoted){ s.promoted = false; refreshStoneBody(s); }
-        s.x = Math.max(EDGE + 6, Math.min(BOARD_W - EDGE - 6, s.x));
-        s.y = Math.max(EDGE + 6, Math.min(BOARD_H - EDGE - 6, s.y));
-        var cdx = BOARD_W / 2 - s.x, cdy = BOARD_H / 2 - s.y;
-        var cd = Math.hypot(cdx, cdy) || 1;
-        s.vx = cdx / cd * 260; // old momentum cancelled: it always
-        s.vy = cdy / cd * 260; // climbs back on, never straight back off
-        s.spin = (s.spin || 0) + 3;
-        if (isRyuOrbiting(s)) ryuOrbit = null; // defected: dance over
-        detachFromSpear(s); // defected back on: off the shaft
-        defectFx.push({x:s.x, y:s.y, t0:performance.now()});
-        if (defectFx.length > 6) defectFx.shift();
-        clack(0.95);
-        updateStatus();
-        return;
-      }
+      /* 100禁: the forbidden swap. The draw happens at the very
+         instant the stone crosses the edge; on a hit it trades
+         places with a random enemy stone (see tryKinSwap), and the
+         enemy inherits the falling spot and speed. On a miss — or
+         once it has fired this round — the stone falls as usual. */
+      if (tryKinSwap(s)) return;
       var spearRiders = (spear && s.id === spear.stoneId)
         ? spear.victims.slice() : null;
       if (!spearRiders) removeFromSpear(s);
@@ -6093,7 +6188,7 @@ function stepPhysics(dt){
            Only the flicked stone's own direct hit counts: clipping
            an ally first, being rammed, frying the enemy with
            カキフライ, or smacking into an ATフィールド spends it
-           with no trade. comboDoomed keeps 100禁 from rescuing
+           with no trade. comboDoomed keeps 100禁 from swapping
            either stone, whichever side holds it. */
         if (comboShot && (comboShot.stoneId === a.id ||
                           comboShot.stoneId === b.id)){
@@ -6399,7 +6494,7 @@ function onSettled(){
     conn.send({type:"state", turn:turn, winner:winner,
       score:score, streak:streak, lastWinner:lastWinner, roundNum:roundNum,
       shotsTaken:shotsTaken, judgeReason:judgeReason,
-      skillUses:skillUses, renseiState:renseiState,
+      skillUses:skillUses, kinFalls:kinFalls, renseiState:renseiState,
       ropes:ropes.map(function(r){
         return {axisId:r.axisId, partnerId:r.partnerId,
                 active:r.active, length:r.length};
@@ -6572,10 +6667,16 @@ function applyState(msg){
     ["black", "white"].forEach(function(c){
       var mu = msg.skillUses[c];
       if (!mu || typeof mu !== "object") return;
-      ["hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru"].forEach(function(id){
+      ["hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "kin"].forEach(function(id){
         if (typeof mu[id] === "number" && isFinite(mu[id]))
           skillUses[c][id] = Math.max(0, Math.min(9, mu[id] | 0));
       });
+    });
+  }
+  if (msg.kinFalls && typeof msg.kinFalls === "object"){
+    ["black", "white"].forEach(function(c){
+      if (typeof msg.kinFalls[c] === "number" && isFinite(msg.kinFalls[c]))
+        kinFalls[c] = Math.max(0, Math.min(99, msg.kinFalls[c] | 0));
     });
   }
   if (msg.renseiState && typeof msg.renseiState === "object" &&
@@ -8394,7 +8495,7 @@ function updateDrive(dt){
                    t0:performance.now(), r:12 + Math.random() * 14});
       if (dustFx.length > 40) dustFx.shift();
     }
-    stepPhysics(step); // other stones get shoved, fall, defect, ...
+    stepPhysics(step); // other stones get shoved, fall, swap, ...
     if (!drive) return;
     /* the car itself stays on its route whatever it hit */
     stone.x = pos.x; stone.y = pos.y;
@@ -8526,14 +8627,14 @@ function processPendingRemoteActions(){
 /* ================= CPU ================= */
 /* how much the CPU wants each skill, roughly by how much it swings
    a round in the CPU's hands: a free extra stone and the beam top
-   the list, while the joke skills that weaken its own stones
-   (断捨離, 100禁) sit at the bottom and are only taken when
-   the whole offer is weak. A little noise keeps near-equal picks
-   from being identical every match. */
+   the list, 100禁's possible two-stone swing sits with the other
+   epics despite the coin flip, and 断捨離 alone is the joke pick
+   taken only when the whole offer is weak. A little noise keeps
+   near-equal picks from being identical every match. */
 var CPU_SKILL_VALUE = {
   tenhou:1000, hidden:96, burst:92, gungnir:90, jet:88, wild:84, lifeline:80,
   rensei:78, atfield:76, naru:74, hammer:72, ryu:74, bat:82, suiken:80, mashi:66, kaki:56,
-  brake:44, danshari:18, kin:12
+  brake:44, danshari:18, kin:76
 };
 function cpuSkillValue(id){
   var v = CPU_SKILL_VALUE[id] || 50;
@@ -8556,7 +8657,7 @@ function cpuSkillValue(id){
      断捨離 stops being a joke pick. */
   if (!comboActive("white")){
     if ((id === "brake" || id === "kin") && hasSkill("white", "danshari"))
-      v += id === "brake" ? 42 : 58;
+      v += id === "brake" ? 42 : 16; // 100禁 is already valued on its own
     if (id === "danshari" &&
         (hasSkill("white", "brake") || hasSkill("white", "kin")))
       v += 52;
@@ -9168,7 +9269,10 @@ function renderHeldSkills(color){
     counts[id]++;
   });
   function spent(id){
-    return ACTIVE_SKILLS.indexOf(id) >= 0 && (skillUses[color][id] || 0) > 0;
+    /* 100禁 is passive but still once per round, so its icon dims
+       once the swap has fired, like the active skills */
+    return (ACTIVE_SKILLS.indexOf(id) >= 0 || id === "kin") &&
+           (skillUses[color][id] || 0) > 0;
   }
   /* judged on the visible ids, so a secret draft pick cannot leak
      the combo before the reveal */
