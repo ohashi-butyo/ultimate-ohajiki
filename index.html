@@ -1341,6 +1341,10 @@ var SKILLS = [
    desc:"味方1個を選ぶとATフィールドを張る。そのコマが盤外へ落ちる時、1回だけオレンジ色のバリアが展開して落ちるのを防ぎ、盤内へ押し戻す。",
    risk:"防げるのは1回だけ。張ったコマが落ちなければ無駄になる。カキフライ化すると消えてしまう。",
    flavor:"心の壁"},
+  {id:"naru", name:"成る", rarity:"rare", weight:6,
+   tag:"自分の番に発動｜1ラウンド1回",
+   desc:"味方1個を「成り候補」に指定する。そのコマが相手陣地3マス以内に入ると裏返って成り、将棋の駒の姿になる。成ったコマはオールマイトと同じ性能（約1.3倍大きく、1.2倍重く、近くの味方を引きずる）になる。",
+   risk:"成る前に候補が落ちたら、そのラウンドは成れない。成れるのは指定した1個だけ。カキフライ化すると候補も成った姿も失われる。"},
   /* 天鳳 never comes from the weighted pool: drawOffers rolls it
      separately at exactly 0.001% for every single offer slot */
   {id:"tenhou", name:"天鳳", rarity:"legend", weight:0,
@@ -1546,6 +1550,17 @@ function skillArt(id){
       arrow(94, 52, 108, 64, "#2a9d8f", 3.6) +
       '<path d="M14 82 H124" stroke="rgba(90,58,20,.65)" stroke-width="3"/>' +
       ally(24, 68, 10),
+    /* 成る: your stone crosses the dashed line into the opponent's
+       three ranks and flips into a wooden shogi piece marked 成 */
+    naru:
+      '<rect x="4" y="4" width="124" height="30" fill="rgba(217,53,44,.20)"/>' +
+      '<path d="M4 34 H128" stroke="#d9352c" stroke-width="3" stroke-dasharray="7 5"/>' +
+      foe(26, 19, 10) + foe(106, 19, 10) +
+      me(34, 68, 13) + arrow(46, 58, 62, 44, "#2a9d8f", 4) +
+      '<path d="M92 30 L108 46 L104 78 L80 78 L76 46 Z" fill="#f0d29a" stroke="#8a5a1e" stroke-width="3" stroke-linejoin="round"/>' +
+      '<path d="M92 38 L101 49 L98 71 L86 71 L83 49 Z" fill="none" stroke="rgba(138,90,30,.55)" stroke-width="2" stroke-linejoin="round"/>' +
+      '<text x="92" y="66" text-anchor="middle" font-size="25" font-weight="800" fill="#c0271b" font-family="\'Shippori Mincho B1\',serif">成</text>' +
+      burst(92, 24, 9, "#f6c945"),
     /* 天鳳: a golden phoenix spreads its wings over the board and
        the round is decided before a single stone is flicked */
     tenhou:
@@ -1599,6 +1614,7 @@ var explosionFx = [];    // the final explosion
 var burstArmed = null;   // 滅びのバーストストリーム: {color} armed, next flick beams
 var burstFx = [];        // frame-gripping dragon beam: {x, y, ux, uy, len, hits, t0, seed}
 var atFieldFx = [];      // ATフィールド: {x, y, t0, big} octagonal barrier
+var naruFx = [];         // 成る: {x, y, t0, color} flip burst where a stone promoted
 var pendingRemoteActions = []; // online skill actions that arrived mid-shot
 var roundNum = 1;
 var draft = null;        // {offers, picker, stage, cpuOffers, oppPicked}
@@ -1607,8 +1623,8 @@ var revealTimer = null;
 var pendingShot = null;
 
 function freshSkillUses(){
-  return {black:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, atfield:0},
-          white:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, atfield:0}};
+  return {black:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, atfield:0, naru:0},
+          white:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, atfield:0, naru:0}};
 }
 function skillUsesLeft(color, id){
   /* once per round, however many stacks are held */
@@ -1814,6 +1830,7 @@ function makeStone(id, color, x, y, isChild){
   var st = {id:id, color:color, x:x, y:y, vx:0, vy:0, alive:true, falling:false, fallT:0,
           angle:0, spin:0, child:!!isChild,
           kaki:false, kakiPower:false, kakiShield:false, atfield:false,
+          naruCandidate:false, promoted:false,
           carStyle:null, carAngle:0, driving:false,
           r:stoneRadius(color), mass:stoneMass(color)};
   if (isChild) st.r = Math.max(20, st.r * 0.62); // only the child is small;
@@ -1826,6 +1843,12 @@ function refreshStoneBody(s){
   s.r = stoneRadius(s.color);
   s.mass = stoneMass(s.color);
   if (s.child) s.r = Math.max(20, s.r * 0.62);
+  if (s.promoted && !s.kaki){
+    /* 成る: the promoted stone alone gets the All Might body —
+       about 1.3x bigger and 1.2x heavier than it was */
+    s.r = Math.min(R * 1.55, s.r * 1.32);
+    s.mass = s.mass * 1.2;
+  }
   if (s.kaki){
     if (!s.child) s.r = R;
     s.mass = 1;
@@ -1835,6 +1858,49 @@ function stoneById(id){
   for (var i = 0; i < stones.length; i++)
     if (stones[i].id === id) return stones[i];
   return null;
+}
+/* 成る: the promotion zone is the opponent's three ranks. The grid
+   runs y=100..900 in 100-unit cells, so black (starting at the
+   bottom) promotes at y<=400 and white at y>=600. Entering the zone
+   any way at all — your flick, a shove, a hammer swing — flips the
+   designated stone over into a shogi piece with All Might's body
+   and ally-dragging pull, but without All Might's defeat rule. */
+var NARU_TOP_Y = 400, NARU_BOTTOM_Y = 600;
+function inNaruZone(s){
+  return s.color === "black" ? s.y <= NARU_TOP_Y : s.y >= NARU_BOTTOM_Y;
+}
+function naruSound(){ // the wooden slap of a shogi piece flipped over
+  if (!soundOn) return;
+  var ac = audio(); if (!ac) return;
+  [0, 0.09].forEach(function(off, i){
+    var t = ac.currentTime + off;
+    var o = ac.createOscillator(), g = ac.createGain();
+    o.type = "triangle";
+    o.frequency.setValueAtTime(i ? 1180 : 760, t);
+    o.frequency.exponentialRampToValueAtTime(i ? 620 : 380, t + 0.06);
+    g.gain.setValueAtTime(i ? 0.16 : 0.2, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
+    o.connect(g); g.connect(masterGain); o.start(t); o.stop(t + 0.13);
+  });
+}
+function promoteStone(s){
+  if (!s || !s.alive || s.kaki || s.promoted || !s.naruCandidate) return false;
+  s.naruCandidate = false;
+  s.promoted = true;
+  refreshStoneBody(s);
+  naruFx.push({x:s.x, y:s.y, t0:performance.now(), color:s.color});
+  if (naruFx.length > 4) naruFx.shift();
+  naruSound();
+  if (mode === "local" || s.color === myColor){
+    try{ if (navigator.vibrate) navigator.vibrate(35); }catch(e){}
+  }
+  updateStatus();
+  return true;
+}
+function checkPromotion(s){
+  if (s && s.alive && s.naruCandidate && !s.promoted && !s.kaki &&
+      inNaruZone(s))
+    promoteStone(s);
 }
 function resetStones(){
   stones = [];
@@ -1871,7 +1937,7 @@ function resetStones(){
   skillSelect = null; hammer = null; renseiState = null;
   magicFx = []; kakiFx = [];
   drive = null; driveTrail = []; dustFx = []; explosionFx = [];
-  burstArmed = null; burstFx = []; atFieldFx = [];
+  burstArmed = null; burstFx = []; atFieldFx = []; naruFx = [];
   winner = null; aiming = null; pendingState = null;
   shotsTaken = {black:0, white:0}; judgeReason = null; lastShooter = null;
   tenhouScoreSnapshot = null; tenhouSoundKey = null;
@@ -2720,6 +2786,83 @@ function drawRopeMarks(t){
     }
   }
 }
+/* 成る: the promotion zone, tinted while a candidate is still
+   unpromoted, so both players can see exactly where the flip line
+   is. Black's zone is the top three ranks, white's the bottom. */
+function drawNaruZones(t){
+  ["black", "white"].forEach(function(color){
+    var cand = stones.some(function(s){
+      return s.alive && s.color === color && s.naruCandidate && !s.promoted;
+    });
+    if (!cand) return;
+    var top = color === "black";
+    var y0 = top ? EDGE : NARU_BOTTOM_Y;
+    var y1 = top ? NARU_TOP_Y : BOARD_H - EDGE;
+    var pulse = reducedMotion ? 0.10 : 0.09 + Math.sin(t / 420) * 0.025;
+    ctx.fillStyle = "rgba(217,53,44," + pulse + ")";
+    ctx.fillRect(EDGE, y0, BOARD_W - EDGE * 2, y1 - y0);
+    ctx.beginPath();
+    ctx.moveTo(EDGE, top ? NARU_TOP_Y : NARU_BOTTOM_Y);
+    ctx.lineTo(BOARD_W - EDGE, top ? NARU_TOP_Y : NARU_BOTTOM_Y);
+    ctx.strokeStyle = "rgba(201,39,27,.75)"; ctx.lineWidth = 3.4;
+    ctx.setLineDash([16, 11]);
+    ctx.lineDashOffset = reducedMotion ? 0 : -t / 46;
+    ctx.stroke(); ctx.setLineDash([]);
+    var lx = 238, ly = top ? NARU_TOP_Y - 34 : NARU_BOTTOM_Y + 34;
+    ctx.font = "800 31px 'Shippori Mincho B1',serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.save();
+    ctx.translate(lx, ly);
+    if (viewFlipped()) ctx.rotate(Math.PI);
+    ctx.lineWidth = 6; ctx.strokeStyle = "rgba(255,244,214,.85)";
+    ctx.strokeText("成りゾーン", 0, 0);
+    ctx.fillStyle = "#a51f14";
+    ctx.fillText("成りゾーン", 0, 0);
+    ctx.restore();
+  });
+}
+/* the promoted stone: a wooden shogi piece, point toward the
+   opponent, red 成 on its face. Drawn in board orientation (no
+   counter-rotation), so from either seat your piece points away
+   from you and the opponent's points at you, like real shogi.
+   A dot of the owner's colour at the base keeps ownership clear. */
+function drawShogiPiece(s, r, drawY){
+  ctx.save();
+  ctx.translate(s.x, drawY);
+  if (s.color === "white") ctx.rotate(Math.PI);
+  var w = r * 0.92, tip = -r * 1.08, shoulder = -r * 0.42, base = r * 0.88;
+  function piecePath(k){
+    ctx.beginPath();
+    ctx.moveTo(0, tip * k);
+    ctx.lineTo(w * 0.84 * k, shoulder * k);
+    ctx.lineTo(w * k, base * k);
+    ctx.lineTo(-w * k, base * k);
+    ctx.lineTo(-w * 0.84 * k, shoulder * k);
+    ctx.closePath();
+  }
+  var g = ctx.createLinearGradient(0, tip, 0, base);
+  g.addColorStop(0, "#f6dcab");
+  g.addColorStop(.55, "#eec987");
+  g.addColorStop(1, "#dda855");
+  piecePath(1);
+  ctx.fillStyle = g; ctx.fill();
+  ctx.strokeStyle = "rgba(96,58,16,.9)";
+  ctx.lineWidth = Math.max(2, r * .055);
+  ctx.lineJoin = "round"; ctx.stroke();
+  piecePath(0.8);
+  ctx.strokeStyle = "rgba(138,90,30,.5)";
+  ctx.lineWidth = Math.max(1.2, r * .03); ctx.stroke();
+  ctx.font = "800 " + Math.round(r * 1.02) + "px 'Shippori Mincho B1',serif";
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillStyle = "#c0271b";
+  ctx.fillText("成", 0, r * 0.16);
+  ctx.beginPath();
+  ctx.arc(0, base - r * 0.17, Math.max(6, r * .16), 0, 6.29);
+  ctx.fillStyle = profiles[s.color].color; ctx.fill();
+  ctx.strokeStyle = "rgba(255,244,214,.95)";
+  ctx.lineWidth = 2.4; ctx.stroke();
+  ctx.restore();
+}
 function drawStone(s, t){
   if (!s.alive && !s.falling) return;
   var scale = 1, alpha = 1;
@@ -2746,6 +2889,7 @@ function drawStone(s, t){
   ctx.fillStyle = "rgba(60,38,10," + (0.34 * (1 - (s.falling ? s.fallT : 0))) + ")";
   ctx.fill();
   if (s.carStyle) drawCar(s, r); // the car turns with its travel direction
+  else if (s.promoted && !s.kaki) drawShogiPiece(s, r, drawY);
   else {
     /* counter-rotate so shapes, faces and hand-drawn art stay
        upright for the viewer on the far side */
@@ -2777,6 +2921,7 @@ function drawStone(s, t){
     s.color === turn && !s.kaki && s.id !== skillSelect.firstId &&
     !(skillSelect.skillId === "kaki" && s.kakiPower) &&
     !(skillSelect.skillId === "atfield" && s.atfield) &&
+    !(skillSelect.skillId === "naru" && (s.naruCandidate || s.promoted)) &&
     !(skillSelect.skillId === "wild" && skillSelect.stage === 1);
   if ((phase === "aim" && myTurn() && s.color === turn && s.alive && !aiming &&
        !skillSelect && !(burstArmed && s.kaki) &&
@@ -2880,6 +3025,15 @@ function drawSkillMarks(t){
       ctx.strokeStyle = "rgba(240,120,24,.95)"; ctx.lineWidth = 4.5;
       ctx.stroke();
       drawStoneBadge(s, "無敵", "#c85a10");
+    }
+    if (s.naruCandidate && !s.promoted){
+      var nr = (s.r || R) + 10 + (reducedMotion ? 0 : Math.sin(t / 240) * 3);
+      ctx.beginPath(); ctx.arc(s.x, s.y, nr, 0, 6.29);
+      ctx.strokeStyle = "rgba(201,39,27,.95)"; ctx.lineWidth = 4.5;
+      ctx.setLineDash([8, 7]);
+      ctx.lineDashOffset = reducedMotion ? 0 : -t / 36;
+      ctx.stroke(); ctx.setLineDash([]);
+      drawStoneBadge(s, "成り候補", "#a51f14");
     }
     if (renseiState && renseiState.stoneId === s.id &&
         renseiState.color === s.color && renseiState.shotsLeft > 0 &&
@@ -3977,6 +4131,7 @@ function render(t){
   else
     ctx.setTransform(scaleX, 0, 0, scaleY, shakeX * dpr, shakeY * dpr);
   drawBoard();
+  drawNaruZones(t);
   // jet guide wash + plume sit under the stones
   var aimNow = currentAim();
   if (aimNow) drawJetZone(aimNow, t);
@@ -4001,6 +4156,28 @@ function render(t){
   drawExplosionFx(t);
   drawBurstFx(t);
   drawAtFieldFx(t);
+  // 成る: ring burst and a popping 成 where a stone just flipped
+  naruFx = naruFx.filter(function(fx){ return t - fx.t0 < 780; });
+  naruFx.forEach(function(fx){
+    var prog = Math.min(1, (t - fx.t0) / 780);
+    ctx.save();
+    ctx.globalAlpha = (1 - prog) * 0.95;
+    ctx.beginPath(); ctx.arc(fx.x, fx.y, 34 + prog * 62, 0, 6.29);
+    ctx.strokeStyle = "#c0271b"; ctx.lineWidth = 6 - prog * 3; ctx.stroke();
+    ctx.beginPath(); ctx.arc(fx.x, fx.y, 24 + prog * 40, 0, 6.29);
+    ctx.strokeStyle = "#e8b93c"; ctx.lineWidth = 4 - prog * 2; ctx.stroke();
+    var pop = reducedMotion ? 1 : 0.6 + Math.min(1, prog * 2.6) * 0.55;
+    ctx.translate(fx.x, fx.y - viewSign() * (58 + prog * 30));
+    if (viewFlipped()) ctx.rotate(Math.PI);
+    ctx.scale(pop, pop);
+    ctx.font = "800 54px 'Shippori Mincho B1',serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.lineWidth = 9; ctx.strokeStyle = "rgba(255,244,214,.95)";
+    ctx.strokeText("成！", 0, 0);
+    ctx.fillStyle = "#c0271b";
+    ctx.fillText("成！", 0, 0);
+    ctx.restore();
+  });
   drawWinGlow(t);
   drawImpactFx(t);
   // 100禁: a forbidden-sign flash where a stone just defected
@@ -4153,6 +4330,8 @@ function stepPhysics(dt){
         s.color = other(s.color);
         s.kakiPower = false; // the blessing does not defect with it
         s.atfield = false;   // neither does the barrier
+        s.naruCandidate = false; // nor the promotion candidacy
+        if (s.promoted){ s.promoted = false; refreshStoneBody(s); }
         s.x = Math.max(EDGE + 6, Math.min(BOARD_W - EDGE - 6, s.x));
         s.y = Math.max(EDGE + 6, Math.min(BOARD_H - EDGE - 6, s.y));
         var cdx = BOARD_W / 2 - s.x, cdy = BOARD_H / 2 - s.y;
@@ -4226,6 +4405,8 @@ function stepPhysics(dt){
           kakiDst.kakiShield = true;
           kakiDst.kakiPower = false;
           kakiDst.atfield = false; // fried: the barrier is stripped away
+          kakiDst.naruCandidate = false; // and so is the promotion:
+          kakiDst.promoted = false;      // a fried piece is no shogi piece
           refreshStoneBody(kakiDst);
           kakiFx.push({x:kakiDst.x, y:kakiDst.y, t0:performance.now()});
           if (kakiFx.length > 6) kakiFx.shift();
@@ -4255,13 +4436,16 @@ function stepPhysics(dt){
       }
     }
   }
-  // mashi: oversized stones stick to their neighbours and drag them along
+  // mashi: oversized stones stick to their neighbours and drag them
+  // along. A promoted 成る stone has the same pull on its allies.
   for (var mi = 0; mi < stones.length; mi++){
     var ma2 = stones[mi];
-    if (!ma2.alive || ma2.kaki || ma2.driving || !hasSkill(ma2.color, "mashi")) continue;
+    if (!ma2.alive || ma2.kaki || ma2.driving) continue;
     for (var mj = mi + 1; mj < stones.length; mj++){
       var mb2 = stones[mj];
       if (!mb2.alive || mb2.kaki || mb2.driving || mb2.color !== ma2.color) continue;
+      if (!hasSkill(ma2.color, "mashi") && !ma2.promoted && !mb2.promoted)
+        continue;
       var mdx = mb2.x - ma2.x, mdy = mb2.y - ma2.y;
       var md = Math.hypot(mdx, mdy);
       var range = ((ma2.r || R) + (mb2.r || R)) * 1.9;
@@ -4274,6 +4458,9 @@ function stepPhysics(dt){
       mb2.vx -= dvx; mb2.vy -= dvy;
     }
   }
+  // 成る: entering the opponent's three ranks flips the candidate,
+  // however it got there
+  stones.forEach(checkPromotion);
 }
 function allStopped(){
   return stones.every(function(s){
@@ -4432,7 +4619,8 @@ function onSettled(){
       }),
       stones:stones.map(function(s){ return {id:s.id, x:s.x, y:s.y, alive:s.alive,
         color:s.color, kaki:!!s.kaki, kakiPower:!!s.kakiPower,
-        atfield:!!s.atfield}; })});
+        atfield:!!s.atfield, naruCandidate:!!s.naruCandidate,
+        promoted:!!s.promoted}; })});
   }
 }
 
@@ -4569,6 +4757,13 @@ function applyState(msg){
     }
     if (typeof ms.kakiPower === "boolean") s.kakiPower = ms.kakiPower;
     if (typeof ms.atfield === "boolean") s.atfield = ms.atfield;
+    if (typeof ms.naruCandidate === "boolean")
+      s.naruCandidate = ms.naruCandidate;
+    if (typeof ms.promoted === "boolean" && s.promoted !== ms.promoted){
+      s.promoted = ms.promoted;
+      if (s.promoted) s.naruCandidate = false;
+      refreshStoneBody(s);
+    }
   });
   hammer = null; skillSelect = null; drive = null;
   stones.forEach(function(s){ s.driving = false; s.carStyle = null; });
@@ -4576,7 +4771,7 @@ function applyState(msg){
     ["black", "white"].forEach(function(c){
       var mu = msg.skillUses[c];
       if (!mu || typeof mu !== "object") return;
-      ["hammer", "rensei", "kaki", "wild", "burst", "atfield"].forEach(function(id){
+      ["hammer", "rensei", "kaki", "wild", "burst", "atfield", "naru"].forEach(function(id){
         if (typeof mu[id] === "number" && isFinite(mu[id]))
           skillUses[c][id] = Math.max(0, Math.min(9, mu[id] | 0));
       });
@@ -5541,7 +5736,7 @@ function showResult(){
    100均の命綱. Online, the choice is sent to the opponent and both
    terminals apply the same thing; the host's settled state then
    confirms skill uses, fried stones and the double action. */
-var ACTIVE_SKILLS = ["hammer", "rensei", "kaki", "wild", "burst", "atfield"];
+var ACTIVE_SKILLS = ["hammer", "rensei", "kaki", "wild", "burst", "atfield", "naru"];
 var skillBarSig = "";
 function ownSelectable(color){
   return stones.filter(function(s){
@@ -5569,6 +5764,10 @@ function availableActiveSkills(color){
     if (id === "burst") return ownSelectable(color).length >= 1;
     if (id === "atfield")
       return ownSelectable(color).some(function(s){ return !s.atfield; });
+    if (id === "naru")
+      return ownSelectable(color).some(function(s){
+        return !s.naruCandidate && !s.promoted;
+      });
     return false;
   });
 }
@@ -5597,6 +5796,8 @@ function guidanceText(){
       return who + "能力を与えるコマをタップ";
     if (skillSelect.skillId === "atfield")
       return who + "ATフィールドを張るコマをタップ";
+    if (skillSelect.skillId === "naru")
+      return who + "成らせるコマをタップ";
     if (skillSelect.skillId === "wild"){
       if (!skillSelect.stage) return who + "車にするコマをタップ";
       var pct = Math.round((skillSelect.pathLen || 0) / MAX_WILD_PATH * 100);
@@ -5732,6 +5933,16 @@ function handleSkillTap(p){
     grantAtField(turn, best, true);
     return;
   }
+  if (id === "naru"){
+    if (best.naruCandidate || best.promoted){
+      skillSelect.hint = best.promoted ? "もう成ってるよ" : "もう候補だよ";
+      tick(1, 620);
+      updateStatus();
+      return;
+    }
+    grantNaru(turn, best, true);
+    return;
+  }
   if (id === "rensei"){
     /* only the actor is chosen: the sacrifice is picked at random
        from the remaining allies (the chosen one is sent online, so
@@ -5844,6 +6055,7 @@ function startHammer(color, axis, spinner, controller, opts){
   return true;
 }
 function updateHammer(dt){
+  /* (promotion is checked below once the spinner has moved) */
   if (!hammer || phase !== "hammer") return;
   var spinner = stoneById(hammer.spinnerId);
   if (!spinner || !spinner.alive){
@@ -5862,6 +6074,7 @@ function updateHammer(dt){
   spinner.x = hammer.cx + Math.cos(hammer.angle) * hammer.radius;
   spinner.y = hammer.cy + Math.sin(hammer.angle) * hammer.radius;
   spinner.angle = (spinner.angle || 0) + omega * dt * 0.8;
+  checkPromotion(spinner); // swung into the zone: it flips mid-spin
   var rot = Math.floor(hammer.total / (Math.PI * 2));
   if (rot !== hammer.lastRot && rot <= 5){
     hammer.lastRot = rot;
@@ -5943,6 +6156,8 @@ function activateRensei(color, actor, sacrifice, send){
   sacrifice.vx = 0; sacrifice.vy = 0;
   sacrifice.kakiPower = false;
   sacrifice.kakiShield = false;
+  sacrifice.naruCandidate = false;
+  sacrifice.promoted = false;
   ropes.forEach(function(rope){
     if (rope.axisId === sacrifice.id || rope.partnerId === sacrifice.id){
       rope.active = false; rope.dragging = false; // vanished, not fallen:
@@ -5996,6 +6211,28 @@ function grantAtField(color, stone, send){
     conn.send({type:"atfield", round:roundNum, shots:shotsTaken[color],
                stoneId:stone.id});
   atFieldSound(false);
+  updateStatus();
+  return true;
+}
+/* ---- 成る ----
+   Designate one ally as the promotion candidate. The moment it
+   enters the opponent's three ranks it flips into a shogi piece
+   with All Might's body and ally pull (promoteStone). Designating
+   a stone already standing in the zone promotes it on the spot. */
+function grantNaru(color, stone, send){
+  if (!stone || !stone.alive || stone.color !== color) return false;
+  if (stone.kaki || stone.naruCandidate || stone.promoted) return false;
+  if (skillUsesLeft(color, "naru") <= 0) return false;
+  skillUses[color].naru++;
+  stone.naruCandidate = true;
+  kakiFx.push({x:stone.x, y:stone.y, t0:performance.now()});
+  if (kakiFx.length > 6) kakiFx.shift();
+  skillSelect = null;
+  if (send && isOnline() && conn && conn.open)
+    conn.send({type:"naru", round:roundNum, shots:shotsTaken[color],
+               stoneId:stone.id});
+  tick(1.4, 1180);
+  checkPromotion(stone); // already in the zone: it flips right away
   updateStatus();
   return true;
 }
@@ -6241,6 +6478,8 @@ function explodeCar(){
     stone.driving = false;
     stone.carStyle = null;
     stone.kakiPower = false;
+    stone.naruCandidate = false;
+    stone.promoted = false;
     stone.vx = 0; stone.vy = 0;
     ropes.forEach(function(rope){
       if (rope.axisId === stone.id || rope.partnerId === stone.id){
@@ -6321,6 +6560,12 @@ function applyRemoteSkillAction(msg, sender){
     if (phase !== "aim" || turn !== sender) return false;
     var atStone = stoneById(msg.stoneId);
     if (atStone) grantAtField(sender, atStone, false);
+    return true;
+  }
+  if (msg.type === "naru"){
+    if (phase !== "aim" || turn !== sender) return false;
+    var naruStone = stoneById(msg.stoneId);
+    if (naruStone) grantNaru(sender, naruStone, false);
     return true;
   }
   return true;
@@ -6586,6 +6831,20 @@ function cpuShot(){
                                   : remainingTurns() <= 3 &&
                                     Math.random() < 0.55))
       grantAtField("white", guard, false);
+  }
+  /* 成る: designate whichever stone stands closest to the black
+     ranks; if one is already inside the zone it flips at once */
+  if (!renseiState &&
+      availableActiveSkills("white").indexOf("naru") >= 0){
+    var cand = null;
+    ownSelectable("white").forEach(function(m){
+      if (m.naruCandidate || m.promoted) return;
+      if (!cand || m.y > cand.y) cand = m;
+    });
+    if (cand && (cand.y >= NARU_BOTTOM_Y ? Math.random() < 0.92
+                : remainingTurns() >= 5 ? Math.random() < 0.75
+                : Math.random() < 0.4))
+      grantNaru("white", cand, false);
   }
   /* 滅びのバーストストリーム: arm it when the beam line catches
      more enemies than allies (the aim preview shows the band, so
@@ -7037,7 +7296,8 @@ function bindConn(c, asHost){
     }
     else if (msg.type === "hammerStart" || msg.type === "hammerRelease" ||
              msg.type === "rensei" || msg.type === "kaki" ||
-             msg.type === "atfield" || msg.type === "wildDrive"){
+             msg.type === "atfield" || msg.type === "naru" ||
+             msg.type === "wildDrive"){
       queueOrApplyRemoteAction(msg, asHost ? "white" : "black");
     }
     else if (msg.type === "shot"){
