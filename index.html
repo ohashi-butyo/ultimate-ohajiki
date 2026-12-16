@@ -1392,8 +1392,8 @@ var SKILLS = [
    flavor:"酔えば酔うほど強い"},
   {id:"hp", name:"HP", rarity:"rare", weight:6,
    tag:"常時・自動で発動",
-   desc:"自分のコマ全てにHP（ハート3つ）が付く。敵コマに当てると、その敵にもHPを押し付ける。HPのあるコマは敵とぶつかるたびハートが1つ減り、3回当たるとその場で消滅する。押し付けた当たりでも1つ減るので、敵はあと2回当たれば消える。ハートはコマの上に表示される。回数制限なし。",
-   risk:"自分のコマも敵とぶつかるたびハートが減る。自分から当てに行っても減るし、ハートが1つのコマがぶつかると消滅してしまう。味方同士の当たりや、そっと触れる程度では減らない。消滅は落下じゃないので100禁や命綱では助からず、カキフライ化してもハートは消えない。軸のコマが消滅したら、つないだコマも一緒に落ちる。",
+   desc:"自分のコマ全てにHP（ハート3つ）が付く。敵コマに当てると、その敵にもHPを押し付ける。HPのあるコマは、自分から敵に当たった時にハートが1つ減り、3回自分から当たるとその場で消滅する。敵にぶつけられただけでは減らない。ただしバットで打たれた時は1つ減る。グングニルの風圧みたいな間接的なものでは減らないし、風圧で吹き飛んで敵にぶつかっても減らない。ハートはコマの上に表示される。回数制限なし。",
+   risk:"自分のコマも自分から敵に当たるたびハートが減る。ハートが1つのコマで当てに行くと、当てた瞬間に自分が消滅してしまう。押し付けた敵も、敵が自分から当てに来るたび減っていく。味方同士の当たりや、そっと触れる程度では減らない。消滅は落下じゃないので100禁や命綱では助からず、カキフライ化してもハートは消えない。軸のコマが消滅したら、つないだコマも一緒に落ちる。",
    flavor:"ハートを押し付けろ"},
   /* 天鳳 never comes from the weighted pool: drawOffers rolls it
      separately at exactly 0.001% for every single offer slot */
@@ -1686,20 +1686,21 @@ function skillArt(id){
       '<text x="34" y="34" text-anchor="middle" font-size="13" font-weight="800" fill="#a83c0e" font-family="\'Shippori Mincho B1\',serif">酒</text>' +
       burst(66, 30, 9, "#f6c945"),
     /* HP: your stones carry three hearts, and the foe you strike
-       gets the same hearts imposed — one already cracked by the
-       hit, three hits and it vanishes where it stands */
+       gets the same hearts imposed in full — the striker is the
+       one who cracks a heart, three self-made hits and it
+       vanishes where it stands */
     hp:
       heart(22, 26, 8, "#e5484d", "#8f1d22") +
       heart(40, 26, 8, "#e5484d", "#8f1d22") +
-      heart(58, 26, 8, "#e5484d", "#8f1d22") +
+      heart(58, 26, 8, "rgba(90,70,50,.22)", "rgba(90,70,50,.6)") +
+      '<path d="M55 19 l4 6 l-4 4 l5 6" fill="none" stroke="#8f1d22" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>' +
       me(40, 62, 16) +
       arrow(58, 56, 76, 50, "#2a9d8f", 4.2) +
       burst(82, 48, 12, "#f6c945") +
       foe(98, 58, 15) +
       heart(80, 26, 8, "#e5484d", "#8f1d22") +
       heart(98, 26, 8, "#e5484d", "#8f1d22") +
-      heart(116, 26, 8, "rgba(90,70,50,.22)", "rgba(90,70,50,.6)") +
-      '<path d="M113 19 l4 6 l-4 4 l5 6" fill="none" stroke="#8f1d22" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
+      heart(116, 26, 8, "#e5484d", "#8f1d22"),
     /* 天鳳: a golden phoenix spreads its wings over the board and
        the round is decided before a single stone is flicked */
     tenhou:
@@ -1766,7 +1767,7 @@ var batPending = null;   // バット: shot stone that will swing {stoneId, colo
 var batFx = [];          // バット: {x, y, t0} home-run pop
 var suikenFx = [];       // 酔拳: {x, y, ux, uy, dev, t0} wobble launch pop
 var hpFx = [];           // HP: {x, y, t0, text, big, burst, seed} impose / hurt / vanish pops
-var HP_MAX = 3;          // hearts per HP stone: three enemy hits and it vanishes
+var HP_MAX = 3;          // hearts per HP stone: three self-made hits and it vanishes
 var HP_HIT_MIN = 170;    // closing speed a contact needs to count as a hit
 var HP_GRACE_MS = 450;   // brief invulnerability after losing a heart
 var atFieldFx = [];      // ATフィールド: {x, y, t0, big} octagonal barrier
@@ -2073,6 +2074,10 @@ function applyGungnirWind(o, perp, speed){
   spear.windApplied[o.id] = true;
   var side = gungnirWindSide(perp, o.id, spear.stoneId);
   var imp = gungnirWindImpulse(Math.abs(perp), speed, o.mass);
+  /* HP: wind pressure is indirect — it never cracks a heart, and
+     crashing into an enemy on the gust does not count as hitting
+     it yourself either (hpIndirect, spent on that contact) */
+  o.hpIndirect = true;
   o.vx += -spear.uy * side * imp;
   o.vy += spear.ux * side * imp;
   o.spin = (o.spin || 0) + side * 2.4;
@@ -2295,14 +2300,17 @@ function skewerStone(o){
     if (v){ v.vx = carrier.vx; v.vy = carrier.vy; }
   });
   o.spin = 0;
-  /* HP: the skewer is a solid enemy hit — hearts are imposed and
-     cracked on the victim, and the carrier cracks one of its own.
-     Either stone vanishing here simply leaves the shaft. */
+  /* HP: the carrier charged in itself, so it cracks one of its
+     own hearts; the skewer is a direct weapon hit like the bat,
+     so the victim is imposed on and cracks one too. Either stone
+     vanishing here simply leaves the shaft. The carried victim
+     crashing on after release is indirect, not a self-made hit. */
   if (o.color !== carrier.color){
     hpImpose(carrier, o);
     hpDamage(o);
     hpDamage(carrier);
   }
+  o.hpIndirect = true;
   spearFx.push({x:o.x, y:o.y, t0:performance.now(), text:"串刺し！", big:false});
   if (spearFx.length > 5) spearFx.shift();
   spearPierceSound();
@@ -2315,12 +2323,18 @@ function skewerStone(o){
 
 /* HP: always on, no button. Every stone of a holder carries three
    hearts from the round start, and striking an enemy stone imposes
-   the same hearts on it. An HP stone loses one heart per solid
-   enemy contact — struck or striking, it counts either way — and
-   vanishes on the spot at zero. Ally contact and soft touches
-   never count, a deployed ATフィールド and a just-fried stone's
-   shield refuse the contact, and a brief grace after each heart
-   lost stops one rattling cluster from draining all three.
+   the same hearts on it in full. An HP stone loses one heart only
+   when it hits an enemy itself — moving into the enemy under its
+   own momentum — and vanishes on the spot at zero; being rammed
+   costs nothing. Direct weapon hits are the exception: a bat hit
+   (and the グングニル skewer) cracks the victim's heart too, while
+   indirect pressure like the グングニル wind never does, not even
+   when the gust slams the stone into an enemy (hpIndirect marks
+   that borrowed momentum until the contact or the stop spends
+   it). Ally contact and soft touches never count, a deployed
+   ATフィールド and a just-fried stone's shield refuse the
+   contact, and a brief grace after each heart lost stops one
+   rattling cluster from draining all three.
    Vanishing is not falling: 100禁 never swaps it, the rope cannot
    haul it back, and a vanished axis still drags its tied partner
    down. A fried holder stone cannot impose new hearts, but hearts
@@ -2369,15 +2383,21 @@ function hpVanish(s){
   dragRopePartners(s); // a vanished axis takes its tied stone down
   updateStatus();
 }
-/* one solid enemy contact: impose first (the striker must actually
-   be moving into the enemy), then both HP stones lose a heart —
-   so the imposing hit itself already cracks one heart */
+/* one solid enemy contact: only the stone that hit the enemy
+   itself — actually moving into it, not carried there by wind,
+   bat flight or the spear — imposes hearts and cracks one of
+   its own. The stone that was rammed loses nothing. Head-on,
+   both were moving in, so both crack one. */
 function hpContact(a, b, aApproach, bApproach, closing, aWall, bWall){
   if (a.color === b.color || closing < HP_HIT_MIN) return;
-  if (!bWall && aApproach > 60) hpImpose(a, b);
-  if (!aWall && bApproach > 60) hpImpose(b, a);
-  if (!aWall && !a.kakiShield) hpDamage(a);
-  if (!bWall && !b.kakiShield) hpDamage(b);
+  var aSelf = !aWall && aApproach > 60 && !a.hpIndirect;
+  var bSelf = !bWall && bApproach > 60 && !b.hpIndirect;
+  if (aApproach > 60) a.hpIndirect = false; // borrowed momentum spent
+  if (bApproach > 60) b.hpIndirect = false;
+  if (aSelf && !bWall) hpImpose(a, b);
+  if (bSelf && !aWall) hpImpose(b, a);
+  if (aSelf && !a.kakiShield) hpDamage(a);
+  if (bSelf && !b.kakiShield) hpDamage(b);
 }
 function hpImposeSound(){ // hearts stamped on: a bright double pop
   if (!soundOn) return;
@@ -2523,7 +2543,7 @@ function makeStone(id, color, x, y, isChild){
           kaki:false, kakiPower:false, kakiShield:false, atfield:false,
           comboDoomed:false, airT:0, airDur:0,
           naruCandidate:false, promoted:false,
-          hp:null, hpGraceUntil:0, hpHurtT:0,
+          hp:null, hpGraceUntil:0, hpHurtT:0, hpIndirect:false,
           carStyle:null, carAngle:0, driving:false,
           r:stoneRadius(color), mass:stoneMass(color)};
   if (isChild) st.r = Math.max(16, st.r * 0.62); // only the child is small;
@@ -5283,15 +5303,13 @@ function drawAim(t){
         ctx.strokeStyle = "rgba(217,53,44,.95)"; ctx.lineWidth = 5; ctx.stroke();
         drawStoneBadge(o, "相打ち！", "#b32318");
       } else if (o.color !== s.color && arrive >= HP_HIT_MIN){
-        /* HP: what this hit does to the hearts — impose them, or
-           crack the last one and vanish the stone where it stands;
-           a one-heart shooter vanishes on its own hit too */
-        if (o.hp === 1)
-          drawStoneBadge(o, "当たれば消滅！", "#c0271b", 46);
-        else if (o.hp == null && !s.kaki && hasSkill(s.color, "hp"))
+        /* HP: what this hit does to the hearts — the target only
+           gets them imposed; the shooter cracks one of its own,
+           and a one-heart shooter vanishes on its own hit */
+        if (o.hp == null && !s.kaki && hasSkill(s.color, "hp"))
           drawStoneBadge(o, "HP付与！", "#d6336c", 46);
         if (s.hp === 1)
-          drawStoneBadge(s, "自分も消滅！", "#c0271b", 46);
+          drawStoneBadge(s, "当てたら自分が消滅！", "#c0271b", 46);
       }
       }
       // shooter deflection, short and quiet
@@ -6382,7 +6400,7 @@ function stepPhysics(dt){
       if (spear && s.id === spear.stoneId)
         dec *= 1 + 0.10 * spear.victims.length; // the load drags
       var nsp = Math.max(0, sp - dec);
-      if (nsp < 6) nsp = 0;
+      if (nsp < 6){ nsp = 0; s.hpIndirect = false; } // stopped: borrowed momentum gone
       s.vx *= nsp / sp; s.vy *= nsp / sp;
     }
     if (s.spin){
@@ -6638,8 +6656,9 @@ function stepPhysics(dt){
           }
         }
         /* HP: a solid enemy contact imposes hearts and cracks one
-           on every HP stone involved. A combo trade is already
-           blowing both stones off, so it never also stamps hearts. */
+           on the stone that hit the enemy itself; the rammed stone
+           loses nothing. A combo trade is already blowing both
+           stones off, so it never also stamps hearts. */
         if (!a.comboDoomed && !b.comboDoomed)
           hpContact(a, b, aApproach, bApproach, Math.abs(vn), aWall, bWall);
         if (!a.alive) break; // vanished in the contact: no more pairs
@@ -6814,6 +6833,7 @@ function fire(stone, vx, vy, fromRemote, opts){
     shotSpd / (MAX_SPEED * powerMul(stone.color, stone)), 1 / PULL_CURVE);
   comboShot = (comboActiveForStone(stone) && pullEquiv >= COMBO_PULL_MIN)
     ? {stoneId:stone.id, color:stone.color} : null;
+  stone.hpIndirect = false; // flicked by its owner: its hits are its own
   stone.vx = vx; stone.vy = vy;
   phase = "moving"; aiming = null; skillSelect = null;
   thock();
@@ -6928,6 +6948,7 @@ function fire(stone, vx, vy, fromRemote, opts){
 }
 
 function onSettled(){
+  stones.forEach(function(s){ s.hpIndirect = false; });
   if (mode === "guest"){
     // wait for host's authoritative state
     phase = "sync"; updateStatus();
@@ -7112,6 +7133,7 @@ function applyState(msg){
     else if (typeof ms.hp === "number" && isFinite(ms.hp))
       s.hp = Math.max(0, Math.min(HP_MAX, ms.hp | 0));
     s.hpGraceUntil = 0;
+    s.hpIndirect = false;
   });
   hammer = null; skillSelect = null; drive = null; comboShot = null;
   gungnirArmed = null; spear = null;
@@ -8181,7 +8203,7 @@ function guidanceText(){
     return "酔拳：威力1.6倍・ブレ最大±" +
       Math.round(suikenMaxDevDeg(turn, remainingTurns())) + "°";
   if (phase === "aim" && hasSkill(turn, "hp"))
-    return "HP：当てた敵にハートを押し付け・3回当たると消滅（自分のコマも）";
+    return "HP：当てた敵にハート押し付け・自分から当たると♥-1（3回で消滅）";
   if (phase === "aim" && comboActive(turn))
     return "断捨離コンボ：70%以上で当てると相打ち";
   return "";
@@ -8731,12 +8753,16 @@ function applyBatHit(sw){
   if (!hits.length) return; // still sweeping, nothing met yet
   hits.forEach(function(o){
     sw.hitIds[o.id] = true;
-    /* HP: the bat's hit imposes and cracks hearts like any solid
-       enemy contact; a stone that vanishes is not launched. The
-       batter itself never cracks a heart for swinging. */
+    /* HP: the bat is a direct weapon hit, so the victim is
+       imposed on and cracks one heart even though it never hit
+       anything itself; a stone that vanishes is not launched.
+       The batter cracks nothing for swinging (its own stone
+       contact on the way in already counted). Crashing on after
+       the home-run flight is indirect, not a self-made hit. */
     hpImpose(batter, o);
     hpDamage(o);
     if (!o.alive) return;
+    o.hpIndirect = true;
     var dx = o.x - batter.x, dy = o.y - batter.y;
     var d = Math.hypot(dx, dy) || 1;
     var speed = batLaunchSpeed(o.mass);
@@ -9402,16 +9428,13 @@ function cpuShot(){
       var score = cpuComboTrade && !m.kaki
         ? dist + block * 1.6 + Math.random() * 40
         : dist + block - (420 - edgeDist) * 0.9 + Math.random() * 70;
-      /* HP: striking imposes hearts and cracks them, so a target
-         already down to one heart is worth a detour and a fresh
-         impose is worth a nudge — but the shooter's own hearts
-         crack on the same contact, and a one-heart shooter
-         vanishes by attacking at all */
-      if (f.hp === 1) score -= 430;
-      else if (f.hp === 2) score -= 170;
-      else if (f.hp == null && !m.kaki && hasSkill("white", "hp"))
+      /* HP: striking imposes hearts on the target in full, worth
+         a nudge — but only the shooter's own heart cracks on the
+         contact, and a one-heart shooter vanishes by attacking
+         at all, so keep it out of enemy contact */
+      if (f.hp == null && !m.kaki && hasSkill("white", "hp"))
         score -= 140;
-      if (m.hp === 1) score += f.hp === 1 ? 150 : 540;
+      if (m.hp === 1) score += 540;
       else if (m.hp === 2) score += 120;
       else if (m.hp === 3) score += 55;
       // jet recoil: prefer a shooter with nobody standing behind it
