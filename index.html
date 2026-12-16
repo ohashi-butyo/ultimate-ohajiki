@@ -1334,8 +1334,8 @@ var SKILLS = [
    risk:"車になったコマは爆発で失われる。味方も巻き込むし、道筋には長さの上限がある。"},
   {id:"burst", name:"滅びのバーストストリーム", rarity:"epic", weight:3.5,
    tag:"自分の番に発動｜1ラウンド1回",
-   desc:"ボタンを押してからコマを弾くと、弾いた方向の一直線上を白いドラゴンがビームで撃ち、線上のコマをまとめて吹き飛ばす。",
-   risk:"味方も巻き込まれる。狙う前に、直線上に味方がいないか確認しよう。"},
+   desc:"ボタンを押してからコマを弾くと、弾いた方向の一直線上6マス先までを白いドラゴンがビームで撃ち、線上のコマを敵も味方もまとめて吹き飛ばす。",
+   risk:"味方も消し飛ぶ。狙う前に、直線上6マス以内に味方がいないか確認しよう。"},
   /* 天鳳 never comes from the weighted pool: drawOffers rolls it
      separately at exactly 0.001% for every single offer slot */
   {id:"tenhou", name:"天鳳", rarity:"legend", weight:0,
@@ -1669,22 +1669,24 @@ function jetBlastSpeed(shooter, victim, frac){
          Math.pow(1.35, skillCount(shooter.color, "jet") - 1);
 }
 /* 滅びのバーストストリーム: every stone standing on the straight
-   line ahead of the shooter is caught by the beam, allies included.
-   Shared by the shot itself and its aim guide, so the rings shown
-   while aiming are exactly the stones that will be blown away. */
+   line ahead of the shooter, within the beam's reach, is caught by
+   the beam — enemies and allies alike, both blown away. Shared by
+   the shot itself and its aim guide, so the rings shown while
+   aiming are exactly the stones that will be blown away. */
 var BURST_HALF = 88; // beam half-width the stone centres are tested against
+var BURST_RANGE = 600; // beam reach: 6 board cells (grid step is ~100)
 function burstVictims(stone, ux, uy){
   return stones.filter(function(o){
     if (o === stone || !o.alive) return false;
     var dx = o.x - stone.x, dy = o.y - stone.y;
     var along = dx * ux + dy * uy;
-    if (along < (stone.r || R) * 0.4) return false;
+    if (along < (stone.r || R) * 0.4 || along > BURST_RANGE) return false;
     var perp = Math.abs(dx * -uy + dy * ux);
     return perp <= BURST_HALF + (o.r || R) * 0.3;
   });
 }
 function burstBeamLength(x, y, ux, uy){
-  var len = 4000;
+  var len = BURST_RANGE; // 6 cells, or the board edge if that comes first
   if (ux > 0.0001) len = Math.min(len, (BOARD_W - x) / ux);
   if (ux < -0.0001) len = Math.min(len, (0 - x) / ux);
   if (uy > 0.0001) len = Math.min(len, (BOARD_H - y) / uy);
@@ -3671,6 +3673,7 @@ function drawAim(t){
     ctx.beginPath();
     ctx.moveTo(0, -BURST_HALF); ctx.lineTo(beamLen, -BURST_HALF);
     ctx.moveTo(0, BURST_HALF); ctx.lineTo(beamLen, BURST_HALF);
+    ctx.moveTo(beamLen, -BURST_HALF); ctx.lineTo(beamLen, BURST_HALF);
     ctx.stroke(); ctx.setLineDash([]);
     ctx.restore();
     burstVictims(s, ux, uy).forEach(function(o){
@@ -5329,7 +5332,7 @@ function guidanceText(){
   }
   if (burstArmed){
     var bWho = mode === "local" ? displayName(burstArmed.color) + "：" : "";
-    return bWho + "弾くと一直線ビーム！味方も巻き込む";
+    return bWho + "弾くと6マス一直線ビーム！味方も消し飛ぶ";
   }
   if (skillSelect){
     var who = mode === "local" ? displayName(turn) + "：" : "";
