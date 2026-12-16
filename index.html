@@ -64,9 +64,30 @@
     background:rgba(22,16,10,.82); color:#f2eee3;
     border-bottom:1px solid rgba(255,226,170,.16);}
   body.menuMode #topBar{display:none;}
-  .playerSide{display:flex; align-items:center; gap:7px; min-width:0; justify-self:start;
-    padding:5px 10px; border-radius:999px; border:1px solid transparent;}
-  .playerSide.right{justify-self:end;}
+  .playerSide{display:flex; flex-direction:column; align-items:flex-start; gap:3px;
+    min-width:0; width:max-content; max-width:min(280px, 100%); justify-self:start;
+    padding:5px 10px; border-radius:16px; border:1px solid transparent;}
+  .playerSide.right{justify-self:end; align-items:flex-end;}
+  .playerMain{display:flex; align-items:center; gap:7px; min-width:0; max-width:100%;}
+  /* held skills: always visible under each name, rarity frame kept,
+     a spent once-per-round skill goes dim until the next round */
+  .heldSkills{display:flex; flex-wrap:wrap; gap:3px; align-items:center;
+    min-height:19px; max-width:100%;}
+  .playerSide.right .heldSkills{justify-content:flex-end;}
+  .heldSkill{position:relative; width:27px; aspect-ratio:132 / 92; flex:none;
+    border-radius:5px; overflow:hidden; border:2px solid #9aa3b2;
+    background:#e8c078; line-height:0;}
+  .heldSkill.rare{border-color:#3b82f6;
+    box-shadow:0 0 0 1px rgba(59,130,246,.55);}
+  .heldSkill.epic{border-color:#8b5cf6; box-shadow:0 0 0 1.5px #f0b429;}
+  .heldSkill .skillArt{width:100%; display:block;}
+  .heldSkill svg{width:100%; height:100%; display:block;}
+  .heldSkill.used{opacity:.34; filter:grayscale(.85);}
+  .heldSkill .heldCount{position:absolute; right:1px; bottom:1px;
+    padding:0 3px; border-radius:999px; background:rgba(22,16,10,.82);
+    color:#f7f1e3; font-size:9px; font-weight:900; line-height:1.3;}
+  .heldEmpty{font-size:.64rem; font-weight:700; letter-spacing:.06em;
+    color:rgba(242,238,227,.48); white-space:nowrap;}
   .playerSide.active{background:rgba(224,168,60,.20); border-color:rgba(224,168,60,.45);}
   .stoneDot{width:18px; height:18px; border-radius:50%; flex:none;
     box-shadow:inset -2px -3px 5px rgba(0,0,0,.35), 0 1px 2px rgba(0,0,0,.5);}
@@ -198,10 +219,16 @@
   @media (max-width:560px){
     #topBar{gap:3px; padding-left:calc(6px + env(safe-area-inset-left,0px));
       padding-right:calc(6px + env(safe-area-inset-right,0px));}
-    .playerSide{gap:3px; padding:4px 5px;}
-    .playerSide .who{font-size:.76rem; max-width:3.4em;}
+    .playerSide{gap:2px; padding:4px 5px;}
+    .playerMain{gap:3px;}
+    .heldSkills{gap:2px; min-height:15px;}
+    .heldSkill{width:21px; border-width:1.5px; border-radius:4px;}
+    .heldEmpty{font-size:.55rem;}
+    .playerSide .who{font-size:.76rem; max-width:3.8em; flex:none;}
     .playerSide .pips{font-size:.6rem; letter-spacing:0;}
-    .playerSide .remain{font-size:.6rem;}
+    /* narrow portrait: the name and skill icons matter more than the
+       shots-left count, which the turn line still flags at the end */
+    .playerSide .remain{display:none;}
     .stoneDot{width:13px; height:13px;}
     #centerInfo{overflow:hidden;}
     #turnLine{font-size:.78rem; gap:4px;}
@@ -476,6 +503,8 @@
     .homeRules{min-height:2.55rem;}
     #viewBattle .col{display:grid; grid-template-columns:1fr 1fr;}
     #viewBattle .col .ghost{grid-column:1 / -1;}
+    .heldSkills{min-height:16px;}
+    .heldSkill{width:23px;}
     .skillOpt{min-height:8.6rem; padding:9px 8px 11px; gap:6px;}
     .trialList .trialOpt{min-height:0; padding:7px 6px 9px; gap:5px;}
     .trialList .trialOpt .sName{font-size:.86rem;}
@@ -501,20 +530,26 @@
 <div id="app">
   <header id="topBar">
     <div class="playerSide" id="blackSide">
-      <span class="stoneDot" id="blackDot"></span>
-      <span class="who" id="blackWho">黒</span>
-      <span class="pips" id="blackPips" aria-label="黒のラウンドスコア"></span>
-      <span class="remain" id="blackRemain"></span>
+      <div class="playerMain">
+        <span class="stoneDot" id="blackDot"></span>
+        <span class="who" id="blackWho">黒</span>
+        <span class="pips" id="blackPips" aria-label="黒のラウンドスコア"></span>
+        <span class="remain" id="blackRemain"></span>
+      </div>
+      <div class="heldSkills" id="blackSkills" aria-label="黒のスキル"></div>
     </div>
     <div id="centerInfo">
       <div id="roundText">ラウンド1</div>
       <div id="turnLine"><span id="turnStone"></span><span id="turnText">黒の番</span></div>
     </div>
     <div class="playerSide right" id="whiteSide">
-      <span class="remain" id="whiteRemain"></span>
-      <span class="pips" id="whitePips" aria-label="白のラウンドスコア"></span>
-      <span class="who" id="whiteWho">白</span>
-      <span class="stoneDot" id="whiteDot"></span>
+      <div class="playerMain">
+        <span class="remain" id="whiteRemain"></span>
+        <span class="pips" id="whitePips" aria-label="白のラウンドスコア"></span>
+        <span class="who" id="whiteWho">白</span>
+        <span class="stoneDot" id="whiteDot"></span>
+      </div>
+      <div class="heldSkills" id="whiteSkills" aria-label="白のスキル"></div>
     </div>
     <div id="topActions">
       <button id="btnSound" aria-label="音を消す" title="音のオン・オフ">&#9834;</button>
@@ -543,7 +578,7 @@
     <div class="overlay" id="menuOverlay">
       <div class="card">
         <h1>コマ落とし対戦</h1>
-        <p>自分の石を引っ張って離すと弾く。相手の石を全部落とすか、10手ずつ打ち終わった時の判定でラウンド勝利。3ラウンド先取で優勝。</p>
+        <p>自分の石を引っ張って離すと弾く。相手の石を全部落とすか、二人で合計14ターン打ち終わった時の判定でラウンド勝利。3ラウンド先取で優勝。</p>
         <p class="portraitNote">横向きにすると盤面が大きくなるよ。</p>
 
         <!-- main menu: name entry, battle / settings squares, rules wide below -->
@@ -708,8 +743,8 @@
           </div>
           <ul class="rules">
             <li><b>操作</b>：自分の石を引っ張って離すと、その反対方向へ弾く。短い引きは細かい位置調整に、強い引きは細かく力を加減できるよ。画面の端まで引いてそのまま待つと、パワーをためられる</li>
-            <li><b>勝敗</b>：相手の石を全部落としたらラウンド勝利。お互い10手ずつ打ち終わっても決まらなければ、残っている石が多い方、同数なら石の中心までの距離の合計が小さい方の勝ち。3ラウンド先取で優勝。自分の石も落ちるので注意</li>
-            <li><b>スキル</b>：ラウンド前にルーレットで止まった3つから1つ選ぶ。絵を見れば効果が分かるよ。次のラウンドにも残る。枠の色はレアリティで、灰色がコモン、青がレア、紫と金がエピック。「オールマイト」は、10手ずつ打ち終わった時に敵が1個でも残っていると判定に関係なく敗北する。「100均の命綱」は、ラウンド開始前に自分のコマを「軸にするコマ」→「つなぐコマ」の順にタップして綱でつなぐ。軸じゃない方が落ちそうになると綱で軸へ引き戻されるけど、軸が落ちるとつながったコマも一緒に落ちる。「100禁」は、落ちるはずのコマが必ず助かる代わりに相手のコマになってしまう。「ハンマー投げ」「人体錬成」「カキフライ」「ワイルド・スピード」は自分の番に盤面のボタンから発動できて、どれも1ラウンドに1回まで。「ハンマー投げ」は軸にするコマと回すコマをタップすると自動で回り始め、5回転までに画面をタップすると接線方向へ飛ぶ。最初はゆっくりで、後半に急加速して威力も大きく増える。盤面上のメーターが満タンになると勝手に飛んでいく。タイミングを外すと味方に当たったり自分が落ちたりする。「人体錬成」は2回行動する味方を1人選ぶと、残りの味方からランダムに選ばれた1人が生贄として魔法陣に消えて、選んだコマだけがその番に2回弾ける。「カキフライ」は味方1人に能力を与え、そのコマが敵に当たると相手がカキフライになって、そのラウンド中はスキルの恩恵を受けられなくなる。ただし当たったその手では落ちない。「ワイルド・スピード」は味方1人を車にして、指やマウスで描いた道筋を走らせ、走り終わると爆発して近くのコマを吹っ飛ばす。車になったコマは爆発で失われる。道筋には長さの上限がある</li>
+            <li><b>勝敗</b>：相手の石を全部落としたらラウンド勝利。二人で合計14ターン打ち終わっても決まらなければ、残っている石が多い方、同数なら石の中心までの距離の合計が小さい方の勝ち。3ラウンド先取で優勝。自分の石も落ちるので注意</li>
+            <li><b>スキル</b>：ラウンド前にルーレットで止まった3つから1つ選ぶ。絵を見れば効果が分かるよ。次のラウンドにも残る。対局中は上部の名前の下に両者のスキルがアイコンで並んでいて、1ラウンド1回までのスキルを使い終わると薄くなるよ。枠の色はレアリティで、灰色がコモン、青がレア、紫と金がエピック。「オールマイト」は、二人で合計14ターン打ち終わった時に敵が1個でも残っていると判定に関係なく敗北する。「100均の命綱」は、ラウンド開始前に自分のコマを「軸にするコマ」→「つなぐコマ」の順にタップして綱でつなぐ。軸じゃない方が落ちそうになると綱で軸へ引き戻されるけど、軸が落ちるとつながったコマも一緒に落ちる。「100禁」は、落ちるはずのコマが必ず助かる代わりに相手のコマになってしまう。「ハンマー投げ」「人体錬成」「カキフライ」「ワイルド・スピード」は自分の番に盤面のボタンから発動できて、どれも1ラウンドに1回まで。「ハンマー投げ」は軸にするコマと回すコマをタップすると自動で回り始め、5回転までに画面をタップすると接線方向へ飛ぶ。最初はゆっくりで、後半に急加速して威力も大きく増える。盤面上のメーターが満タンになると勝手に飛んでいく。タイミングを外すと味方に当たったり自分が落ちたりする。「人体錬成」は2回行動する味方を1人選ぶと、残りの味方からランダムに選ばれた1人が生贄として魔法陣に消えて、選んだコマだけがその番に2回弾ける。「カキフライ」は味方1人に能力を与え、そのコマが敵に当たると相手がカキフライになって、そのラウンド中はスキルの恩恵を受けられなくなる。ただし当たったその手では落ちない。「ワイルド・スピード」は味方1人を車にして、指やマウスで描いた道筋を走らせ、走り終わると爆発して近くのコマを吹っ飛ばす。車になったコマは爆発で失われる。道筋には長さの上限がある</li>
             <li><b>オンライン</b>：部屋を作ってコードをフレンドに送ってね。名前とコマの色・形・模様・描いた絵も相手に見えるよ</li>
           </ul>
           <div class="col">
@@ -797,7 +832,8 @@ var MAX_PULL = 240, MAX_SPEED = 1180, MIN_PULL = 16;
 var PULL_CURVE = 0.85;     // short pulls already move the stone for fine placement;
                            // the strong end of the pull is where power is metered finely
 var MATCH_TARGET = 3;      // first to 3 rounds wins the match
-var TURN_LIMIT = 10;       // shots per player per round; then count, then centre distance decides
+var TURN_LIMIT = 14;       // shared total turns per round, both players combined;
+                           // then count, then centre distance decides
 var PEER_PREFIX = "ohashi-koma-otoshi-";
 var CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 
@@ -814,7 +850,8 @@ var turn = "black";
 var startTurn = "black";
 var phase = "aim";         // draft | rope | aim | hammer | drive | moving | sync | over
 var winner = null;
-var shotsTaken = {black:0, white:0};  // shots fired this round, per player
+var shotsTaken = {black:0, white:0};  // shots fired this round, per player;
+                                      // their sum is the shared turn count
 var judgeReason = null;    // null (elimination) | "count" | "center" | "allmight"
 var lastShooter = null;
 var aiming = null;         // {stone, sx, sy, cx, cy}
@@ -879,7 +916,7 @@ var score = {black:0, white:0}, streak = 0, lastWinner = null, scoreCounted = fa
 /* skills: picked from 3 random offers before each round */
 var SKILLS = [
   {id:"jet", name:"ジェットエンジン", rarity:"common", weight:10},
-  {id:"mashi", name:"オールマイト", rarity:"common", weight:10},
+  {id:"mashi", name:"オールマイト", rarity:"rare", weight:6},
   {id:"brake", name:"ツルツル", rarity:"common", weight:10},
   {id:"danshari", name:"断捨離しすぎた", rarity:"common", weight:10},
   {id:"lifeline", name:"100均の命綱", rarity:"rare", weight:6},
@@ -1072,6 +1109,9 @@ function skillArt(id){
 }
 var skills = {black:[], white:[]};   // accumulated skill ids per colour (kept across rounds)
 var newlyPicked = {black:null, white:null};
+var pendingSkillPicks = {}; // online: opponent pick that arrived before our draft for that round
+var pendingRematch = null;  // online: next-round request that arrived before our round ended
+var draftSyncTimer = null;  // online draft watchdog: resend / re-ask until both picks are in
 var ropes = [];        // 100均の命綱: {color, axisId, partnerId, length, active, chosen, dragging}
 var ropeSetup = null;  // tying ropes before the round: {queue:[{color,ropeIndex}], idx, axisId}
 var pendingRopeChoices = []; // online: opponent's rope choices that arrived during the draft
@@ -1249,6 +1289,17 @@ function colorsClose(){
 
 function other(c){ return c === "black" ? "white" : "black"; }
 function isOnline(){ return mode === "host" || mode === "guest"; }
+/* Your own stones are always at the bottom of the screen. Black
+   starts at the bottom in board coordinates, so the white player
+   (the online guest) sees the board rotated 180 degrees, like
+   sitting on the far side. CPU / trial play as black, already at
+   the bottom; local two-player keeps the shared orientation.
+   Physics and the online protocol stay in board coordinates: only
+   rendering (render) and pointer input (toBoard) convert. */
+function viewFlipped(){
+  return mode !== "local" && mode !== "menu" && myColor === "white";
+}
+function viewSign(){ return viewFlipped() ? -1 : 1; }
 function myTurn(){
   if (phase !== "aim") return false;
   if (mode === "local") return true;
@@ -1712,14 +1763,14 @@ function drawRopes(t){
     var sag = taut ? 0 : Math.min(90, (rope.length - d) * 0.32);
     ctx.beginPath();
     ctx.moveTo(axis.x, axis.y);
-    ctx.quadraticCurveTo(mx, my + sag, partner.x, partner.y);
+    ctx.quadraticCurveTo(mx, my + sag * viewSign(), partner.x, partner.y);
     ctx.strokeStyle = taut ? "rgba(122,74,28,.95)" : "rgba(150,98,44,.8)";
     ctx.lineWidth = taut ? 7 : 5.5;
     ctx.lineCap = "round";
     ctx.stroke();
     ctx.beginPath();
     ctx.moveTo(axis.x, axis.y);
-    ctx.quadraticCurveTo(mx, my + sag, partner.x, partner.y);
+    ctx.quadraticCurveTo(mx, my + sag * viewSign(), partner.x, partner.y);
     ctx.strokeStyle = "rgba(232,196,138,.85)";
     ctx.lineWidth = 2.2;
     ctx.setLineDash([7, 6]);
@@ -1742,15 +1793,19 @@ function drawRopes(t){
    partner is still being chosen. */
 function drawAxisBadge(s, t){
   var r = s.r || R;
-  var bx = Math.max(28, Math.min(BOARD_W - 28, s.x + r * 0.82));
-  var by = Math.max(28, Math.min(BOARD_H - 28, s.y - r * 0.82));
+  var bx = Math.max(28, Math.min(BOARD_W - 28, s.x + viewSign() * r * 0.82));
+  var by = Math.max(28, Math.min(BOARD_H - 28, s.y - viewSign() * r * 0.82));
   ctx.beginPath(); ctx.arc(bx, by, 25, 0, 6.29);
   ctx.fillStyle = "#8a5a33"; ctx.fill();
   ctx.strokeStyle = "rgba(255,244,214,.95)"; ctx.lineWidth = 3.4; ctx.stroke();
   ctx.font = "900 29px 'Zen Kaku Gothic New',sans-serif";
   ctx.textAlign = "center"; ctx.textBaseline = "middle";
   ctx.fillStyle = "#fff6e0";
-  ctx.fillText("軸", bx, by + 1);
+  ctx.save();
+  ctx.translate(bx, by);
+  if (viewFlipped()) ctx.rotate(Math.PI);
+  ctx.fillText("軸", 0, 1);
+  ctx.restore();
 }
 function drawRopeMarks(t){
   ropes.forEach(function(rope){
@@ -1779,15 +1834,23 @@ function drawStone(s, t){
   ctx.globalAlpha = Math.max(0, alpha);
   // shadow
   ctx.beginPath();
-  ctx.ellipse(s.x + 7 + (s.falling ? s.fallT * 26 : 0), s.y + 11 + (s.falling ? s.fallT * 34 : 0),
+  ctx.ellipse(s.x + viewSign() * (7 + (s.falling ? s.fallT * 26 : 0)),
+              s.y + viewSign() * (11 + (s.falling ? s.fallT * 34 : 0)),
     r * 0.96, r * 0.88, 0, 0, 6.29);
   ctx.fillStyle = "rgba(60,38,10," + (0.34 * (1 - (s.falling ? s.fallT : 0))) + ")";
   ctx.fill();
-  if (s.carStyle) drawCar(s, r);
+  if (s.carStyle) drawCar(s, r); // the car turns with its travel direction
   else {
+    /* counter-rotate so shapes, faces and hand-drawn art stay
+       upright for the viewer on the far side */
+    ctx.save();
+    if (viewFlipped()){
+      ctx.translate(s.x, s.y); ctx.rotate(Math.PI); ctx.translate(-s.x, -s.y);
+    }
     if (s.kaki) drawKakiCoating(s, r);
     else drawStoneBody(ctx, s.x, s.y, r, profiles[s.color],
       s.color === "white" && colorsClose(), s.angle || 0);
+    ctx.restore();
   }
   ctx.restore();
 
@@ -1866,7 +1929,8 @@ function drawStoneBadge(s, text, bg){
   ctx.font = "900 27px 'Zen Kaku Gothic New',sans-serif";
   var w = ctx.measureText(text).width + 26;
   var bx = Math.max(w / 2 + 4, Math.min(BOARD_W - w / 2 - 4, s.x));
-  var by = Math.max(24, s.y - r - 26);
+  var by = viewFlipped() ? Math.min(BOARD_H - 24, s.y + r + 26)
+                         : Math.max(24, s.y - r - 26);
   ctx.beginPath();
   if (ctx.roundRect) ctx.roundRect(bx - w / 2, by - 19, w, 38, 19);
   else ctx.rect(bx - w / 2, by - 19, w, 38);
@@ -1874,7 +1938,11 @@ function drawStoneBadge(s, text, bg){
   ctx.strokeStyle = "rgba(255,244,214,.95)"; ctx.lineWidth = 3; ctx.stroke();
   ctx.textAlign = "center"; ctx.textBaseline = "middle";
   ctx.fillStyle = "#fff6e0";
-  ctx.fillText(text, bx, by + 1);
+  ctx.save();
+  ctx.translate(bx, by);
+  if (viewFlipped()) ctx.rotate(Math.PI);
+  ctx.fillText(text, 0, 1);
+  ctx.restore();
 }
 /* marks that sit over the stones: blessed stone, double-action stone,
    and the first stone picked while choosing */
@@ -2010,7 +2078,7 @@ function drawMagicFx(t){
     if (prog < 0.8 && fx.prof){
       var sc = 1 - prog / 0.8 * 0.85;
       ctx.globalAlpha = fade * (1 - prog / 0.8 * 0.7);
-      drawStoneBody(ctx, fx.x, fx.y - prog * 26, fx.r * sc, fx.prof, false, rot);
+      drawStoneBody(ctx, fx.x, fx.y - viewSign() * prog * 26, fx.r * sc, fx.prof, false, rot);
     }
     ctx.restore();
   });
@@ -2181,7 +2249,7 @@ function drawExplosionFx(t){
   dustFx.forEach(function(p){
     var prog = (t - p.t0) / 650;
     ctx.beginPath();
-    ctx.arc(p.x, p.y - prog * 16, p.r * (0.7 + prog * 1.1), 0, 6.29);
+    ctx.arc(p.x, p.y - viewSign() * prog * 16, p.r * (0.7 + prog * 1.1), 0, 6.29);
     ctx.fillStyle = "rgba(190,170,140," + (0.32 * (1 - prog)) + ")";
     ctx.fill();
   });
@@ -2479,18 +2547,19 @@ function drawAim(t){
   ctx.beginPath(); ctx.arc(s.x, s.y, (s.r || R) + 10 + tremble, 0, 6.29);
   ctx.strokeStyle = "rgba(255,250,235,.9)"; ctx.lineWidth = 4; ctx.stroke();
   var arcR = (s.r || R) + 21;
+  var arcStart = viewFlipped() ? Math.PI / 2 : -Math.PI / 2;
   ctx.beginPath();
-  ctx.arc(s.x, s.y, arcR, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2);
+  ctx.arc(s.x, s.y, arcR, arcStart, arcStart + Math.PI * 2);
   ctx.strokeStyle = "rgba(90,58,20,.30)"; ctx.lineWidth = 5; ctx.stroke();
   [0.25, 0.5, 0.75].forEach(function(q){
-    var qa = -Math.PI / 2 + q * Math.PI * 2;
+    var qa = arcStart + q * Math.PI * 2;
     ctx.beginPath();
     ctx.moveTo(s.x + Math.cos(qa) * (arcR - 6), s.y + Math.sin(qa) * (arcR - 6));
     ctx.lineTo(s.x + Math.cos(qa) * (arcR + 6), s.y + Math.sin(qa) * (arcR + 6));
     ctx.strokeStyle = "rgba(90,58,20,.55)"; ctx.lineWidth = 3; ctx.stroke();
   });
   ctx.beginPath();
-  ctx.arc(s.x, s.y, arcR, -Math.PI / 2, -Math.PI / 2 + power * Math.PI * 2);
+  ctx.arc(s.x, s.y, arcR, arcStart, arcStart + power * Math.PI * 2);
   ctx.strokeStyle = power >= .99 ? "#d9534a" : power > .7 ? "#e8843c" : "#e8a93c";
   ctx.lineWidth = 6 + power * 6; ctx.lineCap = "round"; ctx.stroke();
   var label = len < MIN_PULL ? "キャンセル" : "";
@@ -2500,14 +2569,22 @@ function drawAim(t){
     var lx = Math.max(80, Math.min(BOARD_W - 80, s.x - ux * ((s.r || R) + 62)));
     var ly = Math.max(42, Math.min(BOARD_H - 42, s.y - uy * ((s.r || R) + 62)));
     ctx.lineWidth = 7; ctx.strokeStyle = "rgba(70,45,15,.75)";
-    ctx.strokeText(label, lx, ly);
+    ctx.save();
+    ctx.translate(lx, ly);
+    if (viewFlipped()) ctx.rotate(Math.PI);
+    ctx.strokeText(label, 0, 0);
     ctx.fillStyle = "#ffd9d4";
-    ctx.fillText(label, lx, ly);
+    ctx.fillText(label, 0, 0);
+    ctx.restore();
   }
 }
 
 function render(t){
-  ctx.setTransform(dpr * cssW / BOARD_W, 0, 0, dpr * cssH / BOARD_H, 0, 0);
+  var scaleX = dpr * cssW / BOARD_W, scaleY = dpr * cssH / BOARD_H;
+  if (viewFlipped())
+    ctx.setTransform(-scaleX, 0, 0, -scaleY, dpr * cssW, dpr * cssH);
+  else
+    ctx.setTransform(scaleX, 0, 0, scaleY, 0, 0);
   drawBoard();
   // jet guide wash + plume sit under the stones
   var aimNow = currentAim();
@@ -2805,11 +2882,12 @@ function updateAimCharge(dt){
   if (!aiming || aiming.cpu) return;
   var dx = aiming.sx - aiming.cx, dy = aiming.sy - aiming.cy;
   var len = Math.hypot(dx, dy);
+  var sdx = dx * viewSign(), sdy = dy * viewSign(); // shot direction on screen
   var atEdge = len > 55 && (
-    (dx > 28 && aiming.clientX < 42) ||
-    (dx < -28 && aiming.clientX > window.innerWidth - 42) ||
-    (dy > 28 && aiming.clientY < 42) ||
-    (dy < -28 && aiming.clientY > window.innerHeight - 42));
+    (sdx > 28 && aiming.clientX < 42) ||
+    (sdx < -28 && aiming.clientX > window.innerWidth - 42) ||
+    (sdy > 28 && aiming.clientY < 42) ||
+    (sdy < -28 && aiming.clientY > window.innerHeight - 42));
   if (atEdge){
     aiming.bonus = Math.min(Math.max(0, MAX_PULL - len), (aiming.bonus || 0) + dt * 330);
   } else if (aiming.bonus){
@@ -2845,7 +2923,8 @@ requestAnimationFrame(loop);
 
 /* ================= game flow ================= */
 function aliveCount(c){ return stones.filter(function(s){ return s.color === c && s.alive; }).length; }
-function remainingShots(c){ return Math.max(0, TURN_LIMIT - shotsTaken[c]); }
+function totalShots(){ return shotsTaken.black + shotsTaken.white; }
+function remainingTurns(){ return Math.max(0, TURN_LIMIT - totalShots()); }
 function centerDistSum(c){
   return stones.reduce(function(sum, st){
     return st.color === c && st.alive
@@ -2856,7 +2935,7 @@ function centerDistSum(c){
 function fire(stone, vx, vy, fromRemote){
   if (phase !== "aim" || !stone.alive) return;
   /* 人体錬成: the actor shoots twice this turn; the first shot counts
-     toward the 10-shot limit, the second is the extra action */
+     toward the shared 14-turn limit, the second is the extra action */
   if (renseiState && renseiState.color === stone.color &&
       renseiState.stoneId === stone.id){
     renseiState.shotsLeft--;
@@ -2954,9 +3033,9 @@ function finishTurn(){
     phase = "aim";
     if (mode === "cpu" && turn === "white")
       cpuTimer = setTimeout(cpuShot, 800);
-  } else if (shotsTaken.black >= TURN_LIMIT && shotsTaken.white >= TURN_LIMIT){
+  } else if (totalShots() >= TURN_LIMIT){
     renseiState = null;
-    // both players have used their 10 shots. All Might first: its holder
+    // the shared 14 turns are used up. All Might first: its holder
     // loses unless every enemy stone is gone, whatever the count says.
     var blackFailed = hasSkill("black", "mashi") && w > 0;
     var whiteFailed = hasSkill("white", "mashi") && b > 0;
@@ -2985,6 +3064,7 @@ function finishTurn(){
       cpuTimer = setTimeout(cpuShot, 750);
     }
   }
+  maybeFollowOpponent();
   updateStatus();
 }
 
@@ -3061,6 +3141,7 @@ function applyState(msg){
     phase = "aim";
     processPendingRemoteActions();
   }
+  maybeFollowOpponent();
   updateStatus();
 }
 
@@ -3105,6 +3186,15 @@ function startGame(newMode, color, firstTurn, opts){
     ? {black:[trialSkill], white:[]}   // trial: only you carry the one skill
     : {black:[], white:[]};            // rematch: skills keep stacking
   newlyPicked = {black:trialSkill, white:null};
+  stopDraftSync();
+  pendingRematch = null;
+  Object.keys(pendingSkillPicks).forEach(function(r){
+    var n = Number(r);
+    /* keep this round's early pick (applied in beginDraft) and a
+       next-round / new-match pick the opponent already made */
+    if (n !== roundNum && n !== roundNum + 1 && n !== 1)
+      delete pendingSkillPicks[r];
+  });
   pendingShot = null;
   pendingRemoteActions = [];
   ropeSetup = null; pendingRopeChoices = [];
@@ -3245,6 +3335,104 @@ function renderOffers(picker, offers, sub){
     else cards.forEach(function(c){ c.landed = true; });
   }
 }
+/* ---- online draft sync ----
+   The two terminals do not change rounds at the same instant: one
+   player can click through to the next round and pick a skill while
+   the other is still settling the last shot or reading the result.
+   A pick that arrives early used to be dropped, leaving the picker
+   waiting forever. So early picks are buffered and applied when our
+   draft for that round starts, sitting on the result screen while
+   the opponent has already moved on follows them into the next
+   draft, and while drafting we periodically resend our own pick and
+   re-ask for theirs until both are in. */
+function stopDraftSync(){
+  if (draftSyncTimer){ clearInterval(draftSyncTimer); draftSyncTimer = null; }
+}
+function startDraftSync(){
+  if (draftSyncTimer || !isOnline()) return;
+  draftSyncTimer = setInterval(function(){
+    if (!isOnline() || phase !== "draft" || !draft || draft.stage === "reveal"){
+      stopDraftSync();
+      return;
+    }
+    if (newlyPicked[myColor] && newlyPicked[other(myColor)]){
+      revealSkills(); // both in but the reveal was missed somehow
+      return;
+    }
+    if (conn && conn.open){
+      try{
+        conn.send({type:"skillSync", round:roundNum,
+                   skill:newlyPicked[myColor] || null});
+      }catch(e){ /* channel hiccup: the next tick retries */ }
+    }
+  }, 1800);
+}
+function advanceToOpponentRound(targetRound){
+  if (!isOnline() || phase !== "over") return false;
+  var next = other(startTurn);
+  if (targetRound === 1 && matchWinnerColor()){
+    startGame(mode, myColor, next, {keepProfiles:true}); // new match
+    return true;
+  }
+  if (targetRound === roundNum + 1){
+    startGame(mode, myColor, next, {keepScore:true}); // next round
+    return true;
+  }
+  return false;
+}
+/* called whenever our round ends: if the opponent already asked for
+   the next round (or already picked its skill), follow them instead
+   of sitting on the result screen out of step */
+function maybeFollowOpponent(){
+  if (!isOnline() || phase !== "over") return;
+  if (pendingRematch){
+    var rematch = pendingRematch;
+    pendingRematch = null;
+    startGame(mode, myColor, rematch.startTurn || other(startTurn),
+              rematch.newMatch ? {keepProfiles:true} : {keepScore:true});
+    return;
+  }
+  if (pendingSkillPicks[roundNum + 1])
+    advanceToOpponentRound(roundNum + 1);
+  else if (matchWinnerColor() && pendingSkillPicks[1])
+    advanceToOpponentRound(1);
+}
+function applyOpponentSkill(skillId, round, quiet){
+  if (!isOnline() || !SKILL_MAP[skillId]) return false;
+  var opp = other(myColor);
+  if (typeof round !== "number" || !isFinite(round)) round = roundNum;
+  round = Math.floor(round);
+  if (round < 1) return false;
+  if (round === roundNum){
+    if (newlyPicked[opp] === skillId){
+      if (phase === "draft" && newlyPicked[myColor]) revealSkills();
+      return true; // duplicate / resend of the same pick
+    }
+    if (newlyPicked[opp]) return false; // first pick stands
+    skills[opp].push(skillId);
+    newlyPicked[opp] = skillId;
+    if (draft) draft.oppPicked = true;
+    if (!quiet){
+      if (phase === "draft" && newlyPicked[myColor]) revealSkills();
+      else if (phase === "draft" && draft && draft.stage === "pick"){
+        renderOffers(myColor, draft.offers,
+          displayName(opp) + "は選び終わったよ。あとはあなただけ！");
+      }
+      updateStatus();
+    }
+    return true;
+  }
+  if (round === roundNum + 1 ||
+      (round === 1 && matchWinnerColor())){
+    /* the opponent is already drafting the next round / new match:
+       keep their pick for when our draft starts, and if we are just
+       sitting on the result, follow them there now */
+    if (!pendingSkillPicks[round]) pendingSkillPicks[round] = skillId;
+    if (phase === "over") advanceToOpponentRound(round);
+    return true;
+  }
+  return false; // stale pick from an earlier round
+}
 function beginDraft(){
   if (mode === "local"){
     draft = {stage:"pick", picker:startTurn, offers:drawOffers(startTurn), oppPicked:false};
@@ -3255,7 +3443,16 @@ function beginDraft(){
     renderOffers("black", draft.offers, "");
   } else if (isOnline()){
     draft = {stage:"pick", picker:myColor, offers:drawOffers(myColor), oppPicked:false};
-    renderOffers(myColor, draft.offers, "");
+    var early = pendingSkillPicks[roundNum];
+    if (early){
+      delete pendingSkillPicks[roundNum];
+      applyOpponentSkill(early, roundNum, true);
+    }
+    renderOffers(myColor, draft.offers,
+      newlyPicked[other(myColor)]
+        ? displayName(other(myColor)) + "は選び終わったよ。あとはあなただけ！"
+        : "");
+    startDraftSync();
   }
 }
 function pickSkill(picker, skill){
@@ -3295,6 +3492,7 @@ function pickSkill(picker, skill){
     revealSkills();
   } else if (isOnline()){
     if (conn && conn.open) conn.send({type:"skill", skill:skill.id, round:roundNum});
+    startDraftSync(); // resends this pick until the opponent's arrives
     if (newlyPicked[other(myColor)]) revealSkills();
     else {
       draft.stage = "waiting";
@@ -3313,6 +3511,7 @@ function pickSkill(picker, skill){
 }
 function revealSkills(){
   if (!draft || draft.stage === "reveal") return;
+  stopDraftSync();
   clearSpin();
   draft.stage = "reveal";
   jingle(true);
@@ -3477,6 +3676,7 @@ function handleRopeTap(p){
 }
 function beginRound(){
   if (phase !== "draft") return;
+  stopDraftSync();
   draft = null;
   resetStones();
   turn = startTurn;
@@ -4406,7 +4606,7 @@ function cpuShot(){
   if (!mine.length || !foes.length) return;
   // last shot with the judgement already in hand: don't gamble it away,
   // roll the stone farthest from the centre back toward the middle
-  if (remainingShots("white") === 1 && !hasSkill("white", "mashi") &&
+  if (remainingTurns() === 1 && !hasSkill("white", "mashi") &&
       (aliveCount("white") > aliveCount("black") ||
        (aliveCount("white") === aliveCount("black") &&
         centerDistSum("white") <= centerDistSum("black")))){
@@ -4436,7 +4636,7 @@ function cpuShot(){
   if (!renseiState){
     var avail = availableActiveSkills("white");
     if (avail.indexOf("rensei") >= 0 && aliveCount("white") >= 4 &&
-        aliveCount("black") <= 2 && remainingShots("white") > 1 &&
+        aliveCount("black") <= 2 && remainingTurns() > 1 &&
         Math.random() < 0.65 && cpuRensei()) return;
     var wildPlan = avail.indexOf("wild") >= 0 ? cpuWildPlan() : null;
     if (wildPlan && wildPlan.score >= 2.3 && Math.random() < 0.65 &&
@@ -4496,7 +4696,7 @@ function cpuShot(){
   var arrive = foeSpeed / 0.80;
   var need = Math.sqrt(arrive * arrive + 2 * decel * best.dist);
   var speed = Math.min(MAX_SPEED * powerMul("white", best.m), need) * (0.90 + Math.random() * 0.12);
-  if (remainingShots("white") === 1 && aliveCount("white") < aliveCount("black"))
+  if (remainingTurns() === 1 && aliveCount("white") < aliveCount("black"))
     speed = Math.min(MAX_SPEED * powerMul("white", best.m), speed * 1.08);
   var ang = Math.atan2(best.dy, best.dx) + (Math.random() - 0.5) * 0.12;
   /* カキフライ: bless the shooter when the enemy's skills are worth
@@ -4524,8 +4724,12 @@ function cpuShot(){
 /* ================= input ================= */
 function toBoard(e){
   var r = canvas.getBoundingClientRect();
-  return { x:(e.clientX - r.left) / r.width * BOARD_W,
-           y:(e.clientY - r.top) / r.height * BOARD_H };
+  var x = (e.clientX - r.left) / r.width * BOARD_W;
+  var y = (e.clientY - r.top) / r.height * BOARD_H;
+  /* undo the 180-degree view rotation so taps, pulls, skill and
+     rope choices and the drawn wild route all land on the stone
+     the player actually sees under their finger */
+  return viewFlipped() ? {x:BOARD_W - x, y:BOARD_H - y} : {x:x, y:y};
 }
 canvas.addEventListener("pointerdown", function(e){
   audio();
@@ -4626,6 +4830,55 @@ document.addEventListener("dblclick", function(e){ e.preventDefault(); });
 function whoLabel(color){
   return displayName(color);
 }
+/* held-skill icons under each name in the top bar, so both players'
+   skills are visible all match. The skill just picked stays hidden
+   until both picks are in: local and online drafts are secret until
+   the reveal, and the bar must not leak it early. */
+var heldSkillsSig = {black:"", white:""};
+function visibleSkillIds(color){
+  var ids = skills[color].slice();
+  var bothPicked = newlyPicked.black && newlyPicked.white;
+  if (phase === "draft" && !bothPicked && newlyPicked[color]){
+    var i = ids.lastIndexOf(newlyPicked[color]);
+    if (i >= 0) ids.splice(i, 1);
+  }
+  return ids;
+}
+function renderHeldSkills(color){
+  var el = $(color + "Skills");
+  if (!el) return;
+  var order = [], counts = {};
+  visibleSkillIds(color).forEach(function(id){
+    if (!SKILL_MAP[id]) return;
+    if (!counts[id]){ counts[id] = 0; order.push(id); }
+    counts[id]++;
+  });
+  function spent(id){
+    return ACTIVE_SKILLS.indexOf(id) >= 0 && (skillUses[color][id] || 0) > 0;
+  }
+  var sig = displayName(color) + "|" + order.map(function(id){
+    return id + "x" + counts[id] + (spent(id) ? ":used" : "");
+  }).join(",");
+  if (sig === heldSkillsSig[color]) return;
+  heldSkillsSig[color] = sig;
+  el.setAttribute("aria-label", displayName(color) + "のスキル：" +
+    (order.length ? order.map(function(id){
+      return SKILL_MAP[id].name +
+        (counts[id] > 1 ? "×" + counts[id] : "") +
+        (spent(id) ? "（使用済み）" : "");
+    }).join("、") : "なし"));
+  el.innerHTML = order.length ? order.map(function(id){
+    var skill = SKILL_MAP[id];
+    return '<span class="heldSkill ' + skill.rarity +
+      (spent(id) ? " used" : "") + '" title="' +
+      esc(skill.name + "（" + RARITY_LABEL[skill.rarity] + "）" +
+          (spent(id) ? " 使用済み" : "")) + '">' +
+      skillArt(id) +
+      (counts[id] > 1
+        ? '<span class="heldCount">×' + counts[id] + "</span>" : "") +
+      "</span>";
+  }).join("") : '<span class="heldEmpty">スキルなし</span>';
+}
 function updateStatus(){
   var inMenu = mode === "menu";
   document.body.classList.toggle("menuMode", inMenu);
@@ -4634,12 +4887,15 @@ function updateStatus(){
   if (updateStatus._menu !== inMenu){ updateStatus._menu = inMenu; resize(); }
   $("blackWho").textContent = whoLabel("black");
   $("whiteWho").textContent = whoLabel("white");
+  renderHeldSkills("black");
+  renderHeldSkills("white");
   $("blackDot").style.background = stoneBgCss(profiles.black);
   $("whiteDot").style.background = stoneBgCss(profiles.white);
   $("blackPips").innerHTML = trialSkill ? "" : pipsHtml("black");
   $("whitePips").innerHTML = trialSkill ? "" : pipsHtml("white");
-  $("blackRemain").textContent = inMenu ? "" : "残り" + remainingShots("black") + "手";
-  $("whiteRemain").textContent = inMenu ? "" : "残り" + remainingShots("white") + "手";
+  var sharedRemain = inMenu ? "" : "二人で残り" + remainingTurns() + "手";
+  $("blackRemain").textContent = sharedRemain;
+  $("whiteRemain").textContent = sharedRemain;
   var activeColor = phase === "drive" && drive ? drive.color
     : phase === "hammer" && hammer ? hammer.color
     : phase === "rope"
@@ -4683,7 +4939,7 @@ function updateStatus(){
     else if (renseiState && renseiState.color === turn)
       tt = displayName(turn) + "の番・あと" + renseiState.shotsLeft + "回";
     else tt = displayName(turn) + "の番" +
-      (remainingShots(turn) === 1 ? "（最後の1手）" : "");
+      (remainingTurns() === 1 ? "（最後の1手）" : "");
   }
   $("roundText").textContent = round;
   $("turnText").textContent = tt;
@@ -4704,6 +4960,8 @@ document.querySelectorAll("[data-goto]").forEach(function(b){
 function showMenu(msg, view){
   teardownPeer();
   mode = "menu"; myColor = null; phase = "aim"; trialSkill = null;
+  stopDraftSync();
+  pendingSkillPicks = {}; pendingRematch = null;
   clearTimeout(cpuTimer);
   clearTimeout(revealTimer);
   clearSpin();
@@ -4835,17 +5093,28 @@ function bindConn(c, asHost){
       }
     }
     else if (msg.type === "skill"){
-      var oppColor = asHost ? "white" : "black";
-      if (SKILL_MAP[msg.skill] && !newlyPicked[oppColor] &&
-          (msg.round === undefined || msg.round === roundNum)){
-        skills[oppColor].push(msg.skill);
-        newlyPicked[oppColor] = msg.skill;
-        if (draft) draft.oppPicked = true;
-        if (phase === "draft" && newlyPicked[myColor]) revealSkills();
-        else if (phase === "draft" && draft && draft.stage === "pick"){
-          renderOffers(myColor, draft.offers,
-            displayName(oppColor) + "は選び終わったよ。あとはあなただけ！");
-        }
+      /* early picks (opponent already in the next round's draft) are
+         buffered inside, never dropped */
+      applyOpponentSkill(msg.skill, msg.round);
+    }
+    else if (msg.type === "skillSync"){
+      /* the opponent is drafting and re-asking: take their pick if it
+         carries one, follow them if they are a round ahead of our
+         result screen, and answer with our pick for that round so a
+         lost skill message cannot stall either side */
+      var reqRound = (typeof msg.round === "number" && isFinite(msg.round))
+        ? Math.floor(msg.round) : roundNum;
+      if (msg.skill) applyOpponentSkill(msg.skill, reqRound);
+      if (phase === "over" &&
+          (reqRound === roundNum + 1 ||
+           (reqRound === 1 && matchWinnerColor())))
+        advanceToOpponentRound(reqRound);
+      if (isOnline() && newlyPicked[myColor] && conn && conn.open &&
+          (reqRound === roundNum || reqRound === roundNum - 1)){
+        try{
+          conn.send({type:"skill", skill:newlyPicked[myColor],
+                     round:roundNum, syncReply:true});
+        }catch(e){ /* their next re-ask retries */ }
       }
     }
     else if (msg.type === "rope"){
@@ -4886,11 +5155,21 @@ function bindConn(c, asHost){
       else pendingState = msg;
     }
     else if (msg.type === "rematch"){
-      if (phase !== "over") return; // already started it ourselves
-      if (msg.newMatch){
-        startGame(mode, myColor, msg.startTurn, {keepProfiles:true});
-      } else {
-        startGame(mode, myColor, msg.startTurn, {keepScore:true});
+      var fromRound = (typeof msg.fromRound === "number" && isFinite(msg.fromRound))
+        ? Math.floor(msg.fromRound) : null;
+      if (phase === "over"){
+        if (fromRound !== null && fromRound !== roundNum) return; // stale
+        if (msg.newMatch){
+          startGame(mode, myColor, msg.startTurn, {keepProfiles:true});
+        } else {
+          startGame(mode, myColor, msg.startTurn, {keepScore:true});
+        }
+      } else if (phase !== "draft" &&
+                 (fromRound !== null ? fromRound === roundNum
+                                     : phase === "moving" || phase === "sync")){
+        /* our round has not quite ended here yet: remember it and
+           follow as soon as it does, instead of dropping it */
+        pendingRematch = {newMatch:!!msg.newMatch, startTurn:msg.startTurn};
       }
     }
     else if (msg.type === "stamp"){
@@ -4957,7 +5236,8 @@ $("btnRematch").addEventListener("click", function(){
   var next = other(startTurn);
   var newMatch = !!matchWinnerColor(); // match decided: reset score and skills
   if (isOnline() && conn && conn.open)
-    conn.send({type:"rematch", startTurn:next, newMatch:newMatch});
+    conn.send({type:"rematch", startTurn:next, newMatch:newMatch,
+               fromRound:roundNum});
   if (newMatch) startGame(mode, myColor, next, {keepProfiles:true});
   else startGame(mode, myColor, next, {keepScore:true});
 });
