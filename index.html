@@ -1361,6 +1361,11 @@ var SKILLS = [
    tag:"自分の番に発動｜1ラウンド1回",
    desc:"ボタンを押してからコマを弾くと、盤の枠を掴んで現れたドラゴンが弾いた方向の一直線上6マス先までビームで撃ち、線上のコマを敵も味方もまとめて吹き飛ばす。",
    risk:"味方も消し飛ぶ。狙う前に、直線上6マス以内に味方がいないか確認しよう。"},
+  {id:"gungnir", name:"グングニル", rarity:"epic", weight:3.5,
+   tag:"自分の番に発動｜1ラウンド1回",
+   desc:"ボタンを押してからコマを弾くと、炎をまとった槍のように突進する。最初に当たったコマ1個だけを敵も味方も串刺しにして一緒に運び、通った軌跡の両側では垂直方向に風圧がかかって、近くのコマが軌跡から離れる方向へ吹き飛ぶ。",
+   risk:"串刺しにできるのは最初に当たった1個だけ。勢いが強すぎると串刺しにした相手と一緒に自分も落ちるし、軌跡の両側に味方がいると風圧で吹き飛ばしてしまう。ATフィールドには防がれる。",
+   flavor:"炎をまとって貫け、神槍"},
   {id:"atfield", name:"ATフィールド", rarity:"epic", weight:3.5,
    tag:"自分の番に発動｜1ラウンド1回",
    desc:"味方1個を選ぶとATフィールドを張る。そのコマが他のコマにぶつかられた時、1回だけオレンジ色のバリアが展開して微動だにしない。ぶつかってきたコマは壁に当たったように跳ね返る。",
@@ -1370,6 +1375,16 @@ var SKILLS = [
    tag:"自分の番に発動｜1ラウンド1回",
    desc:"味方1個を「成り候補」に指定する。そのコマが相手陣地3マス以内に入ると裏返って成り、将棋の駒の姿になる。成ったコマはオールマイトと同じ性能（約1.3倍大きく、1.2倍重く、近くの味方を引きずる）になる。",
    risk:"成る前に候補が落ちたら、そのラウンドは成れない。成れるのは指定した1個だけ。カキフライ化すると候補も成った姿も失われる。"},
+  {id:"ryu", name:"龍の舞", rarity:"rare", weight:6,
+   tag:"自分の番に発動｜1ラウンド1回",
+   desc:"ボタンを押してからコマを弾くと、そのコマが竜巻のように回転して進み、近くのコマを吸い寄せてぐるぐる回す。しばらくすると、巻き込んだコマをまとめて外へ弾き飛ばす。",
+   risk:"味方も吸い寄せられて弾き飛ばされる。敵の固まりに突っ込むと強いが、味方が近くにいると一緒に散らかしてしまう。弾いたコマ自体も竜巻の抵抗であまり進まない。",
+   flavor:"舞え、龍巻"},
+  {id:"bat", name:"バット", rarity:"rare", weight:6,
+   tag:"自分の番に発動｜1ラウンド1回",
+   desc:"味方1個を選ぶと、そのコマがバットを振り、近くにいる敵コマをホームランみたいに大きく吹き飛ばす。吹き飛んだ敵は弧を描いて飛んでいく。その番はバットで終わり。",
+   risk:"吹き飛ぶ方向は、バットを振ったコマから離れる方向。盤の中央向きに飛ぶと落ちないこともある。敵が近くにいる味方を選ぼう。味方は巻き込まれない。",
+   flavor:"かっとばせ！"},
   /* 天鳳 never comes from the weighted pool: drawOffers rolls it
      separately at exactly 0.001% for every single offer slot */
   {id:"tenhou", name:"天鳳", rarity:"legend", weight:0,
@@ -1568,6 +1583,23 @@ function skillArt(id){
       ally(82, 58, 11) + arrow(92, 64, 104, 72, "#d9534a", 3.6) +
       foe(108, 42, 12) + arrow(118, 38, 127, 34, "#2a9d8f", 3.6) +
       burst(108, 42, 17, "#bfe3ff"),
+    /* グングニル: a flame-wrapped spear charges diagonally, skewers
+       exactly one foe, and the wind pressure off its path blows the
+       stones on both sides away perpendicular to the trajectory */
+    gungnir:
+      '<path d="M6 86 L104 22" stroke="rgba(217,83,44,.40)" stroke-width="25" stroke-linecap="round"/>' +
+      '<path d="M6 86 L104 22" stroke="rgba(242,140,40,.65)" stroke-width="15" stroke-linecap="round"/>' +
+      '<path d="M10 82 L100 26" stroke="#f6c945" stroke-width="7" stroke-linecap="round"/>' +
+      '<path d="M14 66 q-12 2 -16 12 q10 2 18 -4 Z M30 56 q-13 0 -18 10 q11 3 19 -3 Z M48 44 q-12 -2 -18 7 q10 4 18 -1 Z" fill="rgba(232,90,30,.75)"/>' +
+      '<path d="M24 84 q-4 8 -13 10 q6 -8 5 -14 Z M42 72 q-3 8 -11 11 q5 -8 4 -14 Z" fill="rgba(246,201,69,.8)"/>' +
+      ally(37, 34, 11) + foe(97, 58, 11) +
+      arrow(31, 24, 22, 8, "#d9534a", 3.6) +
+      arrow(104, 68, 113, 84, "#2a9d8f", 3.6) +
+      '<path d="M18 38 q-6 -8 -4 -16 M112 52 q7 7 6 15" fill="none" stroke="rgba(90,140,170,.8)" stroke-width="3" stroke-linecap="round"/>' +
+      me(24, 73, 13) + foe(66, 47, 12) +
+      '<path d="M128 6 L97 15 L105 39 Z" fill="#dfe9f5" stroke="#b3541e" stroke-width="2.6" stroke-linejoin="round"/>' +
+      '<path d="M128 6 L105 31" stroke="#e85a1e" stroke-width="3.2" stroke-linecap="round"/>' +
+      '<circle cx="66" cy="47" r="17" fill="none" stroke="#e85a1e" stroke-width="3.6"/>',
     /* ATフィールド: orange octagonal barrier around your stone,
        the foe's attack bounces off it */
     atfield:
@@ -1589,6 +1621,32 @@ function skillArt(id){
       '<path d="M92 38 L101 49 L98 71 L86 71 L83 49 Z" fill="none" stroke="rgba(138,90,30,.55)" stroke-width="2" stroke-linejoin="round"/>' +
       '<text x="92" y="66" text-anchor="middle" font-size="25" font-weight="800" fill="#c0271b" font-family="\'Shippori Mincho B1\',serif">成</text>' +
       burst(92, 24, 9, "#f6c945"),
+    /* 龍の舞: the flicked stone spins up a tornado that sucks the
+       nearby stones into orbit and flings them out; ally included */
+    ryu:
+      '<path d="M66 88 Q38 78 40 58 Q42 40 62 34 Q84 28 92 14" fill="none" stroke="rgba(42,157,143,.35)" stroke-width="17" stroke-linecap="round"/>' +
+      '<path d="M66 88 Q42 76 46 58 Q50 42 66 36 Q84 30 90 18" fill="none" stroke="rgba(94,200,180,.75)" stroke-width="8" stroke-linecap="round"/>' +
+      '<path d="M30 84 Q66 96 102 84 M24 62 Q66 78 108 62 M34 40 Q66 52 98 40" fill="none" stroke="rgba(42,157,143,.8)" stroke-width="4" stroke-linecap="round"/>' +
+      '<path d="M92 14 l14 -6 l-4 12 l10 2 l-13 7 Z" fill="#2a9d8f" stroke="#17685c" stroke-width="2" stroke-linejoin="round"/>' +
+      '<circle cx="97" cy="15" r="2.2" fill="#ffffff"/>' +
+      me(66, 74, 13) + foe(34, 52, 11) + ally(98, 56, 11) + foe(52, 26, 10) +
+      arrow(26, 44, 12, 30, "#2a9d8f", 3.6) +
+      arrow(106, 48, 120, 34, "#d9534a", 3.6) +
+      burst(112, 78, 8, "#7fd8c8"),
+    /* バット: your stone swings a bat and the nearby enemy goes
+       flying in a home-run arc toward the edge; the ally is safe */
+    bat:
+      '<path d="M52 58 Q84 26 122 30" fill="none" stroke="rgba(240,180,41,.85)" stroke-width="5" stroke-dasharray="7 6" stroke-linecap="round"/>' +
+      '<rect x="112" y="4" width="16" height="84" fill="#5a3d1e"/>' +
+      ally(24, 74, 11) + me(46, 62, 14) +
+      '<g transform="rotate(38 46 62)">' +
+      '<rect x="42" y="12" width="13" height="52" rx="6.5" fill="#e8c48a" stroke="#8a5a1e" stroke-width="2.6"/>' +
+      '<rect x="45.5" y="54" width="6" height="14" rx="3" fill="#8a5a33"/>' +
+      '</g>' +
+      foe(94, 34, 12) +
+      '<path d="M72 48 L84 40 M68 58 L82 50" stroke="rgba(90,140,170,.85)" stroke-width="3.4" stroke-linecap="round"/>' +
+      arrow(104, 28, 118, 18, "#2a9d8f", 4) +
+      burst(94, 34, 17, "#f6c945"),
     /* 天鳳: a golden phoenix spreads its wings over the board and
        the round is decided before a single stone is flicked */
     tenhou:
@@ -1641,6 +1699,17 @@ var dustFx = [];         // dust puffs while driving
 var explosionFx = [];    // the final explosion
 var burstArmed = null;   // 滅びのバーストストリーム: {color} armed, next flick beams
 var burstFx = [];        // frame-gripping dragon beam: {x, y, ux, uy, len, hits, t0, seed}
+var gungnirArmed = null; // グングニル: {color} armed, next flick becomes the spear
+var spear = null;        // flying flame spear: {stoneId, color, ux, uy, x0, y0,
+                         //  victims:[one id], offsets, targets, windApplied:{id:true}}
+var spearFx = [];        // グングニル: {x, y, t0, text, big} launch / pierce pops
+var windFx = [];         // グングニル wind pressure: {x, y, dx, dy, t0, power} gust streaks
+var spearWakeFx = [];    // fading flame wake after the spear stops
+var ryuArmed = null;     // 龍の舞: {color} armed, next flick spins up the tornado
+var tornado = null;      // flying tornado: {stoneId, color, age, dir}
+var tornadoFx = [];      // 龍の舞: {x, y, t0, text, big} launch / fling pops
+var batSwing = null;     // バット: {stoneId, color, age, hit, angle, controller}
+var batFx = [];          // バット: {x, y, t0} home-run pop
 var atFieldFx = [];      // ATフィールド: {x, y, t0, big} octagonal barrier
 var naruFx = [];         // 成る: {x, y, t0, color} flip burst where a stone promoted
 var comboShot = null;    // 断捨離コンボ: {stoneId, color} armed by a strong flick
@@ -1653,8 +1722,8 @@ var revealTimer = null;
 var pendingShot = null;
 
 function freshSkillUses(){
-  return {black:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, atfield:0, naru:0},
-          white:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, atfield:0, naru:0}};
+  return {black:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, ryu:0, bat:0},
+          white:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, ryu:0, bat:0}};
 }
 function skillUsesLeft(color, id){
   /* once per round, however many stacks are held */
@@ -1772,6 +1841,212 @@ function burstBeamLength(x, y, ux, uy){
   if (uy < -0.0001) len = Math.min(len, (0 - y) / uy);
   return Math.max(0, len);
 }
+/* グングニル: the flicked stone charges dead straight wrapped in
+   flame, like the LBX spear. Only the FIRST stone it strikes —
+   enemy or ally — is skewered onto the shaft and carried rigidly
+   along until the spear stops or leaves the board, so an
+   overpowered throw drops the carrier together with its victim.
+   Every other stone near the trajectory is caught by the wind
+   pressure off the path: as the spear passes, it is blown away
+   perpendicular to the trajectory, away from the line. */
+function rayEdgeDist(x, y, ux, uy){ // distance to the fall line along a ray
+  var len = 4000;
+  if (ux > 0.0001) len = Math.min(len, (BOARD_W - EDGE - x) / ux);
+  if (ux < -0.0001) len = Math.min(len, (EDGE - x) / ux);
+  if (uy > 0.0001) len = Math.min(len, (BOARD_H - EDGE - y) / uy);
+  if (uy < -0.0001) len = Math.min(len, (EDGE - y) / uy);
+  return Math.max(0, len);
+}
+/* the first stone the spear would actually skewer: first contact in
+   the corridor, skipping stones that cannot be skewered (a stone
+   fried this move, the wild car). An ATフィールド stone still
+   counts — it is the one that stops the spear. Shared by the aim
+   guide and the CPU so both judge the same line. */
+function gungnirSkewerTarget(stone, ux, uy, maxDist){
+  var best = null;
+  stones.forEach(function(o){
+    if (o === stone || !o.alive || o.kakiShield || o.driving) return;
+    var dx = o.x - stone.x, dy = o.y - stone.y;
+    var along = dx * ux + dy * uy;
+    if (along <= 0) return;
+    var min = (stone.r || R) + (o.r || R);
+    var perp2 = dx * dx + dy * dy - along * along;
+    if (perp2 >= min * min) return;
+    var hitDist = along - Math.sqrt(min * min - perp2);
+    if (hitDist < 0 || hitDist > maxDist) return;
+    if (!best || hitDist < best.hitDist) best = {stone:o, hitDist:hitDist, along:along};
+  });
+  return best ? best.stone : null;
+}
+/* wind pressure band: stones whose centre stands within this
+   distance of the trajectory line are blown sideways as the spear
+   passes them — the skewered stone itself is excluded. */
+var GUNGNIR_WIND_HALF = 235;
+function gungnirWindVictims(stone, ux, uy, maxDist, skewerId){
+  var out = [];
+  stones.forEach(function(o){
+    if (o === stone || !o.alive || o.driving || o.id === skewerId) return;
+    var dx = o.x - stone.x, dy = o.y - stone.y;
+    var along = dx * ux + dy * uy;
+    if (along < -30 || along > maxDist) return;
+    var perp = dx * -uy + dy * ux;
+    if (Math.abs(perp) > GUNGNIR_WIND_HALF) return;
+    out.push({stone:o, along:along, perp:perp});
+  });
+  return out;
+}
+/* how hard the wind hits: strongest right beside the shaft, fading
+   to the edge of the band, scaled by the spear's speed as it passes
+   and resisted by the victim's mass. Shared by the physics, the aim
+   guide arrows and the CPU, so the guide promises what happens. */
+function gungnirWindImpulse(perpAbs, speed, mass){
+  var closeness = Math.max(0, 1 - perpAbs / (GUNGNIR_WIND_HALF + 70));
+  var speedF = Math.max(0.35, Math.min(1.15, speed / 850));
+  var massF = Math.sqrt(Math.max(0.15, Math.min(2, mass || 1)));
+  return Math.min(980,
+    (210 + 560 * Math.pow(closeness, 1.5)) * speedF / massF);
+}
+function gungnirWindSide(perp, stoneId, carrierId){
+  if (Math.abs(perp) >= 1) return perp > 0 ? 1 : -1;
+  return stoneId < carrierId ? -1 : 1; // dead ahead: a fixed side, same on both terminals
+}
+/* blow one stone perpendicular away from the trajectory, once per
+   spear flight however long it stays near the wake */
+function applyGungnirWind(o, perp, speed){
+  if (!spear || !o || !o.alive || o.driving) return false;
+  if (spear.windApplied[o.id]) return false;
+  spear.windApplied[o.id] = true;
+  var side = gungnirWindSide(perp, o.id, spear.stoneId);
+  var imp = gungnirWindImpulse(Math.abs(perp), speed, o.mass);
+  o.vx += -spear.uy * side * imp;
+  o.vy += spear.ux * side * imp;
+  o.spin = (o.spin || 0) + side * 2.4;
+  windFx.push({x:o.x, y:o.y, dx:-spear.uy * side, dy:spear.ux * side,
+               t0:performance.now(), power:imp});
+  if (windFx.length > 8) windFx.shift();
+  gungnirWindSound(imp);
+  return true;
+}
+/* 龍の舞: the flicked stone spins up a tornado as it travels.
+   Stones near it — enemy or ally — are sucked in and whirled
+   around the carrier; when the tornado dies down after
+   TORNADO_TIME, everything it holds is flung outward. The carrier
+   itself is dragged hard by the vortex, so it does not travel far:
+   flick it into a cluster and let the dance do the work. */
+var TORNADO_R = 330;
+var TORNADO_TIME = 1.75;
+function tornadoRadius(){
+  if (!tornado) return TORNADO_R;
+  return 250 + (TORNADO_R - 250) * Math.min(1, tornado.age / 0.5);
+}
+function endTornado(fling){
+  if (!tornado) return;
+  var carrier = stoneById(tornado.stoneId);
+  if (fling && carrier && carrier.alive){
+    stones.forEach(function(o){
+      if (!o.alive || o === carrier || o.driving || o.airT > 0) return;
+      var dx = o.x - carrier.x, dy = o.y - carrier.y;
+      var d = Math.hypot(dx, dy);
+      if (d > TORNADO_R + 40) return;
+      var ux = d > 1 ? dx / d : 1, uy = d > 1 ? dy / d : 0;
+      /* outward plus a tangential kick, the way a whirled stone
+         leaves the vortex */
+      var fx = ux + -uy * tornado.dir * 0.55;
+      var fy = uy + ux * tornado.dir * 0.55;
+      var fl = Math.hypot(fx, fy) || 1;
+      var massF = Math.sqrt(Math.max(0.15, Math.min(2, o.mass || 1)));
+      var speed = Math.min(920,
+        (450 + 400 * (1 - d / (TORNADO_R + 40))) / massF);
+      o.vx = fx / fl * speed;
+      o.vy = fy / fl * speed;
+      o.spin = (o.spin || 0) + tornado.dir * 6;
+    });
+    carrier.vx *= 0.35; carrier.vy *= 0.35; // dizzy: the dance ends
+    tornadoFx.push({x:carrier.x, y:carrier.y, t0:performance.now(),
+                    text:"弾き飛ばした！", big:false});
+    if (tornadoFx.length > 4) tornadoFx.shift();
+    tornadoFlingSound();
+    if (mode === "local" || lastShooter === myColor){
+      try{ if (navigator.vibrate) navigator.vibrate(45); }catch(e){}
+    }
+  }
+  stones.forEach(function(o){ o.tornadoCaught = false; });
+  tornado = null;
+}
+function spearStone(){
+  return spear ? stoneById(spear.stoneId) : null;
+}
+function isSkewered(s){
+  return !!(spear && s && spear.victims.indexOf(s.id) >= 0);
+}
+function isSpearMember(s){
+  return !!(spear && s && (s.id === spear.stoneId || isSkewered(s)));
+}
+function removeFromSpear(s){
+  if (!spear || !s) return;
+  var i = spear.victims.indexOf(s.id);
+  if (i >= 0) spear.victims.splice(i, 1);
+  delete spear.offsets[s.id];
+  if (spear.targets) delete spear.targets[s.id];
+}
+/* the spear stops (or is stopped): victims are released where they
+   ride, keeping the carrier's remaining velocity */
+function endSpear(){
+  if (!spear) return;
+  var carrier = spearStone();
+  if (carrier && Math.hypot(carrier.x - spear.x0, carrier.y - spear.y0) > 80){
+    spearWakeFx.push({x0:spear.x0, y0:spear.y0, x1:carrier.x, y1:carrier.y,
+                      ux:spear.ux, uy:spear.uy, t0:performance.now()});
+    if (spearWakeFx.length > 2) spearWakeFx.shift();
+  }
+  if (carrier) spear.victims.forEach(function(id){
+    var v = stoneById(id);
+    if (v && v.alive){ v.vx = carrier.vx; v.vy = carrier.vy; }
+  });
+  spear = null;
+}
+function detachFromSpear(s){ // rescued / fallen stones leave the shaft
+  if (!spear || !s) return;
+  if (s.id === spear.stoneId) endSpear();
+  else removeFromSpear(s);
+}
+function skewerStone(o){
+  var carrier = spearStone();
+  if (!carrier || !o || !o.alive || isSpearMember(o)) return false;
+  if (spear.victims.length >= 1) return false; // one skewer only: the rest get wind
+  /* added mass bleeds speed, like a perfectly inelastic hit, so
+     each extra victim shortens the carry */
+  var totalMass = carrier.mass || 1;
+  spear.victims.forEach(function(id){
+    var v = stoneById(id);
+    if (v) totalMass += v.mass || 1;
+  });
+  var speed = Math.hypot(carrier.vx, carrier.vy);
+  var newSpeed = speed * totalMass / (totalMass + (o.mass || 1) * 0.3);
+  /* the victim slides up the shaft toward the blade and rides
+     well ahead of the carrier, so a metered throw can drop the
+     victim while the carrier stops on the board — and an
+     overpowered one takes both off together */
+  var slot = 250;
+  spear.victims.push(o.id);
+  spear.windApplied[o.id] = true; // carried, not wind-blown
+  spear.offsets[o.id] = {dx:o.x - carrier.x, dy:o.y - carrier.y};
+  spear.targets[o.id] = {dx:spear.ux * slot, dy:spear.uy * slot};
+  carrier.vx = spear.ux * newSpeed; carrier.vy = spear.uy * newSpeed;
+  spear.victims.forEach(function(id){
+    var v = stoneById(id);
+    if (v){ v.vx = carrier.vx; v.vy = carrier.vy; }
+  });
+  o.spin = 0;
+  spearFx.push({x:o.x, y:o.y, t0:performance.now(), text:"串刺し！", big:false});
+  if (spearFx.length > 5) spearFx.shift();
+  spearPierceSound();
+  if (mode === "local" || lastShooter === myColor){
+    try{ if (navigator.vibrate) navigator.vibrate(30); }catch(e){}
+  }
+  updateStatus();
+  return true;
+}
 
 /* hand-drawn art: a small PNG data URL carried inside the profile, so the
    online opponent receives it with the name / colour / shape */
@@ -1874,7 +2149,7 @@ function makeStone(id, color, x, y, isChild){
   var st = {id:id, color:color, x:x, y:y, vx:0, vy:0, alive:true, falling:false, fallT:0,
           angle:0, spin:0, child:!!isChild,
           kaki:false, kakiPower:false, kakiShield:false, atfield:false,
-          comboDoomed:false,
+          comboDoomed:false, airT:0, airDur:0, tornadoCaught:false,
           naruCandidate:false, promoted:false,
           carStyle:null, carAngle:0, driving:false,
           r:stoneRadius(color), mass:stoneMass(color)};
@@ -1984,6 +2259,8 @@ function resetStones(){
   magicFx = []; kakiFx = [];
   drive = null; driveTrail = []; dustFx = []; explosionFx = [];
   burstArmed = null; burstFx = []; atFieldFx = []; naruFx = [];
+  gungnirArmed = null; spear = null; spearFx = []; windFx = []; spearWakeFx = [];
+  ryuArmed = null; tornado = null; tornadoFx = []; batSwing = null; batFx = [];
   comboShot = null; comboFx = [];
   winner = null; aiming = null; pendingState = null;
   shotsTaken = {black:0, white:0}; judgeReason = null; lastShooter = null;
@@ -2140,6 +2417,138 @@ function burstSound(){ // dragon roar + beam sweep
   g2.gain.exponentialRampToValueAtTime(0.001, t + 0.55);
   o2.connect(g2); g2.connect(masterGain);
   o2.start(t); o2.stop(t + 0.58);
+}
+function gungnirSound(){ // the flame spear launches: fire roar, rising whoosh, bright chime
+  if (!soundOn) return;
+  var ac = audio(); if (!ac) return;
+  var t = ac.currentTime;
+  var len = ac.sampleRate * 0.4, buf = ac.createBuffer(1, len, ac.sampleRate);
+  var d = buf.getChannelData(0);
+  for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * i / len);
+  var src = ac.createBufferSource(); src.buffer = buf;
+  var f = ac.createBiquadFilter(); f.type = "bandpass"; f.Q.value = 2.2;
+  f.frequency.setValueAtTime(500, t);
+  f.frequency.exponentialRampToValueAtTime(3400, t + 0.32);
+  var g = ac.createGain(); g.gain.value = 0.32;
+  src.connect(f); f.connect(g); g.connect(masterGain); src.start(t);
+  var roar = ac.createOscillator(), rg = ac.createGain(), rf = ac.createBiquadFilter();
+  roar.type = "sawtooth";
+  roar.frequency.setValueAtTime(82, t);
+  roar.frequency.exponentialRampToValueAtTime(196, t + 0.22);
+  roar.frequency.exponentialRampToValueAtTime(64, t + 0.55);
+  rf.type = "lowpass"; rf.frequency.value = 520;
+  rg.gain.setValueAtTime(0.0001, t);
+  rg.gain.exponentialRampToValueAtTime(0.13, t + 0.06);
+  rg.gain.exponentialRampToValueAtTime(0.001, t + 0.6);
+  roar.connect(rf); rf.connect(rg); rg.connect(masterGain);
+  roar.start(t); roar.stop(t + 0.65);
+  [1568, 2093, 2637].forEach(function(fr, k){
+    var o = ac.createOscillator(), g2 = ac.createGain();
+    o.type = "sine"; o.frequency.value = fr;
+    g2.gain.setValueAtTime(0.0001, t + k * 0.07);
+    g2.gain.exponentialRampToValueAtTime(0.09, t + k * 0.07 + 0.02);
+    g2.gain.exponentialRampToValueAtTime(0.001, t + k * 0.07 + 0.5);
+    o.connect(g2); g2.connect(masterGain);
+    o.start(t + k * 0.07); o.stop(t + k * 0.07 + 0.55);
+  });
+}
+var lastWindSound = 0;
+function gungnirWindSound(imp){ // a sideways gust as the spear passes a stone
+  if (!soundOn) return;
+  var nowMs = performance.now();
+  if (nowMs - lastWindSound < 130) return;
+  lastWindSound = nowMs;
+  var ac = audio(); if (!ac) return;
+  var t = ac.currentTime;
+  var len = ac.sampleRate * 0.3, buf = ac.createBuffer(1, len, ac.sampleRate);
+  var d = buf.getChannelData(0);
+  for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * i / len);
+  var src = ac.createBufferSource(); src.buffer = buf;
+  var f = ac.createBiquadFilter(); f.type = "bandpass"; f.Q.value = 1.4;
+  f.frequency.setValueAtTime(1500, t);
+  f.frequency.exponentialRampToValueAtTime(420, t + 0.26);
+  var g = ac.createGain();
+  g.gain.value = Math.min(0.3, 0.08 + imp / 2600);
+  src.connect(f); f.connect(g); g.connect(masterGain); src.start(t);
+}
+function spearPierceSound(){ // metallic thunk as a stone is skewered
+  if (!soundOn) return;
+  var ac = audio(); if (!ac) return;
+  var t = ac.currentTime;
+  [1180, 1760].forEach(function(fr, k){
+    var o = ac.createOscillator(), g = ac.createGain();
+    o.type = "triangle"; o.frequency.value = fr;
+    g.gain.setValueAtTime(0.13 - k * 0.05, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+    o.connect(g); g.connect(masterGain); o.start(t); o.stop(t + 0.26);
+  });
+  clack(0.85, 0.7);
+}
+function tornadoSound(){ // the vortex spins up: a rising, circling roar
+  if (!soundOn) return;
+  var ac = audio(); if (!ac) return;
+  var t = ac.currentTime;
+  var len = ac.sampleRate * 1.7, buf = ac.createBuffer(1, len, ac.sampleRate);
+  var d = buf.getChannelData(0);
+  for (var i = 0; i < len; i++)
+    d[i] = (Math.random() * 2 - 1) * Math.min(1, i / (len * 0.18)) *
+           (1 - Math.max(0, i / len - 0.72) / 0.28);
+  var src = ac.createBufferSource(); src.buffer = buf;
+  var f = ac.createBiquadFilter(); f.type = "bandpass"; f.Q.value = 2.6;
+  f.frequency.setValueAtTime(320, t);
+  f.frequency.exponentialRampToValueAtTime(1500, t + 0.85);
+  f.frequency.exponentialRampToValueAtTime(620, t + 1.65);
+  var g = ac.createGain(); g.gain.value = 0.3;
+  src.connect(f); f.connect(g); g.connect(masterGain); src.start(t);
+}
+function tornadoFlingSound(){ // the vortex lets go: a wide whoosh
+  if (!soundOn) return;
+  var ac = audio(); if (!ac) return;
+  var t = ac.currentTime;
+  var len = ac.sampleRate * 0.45, buf = ac.createBuffer(1, len, ac.sampleRate);
+  var d = buf.getChannelData(0);
+  for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * i / len);
+  var src = ac.createBufferSource(); src.buffer = buf;
+  var f = ac.createBiquadFilter(); f.type = "bandpass"; f.Q.value = 1.1;
+  f.frequency.setValueAtTime(1900, t);
+  f.frequency.exponentialRampToValueAtTime(380, t + 0.4);
+  var g = ac.createGain(); g.gain.value = 0.38;
+  src.connect(f); f.connect(g); g.connect(masterGain); src.start(t);
+  boom();
+}
+function batSwingSound(){ // the bat cuts the air
+  if (!soundOn) return;
+  var ac = audio(); if (!ac) return;
+  var t = ac.currentTime;
+  var len = ac.sampleRate * 0.22, buf = ac.createBuffer(1, len, ac.sampleRate);
+  var d = buf.getChannelData(0);
+  for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * i / len);
+  var src = ac.createBufferSource(); src.buffer = buf;
+  var f = ac.createBiquadFilter(); f.type = "bandpass"; f.Q.value = 2.4;
+  f.frequency.setValueAtTime(700, t);
+  f.frequency.exponentialRampToValueAtTime(2600, t + 0.16);
+  var g = ac.createGain(); g.gain.value = 0.3;
+  src.connect(f); f.connect(g); g.connect(masterGain); src.start(t);
+}
+function batHitSound(){ // the crack of a home run
+  if (!soundOn) return;
+  var ac = audio(); if (!ac) return;
+  var t = ac.currentTime;
+  var len = ac.sampleRate * 0.12, buf = ac.createBuffer(1, len, ac.sampleRate);
+  var d = buf.getChannelData(0);
+  for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.2);
+  var src = ac.createBufferSource(); src.buffer = buf;
+  var f = ac.createBiquadFilter(); f.type = "highpass"; f.frequency.value = 900;
+  var g = ac.createGain(); g.gain.value = 0.65;
+  src.connect(f); f.connect(g); g.connect(masterGain); src.start(t);
+  [1320, 1980].forEach(function(fr, k){
+    var o = ac.createOscillator(), g2 = ac.createGain();
+    o.type = "triangle"; o.frequency.value = fr;
+    g2.gain.setValueAtTime(0.14 - k * 0.05, t);
+    g2.gain.exponentialRampToValueAtTime(0.001, t + 0.34);
+    o.connect(g2); g2.connect(masterGain); o.start(t); o.stop(t + 0.38);
+  });
+  boom();
 }
 function atFieldSound(big){ // ATフィールド: a rising harmonic hum as the
   if (!soundOn) return;     // octagonal barrier unfolds
@@ -2936,6 +3345,12 @@ function drawStone(s, t){
   if (!s.alive && !s.falling) return;
   var scale = 1, alpha = 1;
   if (s.falling){ scale = 1 - s.fallT * 0.6; alpha = 1 - s.fallT; }
+  /* バット home-run flight: the stone arcs up toward the viewer */
+  var airH = 0;
+  if (s.airT > 0 && s.airDur > 0){
+    airH = Math.sin(Math.PI * (1 - s.airT / s.airDur));
+    scale *= 1 + airH * 0.85;
+  }
   var r = (s.r || R) * scale;
   /* victory hop: the winning stones bounce in place while the
      celebration banner is up (shadow stays on the board) */
@@ -2947,15 +3362,17 @@ function drawStone(s, t){
     hop = Math.abs(Math.sin(hopT * 5.4 + hopIdx * 0.95)) *
       (celebrate.big ? 17 : 11) * Math.min(1, hopT * 3);
   }
-  var drawY = s.y - viewSign() * hop;
+  var drawY = s.y - viewSign() * (hop + airH * 52);
   ctx.save();
   ctx.globalAlpha = Math.max(0, alpha);
   // shadow
   ctx.beginPath();
-  ctx.ellipse(s.x + viewSign() * (7 + (s.falling ? s.fallT * 26 : 0)),
-              s.y + viewSign() * (11 + (s.falling ? s.fallT * 34 : 0)),
-    r * 0.96 * (1 - hop / 130), r * 0.88 * (1 - hop / 130), 0, 0, 6.29);
-  ctx.fillStyle = "rgba(60,38,10," + (0.34 * (1 - (s.falling ? s.fallT : 0))) + ")";
+  ctx.ellipse(s.x + viewSign() * (7 + airH * 30 + (s.falling ? s.fallT * 26 : 0)),
+              s.y + viewSign() * (11 + airH * 38 + (s.falling ? s.fallT * 34 : 0)),
+    (s.r || R) * 0.96 * (1 - hop / 130) * (1 - airH * 0.35),
+    (s.r || R) * 0.88 * (1 - hop / 130) * (1 - airH * 0.35), 0, 0, 6.29);
+  ctx.fillStyle = "rgba(60,38,10," +
+    (0.34 * (1 - (s.falling ? s.fallT : 0)) * (1 - airH * 0.45)) + ")";
   ctx.fill();
   if (s.carStyle) drawCar(s, r); // the car turns with its travel direction
   else if (s.promoted && !s.kaki) drawShogiPiece(s, r, drawY);
@@ -2967,7 +3384,7 @@ function drawStone(s, t){
       ctx.translate(s.x, drawY); ctx.rotate(Math.PI);
       ctx.translate(-s.x, -drawY);
     }
-    if (s.kaki) drawKakiCoating(s, r);
+    if (s.kaki) drawKakiCoating(s, r, drawY);
     else drawStoneBody(ctx, s.x, drawY, r, profiles[s.color],
       s.color === "white" && colorsClose(), s.angle || 0);
     ctx.restore();
@@ -2993,7 +3410,7 @@ function drawStone(s, t){
     !(skillSelect.skillId === "naru" && (s.naruCandidate || s.promoted)) &&
     !(skillSelect.skillId === "wild" && skillSelect.stage === 1);
   if ((phase === "aim" && myTurn() && s.color === turn && s.alive && !aiming &&
-       !skillSelect && !(burstArmed && s.kaki) &&
+       !skillSelect && !(burstArmed && s.kaki) && !(gungnirArmed && s.kaki) && !(ryuArmed && s.kaki) &&
        (!renseiState || renseiState.stoneId === s.id)) ||
       ropeSelectable || skillSelectable){
     var pr = (s.r || R) + 9 + Math.sin(t / 340) * 3.5;
@@ -3007,13 +3424,13 @@ function drawStone(s, t){
    few panko grains showing, tilted at rest and tumbling a little
    as it slides; a small dot of the owner's colour keeps ownership
    readable */
-function drawKakiCoating(s, r){
+function drawKakiCoating(s, r, drawY){
   var seed = 0;
   for (var ci = 0; ci < s.id.length; ci++) seed += s.id.charCodeAt(ci) * (ci + 3);
   var rx = r * 1.24, ry = r * 0.84;
   var tilt = -0.3 + (s.angle || 0) * 0.6;
   ctx.save();
-  ctx.translate(s.x, s.y);
+  ctx.translate(s.x, drawY === undefined ? s.y : drawY);
   ctx.rotate(tilt);
   ctx.beginPath();
   ctx.ellipse(0, 0, rx, ry, 0, 0, 6.29);
@@ -3040,7 +3457,7 @@ function drawKakiCoating(s, r){
   // owner dot near one end of the oval
   var ox = rx * .8, oy = -ry * .42;
   var dx = s.x + ox * Math.cos(tilt) - oy * Math.sin(tilt);
-  var dy = s.y + ox * Math.sin(tilt) + oy * Math.cos(tilt);
+  var dy = (drawY === undefined ? s.y : drawY) + ox * Math.sin(tilt) + oy * Math.cos(tilt);
   ctx.beginPath(); ctx.arc(dx, dy, Math.max(7, r * .2), 0, 6.29);
   ctx.fillStyle = profiles[s.color].color; ctx.fill();
   ctx.strokeStyle = "rgba(255,244,214,.95)"; ctx.lineWidth = 2.6; ctx.stroke();
@@ -3128,6 +3545,24 @@ function drawSkillMarks(t){
       drawStoneBadge(s, "あと" + renseiState.shotsLeft + "回", "#5d4396");
     }
   });
+  if (skillSelect && skillSelect.skillId === "bat" && phase === "aim"){
+    stones.forEach(function(s){
+      if (!s.alive || s.kaki) return;
+      if (s.color === turn && batTargets(turn, s).length){
+        ctx.beginPath(); ctx.arc(s.x, s.y, BAT_RANGE, 0, 6.29);
+        ctx.strokeStyle = "rgba(240,180,41,.4)"; ctx.lineWidth = 3;
+        ctx.setLineDash([14, 12]); ctx.stroke(); ctx.setLineDash([]);
+      }
+      if (s.color !== turn && ownSelectable(turn).some(function(m){
+            return Math.hypot(s.x - m.x, s.y - m.y) <= BAT_RANGE;
+          })){
+        ctx.beginPath(); ctx.arc(s.x, s.y, (s.r || R) + 11, 0, 6.29);
+        ctx.strokeStyle = "rgba(217,53,44,.95)"; ctx.lineWidth = 5;
+        ctx.stroke();
+        drawStoneBadge(s, "ホームラン！", "#b3541e");
+      }
+    });
+  }
   if (skillSelect && skillSelect.firstId){
     var picked = stoneById(skillSelect.firstId);
     if (picked && picked.alive){
@@ -3992,7 +4427,7 @@ function drawWinGlow(t){
       (reducedMotion ? 0 : Math.sin(elapsed * 5.4 +
         (parseInt(s.id.slice(1), 10) || 0) * 0.95) * 5);
     ctx.beginPath(); ctx.arc(s.x, s.y, r, 0, 6.29);
-    ctx.strokeStyle = "rgba(240,180,41,.9)";
+    ctx.strokeStyle = "rgba(232,90,30,.9)";
     ctx.lineWidth = 4.5; ctx.stroke();
     ctx.beginPath(); ctx.arc(s.x, s.y, r + 9, 0, 6.29);
     ctx.strokeStyle = "rgba(255,220,130,.35)";
@@ -4200,9 +4635,33 @@ function drawAim(t){
   var spd = pullSpeed(eff, s.color, s);
   var decel = FRICTION_DECEL * frictionMul(s.color, s);
   var stopDist = spd * spd / (2 * decel);
-  var guideDist = Math.min(stopDist, 620);
+  var gungnirReady = !!(gungnirArmed && gungnirArmed.color === s.color &&
+                        !s.kaki && len >= MIN_PULL);
+  var ryuReady = !!(ryuArmed && ryuArmed.color === s.color &&
+                    !s.kaki && len >= MIN_PULL);
+  /* the spear charges through, so its guide runs to where the
+     carrier itself would stop (or the fall line), not first hit */
+  var guideDist = gungnirReady
+    ? Math.min(stopDist, rayEdgeDist(s.x, s.y, ux, uy))
+    : ryuReady
+    ? Math.min(stopDist / 2.2, rayEdgeDist(s.x, s.y, ux, uy))
+    : Math.min(stopDist, 620);
   var hit = len >= MIN_PULL ? predictHit(s, ux, uy, guideDist) : null;
-  var dotEnd = hit ? hit.dist : guideDist;
+  var gSkewer = gungnirReady ? gungnirSkewerTarget(s, ux, uy, stopDist) : null;
+  /* skewering bleeds speed (momentum + load drag), so the carrier
+     stops sooner than a clean slide: shorten the guide to match */
+  var gSkewerAlong = gSkewer
+    ? (gSkewer.x - s.x) * ux + (gSkewer.y - s.y) * uy : 0;
+  var gSpeedAfterSkewer = 0;
+  if (gSkewer && !gSkewer.atfield){
+    var vAtSkewer = Math.sqrt(Math.max(0,
+      spd * spd - 2 * decel * Math.max(0, gSkewerAlong)));
+    gSpeedAfterSkewer = vAtSkewer * (s.mass || 1) /
+      ((s.mass || 1) + (gSkewer.mass || 1) * 0.3);
+    guideDist = Math.min(guideDist, gSkewerAlong +
+      gSpeedAfterSkewer * gSpeedAfterSkewer / (2 * decel * 1.1));
+  }
+  var dotEnd = hit && !gungnirReady ? hit.dist : guideDist;
   // a continuous casing under the dots: on a phone the board is
   // shrunk to ~0.22x, and dots alone all but vanish
   ctx.beginPath();
@@ -4249,6 +4708,20 @@ function drawAim(t){
         comboActiveForStone(s) && !s.kakiPower && !o.atfield && !o.kakiShield;
       var falls = comboReady ||
         ex < EDGE || ex > BOARD_W - EDGE || ey < EDGE || ey > BOARD_H - EDGE;
+      if (ryuReady){
+        // the tornado swallows the contact: no bounce arrow
+      } else if (gungnirReady){
+        // no bounce: the first skewerable stone rides the spear.
+        // A stone that cannot be skewered gets wind instead, drawn
+        // with its sideways arrow in the gungnir guide below.
+        if (gSkewer && o === gSkewer){
+          ctx.beginPath(); ctx.arc(o.x, o.y, (o.r || R) + 10, 0, 6.29);
+          ctx.strokeStyle = o.color === s.color
+            ? "rgba(217,53,44,.95)" : "rgba(232,90,30,.95)";
+          ctx.lineWidth = 5.5; ctx.stroke();
+          drawStoneBadge(o, "串刺し！", o.color === s.color ? "#b32318" : "#a83c0e");
+        }
+      } else {
       var arrowLen = comboReady ? 240
         : Math.max(46, Math.min(230, targetSlide));
       var ax = o.x + nx * arrowLen, ay = o.y + ny * arrowLen;
@@ -4280,11 +4753,12 @@ function drawAim(t){
         ctx.strokeStyle = "rgba(217,53,44,.95)"; ctx.lineWidth = 5; ctx.stroke();
         drawStoneBadge(o, "相打ち！", "#b32318");
       }
+      }
       // shooter deflection, short and quiet
       var rvx = ux * arrive - imp / ma * nx;
       var rvy = uy * arrive - imp / ma * ny;
       var rspd = Math.hypot(rvx, rvy);
-      if (!comboReady && rspd > 90){
+      if (!comboReady && !gungnirReady && !ryuReady && rspd > 90){
         var rlen = Math.min(120, rspd * rspd / (2 * decel));
         ctx.beginPath();
         ctx.moveTo(hx, hy);
@@ -4323,6 +4797,170 @@ function drawAim(t){
       ctx.strokeStyle = o.color === s.color
         ? "rgba(217,53,44,.95)" : "rgba(255,255,255,.95)";
       ctx.lineWidth = 5; ctx.stroke();
+    });
+  }
+  // グングニル armed: the flame spear's flight line, the wind band
+  // on both sides of the trajectory with arrows blowing outward
+  // perpendicular to it, a ring + sideways arrow on every stone the
+  // wind would catch (red for allies), and the blade where the
+  // carrier would stop. Only the first stone is skewered.
+  if (gungnirReady){
+    var windMax = guideDist;
+    if (gSkewer && gSkewer.atfield && !gSkewer.kaki)
+      windMax = Math.min(windMax,
+        (gSkewer.x - s.x) * ux + (gSkewer.y - s.y) * uy);
+    ctx.save();
+    ctx.translate(s.x, s.y);
+    ctx.rotate(Math.atan2(uy, ux));
+    var corridorHalf = (s.r || R) + 8;
+    // wind band either side of the path
+    ctx.fillStyle = "rgba(232,100,40,.10)";
+    ctx.fillRect(0, -GUNGNIR_WIND_HALF, guideDist, GUNGNIR_WIND_HALF * 2);
+    ctx.strokeStyle = "rgba(255,170,90,.65)";
+    ctx.lineWidth = 3; ctx.setLineDash([16, 12]);
+    ctx.beginPath();
+    ctx.moveTo(0, -GUNGNIR_WIND_HALF); ctx.lineTo(guideDist, -GUNGNIR_WIND_HALF);
+    ctx.moveTo(0, GUNGNIR_WIND_HALF); ctx.lineTo(guideDist, GUNGNIR_WIND_HALF);
+    ctx.stroke(); ctx.setLineDash([]);
+    // perpendicular gust arrows along the band, pointing outward
+    ctx.strokeStyle = "rgba(255,190,110,.75)";
+    ctx.lineWidth = 4; ctx.lineCap = "round";
+    for (var gx = 150; gx < guideDist - 40; gx += 190){
+      [-1, 1].forEach(function(side){
+        var y0 = side * (corridorHalf + 34), y1 = side * (GUNGNIR_WIND_HALF - 30);
+        ctx.beginPath();
+        ctx.moveTo(gx, y0); ctx.lineTo(gx, y1);
+        ctx.moveTo(gx - 13, y1 - side * 20); ctx.lineTo(gx, y1);
+        ctx.lineTo(gx + 13, y1 - side * 20);
+        ctx.stroke();
+      });
+    }
+    // flame corridor the spear itself charges through
+    ctx.fillStyle = "rgba(240,140,40,.26)";
+    ctx.fillRect(0, -corridorHalf, guideDist, corridorHalf * 2);
+    ctx.strokeStyle = "rgba(255,226,150,.8)";
+    ctx.lineWidth = 3; ctx.setLineDash([16, 12]);
+    ctx.beginPath();
+    ctx.moveTo(0, -corridorHalf); ctx.lineTo(guideDist, -corridorHalf);
+    ctx.moveTo(0, corridorHalf); ctx.lineTo(guideDist, corridorHalf);
+    ctx.stroke(); ctx.setLineDash([]);
+    // flaming shaft preview through the shooter, blade at the stop
+    var flickW = reducedMotion ? 0 : Math.sin((t || 0) / 55) * 3;
+    [[26 + flickW, "rgba(217,83,44,.55)"], [17, "rgba(242,140,40,.8)"],
+     [9, "rgba(250,199,72,.95)"], [4, "rgba(255,246,214,.95)"]]
+    .forEach(function(layer){
+      ctx.beginPath();
+      ctx.moveTo(-250, 0); ctx.lineTo(guideDist + 250, 0);
+      ctx.strokeStyle = layer[1]; ctx.lineWidth = layer[0];
+      ctx.lineCap = "round"; ctx.stroke();
+    });
+    ctx.beginPath();
+    ctx.moveTo(guideDist + 465, 0);
+    ctx.quadraticCurveTo(guideDist + 350, -52, guideDist + 280, -30);
+    ctx.lineTo(guideDist + 280, 30);
+    ctx.quadraticCurveTo(guideDist + 350, 52, guideDist + 465, 0);
+    ctx.closePath();
+    ctx.fillStyle = "rgba(255,214,170,.92)"; ctx.fill();
+    ctx.strokeStyle = "rgba(184,84,30,.95)"; ctx.lineWidth = 4; ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(guideDist + 288, 0); ctx.lineTo(guideDist + 452, 0);
+    ctx.strokeStyle = "rgba(232,90,30,.95)"; ctx.lineWidth = 4; ctx.stroke();
+    ctx.restore();
+    // wind victims: ring, sideways arrow as long as the gust would
+    // slide them, red when an ally or when the slide leaves the board
+    gungnirWindVictims(s, ux, uy, windMax, gSkewer ? gSkewer.id : null)
+    .forEach(function(w){
+      var o = w.stone;
+      var side = gungnirWindSide(w.perp, o.id, s.id);
+      var wx = -uy * side, wy = ux * side;
+      /* a corridor stone past the skewer meets the rider riding
+         250 ahead of the carrier, so its gust comes earlier and
+         harder than the carrier's own passing would suggest */
+      var effAlong = Math.max(0, w.along -
+        (Math.abs(w.perp) <= (s.r || R) + (o.r || R) && gSkewer ? 250 : 0));
+      var arriveSpd;
+      if (gSkewer && !gSkewer.atfield && effAlong > gSkewerAlong)
+        arriveSpd = Math.sqrt(Math.max(0, gSpeedAfterSkewer * gSpeedAfterSkewer -
+          2 * decel * 1.1 * (effAlong - gSkewerAlong)));
+      else
+        arriveSpd = Math.sqrt(Math.max(0,
+          spd * spd - 2 * decel * effAlong));
+      var imp = gungnirWindImpulse(Math.abs(w.perp), arriveSpd, o.mass);
+      var slide = imp * imp / (2 * FRICTION_DECEL * frictionMul(o.color, o));
+      var ex2 = o.x + wx * slide, ey2 = o.y + wy * slide;
+      var windFalls = ex2 < EDGE || ex2 > BOARD_W - EDGE ||
+                      ey2 < EDGE || ey2 > BOARD_H - EDGE;
+      var allyWind = o.color === s.color;
+      ctx.beginPath(); ctx.arc(o.x, o.y, (o.r || R) + 11, 0, 6.29);
+      ctx.strokeStyle = allyWind || windFalls
+        ? "rgba(217,53,44,.95)" : "rgba(255,170,80,.95)";
+      ctx.lineWidth = 5; ctx.stroke();
+      var arrowLen2 = Math.max(52, Math.min(245, slide));
+      var ax2 = o.x + wx * ((o.r || R) + 8 + arrowLen2);
+      var ay2 = o.y + wy * ((o.r || R) + 8 + arrowLen2);
+      ctx.beginPath();
+      ctx.moveTo(o.x + wx * ((o.r || R) + 8), o.y + wy * ((o.r || R) + 8));
+      ctx.lineTo(ax2, ay2);
+      ctx.strokeStyle = allyWind || windFalls
+        ? "rgba(217,53,44,.95)" : "rgba(255,190,110,.95)";
+      ctx.lineWidth = 5.5; ctx.lineCap = "round"; ctx.stroke();
+      var wang = Math.atan2(wy, wx);
+      ctx.beginPath();
+      ctx.moveTo(ax2, ay2);
+      ctx.lineTo(ax2 - Math.cos(wang - 0.46) * 20, ay2 - Math.sin(wang - 0.46) * 20);
+      ctx.moveTo(ax2, ay2);
+      ctx.lineTo(ax2 - Math.cos(wang + 0.46) * 20, ay2 - Math.sin(wang + 0.46) * 20);
+      ctx.stroke();
+      drawStoneBadge(o, "風圧！", allyWind || windFalls ? "#b32318" : "#a83c0e");
+    });
+    if (gSkewer && (!hit || hit.stone !== gSkewer)){
+      ctx.beginPath(); ctx.arc(gSkewer.x, gSkewer.y, (gSkewer.r || R) + 10, 0, 6.29);
+      ctx.strokeStyle = gSkewer.color === s.color
+        ? "rgba(217,53,44,.95)" : "rgba(232,90,30,.95)";
+      ctx.lineWidth = 5.5; ctx.stroke();
+      drawStoneBadge(gSkewer, "串刺し！",
+        gSkewer.color === s.color ? "#b32318" : "#a83c0e");
+    }
+  }
+  // 龍の舞 armed: the tornado circle where the carrier would stop,
+  // and a ring on every stone it would suck in — red for allies
+  if (ryuReady){
+    var tcx = s.x + ux * guideDist, tcy = s.y + uy * guideDist;
+    ctx.save();
+    ctx.beginPath(); ctx.arc(tcx, tcy, TORNADO_R, 0, 6.29);
+    ctx.fillStyle = "rgba(42,157,143,.12)"; ctx.fill();
+    ctx.strokeStyle = "rgba(42,157,143,.8)"; ctx.lineWidth = 3.5;
+    ctx.setLineDash([18, 13]);
+    ctx.lineDashOffset = reducedMotion ? 0 : -(t || 0) / 28;
+    ctx.stroke(); ctx.setLineDash([]);
+    // spiral arrows curling inward
+    ctx.strokeStyle = "rgba(94,200,180,.85)";
+    ctx.lineWidth = 5; ctx.lineCap = "round";
+    for (var sa2 = 0; sa2 < 4; sa2++){
+      var a0 = sa2 * Math.PI / 2 + (reducedMotion ? 0 : (t || 0) / 500);
+      ctx.beginPath();
+      ctx.arc(tcx, tcy, TORNADO_R - 52, a0, a0 + 1.15);
+      ctx.stroke();
+      var ea = a0 + 1.15;
+      var ex3 = tcx + Math.cos(ea) * (TORNADO_R - 52);
+      var ey3 = tcy + Math.sin(ea) * (TORNADO_R - 52);
+      ctx.beginPath();
+      ctx.moveTo(ex3, ey3);
+      ctx.lineTo(ex3 - Math.cos(ea + 0.5) * 26, ey3 - Math.sin(ea + 0.5) * 26);
+      ctx.moveTo(ex3, ey3);
+      ctx.lineTo(ex3 - Math.cos(ea - 1.1) * 26, ey3 - Math.sin(ea - 1.1) * 26);
+      ctx.stroke();
+    }
+    ctx.restore();
+    stones.forEach(function(o){
+      if (o === s || !o.alive || o.driving) return;
+      if (Math.hypot(o.x - tcx, o.y - tcy) > TORNADO_R) return;
+      ctx.beginPath(); ctx.arc(o.x, o.y, (o.r || R) + 11, 0, 6.29);
+      ctx.strokeStyle = o.color === s.color
+        ? "rgba(217,53,44,.95)" : "rgba(42,157,143,.95)";
+      ctx.lineWidth = 5; ctx.stroke();
+      drawStoneBadge(o, "吸い寄せ！",
+        o.color === s.color ? "#b32318" : "#17685c");
     });
   }
   // jet: ring + arrow on every ally the exhaust would blast
@@ -4402,6 +5040,432 @@ function drawAim(t){
   }
 }
 
+/* グングニル: a giant spear wrapped in flame. The shaft runs under
+   the stones (the one skewered stone rides on it), the leaf blade
+   and the skewer ring sit over them, and the flame wake behind
+   shows where the wind pressure has passed. */
+function spearGeometry(){
+  if (!spear) return null;
+  var carrier = spearStone();
+  if (!carrier || (!carrier.alive && !carrier.falling)) return null;
+  var maxAlong = 0;
+  spear.victims.forEach(function(id){
+    var off = spear.offsets[id];
+    if (off) maxAlong = Math.max(maxAlong,
+      off.dx * spear.ux + off.dy * spear.uy + 40);
+  });
+  return {carrier:carrier, ux:spear.ux, uy:spear.uy,
+          back:290, front:Math.max(370, maxAlong + 215),
+          speed:Math.hypot(carrier.vx, carrier.vy)};
+}
+/* the flame wake along the part of the trajectory already passed:
+   a scorched band with gust arrows streaming perpendicular outward
+   on both sides, so the wind pressure reads at a glance */
+/* 龍の舞: a teal tornado around the carrier — spiral bands, dust
+   streaming around it, and a dragon circling the funnel. Under the
+   stones so the whirled victims stay readable. */
+function drawTornadoUnder(t){
+  if (!tornado) return;
+  var carrier = stoneById(tornado.stoneId);
+  if (!carrier || !carrier.alive) return;
+  var grow = Math.min(1, tornado.age / 0.45);
+  var fade = tornado.age > TORNADO_TIME - 0.25
+    ? Math.max(0, (TORNADO_TIME - tornado.age) / 0.25) : 1;
+  var Rr = tornadoRadius() * (0.55 + 0.45 * grow);
+  ctx.save();
+  ctx.globalAlpha = fade;
+  ctx.translate(carrier.x, carrier.y);
+  // suction disc
+  var disc = ctx.createRadialGradient(0, 0, 30, 0, 0, Rr);
+  disc.addColorStop(0, "rgba(94,200,180,.30)");
+  disc.addColorStop(0.7, "rgba(42,157,143,.16)");
+  disc.addColorStop(1, "rgba(42,157,143,0)");
+  ctx.beginPath(); ctx.arc(0, 0, Rr, 0, 6.29);
+  ctx.fillStyle = disc; ctx.fill();
+  ctx.beginPath(); ctx.arc(0, 0, Rr, 0, 6.29);
+  ctx.strokeStyle = "rgba(42,157,143,.55)"; ctx.lineWidth = 3.5;
+  ctx.setLineDash([18, 14]);
+  ctx.lineDashOffset = reducedMotion ? 0 : -t / 28;
+  ctx.stroke(); ctx.setLineDash([]);
+  // spiral bands whirling around the carrier
+  var spin = reducedMotion ? 0.6 : t / 130;
+  for (var band = 0; band < 3; band++){
+    ctx.beginPath();
+    for (var k = 0; k <= 40; k++){
+      var fr = k / 40;
+      var ang = spin * (1 + band * 0.22) + band * 2.1 + fr * 5.2;
+      var rad = (46 + fr * (Rr - 60)) * (0.92 + 0.08 * Math.sin(fr * 9 + band));
+      var px = Math.cos(ang) * rad, py = Math.sin(ang) * rad;
+      if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.strokeStyle = band === 1 ? "rgba(220,250,242,.8)"
+                                 : "rgba(94,200,180,.65)";
+    ctx.lineWidth = band === 1 ? 7 : 10;
+    ctx.lineCap = "round";
+    ctx.stroke();
+  }
+  // dust motes streaming around the funnel
+  if (!reducedMotion){
+    for (var m = 0; m < 26; m++){
+      var mph = ((t / 900) + m / 26) % 1;
+      var mang = spin * 1.6 + m * 2.4 + mph * 6.28;
+      var mrad = 60 + mph * (Rr - 80);
+      ctx.beginPath();
+      ctx.arc(Math.cos(mang) * mrad, Math.sin(mang) * mrad,
+              3 + mph * 6, 0, 6.29);
+      ctx.fillStyle = "rgba(214,240,230," + ((1 - mph) * 0.7) + ")";
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+function drawTornadoOver(t){
+  // the dragon circling the funnel, head first
+  if (tornado){
+    var carrier = stoneById(tornado.stoneId);
+    if (carrier && carrier.alive){
+      var grow = Math.min(1, tornado.age / 0.45);
+      var Rr = tornadoRadius() * (0.55 + 0.45 * grow);
+      var headAng = (reducedMotion ? 0.6 : t / 240) ;
+      ctx.save();
+      ctx.translate(carrier.x, carrier.y);
+      // body: a thick arc trailing behind the head
+      for (var seg = 0; seg < 16; seg++){
+        var sa = headAng - seg * 0.16;
+        var sr = Rr * 0.62 + Math.sin(seg * 0.9) * 16;
+        ctx.beginPath();
+        ctx.arc(Math.cos(sa) * sr, Math.sin(sa) * sr,
+                Math.max(3, 15 - seg * 0.8), 0, 6.29);
+        ctx.fillStyle = seg % 2 ? "rgba(23,104,92,.9)" : "rgba(42,157,143,.9)";
+        ctx.fill();
+      }
+      // head with horns and a whisker
+      var hx = Math.cos(headAng) * Rr * 0.62;
+      var hy = Math.sin(headAng) * Rr * 0.62;
+      ctx.translate(hx, hy);
+      ctx.rotate(headAng + Math.PI / 2);
+      ctx.beginPath();
+      ctx.moveTo(26, 0); ctx.lineTo(2, -15); ctx.lineTo(-16, -9);
+      ctx.lineTo(-20, 4); ctx.lineTo(-4, 14); ctx.lineTo(12, 10);
+      ctx.closePath();
+      ctx.fillStyle = "#2a9d8f"; ctx.fill();
+      ctx.strokeStyle = "#17685c"; ctx.lineWidth = 3;
+      ctx.lineJoin = "round"; ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(-6, -12); ctx.lineTo(-16, -28);
+      ctx.moveTo(4, -14); ctx.lineTo(0, -30);
+      ctx.strokeStyle = "#e8c48a"; ctx.lineWidth = 4.5;
+      ctx.lineCap = "round"; ctx.stroke();
+      ctx.beginPath(); ctx.arc(8, -4, 3.6, 0, 6.29);
+      ctx.fillStyle = "#ffffff"; ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(24, 4); ctx.quadraticCurveTo(40, 10, 48, 2);
+      ctx.strokeStyle = "rgba(232,196,138,.95)"; ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+  // launch / fling pops
+  tornadoFx = tornadoFx.filter(function(fx){ return t - fx.t0 < 900; });
+  tornadoFx.forEach(function(fx){
+    var prog = Math.min(1, (t - fx.t0) / 900);
+    ctx.save();
+    ctx.globalAlpha = prog < .72 ? 1 : 1 - (prog - .72) / .28;
+    ctx.beginPath(); ctx.arc(fx.x, fx.y, 40 + prog * 150, 0, 6.29);
+    ctx.strokeStyle = "rgba(42,157,143,.85)";
+    ctx.lineWidth = 7 - prog * 4; ctx.stroke();
+    var pop = reducedMotion ? 1 : 0.62 + Math.min(1, prog * 3) * 0.5;
+    var ty = fx.y - viewSign() * (fx.big ? 110 : 84) - viewSign() * prog * 26;
+    ctx.translate(Math.max(140, Math.min(BOARD_W - 140, fx.x)),
+                  Math.max(46, Math.min(BOARD_H - 46, ty)));
+    if (viewFlipped()) ctx.rotate(Math.PI);
+    ctx.scale(pop, pop);
+    ctx.font = "800 " + (fx.big ? 62 : 46) + "px 'Shippori Mincho B1',serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.lineWidth = 10; ctx.strokeStyle = "rgba(255,244,214,.95)";
+    ctx.strokeText(fx.text, 0, 0);
+    ctx.fillStyle = "#17685c";
+    ctx.fillText(fx.text, 0, 0);
+    ctx.restore();
+  });
+}
+/* バット: the swing itself — a wooden bat sweeping across the
+   batter, with a motion arc — plus the home-run pop */
+function drawBatSwing(t){
+  if (batSwing){
+    var batter = stoneById(batSwing.stoneId);
+    if (batter && batter.alive){
+      var prog = Math.min(1, batSwing.age / 0.62);
+      var ease = prog < 0.48 ? (prog / 0.48) * (prog / 0.48)
+                             : 1 - Math.pow(1 - (prog - 0.48) / 0.52, 2) * 0.25;
+      var ang = batSwing.angle - 2.35 + ease * 3.1;
+      ctx.save();
+      ctx.translate(batter.x, batter.y);
+      // motion arc trail
+      ctx.beginPath();
+      ctx.arc(0, 0, 205, batSwing.angle - 2.35, ang);
+      ctx.strokeStyle = "rgba(240,180,41,.5)";
+      ctx.lineWidth = 26; ctx.lineCap = "round"; ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(0, 0, BAT_RANGE, 0, 6.29);
+      ctx.strokeStyle = "rgba(240,180,41,.35)"; ctx.lineWidth = 3;
+      ctx.setLineDash([14, 12]); ctx.stroke(); ctx.setLineDash([]);
+      ctx.rotate(ang);
+      // bat: handle at the stone, barrel out
+      var batGrad = ctx.createLinearGradient(30, 0, 245, 0);
+      batGrad.addColorStop(0, "#8a5a33");
+      batGrad.addColorStop(0.35, "#c98a4a");
+      batGrad.addColorStop(1, "#e8c48a");
+      ctx.beginPath();
+      ctx.moveTo(26, -7);
+      ctx.lineTo(150, -13);
+      ctx.quadraticCurveTo(238, -20, 248, 0);
+      ctx.quadraticCurveTo(238, 20, 150, 13);
+      ctx.lineTo(26, 7);
+      ctx.closePath();
+      ctx.fillStyle = batGrad; ctx.fill();
+      ctx.strokeStyle = "#6e4514"; ctx.lineWidth = 3.5;
+      ctx.lineJoin = "round"; ctx.stroke();
+      ctx.beginPath(); ctx.arc(24, 0, 10, 0, 6.29);
+      ctx.fillStyle = "#6e4514"; ctx.fill();
+      ctx.restore();
+    }
+  }
+  batFx = batFx.filter(function(fx){ return t - fx.t0 < 1000; });
+  batFx.forEach(function(fx){
+    var prog = Math.min(1, (t - fx.t0) / 1000);
+    ctx.save();
+    ctx.globalAlpha = prog < .72 ? 1 : 1 - (prog - .72) / .28;
+    var pop = reducedMotion ? 1 : 0.6 + Math.min(1, prog * 3) * 0.55;
+    var ty = fx.y - viewSign() * (96 + prog * 34);
+    ctx.translate(Math.max(170, Math.min(BOARD_W - 170, fx.x)),
+                  Math.max(50, Math.min(BOARD_H - 50, ty)));
+    if (viewFlipped()) ctx.rotate(Math.PI);
+    ctx.scale(pop, pop);
+    ctx.font = "900 58px 'Zen Kaku Gothic New',sans-serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.lineWidth = 11; ctx.strokeStyle = "rgba(255,244,214,.95)";
+    ctx.strokeText("ホームラン！", 0, 0);
+    ctx.fillStyle = "#b3541e";
+    ctx.fillText("ホームラン！", 0, 0);
+    ctx.restore();
+  });
+}
+function drawSpearWake(t){
+  var wakes = [];
+  if (spear){
+    var carrier = spearStone();
+    if (carrier && Math.hypot(carrier.x - spear.x0, carrier.y - spear.y0) > 60)
+      wakes.push({x0:spear.x0, y0:spear.y0, x1:carrier.x, y1:carrier.y,
+                  ux:spear.ux, uy:spear.uy, alpha:1});
+  }
+  spearWakeFx = spearWakeFx.filter(function(fx){ return t - fx.t0 < 650; });
+  spearWakeFx.forEach(function(fx){
+    wakes.push({x0:fx.x0, y0:fx.y0, x1:fx.x1, y1:fx.y1, ux:fx.ux, uy:fx.uy,
+                alpha:1 - (t - fx.t0) / 650});
+  });
+  wakes.forEach(function(w){
+    var len = Math.hypot(w.x1 - w.x0, w.y1 - w.y0);
+    ctx.save();
+    ctx.translate(w.x0, w.y0);
+    ctx.rotate(Math.atan2(w.uy, w.ux));
+    ctx.globalAlpha = w.alpha;
+    ctx.fillStyle = "rgba(232,100,40,.09)";
+    ctx.fillRect(0, -GUNGNIR_WIND_HALF, len, GUNGNIR_WIND_HALF * 2);
+    ctx.beginPath();
+    ctx.moveTo(0, 0); ctx.lineTo(len, 0);
+    ctx.strokeStyle = "rgba(217,83,44,.35)";
+    ctx.lineWidth = 34; ctx.lineCap = "round"; ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(0, 0); ctx.lineTo(len, 0);
+    ctx.strokeStyle = "rgba(250,199,72,.30)";
+    ctx.lineWidth = 14; ctx.stroke();
+    // gust arrows streaming outward, perpendicular to the path
+    ctx.lineCap = "round";
+    for (var d = 110; d < len - 30; d += 165){
+      [-1, 1].forEach(function(side){
+        var ph = reducedMotion ? 0.45 : ((t / 760) + d / 620 + (side > 0 ? 0.5 : 0)) % 1;
+        var y0 = side * (62 + ph * 120), y1 = y0 + side * 74;
+        ctx.beginPath();
+        ctx.moveTo(d, y0); ctx.lineTo(d, y1);
+        ctx.moveTo(d - 14, y1 - side * 22); ctx.lineTo(d, y1);
+        ctx.lineTo(d + 14, y1 - side * 22);
+        ctx.strokeStyle = "rgba(255,190,110," + ((1 - ph) * 0.75) + ")";
+        ctx.lineWidth = 5;
+        ctx.stroke();
+      });
+    }
+    ctx.restore();
+  });
+  // gust streaks where a stone was just blown sideways
+  windFx = windFx.filter(function(fx){ return t - fx.t0 < 620; });
+  windFx.forEach(function(fx){
+    var prog = (t - fx.t0) / 620;
+    ctx.save();
+    ctx.globalAlpha = (1 - prog) * 0.9;
+    ctx.strokeStyle = "rgba(255,205,130,.95)";
+    ctx.lineCap = "round";
+    [-30, 0, 30].forEach(function(off, k){
+      var px = -fx.dy * off, py = fx.dx * off;
+      var reach = (70 + fx.power * 0.16) * (0.55 + prog * 0.75) * (k === 1 ? 1 : 0.72);
+      ctx.beginPath();
+      ctx.moveTo(fx.x + px + fx.dx * 18, fx.y + py + fx.dy * 18);
+      ctx.lineTo(fx.x + px + fx.dx * reach, fx.y + py + fx.dy * reach);
+      ctx.lineWidth = k === 1 ? 6 : 4;
+      ctx.stroke();
+    });
+    ctx.restore();
+  });
+}
+function drawSpearUnder(t){
+  var g = spearGeometry();
+  if (!g) return;
+  ctx.save();
+  ctx.translate(g.carrier.x, g.carrier.y);
+  ctx.rotate(Math.atan2(g.uy, g.ux));
+  // flame wrapped around the whole shaft, flickering as it charges
+  var flick = reducedMotion ? 0 : Math.sin(t / 46) * 5 + Math.sin(t / 27 + 1.3) * 3;
+  [[58 + flick, "rgba(217,83,44,.34)"], [40 + flick * 0.6, "rgba(242,140,40,.48)"],
+   [25, "rgba(250,199,72,.55)"]].forEach(function(layer){
+    ctx.beginPath();
+    ctx.moveTo(-g.back - 30, 0); ctx.lineTo(g.front - 110, 0);
+    ctx.strokeStyle = layer[1];
+    ctx.lineWidth = layer[0]; ctx.lineCap = "round"; ctx.stroke();
+  });
+  // flame tongues licking backward off the shaft, longer at speed
+  var tongue = 46 + Math.min(90, g.speed * 0.09);
+  for (var fx2 = -g.back + 26; fx2 < g.front - 170; fx2 += 54){
+    var wob = reducedMotion ? 0 : Math.sin(t / 52 + fx2 * 0.045) * 9;
+    [-1, 1].forEach(function(side){
+      ctx.beginPath();
+      ctx.moveTo(fx2 + 20, side * 9);
+      ctx.quadraticCurveTo(fx2 - tongue * 0.35, side * (30 + wob),
+                           fx2 - tongue, side * (16 + wob * 1.4));
+      ctx.quadraticCurveTo(fx2 - tongue * 0.3, side * 6, fx2 + 20, side * 9);
+      ctx.closePath();
+      ctx.fillStyle = side > 0 ? "rgba(232,90,30,.55)" : "rgba(242,140,40,.55)";
+      ctx.fill();
+    });
+  }
+  // speed streaks trailing behind, longer the faster it flies
+  if (!reducedMotion && g.speed > 140){
+    var streak = Math.min(260, g.speed * 0.24);
+    ctx.strokeStyle = "rgba(255,214,150,.55)";
+    ctx.lineWidth = 4; ctx.lineCap = "round";
+    [-30, -15, 15, 30].forEach(function(off, k){
+      var wob = Math.sin(t / 60 + k * 1.7) * 5;
+      ctx.beginPath();
+      ctx.moveTo(-g.back + 30 - streak * (0.55 + k * 0.14), off + wob);
+      ctx.lineTo(-g.back + 90, off * 0.55 + wob);
+      ctx.stroke();
+    });
+  }
+  // tapered shaft
+  var shaftGrad = ctx.createLinearGradient(-g.back, 0, g.front, 0);
+  shaftGrad.addColorStop(0, "#6e4514");
+  shaftGrad.addColorStop(.45, "#a8742c");
+  shaftGrad.addColorStop(1, "#e8c48a");
+  ctx.beginPath();
+  ctx.moveTo(-g.back, -11);
+  ctx.lineTo(g.front - 150, -7);
+  ctx.lineTo(g.front - 150, 7);
+  ctx.lineTo(-g.back, 11);
+  ctx.closePath();
+  ctx.fillStyle = shaftGrad; ctx.fill();
+  ctx.strokeStyle = "rgba(80,50,12,.9)"; ctx.lineWidth = 3; ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(-g.back + 8, -3.5); ctx.lineTo(g.front - 160, -2);
+  ctx.strokeStyle = "rgba(255,240,200,.85)"; ctx.lineWidth = 3.4; ctx.stroke();
+  // wrapped grip bands near the butt
+  ctx.strokeStyle = "rgba(150,40,18,.9)"; ctx.lineWidth = 7;
+  for (var bx = -g.back + 34; bx < -g.back + 150; bx += 26){
+    ctx.beginPath(); ctx.moveTo(bx, -11); ctx.lineTo(bx + 9, 11); ctx.stroke();
+  }
+  // pommel: a ball of fire at the butt of the spear
+  ctx.beginPath(); ctx.arc(-g.back - 6, 0, 21, 0, 6.29);
+  var pom = ctx.createRadialGradient(-g.back - 13, -8, 3, -g.back - 6, 0, 22);
+  pom.addColorStop(0, "#fff3c4"); pom.addColorStop(.5, "#f6c945");
+  pom.addColorStop(1, "#d9532c");
+  ctx.fillStyle = pom; ctx.fill();
+  ctx.strokeStyle = "#b3541e"; ctx.lineWidth = 4; ctx.stroke();
+  ctx.restore();
+}
+function drawSpearOver(t){
+  var g = spearGeometry();
+  if (g){
+    ctx.save();
+    ctx.translate(g.carrier.x, g.carrier.y);
+    ctx.rotate(Math.atan2(g.uy, g.ux));
+    // leaf blade ahead of the skewered stone, rimmed with flame
+    var base = g.front - 215;
+    var bflick = reducedMotion ? 0 : Math.sin(t / 44) * 6;
+    ctx.beginPath();
+    ctx.moveTo(g.front + 26 + bflick, 0);
+    ctx.quadraticCurveTo(base + 80, -82 - bflick, base - 16, -42);
+    ctx.quadraticCurveTo(base + 8, 0, base - 16, 42);
+    ctx.quadraticCurveTo(base + 80, 82 + bflick, g.front + 26 + bflick, 0);
+    ctx.closePath();
+    ctx.fillStyle = "rgba(232,90,30,.5)"; ctx.fill();
+    var bladeGrad = ctx.createLinearGradient(base, -58, g.front, 0);
+    bladeGrad.addColorStop(0, "#9fb6cc");
+    bladeGrad.addColorStop(.5, "#eef4fb");
+    bladeGrad.addColorStop(1, "#c7d8ea");
+    ctx.beginPath();
+    ctx.moveTo(g.front, 0);
+    ctx.quadraticCurveTo(base + 82, -60, base, -34);
+    ctx.quadraticCurveTo(base + 26, 0, base, 34);
+    ctx.quadraticCurveTo(base + 82, 60, g.front, 0);
+    ctx.closePath();
+    ctx.fillStyle = bladeGrad; ctx.fill();
+    ctx.strokeStyle = "#b3541e"; ctx.lineWidth = 4.5;
+    ctx.lineJoin = "round"; ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(base + 12, 0); ctx.lineTo(g.front - 16, 0);
+    ctx.strokeStyle = "rgba(232,90,30,.95)"; ctx.lineWidth = 5;
+    ctx.lineCap = "round"; ctx.stroke();
+    // gold collar where blade meets shaft
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(base - 20, -24, 30, 48, 9);
+    else ctx.rect(base - 20, -24, 30, 48);
+    ctx.fillStyle = "#c98a1e"; ctx.fill();
+    ctx.strokeStyle = "#7a5210"; ctx.lineWidth = 3.5; ctx.stroke();
+    ctx.restore();
+    // skewer ring on the one rider
+    spear.victims.forEach(function(id){
+      var v = stoneById(id);
+      if (!v || (!v.alive && !v.falling)) return;
+      var pulse = reducedMotion ? 0 : Math.sin(t / 180) * 2.5;
+      ctx.beginPath(); ctx.arc(v.x, v.y, (v.r || R) + 9 + pulse, 0, 6.29);
+      ctx.strokeStyle = "rgba(232,90,30,.95)"; ctx.lineWidth = 5; ctx.stroke();
+      ctx.beginPath(); ctx.arc(v.x, v.y, (v.r || R) + 16 + pulse, 0, 6.29);
+      ctx.strokeStyle = "rgba(250,199,72,.65)"; ctx.lineWidth = 3; ctx.stroke();
+    });
+  }
+  // launch / pierce pops
+  spearFx = spearFx.filter(function(fx){ return t - fx.t0 < 900; });
+  spearFx.forEach(function(fx){
+    var prog = Math.min(1, (t - fx.t0) / 900);
+    ctx.save();
+    ctx.globalAlpha = prog < .72 ? 1 : 1 - (prog - .72) / .28;
+    ctx.beginPath(); ctx.arc(fx.x, fx.y, 36 + prog * 66, 0, 6.29);
+    ctx.strokeStyle = "rgba(240,180,41,.9)";
+    ctx.lineWidth = 6 - prog * 3.5; ctx.stroke();
+    var pop = reducedMotion ? 1 : 0.62 + Math.min(1, prog * 3) * 0.5;
+    var ty = fx.y - viewSign() * (fx.big ? 96 : 72) - viewSign() * prog * 26;
+    ctx.translate(Math.max(120, Math.min(BOARD_W - 120, fx.x)),
+                  Math.max(46, Math.min(BOARD_H - 46, ty)));
+    if (viewFlipped()) ctx.rotate(Math.PI);
+    ctx.scale(pop, pop);
+    ctx.font = "800 " + (fx.big ? 62 : 44) + "px 'Shippori Mincho B1',serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.lineWidth = 10; ctx.strokeStyle = "rgba(255,244,214,.95)";
+    ctx.strokeText(fx.text, 0, 0);
+    ctx.fillStyle = "#a83c0e";
+    ctx.fillText(fx.text, 0, 0);
+    ctx.restore();
+  });
+}
+
 function render(t){
   var scaleX = dpr * cssW / BOARD_W, scaleY = dpr * cssH / BOARD_H;
   /* barely-there nudge after the hardest collisions only — kept very
@@ -4436,6 +5500,9 @@ function render(t){
   drawRopes(t);
   drawDriveTrail(t);
   drawHammerUnder(t);
+  drawSpearWake(t);
+  drawSpearUnder(t);
+  drawTornadoUnder(t);
   // falling stones under, then alive
   stones.forEach(function(s){ if (s.falling) drawStone(s, t); });
   stones.forEach(function(s){ if (!s.falling) drawStone(s, t); });
@@ -4446,6 +5513,9 @@ function render(t){
   drawHammerOver(t);
   drawExplosionFx(t);
   drawBurstFx(t);
+  drawSpearOver(t);
+  drawTornadoOver(t);
+  drawBatSwing(t);
   drawAtFieldFx(t);
   drawComboFx(t);
   // 成る: ring burst and a popping 成 where a stone just flipped
@@ -4511,6 +5581,7 @@ function dragRopePartners(axisStone){
       if (!partner || !partner.alive || seen[partner.id]) return;
       if (partner.kakiShield) return; // fried this move: it does not fall
       seen[partner.id] = true;
+      detachFromSpear(partner);
       partner.alive = false; partner.falling = true; partner.fallT = 0;
       var dx = ax.x - partner.x, dy = ax.y - partner.y;
       var d = Math.hypot(dx, dy) || 1;
@@ -4523,6 +5594,91 @@ function dragRopePartners(axisStone){
   if (dragged){ clack(0.7); updateStatus(); }
 }
 function stepPhysics(dt){
+  /* グングニル: the flame spear flies dead straight and its one
+     skewered stone is locked to the shaft. As it passes each stone
+     near the trajectory, the wind pressure blows that stone
+     perpendicular away from the line, once. Once the spear slows
+     to a crawl the victim is released where it rides. */
+  if (spear){
+    var spCarrier = spearStone();
+    if (!spCarrier || !spCarrier.alive){
+      spear = null;
+    } else {
+      var spAlong = spCarrier.vx * spear.ux + spCarrier.vy * spear.uy;
+      if (spAlong < 55){
+        endSpear();
+      } else {
+        spCarrier.vx = spear.ux * spAlong;
+        spCarrier.vy = spear.uy * spAlong;
+        spear.victims.slice().forEach(function(id){
+          var v = stoneById(id), off = spear.offsets[id];
+          if (!v || !v.alive || !off){ removeFromSpear(v || {id:id}); return; }
+          var tgt = spear.targets && spear.targets[id];
+          if (tgt){ // slide up the shaft toward the blade
+            var tdx = tgt.dx - off.dx, tdy = tgt.dy - off.dy;
+            var td = Math.hypot(tdx, tdy), step = 1500 * dt;
+            if (td <= step){ off.dx = tgt.dx; off.dy = tgt.dy; }
+            else { off.dx += tdx / td * step; off.dy += tdy / td * step; }
+          }
+          v.x = spCarrier.x + off.dx;
+          v.y = spCarrier.y + off.dy;
+          v.vx = spCarrier.vx; v.vy = spCarrier.vy;
+        });
+        /* wind pressure: every stone standing beside the part of
+           the trajectory the spear has just passed is blown away
+           perpendicular to the line, enemy or ally. The stone the
+           spear is about to skewer (still in the contact corridor,
+           no victim yet) is spared the gust so the skewer lands. */
+        var carrierAlong = (spCarrier.x - spear.x0) * spear.ux +
+                           (spCarrier.y - spear.y0) * spear.uy;
+        stones.forEach(function(o){
+          if (!o.alive || o.driving || o.id === spear.stoneId) return;
+          if (spear.windApplied[o.id] || isSkewered(o)) return;
+          var dx = o.x - spear.x0, dy = o.y - spear.y0;
+          var along = dx * spear.ux + dy * spear.uy;
+          if (along < -30 || along > carrierAlong + 46) return;
+          if (along < carrierAlong - 320) return; // entered the old wake late: no gust
+          var perp = dx * -spear.uy + dy * spear.ux;
+          if (Math.abs(perp) > GUNGNIR_WIND_HALF) return;
+          if (!spear.victims.length && !o.kakiShield && along > carrierAlong &&
+              Math.abs(perp) <= (spCarrier.r || R) + (o.r || R)) return;
+          applyGungnirWind(o, perp, spAlong);
+        });
+      }
+    }
+  }
+  /* 龍の舞: the tornado sucks nearby stones in and whirls them
+     around the carrier, then flings the lot outward when it dies */
+  if (tornado){
+    var tCarrier = stoneById(tornado.stoneId);
+    if (!tCarrier || !tCarrier.alive){
+      endTornado(false); // carrier fell: the vortex dissipates
+    } else {
+      tornado.age += dt;
+      tCarrier.angle = (tCarrier.angle || 0) + dt * 15;
+      tCarrier.spin = 0;
+      var tR = tornadoRadius();
+      stones.forEach(function(o){
+        if (!o.alive || o === tCarrier || o.driving || o.airT > 0) return;
+        if (isSkewered(o)) return;
+        var dx = o.x - tCarrier.x, dy = o.y - tCarrier.y;
+        var d = Math.hypot(dx, dy);
+        if (d >= tR || d === 0) return;
+        o.tornadoCaught = true;
+        var falloff = 1 - d / tR;
+        var massF = Math.sqrt(Math.max(0.15, Math.min(2, o.mass || 1)));
+        var pull = (900 + 2400 * falloff) / massF;
+        var tang = (700 + 2000 * falloff) / massF;
+        o.vx += (-dx / d * pull + -dy / d * tang * tornado.dir) * dt;
+        o.vy += (-dy / d * pull + dx / d * tang * tornado.dir) * dt;
+        if (d < 108){ // orbit floor: whirl around, never through
+          o.x = tCarrier.x + dx / d * 108;
+          o.y = tCarrier.y + dy / d * 108;
+        }
+      });
+      if (tornado.age >= TORNADO_TIME) endTornado(true);
+    }
+  }
   /* 100均の命綱: once the rope is taut it hauls the partner back
      toward the anchor stone. The anchor itself is not dragged. */
   ropes.forEach(function(rope){
@@ -4533,6 +5689,8 @@ function stepPhysics(dt){
     }
     if (axis.kaki || partner.kaki) return; // fried: the rope no longer helps
     if (axis.driving || partner.driving) return;
+    if (axis.airT > 0 || partner.airT > 0) return; // flying over the rope
+    if (isSkewered(partner)) return; // riding the spear: the shaft wins
     var dx = axis.x - partner.x, dy = axis.y - partner.y;
     var d = Math.hypot(dx, dy);
     if (d <= rope.length || d === 0) return;
@@ -4554,11 +5712,30 @@ function stepPhysics(dt){
       if (s.fallT >= 1){ s.falling = false; }
       return;
     }
+    if (s.airT > 0){
+      /* バット home-run flight: no friction, no falling, no
+         collisions while the stone arcs over the board; it lands
+         with most of its speed spent */
+      s.airT -= dt;
+      s.angle = (s.angle || 0) + (s.spin || 0) * dt;
+      if (s.airT <= 0){
+        s.airT = 0;
+        s.vx *= 0.45; s.vy *= 0.45;
+        dustFx.push({x:s.x, y:s.y, t0:performance.now(), r:16});
+        if (dustFx.length > 40) dustFx.shift();
+        clack(0.7);
+      }
+      return;
+    }
     // sliding friction: near-constant deceleration, so the stone
     // glides, then bites and stops instead of floating forever
     var sp = Math.hypot(s.vx, s.vy);
-    if (sp > 0){
+    if (sp > 0 && !isSkewered(s)){
       var dec = (FRICTION_DECEL * frictionMul(s.color, s) + DRAG * sp * sp) * dt;
+      if (spear && s.id === spear.stoneId)
+        dec *= 1 + 0.10 * spear.victims.length; // the load drags
+      if (tornado && s.id === tornado.stoneId)
+        dec *= 2.2; // the vortex drags its own carrier
       var nsp = Math.max(0, sp - dec);
       if (nsp < 6) nsp = 0;
       s.vx *= nsp / sp; s.vy *= nsp / sp;
@@ -4578,6 +5755,7 @@ function stepPhysics(dt){
         if (s.y < EDGE + 4){ s.y = EDGE + 4; s.vy = Math.abs(s.vy) * 0.38 + 60; }
         if (s.y > BOARD_H - EDGE - 4){ s.y = BOARD_H - EDGE - 4; s.vy = -Math.abs(s.vy) * 0.38 - 60; }
         clack(0.85);
+        detachFromSpear(s); // caught at the edge: off the shaft
         updateStatus();
         return;
       }
@@ -4600,6 +5778,7 @@ function stepPhysics(dt){
         var haul = Math.max(400, Math.min(760, Math.hypot(s.vx, s.vy) * 0.55 + 340));
         s.vx = rdx / rd * haul; s.vy = rdy / rd * haul;
         clack(0.9);
+        detachFromSpear(s); // hauled back by the rope: off the shaft
         updateStatus();
         return;
       }
@@ -4621,15 +5800,31 @@ function stepPhysics(dt){
         s.vx = cdx / cd * 260; // old momentum cancelled: it always
         s.vy = cdy / cd * 260; // climbs back on, never straight back off
         s.spin = (s.spin || 0) + 3;
+        detachFromSpear(s); // defected back on: off the shaft
         defectFx.push({x:s.x, y:s.y, t0:performance.now()});
         if (defectFx.length > 6) defectFx.shift();
         clack(0.95);
         updateStatus();
         return;
       }
+      var spearRiders = (spear && s.id === spear.stoneId)
+        ? spear.victims.slice() : null;
+      if (!spearRiders) removeFromSpear(s);
       s.alive = false; s.falling = true; s.fallT = 0;
       clack(0.5);
       dragRopePartners(s); // an axis takes its tied stone down with it
+      if (spearRiders){
+        /* the carrier left the board: everyone still skewered on
+           the shaft goes with it, however strong the throw was */
+        spear = null;
+        spearRiders.forEach(function(id){
+          var v = stoneById(id);
+          if (!v || !v.alive || v.kakiShield) return;
+          v.alive = false; v.falling = true; v.fallT = 0;
+          v.vx = s.vx; v.vy = s.vy;
+          dragRopePartners(v);
+        });
+      }
       updateStatus();
     }
   });
@@ -4638,6 +5833,9 @@ function stepPhysics(dt){
     var a = stones[i]; if (!a.alive) continue;
     for (var j = i + 1; j < stones.length; j++){
       var b = stones[j]; if (!b.alive) continue;
+      if (a.airT > 0 || b.airT > 0) continue; // home-run flight passes over
+      if (tornado && (a.id === tornado.stoneId || b.id === tornado.stoneId))
+        continue; // whirled stones orbit the carrier, never bounce off it
       var dx = b.x - a.x, dy = b.y - a.y;
       var d2 = dx * dx + dy * dy, min = (a.r || R) + (b.r || R);
       if (d2 >= min * min || d2 === 0) continue;
@@ -4647,6 +5845,54 @@ function stepPhysics(dt){
       var vn = rvx * nx + rvy * ny;
       var aApproach = a.vx * nx + a.vy * ny;   // before the impulse:
       var bApproach = -(b.vx * nx + b.vy * ny); // who was moving into whom
+      /* グングニル: the first stone struck by the spear (carrier or
+         rider) is skewered instead of bouncing — enemy or ally.
+         After that one, contact means wind pressure: the stone is
+         blown perpendicular away from the trajectory and slides
+         aside while the flame spear charges through. The one
+         refusal is ATフィールド: the barrier stops the spear dead
+         and throws the whole group back. */
+      var aSpear = isSpearMember(a), bSpear = isSpearMember(b);
+      if (aSpear && bSpear) continue; // the rider never collides with the shaft
+      if (aSpear || bSpear){
+        var gOther = aSpear ? b : a;
+        var gnx = aSpear ? nx : -nx, gny = aSpear ? ny : -ny;
+        var closing = -vn;
+        if (gOther.driving) continue; // the car keeps its route; the spear passes
+        if (vn < 0 && gOther.atfield && !gOther.kaki && closing > 40){
+          triggerAtField(gOther);
+          var gCarrier = spearStone();
+          if (gCarrier){
+            var gDot = gCarrier.vx * gnx + gCarrier.vy * gny;
+            var rvx2 = gCarrier.vx - (1 + REST) * gDot * gnx;
+            var rvy2 = gCarrier.vy - (1 + REST) * gDot * gny;
+            var shift = min - d + 2;
+            gCarrier.x -= gnx * shift; gCarrier.y -= gny * shift;
+            spear.victims.forEach(function(id){
+              var v = stoneById(id), off = spear.offsets[id];
+              if (v && off){ v.x = gCarrier.x + off.dx; v.y = gCarrier.y + off.dy; }
+            });
+            gCarrier.vx = rvx2; gCarrier.vy = rvy2;
+            endSpear(); // riders keep the rebound velocity
+          }
+          continue;
+        }
+        if (vn < 0 && closing > 70 && !spear.victims.length &&
+            !gOther.kakiShield){
+          skewerStone(gOther);
+          continue;
+        }
+        var gCarrier2 = spearStone();
+        var gPerp = (gOther.x - spear.x0) * -spear.uy +
+                    (gOther.y - spear.y0) * spear.ux;
+        applyGungnirWind(gOther, gPerp,
+          gCarrier2 ? Math.hypot(gCarrier2.vx, gCarrier2.vy) : 0);
+        var gSide = gungnirWindSide(gPerp, gOther.id, spear.stoneId);
+        var gPush = Math.min(min - d + 2, 1500 * dt + 2);
+        gOther.x += -spear.uy * gSide * gPush;
+        gOther.y += spear.ux * gSide * gPush;
+        continue;
+      }
       /* ATフィールド: a stone with the barrier up that gets struck
          deploys it once and does not move at all — no push, no
          velocity, no spin. The attacker bounces off it like a wall.
@@ -4656,7 +5902,8 @@ function stepPhysics(dt){
       var bWall = !!(b.atfield && !b.kaki && vn < 0 && aApproach > 40);
       if (aWall) triggerAtField(a);
       if (bWall) triggerAtField(b);
-      var ima = aWall ? 0 : 1 / ma, imb = bWall ? 0 : 1 / mb;
+      var ima = (aWall || aSpear) ? 0 : 1 / ma,
+          imb = (bWall || bSpear) ? 0 : 1 / mb;
       var overlap = min - d;
       if (ima + imb > 0){
         a.x -= nx * overlap * (ima / (ima + imb));
@@ -4702,9 +5949,9 @@ function stepPhysics(dt){
            blessed stone does not fry the rammer. A deployed
            ATフィールド refuses the contact entirely: no fry. */
         var kakiSrc = null, kakiDst = null;
-        if (a.kakiPower && b.color !== a.color && !b.kaki && !bWall &&
+        if (a.kakiPower && !aSpear && b.color !== a.color && !b.kaki && !bWall &&
             aApproach > 40){ kakiSrc = a; kakiDst = b; }
-        else if (b.kakiPower && a.color !== b.color && !a.kaki && !aWall &&
+        else if (b.kakiPower && !bSpear && a.color !== b.color && !a.kaki && !aWall &&
             bApproach > 40){ kakiSrc = b; kakiDst = a; }
         if (kakiSrc){
           kakiSrc.kakiPower = false;
@@ -4784,10 +6031,11 @@ function stepPhysics(dt){
   // along. A promoted 成る stone has the same pull on its allies.
   for (var mi = 0; mi < stones.length; mi++){
     var ma2 = stones[mi];
-    if (!ma2.alive || ma2.kaki || ma2.driving) continue;
+    if (!ma2.alive || ma2.kaki || ma2.driving || ma2.airT > 0 || isSpearMember(ma2)) continue;
     for (var mj = mi + 1; mj < stones.length; mj++){
       var mb2 = stones[mj];
-      if (!mb2.alive || mb2.kaki || mb2.driving || mb2.color !== ma2.color) continue;
+      if (!mb2.alive || mb2.kaki || mb2.driving || mb2.airT > 0 || isSpearMember(mb2) ||
+          mb2.color !== ma2.color) continue;
       if (!hasSkill(ma2.color, "mashi") && !ma2.promoted && !mb2.promoted)
         continue;
       var mdx = mb2.x - ma2.x, mdy = mb2.y - ma2.y;
@@ -4808,7 +6056,7 @@ function stepPhysics(dt){
 }
 function allStopped(){
   return stones.every(function(s){
-    return !s.alive || Math.hypot(s.vx, s.vy) < 8;
+    return !s.alive || (Math.hypot(s.vx, s.vy) < 8 && !(s.airT > 0));
   }) && !stones.some(function(s){ return s.falling; });
 }
 
@@ -4841,16 +6089,18 @@ var lastT = performance.now(), acc = 0;
 function loop(t){
   requestAnimationFrame(loop);
   var dt = Math.min(0.05, (t - lastT) / 1000); lastT = t;
-  if (phase === "moving" || phase === "sync"){
+  if (phase === "moving" || phase === "sync" ||
+      (phase === "bat" && batSwing && batSwing.hit)){
     acc += dt;
     var h = 1 / 240;
     while (acc >= h){ stepPhysics(h); acc -= h; }
-    if (allStopped()){
+    if (phase !== "bat" && allStopped()){
       stones.forEach(function(s){ s.vx = 0; s.vy = 0; });
       onSettled();
     }
   }
   if (phase === "hammer") updateHammer(dt);
+  if (phase === "bat") updateBat(dt);
   if (phase === "drive") updateDrive(dt);
   updateAimCharge(dt);
   render(t);
@@ -4944,8 +6194,57 @@ function fire(stone, vx, vy, fromRemote){
       }
     }
   }
+  /* グングニル: armed before the flick, the flicked stone charges
+     as the flame spear itself: it skewers the first stone it
+     strikes and carries that one until it stops or leaves the
+     board, while the wind pressure off its trajectory blows the
+     stones beside the path sideways. A fried stone cannot become
+     the spear; the arming lapses either way, and the 断捨離コンボ
+     never arms on a spear throw. */
+  var gungnirFired = false;
+  if (gungnirArmed && gungnirArmed.color === stone.color){
+    gungnirArmed = null;
+    if (!stone.kaki && spd > 0 &&
+        skillUsesLeft(stone.color, "gungnir") > 0){
+      skillUses[stone.color].gungnir++;
+      gungnirFired = true;
+      comboShot = null;
+      spear = {stoneId:stone.id, color:stone.color,
+               ux:vx / spd, uy:vy / spd, x0:stone.x, y0:stone.y,
+               victims:[], offsets:{}, targets:{}, windApplied:{}};
+      spearFx.push({x:stone.x, y:stone.y, t0:performance.now(),
+                    text:"グングニル！", big:true});
+      if (spearFx.length > 5) spearFx.shift();
+      gungnirSound();
+      if (mode === "local" || lastShooter === myColor){
+        try{ if (navigator.vibrate) navigator.vibrate(40); }catch(e){}
+      }
+    }
+  }
+  /* 龍の舞: armed before the flick, the flicked stone spins up a
+     tornado that sucks in and whirls the nearby stones, then
+     flings them outward. A fried stone cannot dance; the arming
+     lapses either way, and the combo never arms on a dance. */
+  var ryuFired = false;
+  if (ryuArmed && ryuArmed.color === stone.color){
+    ryuArmed = null;
+    if (!stone.kaki && spd > 0 && skillUsesLeft(stone.color, "ryu") > 0){
+      skillUses[stone.color].ryu++;
+      ryuFired = true;
+      comboShot = null;
+      tornado = {stoneId:stone.id, color:stone.color, age:0, dir:1};
+      tornadoFx.push({x:stone.x, y:stone.y, t0:performance.now(),
+                      text:"龍の舞！", big:true});
+      if (tornadoFx.length > 4) tornadoFx.shift();
+      tornadoSound();
+      if (mode === "local" || lastShooter === myColor){
+        try{ if (navigator.vibrate) navigator.vibrate(40); }catch(e){}
+      }
+    }
+  }
   if (isOnline() && !fromRemote && conn && conn.open){
-    conn.send({type:"shot", id:stone.id, vx:vx, vy:vy, burst:burstFired});
+    conn.send({type:"shot", id:stone.id, vx:vx, vy:vy,
+               burst:burstFired, gungnir:gungnirFired, ryu:ryuFired});
   }
   updateStatus();
 }
@@ -5012,6 +6311,7 @@ function resolveTenhou(color){
   clearTimeout(revealTimer); clearTimeout(cpuTimer);
   draft = null; aiming = null; skillSelect = null;
   hammer = null; drive = null; renseiState = null; ropeSetup = null;
+  ryuArmed = null; tornado = null; batSwing = null;
   $("draftOverlay").hidden = true;
   if (!scoreCounted)
     tenhouScoreSnapshot = {score:{black:score.black, white:score.white},
@@ -5027,6 +6327,7 @@ function resolveDoubleTenhou(){
   clearTimeout(revealTimer); clearTimeout(cpuTimer);
   draft = null; aiming = null; skillSelect = null;
   hammer = null; drive = null; renseiState = null; ropeSetup = null;
+  ryuArmed = null; tornado = null; batSwing = null;
   $("draftOverlay").hidden = true;
   if (tenhouScoreSnapshot){
     score = {black:tenhouScoreSnapshot.score.black,
@@ -5042,6 +6343,12 @@ function resolveDoubleTenhou(){
 }
 function finishTurn(){
   burstArmed = null; // arming only lasts for the turn it was pressed on
+  gungnirArmed = null;
+  ryuArmed = null;
+  endSpear(); // riders are released wherever the spear stopped
+  endTornado(false);
+  batSwing = null;
+  stones.forEach(function(s){ s.airT = 0; });
   comboShot = null;
   stones.forEach(function(s){
     s.kakiShield = false; // fried shield was for that move
@@ -5125,12 +6432,14 @@ function applyState(msg){
     }
   });
   hammer = null; skillSelect = null; drive = null; comboShot = null;
-  stones.forEach(function(s){ s.driving = false; s.carStyle = null; });
+  gungnirArmed = null; spear = null;
+  ryuArmed = null; tornado = null; batSwing = null;
+  stones.forEach(function(s){ s.driving = false; s.carStyle = null; s.airT = 0; });
   if (msg.skillUses && typeof msg.skillUses === "object"){
     ["black", "white"].forEach(function(c){
       var mu = msg.skillUses[c];
       if (!mu || typeof mu !== "object") return;
-      ["hammer", "rensei", "kaki", "wild", "burst", "atfield", "naru"].forEach(function(id){
+      ["hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "ryu", "bat"].forEach(function(id){
         if (typeof mu[id] === "number" && isFinite(mu[id]))
           skillUses[c][id] = Math.max(0, Math.min(9, mu[id] | 0));
       });
@@ -5695,6 +7004,8 @@ function startAimPhase(){
     var s = stones.filter(function(x){ return x.id === ps.id; })[0];
     if (s && s.color === turn){
       if (ps.burst) burstArmed = {color:turn};
+      if (ps.gungnir) gungnirArmed = {color:turn};
+      if (ps.ryu) ryuArmed = {color:turn};
       fire(s, ps.vx, ps.vy, true);
     }
   }
@@ -6093,7 +7404,7 @@ function showResult(){
    100均の命綱. Online, the choice is sent to the opponent and both
    terminals apply the same thing; the host's settled state then
    confirms skill uses, fried stones and the double action. */
-var ACTIVE_SKILLS = ["hammer", "rensei", "kaki", "wild", "burst", "atfield", "naru"];
+var ACTIVE_SKILLS = ["hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "ryu", "bat"];
 var skillBarSig = "";
 function ownSelectable(color){
   return stones.filter(function(s){
@@ -6119,11 +7430,17 @@ function availableActiveSkills(color){
       return ownSelectable(color).some(function(s){ return !s.kakiPower; });
     if (id === "wild") return ownSelectable(color).length >= 1;
     if (id === "burst") return ownSelectable(color).length >= 1;
+    if (id === "gungnir") return ownSelectable(color).length >= 1;
     if (id === "atfield")
       return ownSelectable(color).some(function(s){ return !s.atfield; });
     if (id === "naru")
       return ownSelectable(color).some(function(s){
         return !s.naruCandidate && !s.promoted;
+      });
+    if (id === "ryu") return ownSelectable(color).length >= 1;
+    if (id === "bat")
+      return ownSelectable(color).some(function(s){
+        return batTargets(color, s).length >= 1;
       });
     return false;
   });
@@ -6142,6 +7459,15 @@ function guidanceText(){
     var bWho = mode === "local" ? displayName(burstArmed.color) + "：" : "";
     return bWho + "弾くと6マス一直線ビーム！味方も消し飛ぶ";
   }
+  if (gungnirArmed){
+    var gWho = mode === "local" ? displayName(gungnirArmed.color) + "：" : "";
+    return gWho + "弾くと炎の槍で突進！最初に当たった1個を串刺し・両側は風圧で吹き飛ぶ";
+  }
+  if (ryuArmed){
+    var rWho = mode === "local" ? displayName(ryuArmed.color) + "：" : "";
+    return rWho + "弾くと竜巻！近くのコマを吸い寄せて回して弾き飛ばす・味方も巻き込む";
+  }
+  if (batSwing) return "バットを振る！ホームラン！";
   if (skillSelect){
     var who = mode === "local" ? displayName(turn) + "：" : "";
     if (skillSelect.hint) return who + skillSelect.hint;
@@ -6155,6 +7481,8 @@ function guidanceText(){
       return who + "ATフィールドを張るコマをタップ";
     if (skillSelect.skillId === "naru")
       return who + "成らせるコマをタップ";
+    if (skillSelect.skillId === "bat")
+      return who + "バットを振る味方をタップ（近くの敵をホームラン）";
     if (skillSelect.skillId === "wild"){
       if (!skillSelect.stage) return who + "車にするコマをタップ";
       var pct = Math.round((skillSelect.pathLen || 0) / MAX_WILD_PATH * 100);
@@ -6171,28 +7499,33 @@ function updateSkillBar(){
   if (!bar) return;
   var show = mode !== "menu" && phase === "aim" && myTurn() &&
              !aiming && !renseiState;
-  var avail = show && !skillSelect && !burstArmed
+  var avail = show && !skillSelect && !burstArmed && !gungnirArmed && !ryuArmed
     ? availableActiveSkills(turn) : [];
   var sig = [show, skillSelect ? skillSelect.skillId : "",
-             burstArmed ? burstArmed.color : "", avail.join(","),
+             burstArmed ? burstArmed.color : "",
+             gungnirArmed ? gungnirArmed.color : "",
+             ryuArmed ? ryuArmed.color : "", avail.join(","),
              avail.map(function(id){ return skillUsesLeft(turn, id); }).join(","),
              turn, mode].join("|");
   if (sig === skillBarSig) return;
   skillBarSig = sig;
   bar.innerHTML = "";
-  if (!show || (!skillSelect && !burstArmed && !avail.length)){
+  if (!show || (!skillSelect && !burstArmed && !gungnirArmed && !ryuArmed && !avail.length)){
     bar.style.display = "none";
     return;
   }
   bar.style.display = "flex";
-  if (burstArmed){
+  if (burstArmed || gungnirArmed || ryuArmed){
     var disarm = document.createElement("button");
     disarm.type = "button";
     disarm.className = "cancel";
-    disarm.textContent = "バーストをやめる";
+    disarm.textContent = ryuArmed ? "龍の舞をやめる"
+      : gungnirArmed ? "グングニルをやめる" : "バーストをやめる";
     disarm.addEventListener("click", function(){
       audio();
       burstArmed = null;
+      gungnirArmed = null;
+      ryuArmed = null;
       tick(1, 900);
       updateStatus();
     });
@@ -6233,6 +7566,18 @@ function updateSkillBar(){
       if (id === "burst"){
         /* no stone to choose: arm it, then the next flick beams */
         burstArmed = {color:turn};
+        gungnirArmed = null;
+        ryuArmed = null;
+      } else if (id === "gungnir"){
+        /* no stone to choose: arm it, then the next flick spears */
+        gungnirArmed = {color:turn};
+        burstArmed = null;
+        ryuArmed = null;
+      } else if (id === "ryu"){
+        /* no stone to choose: arm it, then the next flick dances */
+        ryuArmed = {color:turn};
+        burstArmed = null;
+        gungnirArmed = null;
       } else {
         skillSelect = {skillId:id, stage:0, firstId:null, hint:""};
       }
@@ -6300,6 +7645,17 @@ function handleSkillTap(p){
       return;
     }
     grantNaru(turn, best, true);
+    return;
+  }
+  if (id === "bat"){
+    if (!batTargets(turn, best).length){
+      skillSelect.hint = "そのコマの近くに敵がいないよ";
+      tick(1, 620);
+      updateStatus();
+      return;
+    }
+    skillSelect = null;
+    startBat(turn, best, "me", {send:true});
     return;
   }
   if (id === "rensei"){
@@ -6599,6 +7955,95 @@ function grantNaru(color, stone, send){
   checkPromotion(stone); // already in the zone: it flips right away
   updateStatus();
   return true;
+}
+/* ---- バット ----
+   Choose one ally; it swings a bat and every enemy stone nearby is
+   sent flying in a home-run arc, away from the batter. Allies are
+   never touched. The swing is the whole turn. */
+var BAT_RANGE = 315;
+var BAT_AIR = 0.62; // home-run flight time
+function batTargets(color, stone){
+  return stones.filter(function(o){
+    return o.alive && o.color !== color && !o.driving &&
+      Math.hypot(o.x - stone.x, o.y - stone.y) <= BAT_RANGE;
+  });
+}
+function batSpeed(dist, mass){
+  var massF = Math.sqrt(Math.max(0.15, Math.min(2, mass || 1)));
+  return Math.min(1400,
+    (780 + 440 * (1 - Math.min(dist, BAT_RANGE) / BAT_RANGE)) / massF);
+}
+function startBat(color, stone, controller, opts){
+  opts = opts || {};
+  if (!stone || !stone.alive || stone.color !== color || stone.kaki)
+    return false;
+  if (skillUsesLeft(color, "bat") <= 0) return false;
+  if (phase !== "aim" || turn !== color) return false;
+  comboShot = null;
+  skillUses[color].bat++;
+  shotsTaken[color]++;
+  lastShooter = color;
+  /* face the nearest enemy: the swing sweeps across it */
+  var targets = batTargets(color, stone);
+  var angle = color === "black" ? -Math.PI / 2 : Math.PI / 2;
+  if (targets.length){
+    var near = targets.slice().sort(function(a, b){
+      return Math.hypot(a.x - stone.x, a.y - stone.y) -
+             Math.hypot(b.x - stone.x, b.y - stone.y);
+    })[0];
+    angle = Math.atan2(near.y - stone.y, near.x - stone.x);
+  }
+  batSwing = {stoneId:stone.id, color:color, age:0, hit:false,
+              angle:angle, controller:controller};
+  phase = "bat";
+  skillSelect = null;
+  aiming = null;
+  if (opts.send && isOnline() && conn && conn.open)
+    conn.send({type:"bat", round:roundNum, shots:shotsTaken[color] - 1,
+               stoneId:stone.id});
+  batSwingSound();
+  updateStatus();
+  return true;
+}
+function applyBatHit(){
+  if (!batSwing) return;
+  var batter = stoneById(batSwing.stoneId);
+  if (!batter || !batter.alive) return;
+  var targets = batTargets(batSwing.color, batter);
+  targets.forEach(function(o){
+    var dx = o.x - batter.x, dy = o.y - batter.y;
+    var d = Math.hypot(dx, dy) || 1;
+    var speed = batSpeed(d, o.mass);
+    o.vx = dx / d * speed;
+    o.vy = dy / d * speed;
+    o.airT = BAT_AIR; o.airDur = BAT_AIR; // home-run arc over the board
+    o.spin = (o.spin || 0) + 7;
+    o.tornadoCaught = false;
+  });
+  batter.spin = (batter.spin || 0) + 3;
+  if (targets.length){
+    batFx.push({x:batter.x, y:batter.y, t0:performance.now()});
+    if (batFx.length > 3) batFx.shift();
+    batHitSound();
+    shakeFx = {t0:performance.now(), mag:0.9, seed:Math.random() * 6.283};
+    if (mode === "local" || lastShooter === myColor){
+      try{ if (navigator.vibrate) navigator.vibrate(50); }catch(e){}
+    }
+  }
+  updateStatus();
+}
+function updateBat(dt){
+  if (!batSwing || phase !== "bat") return;
+  batSwing.age += dt;
+  if (!batSwing.hit && batSwing.age >= 0.3){
+    batSwing.hit = true;
+    applyBatHit();
+  }
+  if (batSwing.age >= 0.62){
+    batSwing = null;
+    phase = "moving"; // the flying stones settle, then the turn ends
+    updateStatus();
+  }
 }
 /* the hit that never lands: spend the field, expand the barrier,
    and the stone stops dead exactly where it stands */
@@ -6927,6 +8372,12 @@ function applyRemoteSkillAction(msg, sender){
     if (naruStone) grantNaru(sender, naruStone, false);
     return true;
   }
+  if (msg.type === "bat"){
+    if (phase !== "aim" || turn !== sender) return false;
+    var batStone = stoneById(msg.stoneId);
+    if (batStone) startBat(sender, batStone, "remote", {});
+    return true;
+  }
   return true;
 }
 function queueOrApplyRemoteAction(msg, sender){
@@ -6951,8 +8402,8 @@ function processPendingRemoteActions(){
    the whole offer is weak. A little noise keeps near-equal picks
    from being identical every match. */
 var CPU_SKILL_VALUE = {
-  tenhou:1000, hidden:96, burst:92, jet:88, wild:84, lifeline:80,
-  rensei:78, atfield:76, naru:74, hammer:72, mashi:66, kaki:56,
+  tenhou:1000, hidden:96, burst:92, gungnir:90, jet:88, wild:84, lifeline:80,
+  rensei:78, atfield:76, naru:74, hammer:72, ryu:70, bat:68, mashi:66, kaki:56,
   brake:44, danshari:18, kin:12
 };
 function cpuSkillValue(id){
@@ -7011,6 +8462,33 @@ function cpuRensei(){
   if (!activateRensei("white", actor, sacrifice, false)) return false;
   cpuTimer = setTimeout(cpuShot, 950); // let the magic circle show
   return true;
+}
+/* バット: swing when a stone stands close enough to enemies that
+   the home run drops one, or catches several at once */
+function cpuBat(){
+  var bestBatter = null, bestScore = 0;
+  ownSelectable("white").forEach(function(m){
+    var score = 0;
+    batTargets("white", m).forEach(function(o){
+      var dx = o.x - m.x, dy = o.y - m.y;
+      var d = Math.hypot(dx, dy) || 1;
+      var speed = batSpeed(d, o.mass);
+      /* airborne carry, then the landing slide at 45% speed */
+      var travel = speed * BAT_AIR +
+        Math.pow(speed * 0.45, 2) / (2 * FRICTION_DECEL * frictionMul(o.color, o));
+      var ex = o.x + dx / d * travel, ey = o.y + dy / d * travel;
+      var drops = ex < EDGE || ex > BOARD_W - EDGE ||
+                  ey < EDGE || ey > BOARD_H - EDGE;
+      score += drops ? 2 : 0.7;
+    });
+    if (score > bestScore){ bestScore = score; bestBatter = m; }
+  });
+  if (!bestBatter) return false;
+  if (bestScore >= 2 && Math.random() < 0.92)
+    return startBat("white", bestBatter, "cpu", {});
+  if (bestScore >= 1.4 && Math.random() < 0.6)
+    return startBat("white", bestBatter, "cpu", {});
+  return false;
 }
 function cpuHammer(){
   var mine = ownSelectable("white");
@@ -7198,6 +8676,7 @@ function cpuShot(){
     var wildPlan = avail.indexOf("wild") >= 0 ? cpuWildPlan() : null;
     if (wildPlan && wildPlan.score >= 2.3 && Math.random() < 0.8 &&
         cpuWild(wildPlan)) return;
+    if (avail.indexOf("bat") >= 0 && cpuBat()) return;
     if (avail.indexOf("hammer") >= 0){
       var foeNearEdge = foes.some(function(f){
         return Math.min(f.x - EDGE, BOARD_W - EDGE - f.x,
@@ -7315,10 +8794,76 @@ function cpuShot(){
                 : Math.random() < 0.5))
       grantNaru("white", cand, false);
   }
+  /* グングニル: arm it when the flight line skewers an enemy (the
+     first stone in the corridor — an ally or an ATフィールド there
+     rules it out) and the throw can be metered so the victim rides
+     past the fall line while the carrier itself stops on the board.
+     The wind pressure counts too: enemies beside the path blown
+     toward an edge are a bonus, an ally blown off is a veto. With
+     no skewer on offer, a pure wind shot that scatters two enemies
+     (or drops one sideways) is still worth the charge. */
+  if (!renseiState && !cpuComboTrade && !best.m.kaki && !best.m.kakiPower &&
+      availableActiveSkills("white").indexOf("gungnir") >= 0){
+    var gux = Math.cos(ang), guy = Math.sin(ang);
+    var gDecel = FRICTION_DECEL * frictionMul("white", best.m) * 1.10;
+    var gTarget = gungnirSkewerTarget(best.m, gux, guy, 1600);
+    var gWind = gungnirWindVictims(best.m, gux, guy, 1600,
+                                   gTarget ? gTarget.id : null);
+    var windFoes = 0, windAllyDanger = false, windDrop = false, windMaxAlong = 0;
+    gWind.forEach(function(w){
+      var side = gungnirWindSide(w.perp, w.stone.id, best.m.id);
+      var wx = -guy * side, wy = gux * side;
+      var imp = gungnirWindImpulse(Math.abs(w.perp), 900, w.stone.mass);
+      var slide = imp * imp / (2 * FRICTION_DECEL *
+                  frictionMul(w.stone.color, w.stone));
+      var ex = w.stone.x + wx * slide, ey = w.stone.y + wy * slide;
+      var drops = ex < EDGE || ex > BOARD_W - EDGE ||
+                  ey < EDGE || ey > BOARD_H - EDGE;
+      if (w.stone.color === "black"){
+        windFoes++;
+        if (drops) windDrop = true;
+        windMaxAlong = Math.max(windMaxAlong, w.along);
+      } else if (drops){
+        windAllyDanger = true;
+      }
+    });
+    var skewerOk = gTarget && gTarget.color === "black" &&
+                   !gTarget.atfield && !windAllyDanger;
+    if (skewerOk){
+      var foeEdgeAlong = rayEdgeDist(gTarget.x, gTarget.y, gux, guy);
+      var spearEdgeAlong = rayEdgeDist(best.m.x, best.m.y, gux, guy);
+      var distFoe = Math.hypot(gTarget.x - best.m.x, gTarget.y - best.m.y);
+      var wantStop = distFoe + foeEdgeAlong - 190;
+      var gSpeed = Math.sqrt(2 * gDecel * Math.max(60, wantStop)) * 1.14;
+      if (foeEdgeAlong < 560 && wantStop > 120 &&
+          wantStop < spearEdgeAlong - 60 &&
+          gSpeed <= MAX_SPEED * powerMul("white", best.m) &&
+          Math.random() < (windFoes >= 1 || windDrop ||
+                           remainingTurns() <= 3 ? 0.95 : 0.85)){
+        gungnirArmed = {color:"white"};
+        burstArmed = null;
+        ryuArmed = null;
+        speed = gSpeed;
+      }
+    } else if (!gTarget && !windAllyDanger &&
+               (windFoes >= 2 || windDrop) && Math.random() < 0.8){
+      /* pure wind pressure: charge past the side stones and scatter
+         them, metered to stop on the board */
+      var wSpeed = Math.sqrt(2 * gDecel * (windMaxAlong + 220)) * 1.08;
+      var wEdge = rayEdgeDist(best.m.x, best.m.y, gux, guy);
+      if (wSpeed <= MAX_SPEED * powerMul("white", best.m) &&
+          windMaxAlong + 220 < wEdge - 40){
+        gungnirArmed = {color:"white"};
+        burstArmed = null;
+        ryuArmed = null;
+        speed = Math.max(speed, wSpeed);
+      }
+    }
+  }
   /* 滅びのバーストストリーム: arm it when the beam line catches
      more enemies than allies (the aim preview shows the band, so
      the player can see it coming) */
-  if (!renseiState && !best.m.kaki &&
+  if (!renseiState && !best.m.kaki && !gungnirArmed &&
       availableActiveSkills("white").indexOf("burst") >= 0){
     var beamHits = burstVictims(best.m, Math.cos(ang), Math.sin(ang));
     var foesHit = beamHits.filter(function(o){
@@ -7326,8 +8871,33 @@ function cpuShot(){
     }).length;
     var alliesHit = beamHits.length - foesHit;
     if (foesHit >= 1 && foesHit > alliesHit &&
-        Math.random() < (foesHit >= 2 || remainingTurns() <= 3 ? 0.95 : 0.75))
+        Math.random() < (foesHit >= 2 || remainingTurns() <= 3 ? 0.95 : 0.75)){
       burstArmed = {color:"white"};
+      ryuArmed = null;
+    }
+  }
+  /* 龍の舞: arm it when the target stands in a cluster of enemies
+     the tornado can swallow, with no more allies than enemies in
+     the vortex. The speed is metered so the carrier stops in the
+     middle of the cluster and dances there. */
+  if (!renseiState && !cpuComboTrade && !best.m.kaki && !best.m.kakiPower &&
+      !gungnirArmed && !burstArmed &&
+      availableActiveSkills("white").indexOf("ryu") >= 0){
+    var clusterFoes = 0, clusterAllies = 0;
+    stones.forEach(function(o){
+      if (!o.alive || o === best.m || o.driving) return;
+      if (Math.hypot(o.x - best.f.x, o.y - best.f.y) > TORNADO_R) return;
+      if (o.color === "black") clusterFoes++; else clusterAllies++;
+    });
+    if (clusterFoes >= 2 && clusterFoes > clusterAllies){
+      var distToCluster = Math.hypot(best.f.x - best.m.x, best.f.y - best.m.y);
+      var ryuSpeed = Math.sqrt(2 * decel * 2.2 * distToCluster) * 1.04;
+      if (ryuSpeed <= MAX_SPEED * powerMul("white", best.m) &&
+          Math.random() < 0.88){
+        ryuArmed = {color:"white"};
+        speed = Math.max(360, ryuSpeed);
+      }
+    }
   }
   // telegraph: brief aim preview
   aiming = {stone:best.m, sx:best.m.x, sy:best.m.y,
@@ -7570,6 +9140,7 @@ function updateStatus(){
   $("blackRemain").textContent = sharedRemain;
   $("whiteRemain").textContent = sharedRemain;
   var activeColor = phase === "drive" && drive ? drive.color
+    : phase === "bat" && batSwing ? batSwing.color
     : phase === "hammer" && hammer ? hammer.color
     : phase === "rope"
     ? (ropeSetup && ropeSetup.idx < ropeSetup.queue.length
@@ -7601,6 +9172,11 @@ function updateStatus(){
     else if (phase === "drive") tt = "ワイルド・スピード";
     else if (burstArmed)
       tt = narrow ? "バースト発動中" : "滅びのバーストストリーム";
+    else if (gungnirArmed)
+      tt = "グングニル発動中";
+    else if (ryuArmed)
+      tt = "龍の舞発動中";
+    else if (phase === "bat") tt = "バット";
     else if (skillSelect) tt = SKILL_MAP[skillSelect.skillId].name;
     else if (phase === "over"){
       var mine = isOnline() || mode === "cpu";
@@ -7892,7 +9468,7 @@ function bindConn(c, asHost){
     else if (msg.type === "hammerStart" || msg.type === "hammerRelease" ||
              msg.type === "rensei" || msg.type === "kaki" ||
              msg.type === "atfield" || msg.type === "naru" ||
-             msg.type === "wildDrive"){
+             msg.type === "bat" || msg.type === "wildDrive"){
       queueOrApplyRemoteAction(msg, asHost ? "white" : "black");
     }
     else if (msg.type === "shot"){
@@ -7903,6 +9479,8 @@ function bindConn(c, asHost){
         pendingShot = msg; // opponent started a hair earlier; fire when our round begins
       } else if (s && s.color === senderColor && turn === senderColor && phase === "aim"){
         if (msg.burst) burstArmed = {color:senderColor};
+        if (msg.gungnir) gungnirArmed = {color:senderColor};
+        if (msg.ryu) ryuArmed = {color:senderColor};
         fire(s, msg.vx, msg.vy, true);
       }
     }
