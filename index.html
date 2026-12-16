@@ -1537,7 +1537,7 @@ function skillArt(id){
       '<path d="M14 33 L63 31 L58 45 L30 53 L13 48 Z" fill="#d81f26"/>' +
       '<path d="M12 45 L34 59 L61 55 L66 46 L40 51 L16 52 Z" fill="#a9dff0" stroke="#2e4a5a" stroke-width="2.4" stroke-linejoin="round"/>' +
       '<path d="M9 31 L24 15 L45 17 L69 30 L58 36 L30 35 L13 36 Z" fill="#a9dff0" stroke="#2e4a5a" stroke-width="2.4" stroke-linejoin="round"/>' +
-      '<path d="M57 35 L53 45 L50 35 Z M43 35 L40 43 L36 35 Z M55 51 L59 42 L62 50 Z" fill="#ffffff"/>' +
+      '<path d="M60 35 L57 41 L54 35 Z M50 35 L47 41 L44 35 Z M40 35 L37 40 L34 35 Z M52 49 L55 43 L58 48 Z M41 50 L44 45 L47 50 Z" fill="#ffffff"/>' +
       '<path d="M45 26 L33 20 L23 20 L32 28 L43 29 Z" fill="#1d6fe0"/>' +
       '<path d="M48 21 L23 15" stroke="#2e4a5a" stroke-width="3.2" stroke-linecap="round"/>' +
       me(24, 74, 11) + arrow(36, 72, 48, 70, "#2a9d8f", 3.4) +
@@ -3436,9 +3436,10 @@ function drawBurstClaw(gx, gy, nx, ny, tx, ty, grip, alpha){
 
 /* the head, drawn in beam space: +x is where it fires, mouth at the
    origin, neck running back off the board. Simple flat colours —
-   light-blue skin, red mouth, one blue eye, white fangs — but all
-   sharp edges: angular skull, swept-back horns, spiked cheek fin,
-   a slanted angry eye under a heavy brow. */
+   light-blue skin, red mouth, one blue eye — sharp edges on the
+   skull, swept-back horns and spiked cheek fin, but the teeth are
+   a neat row of short, even triangles, toned down well below the
+   toon-dragon grin they were modelled on. */
 function drawBurstHead(alpha, jaw){
   ctx.save();
   ctx.globalAlpha = alpha;
@@ -3481,26 +3482,26 @@ function drawBurstHead(alpha, jaw){
   // upper head: brow peak, long tapering snout, pointed nose
   poly([-128,-44, -86,-67, -34,-75, 34,-58, 104,-28, 92,-14,
         44,-13, -26,-15, -78,-12, -106,-23], skin, 4);
-  // fangs: one big pair up front, smaller teeth behind
+  // teeth: a short, even row along each jaw, front pair only a
+  // touch longer — restrained, never reaching across the mouth
   ctx.fillStyle = "#ffffff";
   ctx.strokeStyle = "rgba(46,74,90,.55)"; ctx.lineWidth = 2;
-  [[86,-15, 70,27, 60,-14], [49,-14, 39,16, 30,-14],
-   [20,-14, 12,7, 4,-14], [-7,-14, -15,5, -23,-14],
-   [-35,-13, -43,3, -51,-13]].forEach(function(t){
+  [[82,19], [65,16], [48,15], [31,14], [14,13], [-3,12],
+   [-20,11], [-37,10]].forEach(function(t){
+    var cx = t[0], len = t[1];
     ctx.beginPath();
-    ctx.moveTo(t[0], t[1]);
-    ctx.quadraticCurveTo(t[2] + 5, (t[1] + t[3]) / 2, t[2], t[3]);
-    ctx.lineTo(t[4], t[5]);
+    ctx.moveTo(cx + 7, -14);
+    ctx.quadraticCurveTo(cx + 3, -14 + len * 0.55, cx, -14 + len);
+    ctx.quadraticCurveTo(cx - 3, -14 + len * 0.55, cx - 7, -14);
     ctx.closePath(); ctx.fill(); ctx.stroke();
   });
-  [[76,drop - 2, 86,drop - 38, 94,drop - 5],
-   [45,drop, 51,drop - 23, 58,drop - 1],
-   [15,drop + 1, 20,drop - 16, 27,drop + 1],
-   [-15,drop + 1, -10,drop - 14, -3,drop + 1]].forEach(function(t){
+  [[78,15], [61,13], [44,12], [27,11], [10,10], [-7,9],
+   [-24,8]].forEach(function(t){
+    var cx = t[0], len = t[1], base = drop - 1;
     ctx.beginPath();
-    ctx.moveTo(t[0], t[1]);
-    ctx.quadraticCurveTo(t[2] - 4, (t[1] + t[3]) / 2, t[2], t[3]);
-    ctx.lineTo(t[4], t[5]);
+    ctx.moveTo(cx - 6.5, base);
+    ctx.quadraticCurveTo(cx - 3, base - len * 0.55, cx, base - len);
+    ctx.quadraticCurveTo(cx + 3, base - len * 0.55, cx + 6.5, base);
     ctx.closePath(); ctx.fill(); ctx.stroke();
   });
   // snout ridge and nostril slit
@@ -5243,10 +5244,8 @@ function pickSkill(picker, skill){
       revealSkills();
     }
   } else if (mode === "cpu"){
-    /* the CPU never passes up 天鳳 */
-    var cpuPick = draft.cpuOffers.filter(function(s){
-      return s.id === "tenhou";
-    })[0] || draft.cpuOffers[Math.floor(Math.random() * draft.cpuOffers.length)];
+    /* the CPU drafts by strength, and never passes up 天鳳 */
+    var cpuPick = cpuPickSkill(draft.cpuOffers);
     skills.white.push(cpuPick.id);
     newlyPicked.white = cpuPick.id;
     if (cpuPick.id === "tenhou") resolveTenhou("white");
@@ -6613,6 +6612,43 @@ function processPendingRemoteActions(){
 }
 
 /* ================= CPU ================= */
+/* how much the CPU wants each skill, roughly by how much it swings
+   a round in the CPU's hands: a free extra stone and the beam top
+   the list, while the joke skills that weaken its own stones
+   (断捨離しすぎた, 100禁) sit at the bottom and are only taken when
+   the whole offer is weak. A little noise keeps near-equal picks
+   from being identical every match. */
+var CPU_SKILL_VALUE = {
+  tenhou:1000, hidden:96, burst:92, jet:88, wild:84, lifeline:80,
+  rensei:78, atfield:76, naru:74, hammer:72, mashi:66, kaki:56,
+  brake:44, danshari:18, kin:12
+};
+function cpuSkillValue(id){
+  var v = CPU_SKILL_VALUE[id] || 50;
+  if (id === "kaki"){
+    /* sealing is only as good as what it seals: worth much more
+       when the player is carrying skills, above all 100禁 */
+    v += Math.min(15, skills.black.length * 3);
+    if (hasSkill("black", "kin")) v += 16;
+    if (hasSkill("black", "hidden") || hasSkill("black", "mashi")) v += 8;
+  }
+  if (id === "mashi"){
+    /* must wipe the player out or lose at the turn limit: harder
+       against a sixth stone, easier with jet power behind it */
+    if (hasSkill("black", "hidden")) v -= 10;
+    if (hasSkill("white", "jet")) v += 6;
+  }
+  if (hasSkill("white", id)) v *= 0.55; // a second copy adds less
+  return v;
+}
+function cpuPickSkill(offers){
+  var best = null, bestScore = -Infinity;
+  offers.forEach(function(s){
+    var score = cpuSkillValue(s.id) + Math.random() * 7;
+    if (score > bestScore){ bestScore = score; best = s; }
+  });
+  return best;
+}
 function cpuRensei(){
   var mine = ownSelectable("white");
   if (mine.length < 2) return false;
@@ -6649,7 +6685,7 @@ function cpuHammer(){
       var d = Math.hypot(spinner.x - axis.x, spinner.y - axis.y);
       if (d < 160 || d > 440) return;
       var score = Math.hypot(target.x - spinner.x, target.y - spinner.y) +
-                  Math.abs(d - 300) * 0.35 + Math.random() * 90;
+                  Math.abs(d - 300) * 0.35 + Math.random() * 50;
       if (!best || score < best.score)
         best = {axis:axis, spinner:spinner, score:score};
     });
@@ -6665,7 +6701,7 @@ function cpuHammer(){
   /* power surges late now, so the CPU waits for 3-4 rotations */
   var rotations = Math.random() < 0.5 ? 3 : 4;
   var targetTotal = delta + rotations * Math.PI * 2 +
-                    (Math.random() - 0.5) * 0.24;
+                    (Math.random() - 0.5) * 0.15;
   return startHammer("white", best.axis, best.spinner, "cpu",
                      {cpuTargetTotal:targetTotal});
 }
@@ -6686,7 +6722,7 @@ function cpuWildPlan(){
         x:target.x + dx / dist * 80,
         y:target.y + dy / dist * 80
       });
-      var bend = (Math.random() - 0.5) * 260;
+      var bend = (Math.random() - 0.5) * 180;
       var ctrl = {
         x:(car.x + end.x) / 2 - dy / dist * bend,
         y:(car.y + end.y) / 2 + dx / dist * bend
@@ -6719,7 +6755,7 @@ function cpuWildPlan(){
         if (d <= WILD_BLAST_R) score -= (1.7 - d / WILD_BLAST_R) * 1.15;
       });
       if (aliveCount("white") <= aliveCount("black")) score -= 0.7;
-      score += Math.random() * 0.35;
+      score += Math.random() * 0.2;
       if (!best || score > best.score)
         best = {car:car, path:path, score:score};
     });
@@ -6752,7 +6788,7 @@ function cpuShot(){
     });
     if (far){
       var pAng = Math.atan2(BOARD_H / 2 - far.y, BOARD_W / 2 - far.x) +
-        (Math.random() - 0.5) * 0.05;
+        (Math.random() - 0.5) * 0.03;
       var pSpeed = Math.min(MAX_SPEED * powerMul("white", far),
         Math.sqrt(2 * FRICTION_DECEL * frictionMul("white", far) * farDist) * 0.94);
       aiming = {stone:far, sx:far.x, sy:far.y,
@@ -6772,18 +6808,18 @@ function cpuShot(){
     var avail = availableActiveSkills("white");
     if (avail.indexOf("rensei") >= 0 && aliveCount("white") >= 4 &&
         aliveCount("black") <= 2 && remainingTurns() > 1 &&
-        Math.random() < 0.65 && cpuRensei()) return;
+        Math.random() < 0.8 && cpuRensei()) return;
     var wildPlan = avail.indexOf("wild") >= 0 ? cpuWildPlan() : null;
-    if (wildPlan && wildPlan.score >= 2.3 && Math.random() < 0.65 &&
+    if (wildPlan && wildPlan.score >= 2.3 && Math.random() < 0.8 &&
         cpuWild(wildPlan)) return;
     if (avail.indexOf("hammer") >= 0){
       var foeNearEdge = foes.some(function(f){
         return Math.min(f.x - EDGE, BOARD_W - EDGE - f.x,
                         f.y - EDGE, BOARD_H - EDGE - f.y) < 250;
       });
-      if (Math.random() < (foeNearEdge ? 0.55 : 0.34) && cpuHammer()) return;
+      if (Math.random() < (foeNearEdge ? 0.7 : 0.45) && cpuHammer()) return;
     }
-    if (wildPlan && wildPlan.score >= 1.7 && Math.random() < 0.35 &&
+    if (wildPlan && wildPlan.score >= 1.7 && Math.random() < 0.45 &&
         cpuWild(wildPlan)) return;
   }
   var best = null;
@@ -6810,7 +6846,7 @@ function cpuShot(){
         }
       });
       var edgeDist = Math.min(dxE, dyE);
-      var score = dist + block - (420 - edgeDist) * 0.9 + Math.random() * 130;
+      var score = dist + block - (420 - edgeDist) * 0.9 + Math.random() * 70;
       // jet recoil: prefer a shooter with nobody standing behind it
       if (!m.kaki && hasSkill("white", "jet")){
         var dl = Math.hypot(dx, dy) || 1;
@@ -6824,24 +6860,28 @@ function cpuShot(){
     });
   });
   if (!best) return;
-  // speed: arrive fast enough that the foe still slides edgeDist after impact
+  // speed: arrive fast enough that the foe still slides edgeDist
+  // after impact, with the transfer worked out from the two masses
+  // (a heavy オールマイト foe needs a harder hit, a light one less)
   var decel = FRICTION_DECEL * frictionMul("white", best.m);
   var foeSpeed = Math.sqrt(2 * FRICTION_DECEL * frictionMul("black", best.f) *
                     Math.max(40, best.edgeDist)) * 1.18;
-  var arrive = foeSpeed / 0.80;
+  var transfer = (1 + REST) * (best.m.mass || 1) /
+                 ((best.m.mass || 1) + (best.f.mass || 1));
+  var arrive = foeSpeed / Math.max(0.3, transfer);
   var need = Math.sqrt(arrive * arrive + 2 * decel * best.dist);
-  var speed = Math.min(MAX_SPEED * powerMul("white", best.m), need) * (0.90 + Math.random() * 0.12);
+  var speed = Math.min(MAX_SPEED * powerMul("white", best.m), need) * (0.96 + Math.random() * 0.08);
   if (remainingTurns() === 1 && aliveCount("white") < aliveCount("black"))
     speed = Math.min(MAX_SPEED * powerMul("white", best.m), speed * 1.08);
-  var ang = Math.atan2(best.dy, best.dx) + (Math.random() - 0.5) * 0.12;
+  var ang = Math.atan2(best.dy, best.dx) + (Math.random() - 0.5) * 0.07;
   /* カキフライ: bless the shooter when the enemy's skills are worth
      sealing (above all 100禁), not on a shot that would drop the
      target anyway, since a freshly fried stone cannot fall */
   if (!renseiState && !best.m.kaki && !best.m.kakiPower &&
       availableActiveSkills("white").indexOf("kaki") >= 0 &&
       skills.black.length &&
-      (hasSkill("black", "kin") ? Math.random() < 0.8
-                                : best.edgeDist > 170 && Math.random() < 0.55)){
+      (hasSkill("black", "kin") ? Math.random() < 0.9
+                                : best.edgeDist > 170 && Math.random() < 0.65)){
     grantKaki("white", best.m, false);
   }
   /* ATフィールド: guard whichever of its stones stands closest to
@@ -6855,9 +6895,9 @@ function cpuShot(){
                         m.y - EDGE, BOARD_H - EDGE - m.y);
       if (ed < guardEdge){ guardEdge = ed; guard = m; }
     });
-    if (guard && (guardEdge < 270 ? Math.random() < 0.8
+    if (guard && (guardEdge < 270 ? Math.random() < 0.9
                                   : remainingTurns() <= 3 &&
-                                    Math.random() < 0.55))
+                                    Math.random() < 0.65))
       grantAtField("white", guard, false);
   }
   /* 成る: designate whichever stone stands closest to the black
@@ -6869,9 +6909,9 @@ function cpuShot(){
       if (m.naruCandidate || m.promoted) return;
       if (!cand || m.y > cand.y) cand = m;
     });
-    if (cand && (cand.y >= NARU_BOTTOM_Y ? Math.random() < 0.92
-                : remainingTurns() >= 5 ? Math.random() < 0.75
-                : Math.random() < 0.4))
+    if (cand && (cand.y >= NARU_BOTTOM_Y ? Math.random() < 0.95
+                : remainingTurns() >= 5 ? Math.random() < 0.85
+                : Math.random() < 0.5))
       grantNaru("white", cand, false);
   }
   /* 滅びのバーストストリーム: arm it when the beam line catches
@@ -6885,7 +6925,7 @@ function cpuShot(){
     }).length;
     var alliesHit = beamHits.length - foesHit;
     if (foesHit >= 1 && foesHit > alliesHit &&
-        Math.random() < (foesHit >= 2 || remainingTurns() <= 3 ? 0.9 : 0.62))
+        Math.random() < (foesHit >= 2 || remainingTurns() <= 3 ? 0.95 : 0.75))
       burstArmed = {color:"white"};
   }
   // telegraph: brief aim preview
