@@ -213,28 +213,6 @@
   #skillBar button.legend{border-color:#ffd34d;
     box-shadow:0 0 0 2px #b5761f, 0 0 18px rgba(255,190,40,.8), 0 8px 22px rgba(0,0,0,.35);}
   #skillBar button.cancel{color:#cbbfa8; border-color:rgba(255,226,170,.28);}
-  @media (orientation:portrait){
-    /* keep clear of the rotate hint along the bottom edge */
-    #skillBar{bottom:calc(62px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));}
-  }
-  @media (orientation:portrait){
-    /* keep clear of the rotate hint along the bottom edge */
-    body.trial #btnTrialEnd{
-      bottom:calc(62px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));}
-  }
-  /* portrait: nudge toward landscape, but play still fits */
-  #rotateHint{position:absolute; z-index:4; display:none; align-items:center; gap:7px;
-    left:calc(10px + env(safe-area-inset-left,0px));
-    bottom:calc(10px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
-    padding:.45rem .85rem; border-radius:999px; pointer-events:none; white-space:nowrap;
-    background:rgba(22,16,10,.82); color:#f2eee3; font-size:.8rem; font-weight:700;
-    border:1px solid rgba(255,226,170,.28);}
-  #rotateHint .rotIcon{display:inline-block; font-size:1rem; color:#e8b93c;}
-  .portraitNote{display:none;}
-  @media (orientation:portrait){
-    body.playing #rotateHint{display:flex;}
-    .portraitNote{display:block !important;}
-  }
   @media (max-width:560px){
     #topBar{gap:3px; padding-left:calc(6px + env(safe-area-inset-left,0px));
       padding-right:calc(6px + env(safe-area-inset-right,0px));}
@@ -265,6 +243,11 @@
   #menuOverlay{position:fixed; inset:0; z-index:8;
     padding:12px 12px calc(20px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));}
   #menuOverlay .card{width:min(96vw,420px);}
+  /* in-game menu (top-right button): floats above every other overlay,
+     including the draft and result screens, and never disconnects */
+  #pauseOverlay{z-index:9; background:rgba(18,12,6,.45);}
+  .card .col[hidden]{display:none;}
+  button.danger{background:var(--danger); color:#fff; border-color:transparent;}
   .card{background:var(--panel); border:1px solid var(--line); border-radius:22px; box-shadow:var(--shadow);
     padding:22px 20px; width:min(94vw,400px); overflow-y:auto; text-align:center;
     max-height:calc(100dvh - 36px - max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
@@ -833,7 +816,7 @@
     </div>
     <div id="topActions">
       <button id="btnSound" aria-label="音を消す" title="音のオン・オフ">&#9834;</button>
-      <button id="btnMenu" aria-label="メニューへ戻る" title="メニュー">&#9776;</button>
+      <button id="btnMenu" aria-label="メニューを開く" title="メニュー">&#9776;</button>
     </div>
   </header>
 
@@ -845,7 +828,6 @@
       <div class="hmTrack"><div class="hmFill" id="hmFill"></div><div class="hmTicks"></div></div>
     </div>
     <div id="skillBar" aria-label="使えるスキル"></div>
-    <div id="rotateHint"><span class="rotIcon">&#8635;</span>横向きにすると盤面が大きくなるよ</div>
     <button id="btnTrialEnd" type="button">お試しを終える</button>
     <div id="stamps">
       <button data-stamp="ナイス！">ナイス！</button>
@@ -859,7 +841,6 @@
       <div class="card">
         <h1>コマ落とし対戦</h1>
         <p>自分の石を引っ張って離すと弾く。相手の石を全部落とすか、二人で合計14ターン打ち終わった時の判定でラウンド勝利。3ラウンド先取で優勝。</p>
-        <p class="portraitNote">横向きにすると盤面が大きくなるよ。</p>
 
         <!-- main menu: name entry, battle / settings squares, rules wide below -->
         <div class="menuView" id="viewMain">
@@ -1182,14 +1163,18 @@
       </div>
     </div>
 
-    <!-- pause -->
+    <!-- in-game menu: opening it never disconnects; quitting asks first -->
     <div class="overlay" id="pauseOverlay" hidden>
-      <div class="card">
-        <h2>一時停止中</h2>
-        <p>対戦を続けますか？</p>
-        <div class="col">
+      <div class="card" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
+        <h2 id="pauseTitle">メニュー</h2>
+        <p id="pauseText">対戦を続けますか？</p>
+        <div class="col" id="pauseActions">
           <button class="primary" id="btnResume">つづける</button>
           <button class="ghost" id="btnQuit">対戦をやめる</button>
+        </div>
+        <div class="col" id="quitConfirm" hidden>
+          <button class="primary" id="btnQuitCancel">やっぱりつづける</button>
+          <button class="danger" id="btnQuitConfirm">対戦をやめる</button>
         </div>
       </div>
     </div>
@@ -1201,9 +1186,9 @@
 (function(){
 "use strict";
 /* ================= constants ================= */
-var BOARD_W = 1680, BOARD_H = 1000;  // wide board: open flanks to swing around, room to set up angles
-var EDGE = 46;             // playable edge (stone center beyond this falls)
-var R = 44;                // stone radius
+var BOARD_W = 1400, BOARD_H = 1400;  // square board, go-board proportions
+var EDGE = 40;             // playable edge (stone center beyond this falls)
+var R = 36;                // stone radius: small against the board (diameter ~5% of a side)
 var FRICTION_DECEL = 685;  // sliding friction: a shot glides, then bites and stops where you meant it
 var DRAG = 0.00012;        // small quadratic drag
 var REST = 0.58;           // collision restitution: a clean hit transfers, chains still lose energy fast
@@ -1727,7 +1712,7 @@ function jetVictims(stone, ux, uy){
     if (o === stone || !o.alive || o.color !== stone.color) return false;
     var dx = o.x - stone.x, dy = o.y - stone.y;
     var d = Math.hypot(dx, dy);
-    if (d < 10) return false;
+    if (d < 10 || d > 800) return false; // exhaust reach on the square board
     return (dx * -ux + dy * -uy) / d > JET_HALF_COS;
   });
 }
@@ -1735,7 +1720,7 @@ function jetVictims(stone, ux, uy){
    so what the guide promises is what actually happens */
 function jetBlastSpeed(shooter, victim, frac){
   var dist = Math.hypot(victim.x - shooter.x, victim.y - shooter.y);
-  var falloff = 1 - Math.min(dist, 900) / 1600;
+  var falloff = 1 - Math.min(dist, 750) / 1350;
   return (260 + 460 * frac) * falloff *
          Math.pow(1.35, skillCount(shooter.color, "jet") - 1);
 }
@@ -1744,8 +1729,8 @@ function jetBlastSpeed(shooter, victim, frac){
    the beam — enemies and allies alike, both blown away. Shared by
    the shot itself and its aim guide, so the rings shown while
    aiming are exactly the stones that will be blown away. */
-var BURST_HALF = 88; // beam half-width the stone centres are tested against
-var BURST_RANGE = 600; // beam reach: 6 board cells (grid step is ~100)
+var BURST_HALF = 72; // beam half-width the stone centres are tested against
+var BURST_RANGE = 590; // beam reach: 6 board cells (grid step is ~98), as the card says
 function burstVictims(stone, ux, uy){
   return stones.filter(function(o){
     if (o === stone || !o.alive) return false;
@@ -1757,7 +1742,7 @@ function burstVictims(stone, ux, uy){
   });
 }
 function burstBeamLength(x, y, ux, uy){
-  var len = BURST_RANGE; // 6 cells, or the board edge if that comes first
+  var len = BURST_RANGE; // beam reach, or the board edge if that comes first
   if (ux > 0.0001) len = Math.min(len, (BOARD_W - x) / ux);
   if (ux < -0.0001) len = Math.min(len, (0 - x) / ux);
   if (uy > 0.0001) len = Math.min(len, (BOARD_H - y) / uy);
@@ -1870,7 +1855,7 @@ function makeStone(id, color, x, y, isChild){
           naruCandidate:false, promoted:false,
           carStyle:null, carAngle:0, driving:false,
           r:stoneRadius(color), mass:stoneMass(color)};
-  if (isChild) st.r = Math.max(20, st.r * 0.62); // only the child is small;
+  if (isChild) st.r = Math.max(16, st.r * 0.62); // only the child is small;
   return st;                                     // its weight stays normal
 }
 /* a fried stone goes back to a plain stone: normal size and weight,
@@ -1879,7 +1864,7 @@ function makeStone(id, color, x, y, isChild){
 function refreshStoneBody(s){
   s.r = stoneRadius(s.color);
   s.mass = stoneMass(s.color);
-  if (s.child) s.r = Math.max(20, s.r * 0.62);
+  if (s.child) s.r = Math.max(16, s.r * 0.62);
   if (s.promoted && !s.kaki){
     /* 成る: the promoted stone alone gets the All Might body —
        about 1.3x bigger and 1.2x heavier than it was */
@@ -1897,12 +1882,12 @@ function stoneById(id){
   return null;
 }
 /* 成る: the promotion zone is the opponent's three ranks. The grid
-   runs y=100..900 in 100-unit cells, so black (starting at the
-   bottom) promotes at y<=400 and white at y>=600. Entering the zone
+   runs y=110..1290 in ~98-unit cells, so black (starting at the
+   bottom) promotes at y<=405 and white at y>=995. Entering the zone
    any way at all — your flick, a shove, a hammer swing — flips the
    designated stone over into a shogi piece with All Might's body
    and ally-dragging pull, but without All Might's defeat rule. */
-var NARU_TOP_Y = 400, NARU_BOTTOM_Y = 600;
+var NARU_TOP_Y = 405, NARU_BOTTOM_Y = 995;
 function inNaruZone(s){
   return s.color === "black" ? s.y <= NARU_TOP_Y : s.y >= NARU_BOTTOM_Y;
 }
@@ -1941,11 +1926,12 @@ function checkPromotion(s){
 }
 function resetStones(){
   stones = [];
-  /* two staggered ranks on the wide board: a front line of three with
+  /* two staggered ranks on the square board: a front line of three with
      gaps to snipe through, two reserves behind, open flanks either side.
-     Front stones shield the back; the back stones sit nearer the edge. */
-  var front = [[340, 735], [840, 712], [1340, 735]];
-  var back = [[590, 852], [1090, 852]];
+     The armies start ~450 apart so a firm flick reaches the enemy front,
+     and the back rank keeps ~200 of room before the fall line. */
+  var front = [[280, 945], [700, 920], [1120, 945]];
+  var back = [[490, 1155], [910, 1155]];
   front.forEach(function(p, i){
     stones.push(makeStone("b" + i, "black", p[0], p[1]));
     stones.push(makeStone("w" + i, "white", p[0], BOARD_H - p[1]));
@@ -1955,9 +1941,9 @@ function resetStones(){
     stones.push(makeStone("w" + (3 + i), "white", p[0], BOARD_H - p[1]));
   });
   for (var e = 0; e < skillCount("white", "hidden"); e++)
-    stones.push(makeStone("w" + (5 + e), "white", BOARD_W / 2 + (e % 2 ? 150 : -150) * Math.ceil(e / 2), 196, true));
+    stones.push(makeStone("w" + (5 + e), "white", BOARD_W / 2 + (e % 2 ? 130 : -130) * Math.ceil(e / 2), 350, true));
   for (var e2 = 0; e2 < skillCount("black", "hidden"); e2++)
-    stones.push(makeStone("b" + (5 + e2), "black", BOARD_W / 2 + (e2 % 2 ? 150 : -150) * Math.ceil(e2 / 2), BOARD_H - 196, true));
+    stones.push(makeStone("b" + (5 + e2), "black", BOARD_W / 2 + (e2 % 2 ? 130 : -130) * Math.ceil(e2 / 2), BOARD_H - 350, true));
   /* 100均の命綱: one rope slot per stack, in a fixed black-then-white
      order so both online terminals agree on rope indices. The stones
      are not tied here: before the round starts, each holder taps
@@ -2378,16 +2364,16 @@ function drawBoard(){
   // fall edge: a stone centre past this line drops off
   ctx.strokeStyle = "rgba(90,58,20,.55)"; ctx.lineWidth = 3;
   ctx.strokeRect(EDGE, EDGE, BOARD_W - EDGE * 2, BOARD_H - EDGE * 2);
-  // grid: 15 x 9 lines on the wide board
-  var loX = 120, hiX = BOARD_W - 120, loY = 100, hiY = BOARD_H - 100;
-  var stepX = (hiX - loX) / 14, stepY = (hiY - loY) / 8;
+  // grid: 13 x 13 lines on the square board
+  var loX = 110, hiX = BOARD_W - 110, loY = 110, hiY = BOARD_H - 110;
+  var stepX = (hiX - loX) / 12, stepY = (hiY - loY) / 12;
   ctx.strokeStyle = "rgba(74,50,22,.85)"; ctx.lineWidth = 2.4;
   ctx.beginPath();
-  for (var i = 0; i < 15; i++){
+  for (var i = 0; i < 13; i++){
     var px = loX + stepX * i;
     ctx.moveTo(px, loY); ctx.lineTo(px, hiY);
   }
-  for (var j = 0; j < 9; j++){
+  for (var j = 0; j < 13; j++){
     var py = loY + stepY * j;
     ctx.moveTo(loX, py); ctx.lineTo(hiX, py);
   }
@@ -2395,16 +2381,16 @@ function drawBoard(){
   ctx.lineWidth = 4; ctx.strokeRect(loX, loY, hiX - loX, hiY - loY);
   // centre mark: the turn-limit judgement measures every remaining
   // stone's distance to this point
-  ctx.beginPath(); ctx.arc(BOARD_W / 2, BOARD_H / 2, 96, 0, 6.29);
+  ctx.beginPath(); ctx.arc(BOARD_W / 2, BOARD_H / 2, 82, 0, 6.29);
   ctx.strokeStyle = "rgba(74,50,22,.28)"; ctx.lineWidth = 2.2;
   ctx.setLineDash([8, 9]); ctx.stroke(); ctx.setLineDash([]);
-  ctx.beginPath(); ctx.arc(BOARD_W / 2, BOARD_H / 2, 34, 0, 6.29);
+  ctx.beginPath(); ctx.arc(BOARD_W / 2, BOARD_H / 2, 30, 0, 6.29);
   ctx.strokeStyle = "rgba(74,50,22,.55)"; ctx.lineWidth = 2.6; ctx.stroke();
   ctx.beginPath(); ctx.arc(BOARD_W / 2, BOARD_H / 2, 6, 0, 6.29);
   ctx.fillStyle = "rgba(74,50,22,.65)"; ctx.fill();
   // hoshi
   ctx.fillStyle = "rgba(74,50,22,.9)";
-  [2, 7, 12].forEach(function(a){ [2, 4, 6].forEach(function(b){
+  [2, 6, 10].forEach(function(a){ [2, 6, 10].forEach(function(b){
     ctx.beginPath(); ctx.arc(loX + stepX * a, loY + stepY * b, 6.5, 0, 6.29); ctx.fill();
   });});
   // edge danger tint on all four sides
@@ -3580,7 +3566,7 @@ function drawBurstClaw(gx, gy, nx, ny, tx, ty, grip, alpha){
   ctx.save();
   ctx.globalAlpha = alpha;
   ctx.translate(gx - nx * slide, gy - ny * slide);
-  ctx.scale(0.62, 0.62);   // small hands — the head is the star
+  ctx.scale(0.53, 0.53);   // small hands — the head is the star
   // shadow the hand casts on the frame
   ctx.beginPath();
   ctx.ellipse(nx * 34, ny * 34, 86, 46, Math.atan2(ty, tx), 0, 6.29);
@@ -3625,7 +3611,7 @@ function drawBurstClaw(gx, gy, nx, ny, tx, ty, grip, alpha){
 function drawBurstHead(alpha, jaw){
   ctx.save();
   ctx.globalAlpha = alpha;
-  ctx.scale(1.6, 1.6);   // a properly big head, mouth still at the origin
+  ctx.scale(1.38, 1.38);   // a properly big head, mouth still at the origin
   ctx.lineJoin = "round";
   var skin = "#a9dff0", fin = "#8fd2ea", line = "rgba(46,74,90,.9)";
   var drop = 32 + jaw * 24;
@@ -3752,7 +3738,7 @@ function drawBurstFx(t){
 
     // two hands gripping the frame either side of the head
     [-1, 1].forEach(function(side){
-      var hx = gx + tx * 215 * side, hy = gy + ty * 215 * side;
+      var hx = gx + tx * 185 * side, hy = gy + ty * 185 * side;
       hx = Math.max(56, Math.min(BOARD_W - 56, hx));
       hy = Math.max(56, Math.min(BOARD_H - 56, hy));
       drawBurstClaw(hx, hy, nx, ny, tx, ty,
@@ -4023,8 +4009,8 @@ function currentAim(){
 function drawJetPlume(x, y, r, ux, uy, power, t, alpha){
   var flick = reducedMotion ? 0 :
     Math.sin(t / 42) * 0.06 + Math.sin(t / 23 + 1.7) * 0.04;
-  var len = (150 + 430 * power) * (1 + flick * power);
-  var wid = 66 + 196 * power; // wide enough to read as a 70-degree cone
+  var len = (130 + 360 * power) * (1 + flick * power);
+  var wid = 56 + 160 * power; // wide enough to read as a 70-degree cone
   var bx = x - ux * r * 0.55, by = y - uy * r * 0.55;
   var px = -uy, py = ux;
   var layers = [
@@ -4068,7 +4054,7 @@ function drawJetZone(a, t){
   var s = a.stone;
   if (s.kaki || !hasSkill(s.color, "jet") || a.len < MIN_PULL) return;
   var power = a.eff / MAX_PULL;
-  var L = 1900;
+  var L = 1600;
   // danger wash: the 70-degree sector behind the shooter, nothing else
   var backAng = Math.atan2(-a.uy, -a.ux);
   var half = 35 * Math.PI / 180;
@@ -6329,8 +6315,8 @@ function handleSkillTap(p){
   if (!first || !first.alive){ skillSelect = null; updateStatus(); return; }
   if (id === "hammer"){
     var dist = Math.hypot(best.x - first.x, best.y - first.y);
-    if (dist < 120 || dist > 480){
-      skillSelect.hint = dist < 120 ? "軸から少し離れたコマをタップ"
+    if (dist < 110 || dist > 420){
+      skillSelect.hint = dist < 110 ? "軸から少し離れたコマをタップ"
                                     : "軸に近いコマをタップ";
       tick(1, 620);
       updateStatus();
@@ -6381,7 +6367,7 @@ function startHammer(color, axis, spinner, controller, opts){
   var cy = typeof opts.cy === "number" ? opts.cy : axis.y;
   var radius = typeof opts.radius === "number" ? opts.radius
     : Math.hypot(spinner.x - cx, spinner.y - cy);
-  if (!(radius >= 100 && radius <= 540)) return false;
+  if (!(radius >= 90 && radius <= 460)) return false;
   comboShot = null; // the combo only arms on a flick, never a swing
   skillUses[color].hammer++;
   hammer = {
@@ -6608,8 +6594,8 @@ function triggerAtField(s){
    on the board, up to a length cap; it drives the route, shoving
    whatever it meets, then explodes: nearby stones are blown away
    and the car itself is lost. */
-var MAX_WILD_PATH = 880; // route length cap: a short, committed run
-var WILD_BLAST_R = 300;
+var MAX_WILD_PATH = 820; // route length cap: a short, committed run
+var WILD_BLAST_R = 260;
 var CAR_COLORS = ["#d94f43", "#3a6fd8", "#e8b93c", "#3f9e5f", "#e87fa8",
                   "#7d5fc0", "#f4efe2", "#26262c", "#4fb6c9", "#e8843c"];
 var CAR_TYPES = ["sports", "wagon", "pickup", "compact"];
@@ -6729,7 +6715,7 @@ function startDrive(color, stone, path, controller, opts){
   stone.carStyle = cleanCarStyle(opts.style || stone.carStyle);
   stone.driving = true;
   stone.mass = 2.6; // a car shoves stones aside
-  stone.r = Math.max(46, Math.min(58, (stone.r || R) * 1.15));
+  stone.r = Math.max(38, Math.min(48, (stone.r || R) * 1.15));
   ropes.forEach(function(rope){
     if (rope.axisId === stone.id || rope.partnerId === stone.id){
       rope.active = false; rope.dragging = false; // the rope snaps
@@ -7058,7 +7044,7 @@ function cpuHammer(){
         if (blocked) return;
         var edgeDist = Math.min(target.x - EDGE, BOARD_W - EDGE - target.x,
                                 target.y - EDGE, BOARD_H - EDGE - target.y);
-        var score = travel * 0.55 + Math.abs(radius - 290) * 0.3 +
+        var score = travel * 0.55 + Math.abs(radius - 260) * 0.3 +
                     edgeDist * 0.85 + Math.random() * 36;
         if (!best || score < best.score)
           best = {axis:axis, spinner:spinner, theta:theta, score:score};
@@ -7118,7 +7104,7 @@ function cpuWildPlan(){
         var d = Math.hypot(f.x - end.x, f.y - end.y);
         if (d <= WILD_BLAST_R) score += 2.1 - d / WILD_BLAST_R;
         var plowed = path.some(function(pt){
-          return Math.hypot(f.x - pt.x, f.y - pt.y) < 78;
+          return Math.hypot(f.x - pt.x, f.y - pt.y) < 66;
         });
         if (plowed) score += 0.45;
       });
@@ -7143,6 +7129,10 @@ function cpuWild(plan){
 }
 function cpuShot(){
   if (mode !== "cpu" || phase !== "aim" || turn !== "white") return;
+  if (!$("pauseOverlay").hidden){ // menu open: wait until it closes
+    cpuTimer = setTimeout(cpuShot, 600);
+    return;
+  }
   var mine = stones.filter(function(s){ return s.color === "white" && s.alive; });
   if (renseiState && renseiState.color === "white")
     mine = mine.filter(function(s){ return s.id === renseiState.stoneId; });
@@ -7261,7 +7251,7 @@ function cpuShot(){
                      Math.pow(0.88, PULL_CURVE));
   }
   var ang = Math.atan2(best.dy, best.dx) +
-    (Math.random() - 0.5) * (cpuComboTrade && !best.m.kaki ? 0.035 : 0.07);
+    (Math.random() - 0.5) * (cpuComboTrade && !best.m.kaki ? 0.03 : 0.06);
   /* カキフライ: bless the shooter when the enemy's skills are worth
      sealing (above all 100禁), not on a shot that would drop the
      target anyway, since a freshly fried stone cannot fall */
@@ -7926,15 +7916,47 @@ $("btnRematch").addEventListener("click", function(){
   if (newMatch) startGame(mode, myColor, next, {keepProfiles:true});
   else startGame(mode, myColor, next, {keepScore:true});
 });
+/* in-game menu: opening and closing it never touches the connection.
+   Only the confirmed quit (quitMatch) sends "bye" and disconnects. */
+function setPauseState(confirming){
+  $("pauseActions").hidden = confirming;
+  $("quitConfirm").hidden = !confirming;
+  if (confirming){
+    $("pauseTitle").textContent = "本当にやめますか？";
+    $("pauseText").textContent = isOnline()
+      ? "フレンドとの接続が切れて、対戦は終了します。"
+      : "対戦は終了して、メニューに戻ります。";
+    $("btnQuitConfirm").textContent = isOnline()
+      ? "対戦をやめて切断する" : "対戦をやめる";
+  } else {
+    $("pauseTitle").textContent = "メニュー";
+    $("pauseText").textContent = isOnline()
+      ? "接続は切れていません。「つづける」で対戦に戻れます。"
+      : "対戦を続けますか？";
+  }
+}
+function openPauseMenu(confirming){
+  if (mode === "menu") return;
+  aiming = null;
+  setPauseState(!!confirming);
+  $("pauseOverlay").hidden = false;
+}
+function closePauseMenu(){
+  $("pauseOverlay").hidden = true;
+  setPauseState(false);
+}
+function quitMatch(){
+  closePauseMenu();
+  if (isOnline() && conn && conn.open) conn.send({type:"bye"});
+  showMenu();
+}
 $("btnResultMenu").addEventListener("click", function(){
   if (trialSkill){ showMenu(null, "viewTrial"); return; }
-  if (isOnline() && conn && conn.open) conn.send({type:"bye"});
+  if (isOnline()){ openPauseMenu(true); return; }
   showMenu();
 });
 $("btnMenu").addEventListener("click", function(){
-  if (mode === "menu") return;
-  if (isOnline() && conn && conn.open) conn.send({type:"bye"});
-  showMenu();
+  openPauseMenu(false);
 });
 $("btnSound").addEventListener("click", function(){
   soundMuted = !soundMuted;
@@ -7943,10 +7965,17 @@ $("btnSound").addEventListener("click", function(){
   saveSettings();
   if (!soundMuted) tick(1, 1500);
 });
-$("btnResume").addEventListener("click", function(){ $("pauseOverlay").hidden = true; });
+$("btnResume").addEventListener("click", closePauseMenu);
 $("btnQuit").addEventListener("click", function(){
-  if (isOnline() && conn && conn.open) conn.send({type:"bye"});
-  showMenu();
+  setPauseState(true); // ask first; the connection stays up until confirmed
+});
+$("btnQuitCancel").addEventListener("click", closePauseMenu);
+$("btnQuitConfirm").addEventListener("click", quitMatch);
+$("pauseOverlay").addEventListener("click", function(e){
+  if (e.target === $("pauseOverlay")) closePauseMenu();
+});
+window.addEventListener("keydown", function(e){
+  if (e.key === "Escape" && !$("pauseOverlay").hidden) closePauseMenu();
 });
 
 /* back-swipe guard during play */
@@ -7958,7 +7987,7 @@ function pushPlayState(){
 window.addEventListener("popstate", function(){
   playPushed = false;
   if (mode !== "menu" && phase !== "over"){
-    $("pauseOverlay").hidden = false;
+    openPauseMenu(false);
     pushPlayState();
   }
 });
