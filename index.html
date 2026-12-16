@@ -287,6 +287,142 @@
   .bigStone.black{background:radial-gradient(circle at 32% 26%, #77777f, #0c0c10 72%);}
   .bigStone.white{background:radial-gradient(circle at 32% 26%, #ffffff, #c4bca8 78%);}
 
+
+  /* ---- victory celebration: only at the moment a round/match is won.
+     A big gold banner slams in over the board, confetti rains over the
+     result card, and the newly earned star pops. Match wins go bigger. ---- */
+  #celebrateLayer{position:absolute; inset:0; z-index:7; overflow:hidden;
+    pointer-events:none;}
+  #celebrateLayer[hidden]{display:none;}
+  #confettiCanvas{position:absolute; inset:0; width:100%; height:100%;}
+  .winBanner{position:absolute; inset:0; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; gap:10px; text-align:center;
+    padding:16px; animation:bannerSlam .55s cubic-bezier(.16,1.4,.3,1) both;}
+  .winBanner.leaving{animation:bannerOut .35s ease both;}
+  .winRays{position:absolute; left:50%; top:50%; width:min(760px,135vmin);
+    aspect-ratio:1 / 1; border-radius:50%; pointer-events:none;
+    transform:translate(-50%,-50%);
+    background:repeating-conic-gradient(from 0deg,
+      rgba(255,205,80,.30) 0deg 9deg, rgba(255,205,80,0) 9deg 21deg);
+    -webkit-mask-image:radial-gradient(circle, transparent 0 12%,
+      #000 34%, transparent 68%);
+    mask-image:radial-gradient(circle, transparent 0 12%,
+      #000 34%, transparent 68%);
+    animation:raysSpin 16s linear infinite;}
+  .winBanner.match .winRays{width:min(920px,160vmin);
+    background:repeating-conic-gradient(from 0deg,
+      rgba(255,205,80,.38) 0deg 8deg, rgba(255,140,60,.10) 8deg 14deg,
+      rgba(255,205,80,0) 14deg 22deg);}
+  .winKicker{position:relative; padding:.32rem 1.1rem; border-radius:999px;
+    background:rgba(22,16,10,.88); color:#f7d98a; font-weight:900;
+    font-size:.95rem; letter-spacing:.22em; text-indent:.22em;
+    border:1px solid rgba(255,210,100,.65);
+    box-shadow:0 8px 22px rgba(0,0,0,.4);}
+  .winBannerText{position:relative; font-family:"Shippori Mincho B1",serif;
+    font-weight:800; line-height:1.08; letter-spacing:.04em;
+    font-size:clamp(2.7rem, 13vmin, 6.2rem);
+    background:linear-gradient(180deg,#fff8dc 0%,#ffe27a 34%,#f5b93c 58%,
+      #d97e16 82%,#ffedb0 100%);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    filter:drop-shadow(0 3px 0 rgba(96,52,0,.55))
+           drop-shadow(0 10px 22px rgba(0,0,0,.5));}
+  .winBanner.match .winBannerText{font-size:clamp(3.6rem, 18vmin, 8.6rem);}
+  .winBannerSub{position:relative; padding:.4rem 1.25rem; border-radius:999px;
+    background:rgba(22,16,10,.88); color:#f7f1e3; font-weight:900;
+    font-size:1.05rem; border:1px solid rgba(255,226,170,.45);
+    box-shadow:0 8px 22px rgba(0,0,0,.4);}
+  .winBannerSub:empty{display:none;}
+  @keyframes bannerSlam{
+    0%{opacity:0; transform:scale(2.3) rotate(-7deg);}
+    55%{opacity:1; transform:scale(.94) rotate(-2deg);}
+    76%{transform:scale(1.045) rotate(-2deg);}
+    100%{opacity:1; transform:scale(1) rotate(-2deg);}}
+  @keyframes bannerOut{
+    from{opacity:1; transform:scale(1) rotate(-2deg);}
+    to{opacity:0; transform:scale(1.1) translateY(-14px) rotate(-2deg);}}
+  @keyframes raysSpin{
+    from{transform:translate(-50%,-50%) rotate(0deg);}
+    to{transform:translate(-50%,-50%) rotate(360deg);}}
+  /* result card: pops in with a gold frame on a win, grander for the match */
+  #resultOverlay.win{background:radial-gradient(90% 90% at 50% 42%,
+    rgba(255,196,64,.20), rgba(18,11,4,.34) 78%);}
+  #resultOverlay.win.match{background:radial-gradient(95% 95% at 50% 42%,
+    rgba(255,196,64,.34), rgba(18,11,4,.42) 80%);}
+  #resultOverlay .card{overflow:visible;}
+  #resultCard.winCard{border:2px solid rgba(240,180,41,.85);
+    box-shadow:0 0 0 3px rgba(240,180,41,.28), 0 0 44px rgba(240,180,41,.4),
+      var(--shadow);
+    animation:resultPop .5s cubic-bezier(.16,1.35,.3,1) both;}
+  #resultCard.matchCard{border:3px solid #f0b429;
+    background:linear-gradient(180deg, rgba(240,180,41,.22),
+      rgba(240,180,41,.04) 55%), var(--panel);
+    box-shadow:0 0 0 4px rgba(240,180,41,.35), 0 0 70px rgba(240,180,41,.55),
+      var(--shadow);}
+  #resultCard.loseCard{animation:resultFade .4s ease both;}
+  @keyframes resultPop{
+    0%{opacity:0; transform:scale(.72) translateY(26px);}
+    60%{opacity:1; transform:scale(1.04) translateY(-3px);}
+    100%{opacity:1; transform:scale(1) translateY(0);}}
+  @keyframes resultFade{from{opacity:0; transform:translateY(12px);}
+    to{opacity:1; transform:none;}}
+  #resultStone{position:relative;}
+  #resultCard.winCard #resultStone::before{content:""; position:absolute;
+    left:50%; top:50%; width:158px; height:158px; border-radius:50%;
+    transform:translate(-50%,-50%); pointer-events:none;
+    background:repeating-conic-gradient(from 0deg,
+      rgba(255,205,80,.4) 0deg 10deg, rgba(255,205,80,0) 10deg 24deg);
+    -webkit-mask-image:radial-gradient(circle, transparent 0 26%,
+      #000 52%, transparent 72%);
+    mask-image:radial-gradient(circle, transparent 0 26%,
+      #000 52%, transparent 72%);
+    animation:raysSpin 12s linear infinite;}
+  #resultCard.winCard #resultCanvas{position:relative;
+    animation:stoneBounce .75s cubic-bezier(.16,1.4,.3,1) .08s both;}
+  @keyframes stoneBounce{
+    0%{transform:translateY(-34px) scale(.6);}
+    55%{transform:translateY(3px) scale(1.12);}
+    76%{transform:translateY(-7px) scale(.98);}
+    100%{transform:translateY(0) scale(1);}}
+  .crownSvg{position:absolute; left:50%; top:-30px; width:56px; height:auto;
+    transform:translateX(-50%) rotate(-7deg); z-index:1;
+    filter:drop-shadow(0 4px 6px rgba(0,0,0,.4));}
+  .crownSvg[hidden]{display:none;}
+  #resultCard.winCard .crownSvg{animation:crownDrop .6s
+    cubic-bezier(.16,1.5,.3,1) .3s both;}
+  @keyframes crownDrop{
+    0%{opacity:0; transform:translateX(-50%) translateY(-36px) rotate(9deg);}
+    60%{opacity:1; transform:translateX(-50%) translateY(3px) rotate(-10deg);}
+    100%{opacity:1; transform:translateX(-50%) rotate(-7deg);}}
+  /* the star just earned flies in and lands with a glow */
+  .resultScore .pips .justEarned{position:relative; display:inline-block;
+    color:#f0b429; animation:starEarned .85s cubic-bezier(.16,1.4,.3,1) .5s both;}
+  .resultScore .pips .justEarned::after{content:"\2726"; position:absolute;
+    right:-.85em; top:-.75em; font-size:.72em; color:#ffd34d;
+    animation:sparklePop .85s ease .5s both;}
+  @keyframes starEarned{
+    0%{opacity:0; transform:scale(0) rotate(-140deg);}
+    55%{opacity:1; transform:scale(2.1) rotate(18deg);
+      text-shadow:0 0 16px rgba(255,200,60,.95);}
+    78%{transform:scale(.86) rotate(-6deg);}
+    100%{opacity:1; transform:scale(1.18) rotate(0);
+      text-shadow:0 0 9px rgba(255,200,60,.8);}}
+  @keyframes sparklePop{
+    0%{opacity:0; transform:scale(0) rotate(0);}
+    45%{opacity:1; transform:scale(1.5) rotate(70deg);}
+    100%{opacity:0; transform:scale(.4) rotate(140deg);}}
+  .resultScore strong.winScore{display:inline-block;
+    animation:scorePop .6s cubic-bezier(.16,1.4,.3,1) .5s both;}
+  @keyframes scorePop{0%{transform:scale(.6);} 60%{transform:scale(1.3);}
+    100%{transform:scale(1);}}
+  @media (prefers-reduced-motion: reduce){
+    .winBanner,.winBanner.leaving,.winRays,
+    #resultCard.winCard,#resultCard.loseCard,
+    #resultCard.winCard #resultStone::before,
+    #resultCard.winCard #resultCanvas,#resultCard.winCard .crownSvg,
+    .resultScore .pips .justEarned,.resultScore .pips .justEarned::after,
+    .resultScore strong.winScore{animation:none;}
+  }
+
   /* ---- profile editor ---- */
   .menuView[hidden]{display:none;}
   .profileBox{background:var(--panel2); border:1px solid var(--line); border-radius:16px;
@@ -781,8 +917,8 @@
 
     <!-- result -->
     <div class="overlay" id="resultOverlay" hidden>
-      <div class="card">
-        <div class="bigStone" id="resultStone"><canvas id="resultCanvas" width="160" height="160"></canvas></div>
+      <div class="card" id="resultCard">
+        <div class="bigStone" id="resultStone"><svg class="crownSvg" id="resultCrown" hidden viewBox="0 0 64 44" aria-hidden="true"><path d="M6 36 L3 12 L20 24 L32 6 L44 24 L61 12 L58 36 Z" fill="#f5b93c" stroke="#b5761f" stroke-width="2.5" stroke-linejoin="round"/><rect x="6" y="36" width="52" height="6" rx="3" fill="#e08a1e"/><circle cx="3" cy="10" r="4" fill="#ffd34d"/><circle cx="32" cy="5" r="4.5" fill="#ffd34d"/><circle cx="61" cy="10" r="4" fill="#ffd34d"/><circle cx="32" cy="27" r="4" fill="#d94f43"/><circle cx="17" cy="30" r="3" fill="#3a6fd8"/><circle cx="47" cy="30" r="3" fill="#3f9e5f"/></svg><canvas id="resultCanvas" width="160" height="160"></canvas></div>
         <h2 id="resultTitle">ラウンド勝利！</h2>
         <div class="resultScore" id="resultScore"></div>
         <p id="resultSub"></p>
@@ -800,6 +936,17 @@
         <div class="draftWho" id="draftWho"></div>
         <p id="draftSub"></p>
         <div id="draftBody"></div>
+      </div>
+    </div>
+
+    <!-- victory celebration: banner + confetti, pointer-transparent -->
+    <div id="celebrateLayer" hidden aria-hidden="true">
+      <canvas id="confettiCanvas"></canvas>
+      <div class="winBanner" id="winBanner">
+        <div class="winRays"></div>
+        <div class="winKicker" id="winKicker"></div>
+        <div class="winBannerText" id="winBannerText"></div>
+        <div class="winBannerSub" id="winBannerSub"></div>
       </div>
     </div>
 
@@ -856,8 +1003,11 @@ var judgeReason = null;    // null (elimination) | "count" | "center" | "allmigh
 var lastShooter = null;
 var aiming = null;         // {stone, sx, sy, cx, cy}
 var jetFx = [];            // short-lived exhaust bursts after a jet shot
-var impactFx = [];         // short-lived rings where stones collide hard
-var lastImpactFx = 0, lastBuzz = 0;
+var impactFx = [];         // short-lived rings/sparks where stones collide
+var lastImpactFx = 0, lastImpactMag = 0, lastBuzz = 0;
+var shakeFx = null;        // brief screen shake on a hard collision
+var celebrate = null;      // active victory celebration, if any
+var confetti = [], confettiRaf = 0, resultTimer = null;
 var reducedMotion = !!(window.matchMedia &&
   window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 var peer = null, conn = null, roomCode = "";
@@ -1370,7 +1520,8 @@ function resetStones(){
   magicFx = []; kakiFx = [];
   drive = null; driveTrail = []; dustFx = []; explosionFx = [];
   winner = null; aiming = null; pendingState = null;
-  shotsTaken = {black:0, white:0}; judgeReason = null; lastShooter = null; impactFx = [];
+  shotsTaken = {black:0, white:0}; judgeReason = null; lastShooter = null;
+  impactFx = []; shakeFx = null;
 }
 resetStones();
 
@@ -1411,29 +1562,42 @@ function syncSoundUI(){
     btn.setAttribute("aria-label", soundMuted ? "音を出す" : "音を消す");
   }
 }
-function clack(vol){
+/* stone-on-stone clack: a light touch is a bright tick, a hard hit
+   drops in pitch, rings longer and lands with a low body thump */
+function clack(vol, power){
   if (!soundOn) return;
   var now = performance.now();
   if (now - lastClack < 35) return;
   lastClack = now;
   var ac = audio(); if (!ac) return;
   vol = Math.min(1, vol);
+  power = Math.max(0, Math.min(1, power == null ? vol : power));
   var t = ac.currentTime;
   var o = ac.createOscillator(), g = ac.createGain();
   o.type = "triangle";
-  o.frequency.setValueAtTime(2100, t);
-  o.frequency.exponentialRampToValueAtTime(1150, t + 0.045);
-  g.gain.setValueAtTime(0.22 * vol, t);
-  g.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
-  o.connect(g); g.connect(masterGain); o.start(t); o.stop(t + 0.1);
-  // noise tick
-  var len = ac.sampleRate * 0.03, buf = ac.createBuffer(1, len, ac.sampleRate);
+  o.frequency.setValueAtTime(2250 - power * 850, t);
+  o.frequency.exponentialRampToValueAtTime(1250 - power * 520, t + 0.05);
+  g.gain.setValueAtTime((0.08 + 0.2 * vol), t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + 0.07 + power * 0.09);
+  o.connect(g); g.connect(masterGain); o.start(t); o.stop(t + 0.2);
+  // noise tick, darker and louder the harder the hit
+  var len = ac.sampleRate * 0.04, buf = ac.createBuffer(1, len, ac.sampleRate);
   var d = buf.getChannelData(0);
   for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
   var src = ac.createBufferSource(); src.buffer = buf;
-  var f = ac.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = 3400; f.Q.value = 1.2;
-  var g2 = ac.createGain(); g2.gain.value = 0.35 * vol;
+  var f = ac.createBiquadFilter(); f.type = "bandpass";
+  f.frequency.value = 3600 - power * 1700; f.Q.value = 1.1;
+  var g2 = ac.createGain(); g2.gain.value = 0.14 + 0.34 * vol;
   src.connect(f); f.connect(g2); g2.connect(masterGain); src.start(t);
+  if (power > 0.42){ // body thump under a hard hit
+    var o2 = ac.createOscillator(), g3 = ac.createGain();
+    o2.type = "sine";
+    o2.frequency.setValueAtTime(205, t);
+    o2.frequency.exponentialRampToValueAtTime(82, t + 0.13);
+    g3.gain.setValueAtTime(0.34 * (power - 0.35), t);
+    g3.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+    o2.connect(g3); g3.connect(masterGain); o2.start(t); o2.stop(t + 0.18);
+  }
 }
 function thock(){ // shot release
   if (!soundOn) return;
@@ -1486,6 +1650,86 @@ function jingle(win){
     g.gain.exponentialRampToValueAtTime(0.001, t + 0.4);
     o.connect(g); g.connect(masterGain); o.start(t); o.stop(t + 0.45);
   });
+}
+
+/* victory fanfare: brass-ish stacked tones over a drum hit.
+   A round win is a short flourish; the match win runs a full
+   progression with a cymbal crash and a sparkle run on top. */
+function fanfare(big){
+  if (!soundOn) return;
+  var ac = audio(); if (!ac) return;
+  var t0 = ac.currentTime + 0.02;
+  function brass(fr, at, dur, vol){
+    [0, 4].forEach(function(det){
+      var o = ac.createOscillator(), g = ac.createGain();
+      var f = ac.createBiquadFilter();
+      o.type = det ? "triangle" : "sawtooth";
+      o.frequency.value = fr; o.detune.value = det;
+      f.type = "lowpass";
+      f.frequency.setValueAtTime(2100, t0 + at);
+      f.frequency.exponentialRampToValueAtTime(950, t0 + at + dur);
+      g.gain.setValueAtTime(0.0001, t0 + at);
+      g.gain.exponentialRampToValueAtTime(vol, t0 + at + 0.025);
+      g.gain.setValueAtTime(vol, t0 + at + Math.max(0.03, dur - 0.12));
+      g.gain.exponentialRampToValueAtTime(0.001, t0 + at + dur);
+      o.connect(f); f.connect(g); g.connect(masterGain);
+      o.start(t0 + at); o.stop(t0 + at + dur + 0.05);
+    });
+  }
+  function chord(freqs, at, dur, vol){
+    freqs.forEach(function(fr){ brass(fr, at, dur, vol); });
+  }
+  function drum(at, vol){
+    var o = ac.createOscillator(), g = ac.createGain();
+    o.type = "sine";
+    o.frequency.setValueAtTime(150, t0 + at);
+    o.frequency.exponentialRampToValueAtTime(58, t0 + at + 0.16);
+    g.gain.setValueAtTime(vol, t0 + at);
+    g.gain.exponentialRampToValueAtTime(0.001, t0 + at + 0.2);
+    o.connect(g); g.connect(masterGain); o.start(t0 + at); o.stop(t0 + at + 0.22);
+  }
+  function sparkle(fr, at){
+    var o = ac.createOscillator(), g = ac.createGain();
+    o.type = "sine"; o.frequency.value = fr;
+    g.gain.setValueAtTime(0.0001, t0 + at);
+    g.gain.exponentialRampToValueAtTime(0.07, t0 + at + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.001, t0 + at + 0.34);
+    o.connect(g); g.connect(masterGain); o.start(t0 + at); o.stop(t0 + at + 0.38);
+  }
+  function cymbal(at, vol, dur){
+    var len = ac.sampleRate * dur, buf = ac.createBuffer(1, len, ac.sampleRate);
+    var d = buf.getChannelData(0);
+    for (var i = 0; i < len; i++)
+      d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.8);
+    var src = ac.createBufferSource(); src.buffer = buf;
+    var f = ac.createBiquadFilter(); f.type = "highpass"; f.frequency.value = 6200;
+    var g = ac.createGain(); g.gain.value = vol;
+    src.connect(f); f.connect(g); g.connect(masterGain); src.start(t0 + at);
+  }
+  var C = [523.25, 659.25, 783.99, 1046.5];
+  drum(0, 0.3);
+  brass(523.25, 0, 0.24, 0.11);
+  brass(659.25, 0.11, 0.24, 0.11);
+  brass(783.99, 0.22, 0.3, 0.12);
+  if (!big){
+    drum(0.36, 0.34);
+    chord(C, 0.36, 0.85, 0.085);
+    cymbal(0.36, 0.1, 0.5);
+    sparkle(1567.98, 0.44); sparkle(2093, 0.58);
+    return;
+  }
+  brass(1046.5, 0.34, 0.34, 0.12);
+  drum(0.56, 0.3);
+  chord([698.46, 880, 1046.5], 0.56, 0.4, 0.08);       // F
+  drum(0.9, 0.32);
+  chord([783.99, 987.77, 1174.66], 0.9, 0.42, 0.085);  // G
+  drum(1.26, 0.4);
+  chord(C.concat([1318.51]), 1.26, 1.5, 0.09);         // final C, held
+  cymbal(1.26, 0.16, 1.1);
+  [1046.5, 1318.51, 1567.98, 2093, 2637].forEach(function(fr, i){
+    sparkle(fr, 1.32 + i * 0.11);
+  });
+  drum(1.62, 0.22); drum(1.86, 0.26);
 }
 
 /* ================= rendering ================= */
@@ -1830,13 +2074,24 @@ function drawStone(s, t){
   var scale = 1, alpha = 1;
   if (s.falling){ scale = 1 - s.fallT * 0.6; alpha = 1 - s.fallT; }
   var r = (s.r || R) * scale;
+  /* victory hop: the winning stones bounce in place while the
+     celebration banner is up (shadow stays on the board) */
+  var hop = 0;
+  if (celebrate && phase === "over" && s.alive &&
+      s.color === celebrate.color && !reducedMotion){
+    var hopT = (t - celebrate.t0) / 1000;
+    var hopIdx = parseInt(s.id.slice(1), 10) || 0;
+    hop = Math.abs(Math.sin(hopT * 5.4 + hopIdx * 0.95)) *
+      (celebrate.big ? 17 : 11) * Math.min(1, hopT * 3);
+  }
+  var drawY = s.y - viewSign() * hop;
   ctx.save();
   ctx.globalAlpha = Math.max(0, alpha);
   // shadow
   ctx.beginPath();
   ctx.ellipse(s.x + viewSign() * (7 + (s.falling ? s.fallT * 26 : 0)),
               s.y + viewSign() * (11 + (s.falling ? s.fallT * 34 : 0)),
-    r * 0.96, r * 0.88, 0, 0, 6.29);
+    r * 0.96 * (1 - hop / 130), r * 0.88 * (1 - hop / 130), 0, 0, 6.29);
   ctx.fillStyle = "rgba(60,38,10," + (0.34 * (1 - (s.falling ? s.fallT : 0))) + ")";
   ctx.fill();
   if (s.carStyle) drawCar(s, r); // the car turns with its travel direction
@@ -1845,10 +2100,11 @@ function drawStone(s, t){
        upright for the viewer on the far side */
     ctx.save();
     if (viewFlipped()){
-      ctx.translate(s.x, s.y); ctx.rotate(Math.PI); ctx.translate(-s.x, -s.y);
+      ctx.translate(s.x, drawY); ctx.rotate(Math.PI);
+      ctx.translate(-s.x, -drawY);
     }
     if (s.kaki) drawKakiCoating(s, r);
-    else drawStoneBody(ctx, s.x, s.y, r, profiles[s.color],
+    else drawStoneBody(ctx, s.x, drawY, r, profiles[s.color],
       s.color === "white" && colorsClose(), s.angle || 0);
     ctx.restore();
   }
@@ -1856,7 +2112,7 @@ function drawStone(s, t){
 
   // 隠し子: a small gold ring so the little one is easy to spot
   if (s.alive && s.child){
-    ctx.beginPath(); ctx.arc(s.x, s.y, (s.r || R) + 6, 0, 6.29);
+    ctx.beginPath(); ctx.arc(s.x, drawY, (s.r || R) + 6, 0, 6.29);
     ctx.strokeStyle = "rgba(232,185,60,.9)"; ctx.lineWidth = 3.5;
     ctx.stroke();
   }
@@ -2298,6 +2554,118 @@ function drawExplosionFx(t){
   });
 }
 
+/* collision flash at the contact point, scaled by hit strength:
+   a weak touch is a small faint ring, a hard hit bursts with a
+   bright core, double ring and a spray of sparks. All gone within
+   about a third of a second so play is never obscured. */
+function drawImpactFx(t){
+  impactFx = impactFx.filter(function(fx){
+    return t - fx.t0 < 200 + fx.mag * 230;
+  });
+  impactFx.forEach(function(fx){
+    var dur = 200 + fx.mag * 230;
+    var prog = Math.min(1, (t - fx.t0) / dur);
+    var fade = 1 - prog, mag = fx.mag;
+    if (reducedMotion){
+      ctx.beginPath();
+      ctx.arc(fx.x, fx.y, 12 + prog * (30 + mag * 40), 0, 6.29);
+      ctx.strokeStyle = "rgba(255,244,214," + (fade * 0.4) + ")";
+      ctx.lineWidth = 3; ctx.stroke();
+      return;
+    }
+    // bright core flash
+    var coreR = (16 + mag * 58) * (0.45 + prog * 0.75);
+    var g = ctx.createRadialGradient(fx.x, fx.y, 2, fx.x, fx.y, coreR);
+    g.addColorStop(0, "rgba(255,252,235," + (0.75 * Math.min(1, mag + 0.25) * fade) + ")");
+    g.addColorStop(0.45, "rgba(255,205,90," + (0.45 * mag * fade) + ")");
+    g.addColorStop(1, "rgba(255,160,50,0)");
+    ctx.beginPath(); ctx.arc(fx.x, fx.y, coreR, 0, 6.29);
+    ctx.fillStyle = g; ctx.fill();
+    // main ring
+    ctx.beginPath();
+    ctx.arc(fx.x, fx.y, 10 + prog * (34 + mag * 92), 0, 6.29);
+    ctx.strokeStyle = "rgba(255,228,160," +
+      ((0.22 + 0.68 * Math.min(1, mag)) * fade) + ")";
+    ctx.lineWidth = Math.max(1.2, (2 + mag * 5.5) * (1 - prog * 0.65));
+    ctx.stroke();
+    // second, delayed ring on a hard hit
+    if (mag > 0.55 && prog > 0.16){
+      var p2 = Math.min(1, (prog - 0.16) / 0.84);
+      ctx.beginPath();
+      ctx.arc(fx.x, fx.y, 8 + p2 * (26 + mag * 66), 0, 6.29);
+      ctx.strokeStyle = "rgba(255,255,255," + (0.5 * (1 - p2)) + ")";
+      ctx.lineWidth = Math.max(1, 3.4 * (1 - p2));
+      ctx.stroke();
+    }
+    // sparks spraying from the contact point
+    var count = Math.round(3 + mag * 14);
+    ctx.lineCap = "round";
+    for (var k = 0; k < count; k++){
+      var seedK = Math.sin(fx.seed * 12.9898 + k * 78.233) * 43758.5453;
+      var frac = seedK - Math.floor(seedK);
+      var ang = fx.seed + k * 2.39996 + frac * 0.7;
+      var dist = prog * (30 + mag * 135) * (0.45 + frac * 0.75);
+      var droop = viewSign() * prog * prog * 20;
+      var x1 = fx.x + Math.cos(ang) * dist * 0.5;
+      var y1 = fx.y + Math.sin(ang) * dist * 0.5 + droop * 0.5;
+      var x2 = fx.x + Math.cos(ang) * dist;
+      var y2 = fx.y + Math.sin(ang) * dist + droop;
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
+      ctx.strokeStyle = k % 3 === 0
+        ? "rgba(255,244,200," + (0.95 * fade) + ")"
+        : k % 3 === 1 ? "rgba(255,183,64," + (0.9 * fade) + ")"
+                      : "rgba(255,122,60," + (0.85 * fade) + ")";
+      ctx.lineWidth = Math.max(1, (1.6 + mag * 2.6) * fade);
+      ctx.stroke();
+    }
+    // star spikes on the hardest hits
+    if (mag > 0.72){
+      for (var m = 0; m < 4; m++){
+        var sa = fx.seed + m * Math.PI / 2 + prog * 0.5;
+        var sl = (46 + mag * 74) * Math.sin(Math.min(1, prog * 1.6) * Math.PI / 2);
+        ctx.beginPath();
+        ctx.moveTo(fx.x - Math.cos(sa) * sl, fx.y - Math.sin(sa) * sl);
+        ctx.lineTo(fx.x + Math.cos(sa) * sl, fx.y + Math.sin(sa) * sl);
+        ctx.strokeStyle = "rgba(255,240,200," + (0.55 * fade) + ")";
+        ctx.lineWidth = 2.4 * fade;
+        ctx.stroke();
+      }
+    }
+  });
+}
+/* gold pulse rings around the winning stones during the celebration */
+function drawWinGlow(t){
+  if (!celebrate || phase !== "over") return;
+  var elapsed = (t - celebrate.t0) / 1000;
+  stones.forEach(function(s){
+    if (!s.alive || s.color !== celebrate.color) return;
+    var r = (s.r || R) + 12 +
+      (reducedMotion ? 0 : Math.sin(elapsed * 5.4 +
+        (parseInt(s.id.slice(1), 10) || 0) * 0.95) * 5);
+    ctx.beginPath(); ctx.arc(s.x, s.y, r, 0, 6.29);
+    ctx.strokeStyle = "rgba(240,180,41,.9)";
+    ctx.lineWidth = 4.5; ctx.stroke();
+    ctx.beginPath(); ctx.arc(s.x, s.y, r + 9, 0, 6.29);
+    ctx.strokeStyle = "rgba(255,220,130,.35)";
+    ctx.lineWidth = 8; ctx.stroke();
+    if (!reducedMotion){
+      for (var k = 0; k < 3; k++){
+        var a = elapsed * 2.6 + k * 2.094 +
+          (parseInt(s.id.slice(1), 10) || 0);
+        var sx = s.x + Math.cos(a) * (r + 16);
+        var sy = s.y + Math.sin(a) * (r + 16) * 0.82;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy - 9); ctx.lineTo(sx + 3, sy - 3);
+        ctx.lineTo(sx + 9, sy); ctx.lineTo(sx + 3, sy + 3);
+        ctx.lineTo(sx, sy + 9); ctx.lineTo(sx - 3, sy + 3);
+        ctx.lineTo(sx - 9, sy); ctx.lineTo(sx - 3, sy - 3);
+        ctx.closePath();
+        ctx.fillStyle = "rgba(255,214,90,.95)"; ctx.fill();
+      }
+    }
+  });
+}
+
 /* ---- jet exhaust guide ----
    While aiming with the jet skill: the 70-degree cone behind the
    shooter is washed as the danger zone (that really is the blast
@@ -2581,10 +2949,22 @@ function drawAim(t){
 
 function render(t){
   var scaleX = dpr * cssW / BOARD_W, scaleY = dpr * cssH / BOARD_H;
+  /* brief shake after a hard collision, scaled by its strength */
+  var shakeX = 0, shakeY = 0;
+  if (shakeFx && !reducedMotion){
+    var shakeDur = 150 + shakeFx.mag * 190;
+    var shakeAge = t - shakeFx.t0;
+    if (shakeAge < shakeDur){
+      var amp = shakeFx.mag * shakeFx.mag * 15 * (1 - shakeAge / shakeDur);
+      shakeX = Math.sin(shakeAge * 0.115 + shakeFx.seed) * amp;
+      shakeY = Math.cos(shakeAge * 0.093 + shakeFx.seed * 1.7) * amp * 0.75;
+    } else shakeFx = null;
+  }
   if (viewFlipped())
-    ctx.setTransform(-scaleX, 0, 0, -scaleY, dpr * cssW, dpr * cssH);
+    ctx.setTransform(-scaleX, 0, 0, -scaleY,
+      dpr * cssW + shakeX * dpr, dpr * cssH + shakeY * dpr);
   else
-    ctx.setTransform(scaleX, 0, 0, scaleY, 0, 0);
+    ctx.setTransform(scaleX, 0, 0, scaleY, shakeX * dpr, shakeY * dpr);
   drawBoard();
   // jet guide wash + plume sit under the stones
   var aimNow = currentAim();
@@ -2608,16 +2988,8 @@ function render(t){
   drawSkillMarks(t);
   drawHammerOver(t);
   drawExplosionFx(t);
-  // impact rings: a hard hit flashes once at the contact point
-  impactFx = impactFx.filter(function(fx){ return t - fx.t0 < 270; });
-  if (!reducedMotion) impactFx.forEach(function(fx){
-    var prog = Math.min(1, (t - fx.t0) / 270);
-    ctx.beginPath();
-    ctx.arc(fx.x, fx.y, 12 + prog * (34 + fx.mag * 46), 0, 6.29);
-    ctx.strokeStyle = "rgba(255,244,214," + ((1 - prog) * 0.55 * fx.mag) + ")";
-    ctx.lineWidth = 4 - prog * 2.4;
-    ctx.stroke();
-  });
+  drawWinGlow(t);
+  drawImpactFx(t);
   // 100禁: a forbidden-sign flash where a stone just defected
   defectFx = defectFx.filter(function(fx){ return t - fx.t0 < 900; });
   defectFx.forEach(function(fx){
@@ -2813,7 +3185,7 @@ function stepPhysics(dt){
           if (sp2 > 1350){ st.vx *= 1350 / sp2; st.vy *= 1350 / sp2; }
         });
         var hitMag = Math.min(1, Math.abs(vn) / 620);
-        clack(Math.pow(hitMag, 0.75));
+        clack(Math.pow(hitMag, 0.75), Math.min(1, Math.abs(vn) / 900));
         /* カキフライ: a blessed stone that strikes an enemy fries it.
            The enemy keeps standing this move (kakiShield) but loses
            every skill benefit for the rest of the round. Only a stone
@@ -2836,16 +3208,24 @@ function stepPhysics(dt){
           updateStatus();
         }
         var nowFx = performance.now();
-        if (Math.abs(vn) > 200 && nowFx - lastImpactFx > 45){
-          lastImpactFx = nowFx;
+        var fxMag = Math.min(1.25, Math.abs(vn) / 620);
+        if (Math.abs(vn) > 85 &&
+            (nowFx - lastImpactFx > 40 || fxMag > lastImpactMag + 0.25)){
+          lastImpactFx = nowFx; lastImpactMag = fxMag;
           impactFx.push({x:(a.x + b.x) / 2, y:(a.y + b.y) / 2,
-                         t0:nowFx, mag:hitMag});
-          if (impactFx.length > 6) impactFx.shift();
+                         t0:nowFx, mag:fxMag, nx:nx, ny:ny,
+                         seed:Math.random() * 6.283});
+          if (impactFx.length > 10) impactFx.shift();
+          if (!reducedMotion && fxMag > 0.42)
+            shakeFx = {t0:nowFx, mag:fxMag, seed:Math.random() * 6.283};
         }
-        if (Math.abs(vn) > 640 && nowFx - lastBuzz > 160 &&
+        if (Math.abs(vn) > 520 && nowFx - lastBuzz > 180 &&
             (mode === "local" || lastShooter === myColor)){
           lastBuzz = nowFx;
-          try{ if (navigator.vibrate) navigator.vibrate(9); }catch(e){}
+          try{
+            if (navigator.vibrate)
+              navigator.vibrate(Math.round(5 + hitMag * 13));
+          }catch(e){}
         }
       }
     }
@@ -2999,10 +3379,12 @@ function matchWinnerColor(){
   if (score.white >= MATCH_TARGET) return "white";
   return null;
 }
-function pipsHtml(color){
+function pipsHtml(color, justEarned){
   var out = "";
   for (var i = 0; i < MATCH_TARGET; i++)
-    out += '<span class="' + (i < score[color] ? "on" : "off") + '">★</span>';
+    out += '<span class="' + (i < score[color] ? "on" : "off") +
+      (justEarned && i === score[color] - 1 ? " justEarned" : "") +
+      '">★</span>';
   return out;
 }
 function countWin(){
@@ -3684,6 +4066,170 @@ function beginRound(){
   beginRopeSetupOrAim();
 }
 
+/* ================= victory celebration =================
+   Only at the moment a round or the match is won: a big gold banner
+   slams in over the board, the winning stones hop with gold rings,
+   confetti bursts (side cannons + rain for the match), then the
+   result card pops in while confetti keeps falling over it.
+   Tapping during the banner skips straight to the result card. */
+var CONFETTI_COLORS = ["#f5b93c", "#d94f43", "#3a6fd8", "#3f9e5f",
+  "#e87fa8", "#4fb6c9", "#7d5fc0", "#ff8a3c", "#fff3c4"];
+function stopCelebration(){
+  celebrate = null; confetti = [];
+  if (confettiRaf) cancelAnimationFrame(confettiRaf);
+  confettiRaf = 0;
+  var layer = $("celebrateLayer");
+  if (layer) layer.hidden = true;
+  var banner = $("winBanner");
+  if (banner) banner.className = "winBanner";
+}
+function hideWinBanner(){
+  var banner = $("winBanner");
+  if (banner && celebrate) banner.classList.add("leaving");
+}
+function revealResultNow(){
+  if (resultTimer){ clearTimeout(resultTimer); resultTimer = null; }
+  if (phase !== "over") return;
+  hideWinBanner();
+  $("resultOverlay").hidden = false;
+}
+wrap.addEventListener("pointerdown", function(){
+  if (celebrate && phase === "over" && $("resultOverlay").hidden)
+    revealResultNow();
+});
+function spawnConfetti(kind, count){
+  if (!celebrate) return;
+  var w = celebrate.w, h = celebrate.h;
+  for (var i = 0; i < count; i++){
+    var x, y, vx, vy, grav = 820, term = 360;
+    if (kind === "left" || kind === "right"){
+      var side = kind === "left" ? 1 : -1;
+      var ang = (-58 + Math.random() * 26) * Math.PI / 180;
+      var spd = 640 + Math.random() * 430;
+      x = side > 0 ? -12 : w + 12; y = h * 0.94;
+      vx = Math.cos(ang) * spd * side;
+      vy = Math.sin(ang) * spd;
+    } else if (kind === "rain"){
+      x = Math.random() * w; y = -24 - Math.random() * h * 0.3;
+      vx = (Math.random() - 0.5) * 80; vy = 50 + Math.random() * 130;
+      grav = 300; term = 270;
+    } else { // center burst
+      var a2 = Math.random() * Math.PI * 2;
+      var spd2 = 240 + Math.random() * 520;
+      x = w / 2 + (Math.random() - 0.5) * w * 0.16; y = h * 0.4;
+      vx = Math.cos(a2) * spd2 * 0.92;
+      vy = Math.sin(a2) * spd2 - 270;
+    }
+    var shapeRoll = Math.random();
+    confetti.push({
+      x:x, y:y, vx:vx, vy:vy, grav:grav, term:term,
+      w:7 + Math.random() * 7, h:9 + Math.random() * 9,
+      rot:Math.random() * 6.283, vr:(Math.random() - 0.5) * 13,
+      color:CONFETTI_COLORS[(Math.random() * CONFETTI_COLORS.length) | 0],
+      shape:shapeRoll < 0.62 ? 0 : shapeRoll < 0.82 ? 1 : 2,
+      phase:Math.random() * 6.283, age:0,
+      life:2.4 + Math.random() * 1.3
+    });
+  }
+  if (confetti.length > 420) confetti.splice(0, confetti.length - 420);
+}
+function confettiLoop(now){
+  if (!celebrate){ confettiRaf = 0; return; }
+  confettiRaf = requestAnimationFrame(confettiLoop);
+  var dt = Math.min(0.05, (now - celebrate.lastT) / 1000);
+  celebrate.lastT = now;
+  var elapsed = (now - celebrate.t0) / 1000;
+  var c = celebrate.ctx, w = celebrate.w, h = celebrate.h;
+  c.setTransform(celebrate.dpr, 0, 0, celebrate.dpr, 0, 0);
+  c.clearRect(0, 0, w, h);
+  confetti = confetti.filter(function(pt){
+    return pt.age < pt.life && pt.y < h + 46;
+  });
+  confetti.forEach(function(pt){
+    pt.age += dt;
+    pt.vy += pt.grav * dt;
+    if (pt.vy > pt.term) pt.vy = pt.term + (pt.vy - pt.term) * 0.86;
+    pt.vx *= (1 - 0.55 * dt);
+    pt.x += (pt.vx + Math.sin(now / 160 + pt.phase) * 42) * dt;
+    pt.y += pt.vy * dt;
+    pt.rot += pt.vr * dt;
+    var alpha = Math.min(1, (pt.life - pt.age) / 0.5,
+      (celebrate.duration - elapsed) / 0.6);
+    if (alpha <= 0) return;
+    c.save();
+    c.globalAlpha = Math.max(0, alpha);
+    c.translate(pt.x, pt.y);
+    c.rotate(pt.rot);
+    c.fillStyle = pt.color;
+    if (pt.shape === 1){
+      c.beginPath(); c.arc(0, 0, pt.w / 2, 0, 6.29); c.fill();
+    } else if (pt.shape === 2){
+      var r1 = pt.w * 0.78, r2 = r1 * 0.45;
+      c.beginPath();
+      for (var k = 0; k < 10; k++){
+        var rr = k % 2 ? r2 : r1, aa = k * Math.PI / 5 - Math.PI / 2;
+        if (k === 0) c.moveTo(Math.cos(aa) * rr, Math.sin(aa) * rr);
+        else c.lineTo(Math.cos(aa) * rr, Math.sin(aa) * rr);
+      }
+      c.closePath(); c.fill();
+    } else {
+      c.scale(1, Math.cos(now / 150 + pt.phase));
+      c.fillRect(-pt.w / 2, -pt.h / 2, pt.w, pt.h);
+    }
+    c.restore();
+  });
+  if (elapsed > celebrate.duration &&
+      (confetti.length === 0 || elapsed > celebrate.duration + 0.7))
+    stopCelebration();
+}
+function startCelebration(big, kicker, text, sub){
+  stopCelebration();
+  var rect = wrap.getBoundingClientRect();
+  var w = Math.max(60, rect.width), h = Math.max(60, rect.height);
+  var canvasEl = $("confettiCanvas");
+  var dprC = Math.min(2, window.devicePixelRatio || 1);
+  canvasEl.width = Math.round(w * dprC);
+  canvasEl.height = Math.round(h * dprC);
+  celebrate = {
+    t0:performance.now(), lastT:performance.now(), big:big,
+    color:winner, w:w, h:h, dpr:dprC,
+    ctx:canvasEl.getContext("2d"),
+    duration:reducedMotion ? 1.8 : big ? 5.4 : 3.5,
+    token:Math.random()
+  };
+  $("winKicker").textContent = kicker;
+  $("winBannerText").textContent = text;
+  $("winBannerSub").textContent = sub;
+  $("winBanner").className = "winBanner" + (big ? " match" : "");
+  $("celebrateLayer").hidden = false;
+  var token = celebrate.token;
+  var scaleF = Math.max(0.55, Math.min(1.25, w / 900));
+  function later(ms, kind, count){
+    setTimeout(function(){
+      if (celebrate && celebrate.token === token)
+        spawnConfetti(kind, Math.round(count * scaleF));
+    }, ms);
+  }
+  if (reducedMotion){
+    spawnConfetti("rain", 16);
+  } else if (big){
+    spawnConfetti("center", Math.round(115 * scaleF));
+    later(240, "left", 48); later(240, "right", 48);
+    later(820, "rain", 85);
+    later(1450, "left", 42); later(1450, "right", 42);
+    later(2100, "rain", 55);
+  } else {
+    spawnConfetti("center", Math.round(62 * scaleF));
+    later(200, "left", 27); later(200, "right", 27);
+    later(750, "rain", 34);
+  }
+  try{
+    if (navigator.vibrate)
+      navigator.vibrate(big ? [70, 60, 70, 60, 170] : [45, 55, 45]);
+  }catch(e){}
+  confettiRaf = requestAnimationFrame(confettiLoop);
+}
+
 function showResult(){
   var mw = matchWinnerColor();
   var title, sub;
@@ -3701,12 +4247,12 @@ function showResult(){
   } else if (trialSkill){
     title = iWon ? "お試し勝利！" : "お試し敗北…";
     sub = "「" + SKILL_MAP[trialSkill].name + "」だけでCPUと対戦しました。";
-    jingle(iWon);
+    if (iWon) fanfare(false); else jingle(false);
   } else if (mw){
     title = displayName(mw) + "の優勝！";
     sub = "3ラウンド先取！" + (iWon ? "見事な弾きっぷりでした。" :
           iLost ? "次こそリベンジしよう。" : "熱い対戦でした。");
-    jingle(!iLost);
+    if (iLost) jingle(false); else fanfare(!!mw);
   } else {
     title = iWon ? score[winner] + "ラウンド勝利！" :
             iLost ? "ラウンド敗北…" :
@@ -3715,7 +4261,7 @@ function showResult(){
       ? displayName(winner) + "はあと1ラウンドで優勝。"
       : (score.black === score.white ? "スコアは互角。次のラウンドへ。" :
          "次のラウンドで巻き返せるかな。");
-    jingle(!iLost);
+    if (iLost) jingle(false); else fanfare(!!mw);
   }
   if (judgeReason === "allmight" && winner !== "draw"){
     sub = "オールマイト判定｜敵が残っていたため" +
@@ -3731,6 +4277,25 @@ function showResult(){
   if (streak >= 2 && winner !== "draw" && !mw){
     sub += " " + displayName(winner) + "、" + streak + "連勝中！";
   }
+  var bigWin = !!mw && winner === mw;
+  var celebrateWin = winner !== "draw" && !iLost;
+  $("resultOverlay").className = "overlay" +
+    (celebrateWin ? " win" + (bigWin ? " match" : "") : "");
+  $("resultCard").className = "card" +
+    (celebrateWin ? " winCard" + (bigWin ? " matchCard" : "")
+                  : iLost ? " loseCard" : "");
+  $("resultCrown").hidden = !bigWin;
+  if (celebrateWin){
+    var bannerText = bigWin ? "優勝！" : trialSkill ? "勝利！" :
+      iWon ? "ラウンド勝利！" : displayName(winner) + "の勝利！";
+    var bannerKicker = bigWin ? MATCH_TARGET + "ラウンド先取" :
+      trialSkill ? "「" + SKILL_MAP[trialSkill].name + "」お試し" :
+      streak >= 2 ? streak + "連勝中" : "ラウンド獲得";
+    var bannerSub = trialSkill ? displayName(winner) :
+      displayName("black") + " " + score.black + " - " + score.white +
+      " " + displayName("white");
+    startCelebration(bigWin, bannerKicker, bannerText, bannerSub);
+  } else stopCelebration();
   if (winner === "draw"){
     drawPreview($("resultCanvas"), {color:"#8a8a92", design:"none", shape:"circle"});
   } else {
@@ -3742,18 +4307,22 @@ function showResult(){
         esc(SKILL_MAP[trialSkill].name) + "）</span><strong>お試し</strong>" +
         '<span class="rSide">' + esc(displayName("white")) + "（スキルなし）</span>"
     : '<span class="rSide">' + esc(displayName("black")) +
-        ' <span class="pips">' + pipsHtml("black") + "</span></span>" +
-        "<strong>" + score.black + " - " + score.white + "</strong>" +
-        '<span class="rSide"><span class="pips">' + pipsHtml("white") + "</span> " +
+        ' <span class="pips">' +
+        pipsHtml("black", celebrateWin && winner === "black") +
+        "</span></span>" +
+        "<strong" + (celebrateWin ? ' class="winScore"' : "") + ">" +
+        score.black + " - " + score.white + "</strong>" +
+        '<span class="rSide"><span class="pips">' +
+        pipsHtml("white", celebrateWin && winner === "white") +
+        "</span> " +
         esc(displayName("white")) + "</span>";
   $("resultSub").textContent = sub;
   $("btnRematch").textContent = trialSkill ? "もう一度お試し"
     : mw ? "新しい対戦をはじめる" : "次のラウンドへ";
   $("btnResultMenu").textContent = trialSkill ? "スキル一覧へ" : "メニューへ";
-  setTimeout(function(){
-    if (phase !== "over") return;
-    $("resultOverlay").hidden = false;
-  }, 650);
+  clearTimeout(resultTimer);
+  resultTimer = setTimeout(revealResultNow,
+    celebrateWin ? (reducedMotion ? 550 : bigWin ? 1750 : 1150) : 650);
 }
 
 
@@ -4948,6 +5517,8 @@ function updateStatus(){
 function hideAllOverlays(){
   ["menuOverlay","waitOverlay","connectOverlay","resultOverlay","pauseOverlay","draftOverlay"]
     .forEach(function(id){ $(id).hidden = true; });
+  stopCelebration();
+  clearTimeout(resultTimer); resultTimer = null;
 }
 function showMenuView(id){
   document.querySelectorAll(".menuView").forEach(function(v){
