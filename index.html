@@ -1192,6 +1192,7 @@ var FRICTION_DECEL = 685;  // sliding friction: a shot glides, then bites and st
 var DRAG = 0.00012;        // small quadratic drag
 var REST = 0.58;           // collision restitution: a clean hit transfers, chains still lose energy fast
 var MAX_PULL = 240, MAX_SPEED = 1180, MIN_PULL = 16;
+var CANCEL_PULL = 42; // release with less pull than this: no shot, reselect freely
 var PULL_CURVE = 0.85;     // short pulls already move the stone for fine placement;
                            // the strong end of the pull is where power is metered finely
 var MATCH_TARGET = 3;      // first to 3 rounds wins the match
@@ -1338,8 +1339,8 @@ var SKILLS = [
    risk:"味方も消し飛ぶ。狙う前に、直線上6マス以内に味方がいないか確認しよう。"},
   {id:"atfield", name:"ATフィールド", rarity:"epic", weight:3.5,
    tag:"自分の番に発動｜1ラウンド1回",
-   desc:"味方1個を選ぶとATフィールドを張る。そのコマが盤外へ落ちる時、1回だけオレンジ色のバリアが展開して落ちるのを防ぎ、盤内へ押し戻す。",
-   risk:"防げるのは1回だけ。張ったコマが落ちなければ無駄になる。カキフライ化すると消えてしまう。",
+   desc:"味方1個を選ぶとATフィールドを張る。そのコマが他のコマにぶつかられた時、1回だけオレンジ色のバリアが展開して微動だにしない。ぶつかってきたコマは壁に当たったように跳ね返る。",
+   risk:"防げるのはぶつかられた1回だけ。ビームや爆発で吹き飛ばされるのは防げないし、自分で弾いて落ちるのも防げない。カキフライ化すると消えてしまう。",
    flavor:"心の壁"},
   {id:"naru", name:"成る", rarity:"rare", weight:6,
    tag:"自分の番に発動｜1ラウンド1回",
@@ -1530,12 +1531,15 @@ function skillArt(id){
       '<path d="M54 44 L128 40 L128 52 L54 51 Z" fill="#c9f2fd"/>' +
       '<path d="M2 10 Q9 7 13 12 M2 18 Q8 17 12 21 M2 82 Q9 85 13 80 M2 74 Q8 75 12 71" fill="none" stroke="#2e4a5a" stroke-width="5" stroke-linecap="round"/>' +
       '<path d="M2 10 Q9 7 13 12 M2 18 Q8 17 12 21 M2 82 Q9 85 13 80 M2 74 Q8 75 12 71" fill="none" stroke="#a9dff0" stroke-width="3.2" stroke-linecap="round"/>' +
-      '<path d="M6 34 Q22 22 42 27 L60 36 L48 43 L62 48 L44 58 Q26 66 14 60 Q4 48 6 34 Z" fill="#d81f26"/>' +
-      '<path d="M2 26 Q20 8 44 16 Q60 22 66 34 Q50 38 32 36 Q12 36 2 26 Z" fill="#a9dff0" stroke="#2e4a5a" stroke-width="2.4" stroke-linejoin="round"/>' +
-      '<path d="M8 60 Q26 68 46 63 Q60 59 60 51 Q40 55 22 53 Q8 52 8 60 Z" fill="#a9dff0" stroke="#2e4a5a" stroke-width="2.4" stroke-linejoin="round"/>' +
-      '<path d="M16 20 L4 8 L24 14 Z M30 15 L20 2 L38 11 Z" fill="#8fd2ea" stroke="#2e4a5a" stroke-width="1.8" stroke-linejoin="round"/>' +
-      '<path d="M40 37 l3.5 6 l3.5 -6 M52 37 l3.5 6 l3.5 -6" fill="#ffffff"/>' +
-      '<ellipse cx="34" cy="24" rx="4.4" ry="2.7" fill="#1d6fe0" transform="rotate(-18 34 24)"/>' +
+      '<path d="M27 15 L5 0 L35 9 Z" fill="#7cc4e2" stroke="#2e4a5a" stroke-width="1.8" stroke-linejoin="round"/>' +
+      '<path d="M20 21 L0 11 L29 15 Z" fill="#e2f5fd" stroke="#2e4a5a" stroke-width="1.8" stroke-linejoin="round"/>' +
+      '<path d="M17 29 L2 23 L12 35 L0 38 L14 44 L3 55 L19 50 L15 39 Z" fill="#8fd2ea" stroke="#2e4a5a" stroke-width="1.8" stroke-linejoin="round"/>' +
+      '<path d="M14 33 L63 31 L58 45 L30 53 L13 48 Z" fill="#d81f26"/>' +
+      '<path d="M12 45 L34 59 L61 55 L66 46 L40 51 L16 52 Z" fill="#a9dff0" stroke="#2e4a5a" stroke-width="2.4" stroke-linejoin="round"/>' +
+      '<path d="M9 31 L24 15 L45 17 L69 30 L58 36 L30 35 L13 36 Z" fill="#a9dff0" stroke="#2e4a5a" stroke-width="2.4" stroke-linejoin="round"/>' +
+      '<path d="M57 35 L53 45 L50 35 Z M43 35 L40 43 L36 35 Z M55 51 L59 42 L62 50 Z" fill="#ffffff"/>' +
+      '<path d="M45 26 L33 20 L23 20 L32 28 L43 29 Z" fill="#1d6fe0"/>' +
+      '<path d="M48 21 L23 15" stroke="#2e4a5a" stroke-width="3.2" stroke-linecap="round"/>' +
       me(24, 74, 11) + arrow(36, 72, 48, 70, "#2a9d8f", 3.4) +
       ally(82, 58, 11) + arrow(92, 64, 104, 72, "#d9534a", 3.6) +
       foe(108, 42, 12) + arrow(118, 38, 127, 34, "#2a9d8f", 3.6) +
@@ -3432,88 +3436,100 @@ function drawBurstClaw(gx, gy, nx, ny, tx, ty, grip, alpha){
 
 /* the head, drawn in beam space: +x is where it fires, mouth at the
    origin, neck running back off the board. Simple flat colours —
-   light-blue skin, red mouth, one blue eye, white teeth. */
+   light-blue skin, red mouth, one blue eye, white fangs — but all
+   sharp edges: angular skull, swept-back horns, spiked cheek fin,
+   a slanted angry eye under a heavy brow. */
 function drawBurstHead(alpha, jaw){
   ctx.save();
   ctx.globalAlpha = alpha;
   ctx.scale(1.6, 1.6);   // a properly big head, mouth still at the origin
   ctx.lineJoin = "round";
-  var skin = "#a9dff0", line = "rgba(46,74,90,.9)";
+  var skin = "#a9dff0", fin = "#8fd2ea", line = "rgba(46,74,90,.9)";
+  var drop = 32 + jaw * 24;
+  function poly(pts, fill, lw){
+    ctx.beginPath();
+    ctx.moveTo(pts[0], pts[1]);
+    for (var i = 2; i < pts.length; i += 2) ctx.lineTo(pts[i], pts[i + 1]);
+    ctx.closePath();
+    ctx.fillStyle = fill; ctx.fill();
+    if (lw){ ctx.strokeStyle = line; ctx.lineWidth = lw; ctx.stroke(); }
+  }
+  // dorsal spikes along the neck, bases hidden under it
+  poly([-150,-46, -204,-98, -112,-56], fin, 3.5);
+  poly([-222,-48, -282,-96, -184,-58], fin, 3.5);
+  poly([-292,-42, -352,-84, -254,-52], fin, 3.5);
   // neck, thick where it leaves the board
-  ctx.beginPath();
-  ctx.moveTo(-360, -34);
-  ctx.quadraticCurveTo(-210, -72, -118, -56);
-  ctx.quadraticCurveTo(-84, -48, -80, -6);
-  ctx.quadraticCurveTo(-84, 44, -130, 56);
-  ctx.quadraticCurveTo(-230, 66, -360, 52);
-  ctx.closePath();
-  ctx.fillStyle = skin; ctx.fill();
-  ctx.strokeStyle = line; ctx.lineWidth = 4; ctx.stroke();
-  // back fins
-  ctx.beginPath();
-  ctx.moveTo(-128, -54); ctx.lineTo(-196, -104); ctx.lineTo(-168, -40);
-  ctx.moveTo(-196, -62); ctx.lineTo(-272, -108); ctx.lineTo(-240, -48);
-  ctx.moveTo(-268, -58); ctx.lineTo(-344, -96); ctx.lineTo(-316, -42);
-  ctx.closePath();
-  ctx.fillStyle = "#8fd2ea"; ctx.fill();
-  ctx.strokeStyle = line; ctx.lineWidth = 3.5; ctx.stroke();
-  // open mouth: the red inside, between the jaws
-  var drop = 30 + jaw * 22;
-  ctx.beginPath();
-  ctx.moveTo(-78, -20);
-  ctx.quadraticCurveTo(10, -28, 78, -18);
-  ctx.quadraticCurveTo(92, -10, 78, 2);
-  ctx.quadraticCurveTo(30, drop + 8, -34, drop + 4);
-  ctx.quadraticCurveTo(-76, drop - 6, -82, 8);
-  ctx.closePath();
-  ctx.fillStyle = "#d81f26"; ctx.fill();
-  // upper head and snout
-  ctx.beginPath();
-  ctx.moveTo(-148, -52);
-  ctx.quadraticCurveTo(-70, -88, 26, -62);
-  ctx.quadraticCurveTo(78, -48, 96, -28);
-  ctx.quadraticCurveTo(84, -16, 58, -15);
-  ctx.quadraticCurveTo(-6, -24, -66, -18);
-  ctx.quadraticCurveTo(-126, -14, -142, -30);
-  ctx.closePath();
-  ctx.fillStyle = skin; ctx.fill();
-  ctx.strokeStyle = line; ctx.lineWidth = 4; ctx.stroke();
-  // cheek fin
-  ctx.beginPath();
-  ctx.moveTo(-104, -34); ctx.lineTo(-168, -52); ctx.lineTo(-140, -14);
-  ctx.lineTo(-176, -8); ctx.lineTo(-128, 12);
-  ctx.quadraticCurveTo(-104, -6, -104, -34);
-  ctx.closePath();
-  ctx.fillStyle = "#8fd2ea"; ctx.fill();
-  ctx.strokeStyle = line; ctx.lineWidth = 3.5; ctx.stroke();
-  // lower jaw, dropped open
-  ctx.beginPath();
-  ctx.moveTo(-88, 16);
-  ctx.quadraticCurveTo(-30, drop + 30, 52, drop + 16);
-  ctx.quadraticCurveTo(86, drop + 10, 84, drop - 6);
-  ctx.quadraticCurveTo(24, drop + 2, -48, drop - 2);
-  ctx.quadraticCurveTo(-86, drop - 4, -88, 16);
-  ctx.closePath();
-  ctx.fillStyle = skin; ctx.fill();
-  ctx.strokeStyle = line; ctx.lineWidth = 4; ctx.stroke();
-  // teeth
+  poly([-360,-30, -205,-52, -132,-50, -104,-18, -94,36,
+        -150,52, -360,48], skin, 4);
+  // two swept-back horns: far one darker and steeper, near one pale
+  poly([-72,-68, -198,-132, -98,-44], "#7cc4e2", 3.5);
+  poly([-94,-60, -242,-110, -118,-32], "#e2f5fd", 3.5);
+  // cheek fin: three sharp spikes fanning back
+  poly([-84,-32, -172,-60, -128,-24, -182,-20, -132,-2,
+        -170,24, -102,12, -86,-8], fin, 3.5);
+  // open mouth: the red inside, between the jaws, tongue at the floor
+  poly([-72,-18, 94,-18, 80,10, 50,drop + 6, -42,drop + 8,
+        -74,drop - 14], "#d81f26", 0);
+  poly([-72,-18, -28,-16, -34,drop + 7, -74,drop - 14], "#b0141c", 0);
+  poly([-34,drop + 6, 28,drop - 16, 68,drop - 2, 40,drop + 8,
+        -12,drop + 9], "#a8121a", 0);
+  // jaw spike, then the lower jaw dropped open to a pointed chin
+  poly([-84,drop - 34, -156,drop + 20, -64,drop + 22], skin, 3.5);
+  poly([-80,drop - 16, -62,drop + 17, 28,drop + 27, 92,drop + 8,
+        100,drop - 9, 58,drop - 2, -32,drop + 2, -78,drop - 12],
+       skin, 4);
+  // upper head: brow peak, long tapering snout, pointed nose
+  poly([-128,-44, -86,-67, -34,-75, 34,-58, 104,-28, 92,-14,
+        44,-13, -26,-15, -78,-12, -106,-23], skin, 4);
+  // fangs: one big pair up front, smaller teeth behind
   ctx.fillStyle = "#ffffff";
   ctx.strokeStyle = "rgba(46,74,90,.55)"; ctx.lineWidth = 2;
-  [-38, -6, 26, 56].forEach(function(x){
+  [[86,-15, 70,27, 60,-14], [49,-14, 39,16, 30,-14],
+   [20,-14, 12,7, 4,-14], [-7,-14, -15,5, -23,-14],
+   [-35,-13, -43,3, -51,-13]].forEach(function(t){
     ctx.beginPath();
-    ctx.moveTo(x, -19); ctx.lineTo(x + 9, -3); ctx.lineTo(x + 18, -18);
+    ctx.moveTo(t[0], t[1]);
+    ctx.quadraticCurveTo(t[2] + 5, (t[1] + t[3]) / 2, t[2], t[3]);
+    ctx.lineTo(t[4], t[5]);
     ctx.closePath(); ctx.fill(); ctx.stroke();
   });
-  [-22, 10, 42].forEach(function(x){
+  [[76,drop - 2, 86,drop - 38, 94,drop - 5],
+   [45,drop, 51,drop - 23, 58,drop - 1],
+   [15,drop + 1, 20,drop - 16, 27,drop + 1],
+   [-15,drop + 1, -10,drop - 14, -3,drop + 1]].forEach(function(t){
     ctx.beginPath();
-    ctx.moveTo(x, drop + 2); ctx.lineTo(x + 8, drop - 13);
-    ctx.lineTo(x + 16, drop + 1);
+    ctx.moveTo(t[0], t[1]);
+    ctx.quadraticCurveTo(t[2] - 4, (t[1] + t[3]) / 2, t[2], t[3]);
+    ctx.lineTo(t[4], t[5]);
     ctx.closePath(); ctx.fill(); ctx.stroke();
   });
-  // the eye: one blue dot
+  // snout ridge and nostril slit
+  ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(36, -54); ctx.lineTo(80, -36);
+  ctx.strokeStyle = "rgba(46,74,90,.45)"; ctx.lineWidth = 3; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(74, -37); ctx.lineTo(90, -30);
+  ctx.strokeStyle = line; ctx.lineWidth = 4.5; ctx.stroke();
+  // the eye: a narrow slanted almond, front corner low, slit pupil
   ctx.beginPath();
-  ctx.ellipse(-56, -46, 14, 8.5, -0.32, 0, 6.29);
+  ctx.moveTo(20, -34);
+  ctx.quadraticCurveTo(-14, -56, -52, -57);
+  ctx.quadraticCurveTo(-14, -33, 20, -34);
+  ctx.closePath();
   ctx.fillStyle = "#1d6fe0"; ctx.fill();
+  ctx.strokeStyle = line; ctx.lineWidth = 3; ctx.stroke();
+  ctx.beginPath();
+  ctx.ellipse(-15, -45, 15, 6, -0.28, 0, 6.29);
+  ctx.fillStyle = "#7fd0ff"; ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(-11, -51); ctx.lineTo(-19, -37); ctx.lineTo(-14, -37);
+  ctx.lineTo(-6, -50);
+  ctx.closePath();
+  ctx.fillStyle = "#0b2a4a"; ctx.fill();
+  ctx.beginPath(); ctx.arc(-24, -47, 2.6, 0, 6.29);
+  ctx.fillStyle = "#ffffff"; ctx.fill();
+  // heavy brow ridge slanting down toward the nose
+  ctx.beginPath(); ctx.moveTo(18, -43); ctx.lineTo(-52, -63);
+  ctx.strokeStyle = line; ctx.lineWidth = 6.5; ctx.stroke();
   ctx.restore();
 }
 
@@ -4096,7 +4112,7 @@ function drawAim(t){
   ctx.arc(s.x, s.y, arcR, arcStart, arcStart + power * Math.PI * 2);
   ctx.strokeStyle = power >= .99 ? "#d9534a" : power > .7 ? "#e8843c" : "#e8a93c";
   ctx.lineWidth = 6 + power * 6; ctx.lineCap = "round"; ctx.stroke();
-  var label = len < MIN_PULL ? "キャンセル" : "";
+  var label = len < CANCEL_PULL ? "キャンセル" : "";
   if (label){
     ctx.font = "900 36px 'Zen Kaku Gothic New',sans-serif";
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
@@ -4220,10 +4236,6 @@ function dragRopePartners(axisStone){
       rope.dragging = true; // keep the rope drawn while both fall
       if (!partner || !partner.alive || seen[partner.id]) return;
       if (partner.kakiShield) return; // fried this move: it does not fall
-      if (partner.atfield && !partner.kaki){
-        triggerAtField(partner); // the barrier refuses the drag, once
-        return;
-      }
       seen[partner.id] = true;
       partner.alive = false; partner.falling = true; partner.fallT = 0;
       var dx = ax.x - partner.x, dy = ax.y - partner.y;
@@ -4283,12 +4295,6 @@ function stepPhysics(dt){
       if (Math.abs(s.spin) < 0.02) s.spin = 0;
     }
     if (s.x < EDGE || s.x > BOARD_W - EDGE || s.y < EDGE || s.y > BOARD_H - EDGE){
-      /* ATフィールド: the barrier expands once and the stone does
-         not fall — it is shoved back toward the middle instead */
-      if (s.atfield && !s.kaki){
-        triggerAtField(s);
-        return;
-      }
       /* カキフライ: a stone fried on this move does not fall on this
          move. It is caught at the edge and bounced back in, however
          hard it was hit; from the next move it falls like any stone. */
@@ -4363,28 +4369,52 @@ function stepPhysics(dt){
       if (d2 >= min * min || d2 === 0) continue;
       var d = Math.sqrt(d2), nx = dx / d, ny = dy / d;
       var ma = a.mass || 1, mb = b.mass || 1;
-      var overlap = min - d;
-      a.x -= nx * overlap * (mb / (ma + mb)); a.y -= ny * overlap * (mb / (ma + mb));
-      b.x += nx * overlap * (ma / (ma + mb)); b.y += ny * overlap * (ma / (ma + mb));
       var rvx = b.vx - a.vx, rvy = b.vy - a.vy;
       var vn = rvx * nx + rvy * ny;
       var aApproach = a.vx * nx + a.vy * ny;   // before the impulse:
       var bApproach = -(b.vx * nx + b.vy * ny); // who was moving into whom
+      /* ATフィールド: a stone with the barrier up that gets struck
+         deploys it once and does not move at all — no push, no
+         velocity, no spin. The attacker bounces off it like a wall.
+         Only a real hit counts (the other stone moving into it);
+         charging into someone yourself does not spend it. */
+      var aWall = !!(a.atfield && !a.kaki && vn < 0 && bApproach > 40);
+      var bWall = !!(b.atfield && !b.kaki && vn < 0 && aApproach > 40);
+      if (aWall) triggerAtField(a);
+      if (bWall) triggerAtField(b);
+      var ima = aWall ? 0 : 1 / ma, imb = bWall ? 0 : 1 / mb;
+      var overlap = min - d;
+      if (ima + imb > 0){
+        a.x -= nx * overlap * (ima / (ima + imb));
+        a.y -= ny * overlap * (ima / (ima + imb));
+        b.x += nx * overlap * (imb / (ima + imb));
+        b.y += ny * overlap * (imb / (ima + imb));
+      }
       if (vn < 0){
         var rest = REST;
-        var imp = -(1 + rest) * vn / (1 / ma + 1 / mb);
-        a.vx -= imp / ma * nx; a.vy -= imp / ma * ny;
-        b.vx += imp / mb * nx; b.vy += imp / mb * ny;
-        // contact friction: kills some sideways slide, sets stones spinning
-        var tx = -ny, ty = nx;
-        var vt = (b.vx - a.vx) * tx + (b.vy - a.vy) * ty;
-        var jt = -vt / (1 / ma + 1 / mb);
-        var maxJt = 0.22 * imp;
-        jt = Math.max(-maxJt, Math.min(maxJt, jt));
-        a.vx -= jt / ma * tx; a.vy -= jt / ma * ty;
-        b.vx += jt / mb * tx; b.vy += jt / mb * ty;
-        a.spin = (a.spin || 0) - jt / ma / Math.max(20, a.r || R) * 0.55;
-        b.spin = (b.spin || 0) - jt / mb / Math.max(20, b.r || R) * 0.55;
+        if (ima + imb === 0){
+          // both barriers up: each stone rebounds off the other
+          a.vx -= (1 + rest) * aApproach * nx;
+          a.vy -= (1 + rest) * aApproach * ny;
+          b.vx += (1 + rest) * bApproach * nx;
+          b.vy += (1 + rest) * bApproach * ny;
+        } else {
+          var imp = -(1 + rest) * vn / (ima + imb);
+          a.vx -= imp * ima * nx; a.vy -= imp * ima * ny;
+          b.vx += imp * imb * nx; b.vy += imp * imb * ny;
+          // contact friction: kills some sideways slide, sets stones spinning
+          var tx = -ny, ty = nx;
+          var vt = (b.vx - a.vx) * tx + (b.vy - a.vy) * ty;
+          var jt = -vt / (ima + imb);
+          var maxJt = 0.22 * imp;
+          jt = Math.max(-maxJt, Math.min(maxJt, jt));
+          a.vx -= jt * ima * tx; a.vy -= jt * ima * ty;
+          b.vx += jt * imb * tx; b.vy += jt * imb * ty;
+          if (!aWall)
+            a.spin = (a.spin || 0) - jt * ima / Math.max(20, a.r || R) * 0.55;
+          if (!bWall)
+            b.spin = (b.spin || 0) - jt * imb / Math.max(20, b.r || R) * 0.55;
+        }
         [a, b].forEach(function(st){
           var sp2 = Math.hypot(st.vx, st.vy);
           if (sp2 > 1350){ st.vx *= 1350 / sp2; st.vy *= 1350 / sp2; }
@@ -4395,11 +4425,12 @@ function stepPhysics(dt){
            The enemy keeps standing this move (kakiShield) but loses
            every skill benefit for the rest of the round. Only a stone
            actually moving into the enemy counts, so ramming the
-           blessed stone does not fry the rammer. */
+           blessed stone does not fry the rammer. A deployed
+           ATフィールド refuses the contact entirely: no fry. */
         var kakiSrc = null, kakiDst = null;
-        if (a.kakiPower && b.color !== a.color && !b.kaki &&
+        if (a.kakiPower && b.color !== a.color && !b.kaki && !bWall &&
             aApproach > 40){ kakiSrc = a; kakiDst = b; }
-        else if (b.kakiPower && a.color !== b.color && !a.kaki &&
+        else if (b.kakiPower && a.color !== b.color && !a.kaki && !aWall &&
             bApproach > 40){ kakiSrc = b; kakiDst = a; }
         if (kakiSrc){
           kakiSrc.kakiPower = false;
@@ -6197,9 +6228,10 @@ function grantKaki(color, stone, send){
 }
 
 /* ---- ATフィールド ----
-   Raise the barrier on one ally: the next time that stone would
-   fall off the board, the field expands once and shoves it back
-   in. One save only, and being fried strips it away. */
+   Raise the barrier on one ally: the next time another stone
+   strikes it, the field expands once and the stone does not move
+   at all — the attacker rebounds like it hit a wall. One hit
+   only, and being fried strips it away. */
 function grantAtField(color, stone, send){
   if (!stone || !stone.alive || stone.color !== color) return false;
   if (stone.kaki || stone.atfield) return false;
@@ -6238,17 +6270,11 @@ function grantNaru(color, stone, send){
   updateStatus();
   return true;
 }
-/* the fall that never happens: spend the field, expand the barrier
-   where the stone crossed the edge, push it back toward the middle */
+/* the hit that never lands: spend the field, expand the barrier,
+   and the stone stops dead exactly where it stands */
 function triggerAtField(s){
   s.atfield = false;
-  s.x = Math.max(EDGE + 6, Math.min(BOARD_W - EDGE - 6, s.x));
-  s.y = Math.max(EDGE + 6, Math.min(BOARD_H - EDGE - 6, s.y));
-  var dx = BOARD_W / 2 - s.x, dy = BOARD_H / 2 - s.y;
-  var d = Math.hypot(dx, dy) || 1;
-  s.vx = dx / d * 360;
-  s.vy = dy / d * 360;
-  s.spin = (s.spin || 0) + 2;
+  s.vx = 0; s.vy = 0; s.spin = 0;
   atFieldFx.push({x:s.x, y:s.y, t0:performance.now(), big:true});
   if (atFieldFx.length > 6) atFieldFx.shift();
   atFieldSound(true);
@@ -6906,7 +6932,12 @@ canvas.addEventListener("pointerdown", function(e){
     e.preventDefault();
     return;
   }
-  if (!myTurn() || aiming) return;
+  if (!myTurn()) return;
+  if (aiming && !aiming.cpu && e.pointerId !== aiming.pointerId){
+    aiming = null; // abandoned pull: let go of it and choose again
+    updateSkillBar();
+  }
+  if (aiming) return;
   var p = toBoard(e);
   var cands = stones.filter(function(s){
     return s.alive && s.color === turn &&
@@ -6919,7 +6950,8 @@ canvas.addEventListener("pointerdown", function(e){
   });
   if (!best || bd > Math.max(145, (best.r || R) * 2.9)) return;
   aiming = {stone:best, sx:p.x, sy:p.y, cx:p.x, cy:p.y,
-            bonus:0, clientX:e.clientX, clientY:e.clientY, maxBuzzed:false};
+            bonus:0, clientX:e.clientX, clientY:e.clientY, maxBuzzed:false,
+            pointerId:e.pointerId};
   updateSkillBar();
   try{ canvas.setPointerCapture(e.pointerId); }catch(err){}
   e.preventDefault();
@@ -6930,11 +6962,11 @@ canvas.addEventListener("pointermove", function(e){
     e.preventDefault();
     return;
   }
-  if (!aiming || aiming.cpu) return;
+  if (!aiming || aiming.cpu || e.pointerId !== aiming.pointerId) return;
   var p = toBoard(e);
-  var wasArmed = Math.hypot(aiming.sx - aiming.cx, aiming.sy - aiming.cy) >= MIN_PULL;
+  var wasArmed = Math.hypot(aiming.sx - aiming.cx, aiming.sy - aiming.cy) >= CANCEL_PULL;
   aiming.cx = p.x; aiming.cy = p.y;
-  var armed = Math.hypot(aiming.sx - aiming.cx, aiming.sy - aiming.cy) >= MIN_PULL;
+  var armed = Math.hypot(aiming.sx - aiming.cx, aiming.sy - aiming.cy) >= CANCEL_PULL;
   if (armed !== wasArmed){
     try{ if (navigator.vibrate) navigator.vibrate(6); }catch(err){}
   }
@@ -6943,13 +6975,14 @@ canvas.addEventListener("pointermove", function(e){
 });
 function endAim(e, fireIt){
   if (!aiming || aiming.cpu) return;
+  if (e && e.pointerId !== undefined && e.pointerId !== aiming.pointerId) return;
   var dx = aiming.sx - aiming.cx, dy = aiming.sy - aiming.cy;
   var len = Math.hypot(dx, dy);
   var stone = aiming.stone;
   var eff = Math.min(MAX_PULL, len + (aiming.bonus || 0));
   aiming = null;
   updateSkillBar();
-  if (!fireIt || len < MIN_PULL || !myTurn()) return;
+  if (!fireIt || len < CANCEL_PULL || !myTurn()) return;
   var speed = pullSpeed(eff, stone.color, stone);
   var ang = Math.atan2(dy, dx);
   fire(stone, Math.cos(ang) * speed, Math.sin(ang) * speed, false);
@@ -6968,6 +7001,21 @@ canvas.addEventListener("pointercancel", function(e){
   }
   endAim(e, false);
 });
+window.addEventListener("pointerup", function(e){
+  if (skillSelect && skillSelect.skillId === "wild" && skillSelect.drawing){
+    finishWildPath();
+    return;
+  }
+  endAim(e, true);
+});
+window.addEventListener("pointercancel", function(e){
+  if (skillSelect && skillSelect.skillId === "wild" && skillSelect.drawing){
+    cancelWildPath();
+    return;
+  }
+  endAim(e, false);
+});
+window.addEventListener("blur", function(){ endAim(null, false); });
 canvas.addEventListener("contextmenu", function(e){ e.preventDefault(); });
 /* keep browser gestures (back-swipe, pull-to-refresh, pinch) out of the game */
 ["touchstart","touchmove"].forEach(function(type){
