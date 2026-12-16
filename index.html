@@ -80,6 +80,8 @@
   .heldSkill.rare{border-color:#3b82f6;
     box-shadow:0 0 0 1px rgba(59,130,246,.55);}
   .heldSkill.epic{border-color:#8b5cf6; box-shadow:0 0 0 1.5px #f0b429;}
+  .heldSkill.legend{border-color:#ffd34d;
+    box-shadow:0 0 0 1.5px #b5761f, 0 0 9px rgba(255,190,40,.95);}
   .heldSkill .skillArt{width:100%; display:block;}
   .heldSkill svg{width:100%; height:100%; display:block;}
   .heldSkill.used{opacity:.34; filter:grayscale(.85);}
@@ -193,6 +195,8 @@
     border:1px solid rgba(255,226,170,.55); box-shadow:0 8px 22px rgba(0,0,0,.35);}
   #skillBar button.rare{border-color:#3b82f6; box-shadow:0 0 0 1.5px rgba(59,130,246,.45), 0 8px 22px rgba(0,0,0,.35);}
   #skillBar button.epic{border-color:#8b5cf6; box-shadow:0 0 0 2px #f0b429, 0 8px 22px rgba(0,0,0,.35);}
+  #skillBar button.legend{border-color:#ffd34d;
+    box-shadow:0 0 0 2px #b5761f, 0 0 18px rgba(255,190,40,.8), 0 8px 22px rgba(0,0,0,.35);}
   #skillBar button.cancel{color:#cbbfa8; border-color:rgba(255,226,170,.28);}
   @media (orientation:portrait){
     /* keep clear of the rotate hint along the bottom edge */
@@ -332,6 +336,46 @@
     font-size:1.05rem; border:1px solid rgba(255,226,170,.45);
     box-shadow:0 8px 22px rgba(0,0,0,.4);}
   .winBannerSub:empty{display:none;}
+  /* 天鳳: a golden phoenix spreads its wings behind the banner text */
+  .winBanner.tenhou{background:radial-gradient(72% 72% at 50% 46%,
+    rgba(255,190,40,.30), rgba(255,140,30,.10) 46%, transparent 74%);}
+  .winBanner.tenhou .winRays{width:min(980px,175vmin);
+    background:repeating-conic-gradient(from 0deg,
+      rgba(255,215,90,.46) 0deg 7deg, rgba(255,150,40,.16) 7deg 13deg,
+      rgba(255,215,90,0) 13deg 20deg);}
+  .winBanner.tenhou .winKicker{color:#ffe89a; border-color:#ffd34d;
+    box-shadow:0 0 0 2px rgba(181,118,31,.75), 0 0 24px rgba(255,190,40,.65),
+      0 8px 22px rgba(0,0,0,.4);}
+  .winBanner.tenhou .winBannerText{z-index:2;
+    font-size:clamp(4.2rem, 19vmin, 9.5rem); letter-spacing:.14em;
+    text-indent:.14em;}
+  .winBanner.tenhou .winKicker,.winBanner.tenhou .winBannerSub{z-index:2;}
+  .winBanner.tenhou .winBannerSub{border-color:rgba(255,211,77,.8);
+    box-shadow:0 0 20px rgba(255,190,40,.45), 0 8px 22px rgba(0,0,0,.4);}
+  .tenhouPhoenix{display:none; position:absolute; z-index:1; left:50%; top:50%;
+    width:min(820px,96vw); max-height:82dvh; pointer-events:none;
+    transform:translate(-50%,-55%);
+    filter:drop-shadow(0 0 22px rgba(255,190,40,.75))
+           drop-shadow(0 14px 24px rgba(80,40,0,.45));}
+  .winBanner.tenhou .tenhouPhoenix{display:block;
+    animation:phoenixRise 2.8s cubic-bezier(.16,1.25,.3,1) both;}
+  .tenhouPhoenix .phoenixWing{transform-box:fill-box;}
+  .tenhouPhoenix .phoenixWing.left{transform-origin:96% 82%;
+    animation:phoenixFlapLeft .58s ease-in-out infinite alternate;}
+  .tenhouPhoenix .phoenixWing.right{transform-origin:4% 82%;
+    animation:phoenixFlapRight .58s ease-in-out infinite alternate;}
+  .tenhouPhoenix .phoenixTail{transform-box:fill-box; transform-origin:50% 0%;
+    animation:phoenixTailSway 1.15s ease-in-out infinite alternate;}
+  .tenhouPhoenix .phoenixSparkles{animation:phoenixSparkle 1s ease-in-out infinite alternate;}
+  @keyframes phoenixRise{
+    0%{opacity:0; transform:translate(-50%,-34%) scale(.62);}
+    38%{opacity:1; transform:translate(-50%,-57%) scale(1.04);}
+    62%{opacity:1; transform:translate(-50%,-54%) scale(.99);}
+    100%{opacity:1; transform:translate(-50%,-55%) scale(1);}}
+  @keyframes phoenixFlapLeft{from{transform:rotate(5deg);} to{transform:rotate(-7deg);}}
+  @keyframes phoenixFlapRight{from{transform:rotate(-5deg);} to{transform:rotate(7deg);}}
+  @keyframes phoenixTailSway{from{transform:rotate(-2.4deg);} to{transform:rotate(2.4deg);}}
+  @keyframes phoenixSparkle{from{opacity:.35;} to{opacity:1;}}
   @keyframes bannerSlam{
     0%{opacity:0; transform:scale(2.3) rotate(-7deg);}
     55%{opacity:1; transform:scale(.94) rotate(-2deg);}
@@ -421,6 +465,9 @@
     #resultCard.winCard #resultCanvas,#resultCard.winCard .crownSvg,
     .resultScore .pips .justEarned,.resultScore .pips .justEarned::after,
     .resultScore strong.winScore{animation:none;}
+    .winBanner.tenhou .tenhouPhoenix,
+    .tenhouPhoenix .phoenixWing.left,.tenhouPhoenix .phoenixWing.right,
+    .tenhouPhoenix .phoenixTail,.tenhouPhoenix .phoenixSparkles{animation:none;}
   }
 
   /* ---- profile editor ---- */
@@ -543,7 +590,7 @@
     animation:dealIn .38s ease both;}
   .skillOpt:hover{filter:brightness(1.06); transform:translateY(-2px);}
   /* rarity is read from the frame: silver-grey common, blue rare,
-     violet-and-gold double frame epic */
+     violet-and-gold double frame epic, solid glowing gold for 天鳳 */
   .skillOpt.common,.vsSide.common,.pickedName.common{border-color:#9aa3b2;
     background:linear-gradient(180deg, rgba(154,163,178,.16), rgba(154,163,178,.03)), var(--panel);}
   .skillOpt.rare,.vsSide.rare,.pickedName.rare{border-color:#3b82f6;
@@ -552,6 +599,28 @@
   .skillOpt.epic,.vsSide.epic,.pickedName.epic{border-color:#8b5cf6;
     background:linear-gradient(180deg, rgba(240,180,41,.24), rgba(139,92,246,.10)), var(--panel);
     box-shadow:0 0 0 3px #f0b429, 0 0 18px rgba(240,180,41,.45), var(--shadow);}
+  /* legend sits above epic: a solid gold frame on a dark, glowing card */
+  .skillOpt.legend,.vsSide.legend,.pickedName.legend{border-color:#ffd34d;
+    color:#fff3c4;
+    background:
+      radial-gradient(90% 90% at 50% 8%, rgba(255,211,77,.42),
+        rgba(255,150,30,.12) 48%, transparent 76%),
+      linear-gradient(180deg, #3a2a08, #171106 72%);
+    box-shadow:0 0 0 3px #b5761f, 0 0 0 6px #ffe89a,
+      0 0 34px rgba(255,190,40,.82), var(--shadow);}
+  .skillOpt.legend .sName,.vsSide.legend .vsSkill,.pickedName.legend{
+    text-shadow:0 0 14px rgba(255,190,40,.9), 0 2px 3px rgba(0,0,0,.65);}
+  .skillOpt.legend .sFlavor,.vsSide.legend .sFlavor,.pickedName.legend .sFlavor{
+    color:#ffe29a;}
+  .skillOpt.legend{animation:dealIn .38s ease both,
+    tenhouGlow 1.15s ease-in-out .38s infinite alternate;}
+  @keyframes tenhouGlow{
+    from{filter:brightness(1);
+      box-shadow:0 0 0 3px #b5761f, 0 0 0 6px #ffe89a,
+        0 0 24px rgba(255,190,40,.65), var(--shadow);}
+    to{filter:brightness(1.14);
+      box-shadow:0 0 0 3px #d99a22, 0 0 0 7px #fff3b0,
+        0 0 46px rgba(255,190,40,.98), var(--shadow);}}
   .skillOpt .sName{font-weight:900; font-size:1.18rem; letter-spacing:.03em; line-height:1.4;
     overflow-wrap:anywhere;}
   .sText{display:flex; flex-direction:column; align-items:center; gap:2px; min-width:0;}
@@ -610,6 +679,9 @@
   .rarityLegend .common{border:3px solid #9aa3b2;}
   .rarityLegend .rare{border:3px solid #3b82f6; box-shadow:0 0 0 1.5px rgba(59,130,246,.4);}
   .rarityLegend .epic{border:3px solid #8b5cf6; box-shadow:0 0 0 2px #f0b429;}
+  .rarityLegend .legend{border:3px solid #ffd34d; color:#fff3c4;
+    background:linear-gradient(180deg,#3a2a08,#171106);
+    box-shadow:0 0 0 2px #b5761f, 0 0 16px rgba(255,190,40,.8);}
   .trialList{display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:14px;}
   .trialList .trialOpt{min-height:0; padding:10px 7px 12px; gap:7px; animation:none;}
   .trialList .trialOpt .skillArt{width:100%;}
@@ -658,7 +730,7 @@
   }
   @media (prefers-reduced-motion: reduce){
     .spinner{animation:none;} .bubble{animation-duration:.01s;}
-    .skillOpt,.skillOpt.landed{animation:none;}
+    .skillOpt,.skillOpt.landed,.skillOpt.legend{animation:none;}
   }
 </style>
 </head>
@@ -880,7 +952,7 @@
           <ul class="rules">
             <li><b>操作</b>：自分の石を引っ張って離すと、その反対方向へ弾く。短い引きは細かい位置調整に、強い引きは細かく力を加減できるよ。画面の端まで引いてそのまま待つと、パワーをためられる</li>
             <li><b>勝敗</b>：相手の石を全部落としたらラウンド勝利。二人で合計14ターン打ち終わっても決まらなければ、残っている石が多い方、同数なら石の中心までの距離の合計が小さい方の勝ち。3ラウンド先取で優勝。自分の石も落ちるので注意</li>
-            <li><b>スキル</b>：ラウンド前にルーレットで止まった3つから1つ選ぶ。絵を見れば効果が分かるよ。次のラウンドにも残る。対局中は上部の名前の下に両者のスキルがアイコンで並んでいて、1ラウンド1回までのスキルを使い終わると薄くなるよ。枠の色はレアリティで、灰色がコモン、青がレア、紫と金がエピック。「オールマイト」は、二人で合計14ターン打ち終わった時に敵が1個でも残っていると判定に関係なく敗北する。「100均の命綱」は、ラウンド開始前に自分のコマを「軸にするコマ」→「つなぐコマ」の順にタップして綱でつなぐ。軸じゃない方が落ちそうになると綱で軸へ引き戻されるけど、軸が落ちるとつながったコマも一緒に落ちる。「100禁」は、落ちるはずのコマが必ず助かる代わりに相手のコマになってしまう。「ハンマー投げ」「人体錬成」「カキフライ」「ワイルド・スピード」は自分の番に盤面のボタンから発動できて、どれも1ラウンドに1回まで。「ハンマー投げ」は軸にするコマと回すコマをタップすると自動で回り始め、5回転までに画面をタップすると接線方向へ飛ぶ。最初はゆっくりで、後半に急加速して威力も大きく増える。盤面上のメーターが満タンになると勝手に飛んでいく。タイミングを外すと味方に当たったり自分が落ちたりする。「人体錬成」は2回行動する味方を1人選ぶと、残りの味方からランダムに選ばれた1人が生贄として魔法陣に消えて、選んだコマだけがその番に2回弾ける。「カキフライ」は味方1人に能力を与え、そのコマが敵に当たると相手がカキフライになって、そのラウンド中はスキルの恩恵を受けられなくなる。ただし当たったその手では落ちない。「ワイルド・スピード」は味方1人を車にして、指やマウスで描いた道筋を走らせ、走り終わると爆発して近くのコマを吹っ飛ばす。車になったコマは爆発で失われる。道筋には長さの上限がある</li>
+            <li><b>スキル</b>：ラウンド前にルーレットで止まった3つから1つ選ぶ。絵を見れば効果が分かるよ。次のラウンドにも残る。対局中は上部の名前の下に両者のスキルがアイコンで並んでいて、1ラウンド1回までのスキルを使い終わると薄くなるよ。枠の色はレアリティで、灰色がコモン、青がレア、紫と金がエピック、特別な金枠がレジェンドの「天鳳」。「天鳳」は本編のスキル選択でのみ、1枠あたり0.001%（10万分の1）で出現し、選んだ瞬間にそのラウンドを即勝利する。両者が同時に選んだら引き分け。「オールマイト」は、二人で合計14ターン打ち終わった時に敵が1個でも残っていると判定に関係なく敗北する。「100均の命綱」は、ラウンド開始前に自分のコマを「軸にするコマ」→「つなぐコマ」の順にタップして綱でつなぐ。軸じゃない方が落ちそうになると綱で軸へ引き戻されるけど、軸が落ちるとつながったコマも一緒に落ちる。「100禁」は、落ちるはずのコマが必ず助かる代わりに相手のコマになってしまう。「ハンマー投げ」「人体錬成」「カキフライ」「ワイルド・スピード」は自分の番に盤面のボタンから発動できて、どれも1ラウンドに1回まで。「ハンマー投げ」は軸にするコマと回すコマをタップすると自動で回り始め、5回転までに画面をタップすると接線方向へ飛ぶ。最初はゆっくりで、後半に急加速して威力も大きく増える。盤面上のメーターが満タンになると勝手に飛んでいく。タイミングを外すと味方に当たったり自分が落ちたりする。「人体錬成」は2回行動する味方を1人選ぶと、残りの味方からランダムに選ばれた1人が生贄として魔法陣に消えて、選んだコマだけがその番に2回弾ける。「カキフライ」は味方1人に能力を与え、そのコマが敵に当たると相手がカキフライになって、そのラウンド中はスキルの恩恵を受けられなくなる。ただし当たったその手では落ちない。「ワイルド・スピード」は味方1人を車にして、指やマウスで描いた道筋を走らせ、走り終わると爆発して近くのコマを吹っ飛ばす。車になったコマは爆発で失われる。道筋には長さの上限がある</li>
             <li><b>オンライン</b>：部屋を作ってコードをフレンドに送ってね。名前とコマの色・形・模様・描いた絵も相手に見えるよ</li>
           </ul>
           <div class="col">
@@ -944,6 +1016,82 @@
       <canvas id="confettiCanvas"></canvas>
       <div class="winBanner" id="winBanner">
         <div class="winRays"></div>
+        <svg class="tenhouPhoenix" viewBox="0 0 640 430" aria-hidden="true">
+          <defs>
+            <linearGradient id="phoenixGold" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#fff3b0"/>
+              <stop offset=".42" stop-color="#ffd34d"/>
+              <stop offset=".78" stop-color="#f59e0b"/>
+              <stop offset="1" stop-color="#d97706"/>
+            </linearGradient>
+            <linearGradient id="phoenixWing" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#ffe89a"/>
+              <stop offset=".48" stop-color="#f5b93c"/>
+              <stop offset="1" stop-color="#e05a1e"/>
+            </linearGradient>
+            <linearGradient id="phoenixTail" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#ffd34d"/>
+              <stop offset=".58" stop-color="#f59e0b"/>
+              <stop offset="1" stop-color="#dc2626"/>
+            </linearGradient>
+          </defs>
+          <g class="phoenixSparkles" fill="#ffe89a">
+            <path d="M92 58 l7 20 20 7 -20 7 -7 20 -7 -20 -20 -7 20 -7 Z"/>
+            <path d="M548 48 l6 17 17 6 -17 6 -6 17 -6 -17 -17 -6 17 -6 Z"/>
+            <path d="M128 300 l5 14 14 5 -14 5 -5 14 -5 -14 -14 -5 14 -5 Z"/>
+            <path d="M512 292 l5 14 14 5 -14 5 -5 14 -5 -14 -14 -5 14 -5 Z"/>
+            <circle cx="188" cy="72" r="6"/><circle cx="452" cy="82" r="5"/>
+            <circle cx="74" cy="190" r="5"/><circle cx="566" cy="184" r="6"/>
+          </g>
+          <g class="phoenixTail" fill="none" stroke="url(#phoenixTail)"
+             stroke-width="19" stroke-linecap="round">
+            <path d="M306 282 C272 330 238 368 196 402"/>
+            <path d="M316 292 C300 344 284 382 258 414"/>
+            <path d="M320 296 C320 350 320 388 320 420"/>
+            <path d="M324 292 C340 344 356 382 382 414"/>
+            <path d="M334 282 C368 330 402 368 444 402"/>
+          </g>
+          <g fill="#f59e0b">
+            <ellipse cx="190" cy="405" rx="17" ry="10" transform="rotate(-38 190 405)"/>
+            <ellipse cx="254" cy="417" rx="17" ry="10" transform="rotate(-18 254 417)"/>
+            <ellipse cx="320" cy="423" rx="18" ry="10"/>
+            <ellipse cx="386" cy="417" rx="17" ry="10" transform="rotate(18 386 417)"/>
+            <ellipse cx="450" cy="405" rx="17" ry="10" transform="rotate(38 450 405)"/>
+          </g>
+          <g class="phoenixWing left" fill="url(#phoenixWing)"
+             stroke="#b45309" stroke-width="3" stroke-linejoin="round">
+            <path d="M306 196 C224 104 132 64 42 72 C104 122 168 184 238 238 C264 218 288 204 306 196 Z"/>
+            <path d="M300 224 C226 152 144 124 66 140 C128 182 190 228 252 260 C270 244 286 232 300 224 Z"/>
+            <path d="M296 252 C236 204 164 190 100 210 C156 246 214 276 266 288 C278 274 288 262 296 252 Z"/>
+          </g>
+          <g class="phoenixWing right" fill="url(#phoenixWing)"
+             stroke="#b45309" stroke-width="3" stroke-linejoin="round">
+            <path d="M334 196 C416 104 508 64 598 72 C536 122 472 184 402 238 C376 218 352 204 334 196 Z"/>
+            <path d="M340 224 C414 152 496 124 574 140 C512 182 450 228 388 260 C370 244 354 232 340 224 Z"/>
+            <path d="M344 252 C404 204 476 190 540 210 C484 246 426 276 374 288 C362 274 352 262 344 252 Z"/>
+          </g>
+          <path d="M320 126 C354 176 360 238 320 306 C280 238 286 176 320 126 Z"
+                fill="url(#phoenixGold)" stroke="#b45309" stroke-width="3"/>
+          <path d="M320 176 C338 208 340 244 320 276 C300 244 302 208 320 176 Z"
+                fill="#fff3b0" opacity=".72"/>
+          <g fill="none" stroke="#f59e0b" stroke-width="10" stroke-linecap="round">
+            <path d="M304 82 C286 54 264 38 238 32"/>
+            <path d="M320 76 C320 46 312 26 296 12"/>
+            <path d="M336 82 C354 54 376 38 402 32"/>
+          </g>
+          <g fill="#ffd34d">
+            <circle cx="232" cy="31" r="10"/><circle cx="292" cy="10" r="10"/>
+            <circle cx="408" cy="31" r="10"/>
+          </g>
+          <circle cx="320" cy="104" r="37" fill="url(#phoenixGold)"
+                  stroke="#b45309" stroke-width="3"/>
+          <path d="M303 116 L337 116 L320 144 Z" fill="#e05a1e"
+                stroke="#9a3412" stroke-width="2.5" stroke-linejoin="round"/>
+          <circle cx="304" cy="100" r="5.5" fill="#451a03"/>
+          <circle cx="336" cy="100" r="5.5" fill="#451a03"/>
+          <circle cx="306" cy="98" r="1.8" fill="#fff7d6"/>
+          <circle cx="338" cy="98" r="1.8" fill="#fff7d6"/>
+        </svg>
         <div class="winKicker" id="winKicker"></div>
         <div class="winBannerText" id="winBannerText"></div>
         <div class="winBannerSub" id="winBannerSub"></div>
@@ -999,7 +1147,9 @@ var phase = "aim";         // draft | rope | aim | hammer | drive | moving | syn
 var winner = null;
 var shotsTaken = {black:0, white:0};  // shots fired this round, per player;
                                       // their sum is the shared turn count
-var judgeReason = null;    // null (elimination) | "count" | "center" | "allmight"
+var judgeReason = null;    // null (elimination) | "count" | "center" | "allmight" | "tenhou"
+var tenhouScoreSnapshot = null; // score before a 天鳳 win, to undo it if both sides picked 天鳳
+var tenhouSoundKey = null;      // one phoenix fanfare per 天鳳 result
 var lastShooter = null;
 var aiming = null;         // {stone, sx, sy, cx, cy}
 var jetFx = [];            // short-lived exhaust bursts after a jet shot
@@ -1077,9 +1227,15 @@ var SKILLS = [
    flavor:"かんのいいガキは嫌いだよ"},
   {id:"kaki", name:"カキフライ", rarity:"rare", weight:6,
    flavor:"旬のいい牡蠣はフライだよ"},
-  {id:"wild", name:"ワイルド・スピード", rarity:"epic", weight:3.5}
+  {id:"wild", name:"ワイルド・スピード", rarity:"epic", weight:3.5},
+  /* 天鳳 never comes from the weighted pool: drawOffers rolls it
+     separately at exactly 0.001% for every single offer slot */
+  {id:"tenhou", name:"天鳳", rarity:"legend", weight:0,
+   flavor:"レジェンド｜0.001%・選んだ瞬間に即勝利"}
 ];
-var RARITY_LABEL = {common:"コモン", rare:"レア", epic:"エピック"};
+var TENHOU_CHANCE = 0.00001; // 0.001% = 1 in 100,000, per offer slot
+var RARITY_LABEL = {common:"コモン", rare:"レア", epic:"エピック",
+                    legend:"レジェンド"};
 var SKILL_MAP = {};
 SKILLS.forEach(function(s){ SKILL_MAP[s.id] = s; });
 
@@ -1246,7 +1402,24 @@ function skillArt(id){
       '<circle cx="107" cy="33" r="13" fill="rgba(242,140,40,.75)"/>' +
       '<circle cx="107" cy="33" r="7.5" fill="#f6c945"/>' +
       burst(107, 33, 21, "#d9534a") +
-      foe(114, 68, 11) + arrow(106, 60, 118, 78, "#d9534a", 3.6)
+      foe(114, 68, 11) + arrow(106, 60, 118, 78, "#d9534a", 3.6),
+    /* 天鳳: a golden phoenix spreads its wings over the board and
+       the round is decided before a single stone is flicked */
+    tenhou:
+      '<rect x="5" y="5" width="122" height="82" rx="11" fill="#1c1730"/>' +
+      '<path d="M66 46 L10 10 M66 46 L40 6 M66 46 L66 5 M66 46 L92 6 M66 46 L122 10 M66 46 L126 44 M66 46 L6 44" stroke="rgba(255,211,77,.28)" stroke-width="3" stroke-linecap="round"/>' +
+      '<path d="M58 66 C50 76 42 82 31 86 M62 69 C58 78 53 84 45 88 M66 70 C66 78 66 84 66 89 M70 69 C74 78 79 84 87 88 M74 66 C82 76 90 82 101 86" fill="none" stroke="#f59e0b" stroke-width="4.5" stroke-linecap="round"/>' +
+      '<path d="M62 47 C43 28 25 20 8 24 C22 38 38 52 54 60 C57 55 60 51 62 47 Z" fill="#e8843c" stroke="#8a5a1e" stroke-width="2" stroke-linejoin="round"/>' +
+      '<path d="M70 47 C89 28 107 20 124 24 C110 38 94 52 78 60 C75 55 72 51 70 47 Z" fill="#e8843c" stroke="#8a5a1e" stroke-width="2" stroke-linejoin="round"/>' +
+      '<path d="M60 55 C45 42 29 36 15 40 C28 52 42 61 54 65 C56 61 58 58 60 55 Z" fill="#f5b93c" stroke="#8a5a1e" stroke-width="2" stroke-linejoin="round"/>' +
+      '<path d="M72 55 C87 42 103 36 117 40 C104 52 90 61 78 65 C76 61 74 58 72 55 Z" fill="#f5b93c" stroke="#8a5a1e" stroke-width="2" stroke-linejoin="round"/>' +
+      '<path d="M66 34 C76 47 77 61 66 74 C55 61 56 47 66 34 Z" fill="#ffd34d" stroke="#8a5a1e" stroke-width="2.2" stroke-linejoin="round"/>' +
+      '<path d="M61 25 C55 16 48 12 41 11 M66 23 C66 15 63 10 58 7 M71 25 C77 16 84 12 91 11" fill="none" stroke="#f59e0b" stroke-width="3.4" stroke-linecap="round"/>' +
+      '<circle cx="39" cy="11" r="3.4" fill="#ffd34d"/><circle cx="57" cy="7" r="3.4" fill="#ffd34d"/><circle cx="93" cy="11" r="3.4" fill="#ffd34d"/>' +
+      '<circle cx="66" cy="30" r="10.5" fill="#ffe89a" stroke="#8a5a1e" stroke-width="2.2"/>' +
+      '<path d="M61 35 L71 35 L66 43 Z" fill="#e05a1e" stroke="#9a3412" stroke-width="1.6" stroke-linejoin="round"/>' +
+      '<circle cx="62" cy="29" r="1.7" fill="#451a03"/><circle cx="70" cy="29" r="1.7" fill="#451a03"/>' +
+      burst(18, 72, 8, "#ffe89a") + burst(114, 72, 8, "#ffe89a")
   };
   var grid = "";
   for (var gx = 28; gx < 132; gx += 24)
@@ -1300,10 +1473,18 @@ function skillCount(color, id){
 }
 function drawOffers(color){
   var owned = color ? skills[color] : [];
-  var pool = SKILLS.filter(function(s){ return owned.indexOf(s.id) < 0; });
-  if (pool.length < 3) pool = SKILLS.slice(); // everything owned: repeats stack further
+  /* 天鳳 is rolled independently for every slot at 0.001%, whether or
+     not it is already held; the other skills keep their weighted,
+     no-duplicate draw from the skills not yet owned */
+  var normal = SKILLS.filter(function(s){ return s.id !== "tenhou"; });
+  var pool = normal.filter(function(s){ return owned.indexOf(s.id) < 0; });
+  if (pool.length < 3) pool = normal.slice(); // everything owned: repeats stack further
   var out = [];
-  while (out.length < 3 && pool.length){
+  while (out.length < 3){
+    if (Math.random() < TENHOU_CHANCE){
+      out.push(SKILL_MAP.tenhou);
+      continue;
+    }
     var total = pool.reduce(function(a, s){ return a + s.weight; }, 0);
     var roll = Math.random() * total, idx = 0;
     while (idx < pool.length - 1 && roll > pool[idx].weight){ roll -= pool[idx].weight; idx++; }
@@ -1521,6 +1702,7 @@ function resetStones(){
   drive = null; driveTrail = []; dustFx = []; explosionFx = [];
   winner = null; aiming = null; pendingState = null;
   shotsTaken = {black:0, white:0}; judgeReason = null; lastShooter = null;
+  tenhouScoreSnapshot = null; tenhouSoundKey = null;
   impactFx = []; shakeFx = null;
 }
 resetStones();
@@ -1732,6 +1914,52 @@ function fanfare(big){
   drum(1.62, 0.22); drum(1.86, 0.26);
 }
 
+/* 天鳳: a rising golden arpeggio with a shimmering tail, grander
+   than the ordinary fanfare and played whoever picked it */
+function tenhouSound(){
+  if (!soundOn) return;
+  var ac = audio(); if (!ac) return;
+  var t0 = ac.currentTime + 0.02;
+  function tone(fr, at, dur, vol, type){
+    var o = ac.createOscillator(), g = ac.createGain();
+    o.type = type || "triangle"; o.frequency.value = fr;
+    g.gain.setValueAtTime(0.0001, t0 + at);
+    g.gain.exponentialRampToValueAtTime(vol, t0 + at + 0.025);
+    g.gain.exponentialRampToValueAtTime(0.001, t0 + at + dur);
+    o.connect(g); g.connect(masterGain);
+    o.start(t0 + at); o.stop(t0 + at + dur + 0.05);
+  }
+  function drum(at, vol){
+    var o = ac.createOscillator(), g = ac.createGain();
+    o.type = "sine";
+    o.frequency.setValueAtTime(165, t0 + at);
+    o.frequency.exponentialRampToValueAtTime(54, t0 + at + 0.24);
+    g.gain.setValueAtTime(vol, t0 + at);
+    g.gain.exponentialRampToValueAtTime(0.001, t0 + at + 0.3);
+    o.connect(g); g.connect(masterGain); o.start(t0 + at); o.stop(t0 + at + 0.32);
+  }
+  drum(0, 0.34);
+  [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98].forEach(function(fr, i){
+    tone(fr, i * 0.13, 0.72, 0.13);
+    tone(fr * 2, i * 0.13 + 0.03, 0.42, 0.045, "sine");
+  });
+  drum(0.78, 0.42);
+  [523.25, 659.25, 783.99, 1046.5, 1318.51].forEach(function(fr){
+    tone(fr, 0.78, 1.65, 0.085);
+  });
+  [2093, 2637, 3135.96, 2093, 2637].forEach(function(fr, i){
+    tone(fr, 0.92 + i * 0.16, 0.55, 0.055, "sine");
+  });
+  var len = ac.sampleRate * 1.1, buf = ac.createBuffer(1, len, ac.sampleRate);
+  var d = buf.getChannelData(0);
+  for (var i = 0; i < len; i++)
+    d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.7);
+  var src = ac.createBufferSource(); src.buffer = buf;
+  var f = ac.createBiquadFilter(); f.type = "highpass"; f.frequency.value = 5800;
+  var g = ac.createGain(); g.gain.value = 0.13;
+  src.connect(f); f.connect(g); g.connect(masterGain); src.start(t0 + 0.78);
+}
+
 /* ================= rendering ================= */
 var cssW = 432, cssH = 300, dpr = 1;
 function resize(){
@@ -1838,148 +2066,342 @@ function drawBoard(){
   });
 }
 
-/* stone shapes: the coloured part is the shape, the rest of the disc
-   is clear resin so the piece still reads as one round stone */
+/* Stone shapes: the coloured part is one clean silhouette and the
+   rest of the disc is clear resin, so the piece still reads as one
+   round stone. Every shape is a single outline (no overlapping
+   subpaths), with bold, balanced proportions that stay recognisable
+   at board size and in the small preview. */
 function shapePath(c, shape, x, y, r){
   c.beginPath();
   if (shape === "cat"){
-    c.moveTo(x - r*.60, y - r*.34); c.lineTo(x - r*.74, y - r*.96); c.lineTo(x - r*.14, y - r*.66); c.closePath();
-    c.moveTo(x + r*.60, y - r*.34); c.lineTo(x + r*.74, y - r*.96); c.lineTo(x + r*.14, y - r*.66); c.closePath();
-    c.ellipse(x, y + r*.10, r*.79, r*.72, 0, 0, 6.29);
+    /* pointed ears on a round face */
+    c.moveTo(x - r*.58, y - r*.92);
+    c.quadraticCurveTo(x - r*.31, y - r*.72, x - r*.07, y - r*.60);
+    c.quadraticCurveTo(x, y - r*.65, x + r*.07, y - r*.60);
+    c.quadraticCurveTo(x + r*.31, y - r*.72, x + r*.58, y - r*.92);
+    c.quadraticCurveTo(x + r*.66, y - r*.58, x + r*.71, y - r*.24);
+    c.bezierCurveTo(x + r*.87, y + r*.18, x + r*.62, y + r*.84, x, y + r*.87);
+    c.bezierCurveTo(x - r*.62, y + r*.84, x - r*.87, y + r*.18,
+                    x - r*.71, y - r*.24);
+    c.quadraticCurveTo(x - r*.66, y - r*.58, x - r*.58, y - r*.92);
+    c.closePath();
   } else if (shape === "bear"){
-    c.arc(x - r*.57, y - r*.56, r*.35, 0, 6.29);
-    c.arc(x + r*.57, y - r*.56, r*.35, 0, 6.29);
-    c.arc(x, y + r*.06, r*.79, 0, 6.29);
+    /* two round ears flowing into one round face */
+    c.moveTo(x, y - r*.68);
+    c.bezierCurveTo(x + r*.18, y - r*.68, x + r*.25, y - r*.89,
+                    x + r*.49, y - r*.91);
+    c.bezierCurveTo(x + r*.75, y - r*.93, x + r*.91, y - r*.73,
+                    x + r*.85, y - r*.46);
+    c.bezierCurveTo(x + r*.93, y - r*.04, x + r*.78, y + r*.80,
+                    x, y + r*.89);
+    c.bezierCurveTo(x - r*.78, y + r*.80, x - r*.93, y - r*.04,
+                    x - r*.85, y - r*.46);
+    c.bezierCurveTo(x - r*.91, y - r*.73, x - r*.75, y - r*.93,
+                    x - r*.49, y - r*.91);
+    c.bezierCurveTo(x - r*.25, y - r*.89, x - r*.18, y - r*.68,
+                    x, y - r*.68);
+    c.closePath();
   } else if (shape === "rabbit"){
-    c.ellipse(x - r*.35, y - r*.58, r*.21, r*.47, -0.16, 0, 6.29);
-    c.ellipse(x + r*.35, y - r*.58, r*.21, r*.47, 0.16, 0, 6.29);
-    c.ellipse(x, y + r*.24, r*.73, r*.62, 0, 0, 6.29);
+    /* two long upright ears on a round face */
+    c.moveTo(x, y - r*.38);
+    c.bezierCurveTo(x + r*.12, y - r*.56, x + r*.16, y - r*.88,
+                    x + r*.34, y - r*.94);
+    c.bezierCurveTo(x + r*.54, y - r*.99, x + r*.59, y - r*.62,
+                    x + r*.53, y - r*.30);
+    c.bezierCurveTo(x + r*.79, y - r*.13, x + r*.83, y + r*.54,
+                    x + r*.49, y + r*.82);
+    c.bezierCurveTo(x + r*.21, y + r*.94, x - r*.21, y + r*.94,
+                    x - r*.49, y + r*.82);
+    c.bezierCurveTo(x - r*.83, y + r*.54, x - r*.79, y - r*.13,
+                    x - r*.53, y - r*.30);
+    c.bezierCurveTo(x - r*.59, y - r*.62, x - r*.54, y - r*.99,
+                    x - r*.34, y - r*.94);
+    c.bezierCurveTo(x - r*.16, y - r*.88, x - r*.12, y - r*.56,
+                    x, y - r*.38);
+    c.closePath();
   } else if (shape === "star"){
+    /* a plump five-pointed star: the inner radius is kept wide so
+       the points never turn into thin spikes */
     for (var k = 0; k < 10; k++){
       var ang = -Math.PI / 2 + k * Math.PI / 5;
-      var rad = k % 2 === 0 ? r * .97 : r * .47;
+      var rad = k % 2 === 0 ? r * .97 : r * .50;
       var px = x + Math.cos(ang) * rad, py = y + Math.sin(ang) * rad;
       if (k === 0) c.moveTo(px, py); else c.lineTo(px, py);
     }
     c.closePath();
   } else if (shape === "heart"){
-    c.moveTo(x, y + r*.82);
-    c.bezierCurveTo(x - r*1.08, y + r*.02, x - r*.74, y - r*.88, x, y - r*.34);
-    c.bezierCurveTo(x + r*.74, y - r*.88, x + r*1.08, y + r*.02, x, y + r*.82);
+    c.moveTo(x, y + r*.87);
+    c.bezierCurveTo(x - r*.90, y + r*.25, x - r*.96, y - r*.36,
+                    x - r*.62, y - r*.69);
+    c.bezierCurveTo(x - r*.35, y - r*.93, x - r*.05, y - r*.79,
+                    x, y - r*.45);
+    c.bezierCurveTo(x + r*.05, y - r*.79, x + r*.35, y - r*.93,
+                    x + r*.62, y - r*.69);
+    c.bezierCurveTo(x + r*.96, y - r*.36, x + r*.90, y + r*.25,
+                    x, y + r*.87);
     c.closePath();
   } else if (shape === "fish"){
-    c.moveTo(x + r*.42, y); c.lineTo(x + r*.97, y - r*.5); c.lineTo(x + r*.97, y + r*.5); c.closePath();
-    c.ellipse(x - r*.14, y, r*.74, r*.52, 0, 0, 6.29);
+    /* one smooth body flowing into a forked tail, nose to the left */
+    c.moveTo(x - r*.89, y);
+    c.bezierCurveTo(x - r*.56, y - r*.53, x + r*.04, y - r*.59,
+                    x + r*.42, y - r*.28);
+    c.lineTo(x + r*.91, y - r*.55);
+    c.lineTo(x + r*.76, y);
+    c.lineTo(x + r*.91, y + r*.55);
+    c.lineTo(x + r*.42, y + r*.28);
+    c.bezierCurveTo(x + r*.04, y + r*.59, x - r*.56, y + r*.53,
+                    x - r*.89, y);
+    c.closePath();
   } else if (shape === "onigiri"){
-    c.moveTo(x, y - r*.88);
-    c.quadraticCurveTo(x + r*.16, y - r*.88, x + r*.80, y + r*.52);
-    c.quadraticCurveTo(x + r*.92, y + r*.78, x + r*.58, y + r*.78);
-    c.lineTo(x - r*.58, y + r*.78);
-    c.quadraticCurveTo(x - r*.92, y + r*.78, x - r*.80, y + r*.52);
-    c.quadraticCurveTo(x - r*.16, y - r*.88, x, y - r*.88);
+    /* a rounded triangle with a flat base */
+    c.moveTo(x - r*.56, y + r*.74);
+    c.quadraticCurveTo(x - r*.83, y + r*.74, x - r*.74, y + r*.38);
+    c.quadraticCurveTo(x - r*.34, y - r*.42, x, y - r*.82);
+    c.quadraticCurveTo(x + r*.34, y - r*.42, x + r*.74, y + r*.38);
+    c.quadraticCurveTo(x + r*.83, y + r*.74, x + r*.56, y + r*.74);
     c.closePath();
   } else {
     c.arc(x, y, r, 0, 6.29);
   }
 }
+/* where a pattern sits on each shape, and how large it is: on the
+   face or body, never across the ears or the tail */
+function designPlacement(shape){
+  if (shape === "cat") return [0, .17, .76];
+  if (shape === "bear") return [0, .15, .76];
+  if (shape === "rabbit") return [0, .30, .70];
+  if (shape === "fish") return [-.17, 0, .76];
+  if (shape === "onigiri") return [0, -.14, .68];
+  if (shape === "star") return [0, .03, .80];
+  if (shape === "heart") return [0, -.02, .80];
+  return [0, 0, 1];
+}
 function drawStoneBody(c, x, y, r, prof, forceRing, angle){
   var base = prof.color, shape = prof.shape || "circle";
-  var rs = shape === "circle" ? r : r * .93;
+  var rs = shape === "circle" ? r : r * .95;
   if (shape !== "circle"){
-    // clear resin disc filling the rest of the circle
+    /* clear resin disc filling the rest of the circle, kept pale so
+       the silhouette itself stays the darkest, clearest thing */
     var rg = c.createRadialGradient(x - r*.4, y - r*.45, r*.1, x, y, r*1.02);
-    rg.addColorStop(0, "rgba(255,255,255,.46)");
-    rg.addColorStop(.55, "rgba(214,236,244,.20)");
-    rg.addColorStop(1, "rgba(168,205,224,.34)");
+    rg.addColorStop(0, "rgba(255,255,255,.34)");
+    rg.addColorStop(.55, "rgba(214,236,244,.14)");
+    rg.addColorStop(1, "rgba(168,205,224,.26)");
     c.beginPath(); c.arc(x, y, r, 0, 6.29); c.fillStyle = rg; c.fill();
-    c.strokeStyle = "rgba(255,255,255,.7)"; c.lineWidth = Math.max(1.2, r*.045); c.stroke();
+    c.strokeStyle = "rgba(90,70,40,.38)";
+    c.lineWidth = Math.max(1.1, r*.04); c.stroke();
     c.beginPath(); c.arc(x, y, r*.9, Math.PI*1.05, Math.PI*1.62);
-    c.strokeStyle = "rgba(255,255,255,.55)"; c.lineWidth = Math.max(1, r*.035); c.stroke();
+    c.strokeStyle = "rgba(255,255,255,.5)";
+    c.lineWidth = Math.max(1, r*.032); c.stroke();
   }
-  // coloured shape (rotates with the stone's spin; resin + specular stay put)
+  /* coloured shape (rotates with the stone's spin; resin and the
+     specular highlight stay put) */
   c.save();
   if (angle){ c.translate(x, y); c.rotate(angle); c.translate(-x, -y); }
-  var g = c.createRadialGradient(x - rs*.38, y - rs*.42, rs*.12, x, y, rs*1.05);
-  g.addColorStop(0, shade(base, .5));
-  g.addColorStop(.48, shade(base, .06));
-  g.addColorStop(1, shade(base, -.38));
+  var g = c.createRadialGradient(x - rs*.36, y - rs*.4, rs*.14, x, y, rs*1.08);
+  g.addColorStop(0, shade(base, .42));
+  g.addColorStop(.5, shade(base, .04));
+  g.addColorStop(1, shade(base, -.3));
   shapePath(c, shape, x, y, rs); c.fillStyle = g; c.fill();
-  if (shape === "circle"){
-    c.strokeStyle = "rgba(60,42,18,.5)"; c.lineWidth = 1.6; c.stroke();
-  }
-  // hand-drawn art replaces the pattern, clipped to the shape
+  /* one clean outline around the whole silhouette, so even a white
+     rabbit reads clearly against the board and the resin */
+  c.strokeStyle = "rgba(60,42,18,.45)";
+  c.lineWidth = Math.max(1.2, rs*.04);
+  c.lineJoin = "round"; c.stroke();
+
   var artImg = prof.art ? getArtImage(prof.art) : null;
-  if (artImg && artImg.complete && artImg.naturalWidth){
+  var hasArt = !!(artImg && artImg.complete && artImg.naturalWidth);
+  if (hasArt){
+    /* hand-drawn art replaces the pattern, clipped to the shape */
     c.save();
     shapePath(c, shape, x, y, rs); c.clip();
     c.drawImage(artImg, x - rs, y - rs, rs * 2, rs * 2);
     c.restore();
-  }
-  // pattern, clipped to the shape
-  var design = prof.design;
-  if (design === "none" && forceRing) design = "ring";
-  if (artImg && artImg.complete && artImg.naturalWidth){
-    /* the drawing is the design */
-  } else if (design !== "none"){
+  } else {
+    var design = prof.design;
+    if (design === "none" && forceRing) design = "ring";
+    var ink = contrastInk(base);
     c.save();
     shapePath(c, shape, x, y, rs); c.clip();
-    c.fillStyle = contrastInk(base);
-    c.strokeStyle = contrastInk(base);
-    if (design === "ring"){
-      c.beginPath(); c.arc(x, y, rs*.58, 0, 6.29);
-      c.lineWidth = rs*.17; c.stroke();
-    } else if (design === "star"){
+    c.lineCap = "round"; c.lineJoin = "round";
+
+    /* shape details that stay whatever pattern is chosen: inner
+       ears, the onigiri's nori, the fish's gill */
+    if (shape === "cat"){
+      c.fillStyle = "rgba(244,143,177,.8)";
       c.beginPath();
-      for (var k = 0; k < 10; k++){
-        var ang = -Math.PI / 2 + k * Math.PI / 5;
-        var rad = k % 2 === 0 ? rs*.52 : rs*.22;
-        var px = x + Math.cos(ang) * rad, py = y + Math.sin(ang) * rad;
-        if (k === 0) c.moveTo(px, py); else c.lineTo(px, py);
-      }
+      c.moveTo(x - rs*.52, y - rs*.82);
+      c.quadraticCurveTo(x - rs*.34, y - rs*.68, x - rs*.18, y - rs*.58);
+      c.quadraticCurveTo(x - rs*.42, y - rs*.48, x - rs*.56, y - rs*.42);
       c.closePath(); c.fill();
-    } else if (design === "dots"){
-      [[0,0],[-.4,-.32],[.4,-.32],[-.4,.34],[.4,.34]].forEach(function(o){
-        c.beginPath(); c.arc(x + o[0]*rs, y + o[1]*rs, rs*.115, 0, 6.29); c.fill();
-      });
-    } else if (design === "flower"){
-      for (var f2 = 0; f2 < 5; f2++){
-        var fa = -Math.PI / 2 + f2 * Math.PI * 2 / 5;
+      c.beginPath();
+      c.moveTo(x + rs*.52, y - rs*.82);
+      c.quadraticCurveTo(x + rs*.34, y - rs*.68, x + rs*.18, y - rs*.58);
+      c.quadraticCurveTo(x + rs*.42, y - rs*.48, x + rs*.56, y - rs*.42);
+      c.closePath(); c.fill();
+    } else if (shape === "bear"){
+      c.fillStyle = "rgba(244,143,177,.75)";
+      c.beginPath(); c.arc(x - rs*.55, y - rs*.63, rs*.16, 0, 6.29); c.fill();
+      c.beginPath(); c.arc(x + rs*.55, y - rs*.63, rs*.16, 0, 6.29); c.fill();
+    } else if (shape === "rabbit"){
+      c.fillStyle = "rgba(244,143,177,.85)";
+      c.beginPath();
+      c.ellipse(x - rs*.35, y - rs*.62, rs*.105, rs*.26, -0.06, 0, 6.29);
+      c.fill();
+      c.beginPath();
+      c.ellipse(x + rs*.35, y - rs*.62, rs*.105, rs*.26, 0.06, 0, 6.29);
+      c.fill();
+    } else if (shape === "onigiri"){
+      /* the nori band across the base */
+      c.fillStyle = luminance(base) > 0.32
+        ? "rgba(31,58,44,.92)" : "rgba(16,34,26,.95)";
+      c.beginPath();
+      c.moveTo(x - rs*.30, y + rs*.30);
+      c.lineTo(x + rs*.30, y + rs*.30);
+      c.lineTo(x + rs*.30, y + rs*.78);
+      c.lineTo(x - rs*.30, y + rs*.78);
+      c.closePath(); c.fill();
+    } else if (shape === "fish"){
+      c.strokeStyle = ink; c.lineWidth = Math.max(1.2, rs*.045);
+      c.beginPath();
+      c.arc(x - rs*.34, y, rs*.34, -1.05, 1.05); c.stroke();
+      c.beginPath();
+      c.moveTo(x + rs*.42, y - rs*.28);
+      c.quadraticCurveTo(x + rs*.58, y, x + rs*.42, y + rs*.28);
+      c.stroke();
+    }
+
+    if (design !== "none"){
+      /* one bold pattern, centred on the face or body */
+      var place = designPlacement(shape);
+      var dx = x + place[0] * rs, dy = y + place[1] * rs, ds = rs * place[2];
+      c.fillStyle = ink; c.strokeStyle = ink;
+      if (design === "ring"){
+        c.beginPath(); c.arc(dx, dy, ds*.44, 0, 6.29);
+        c.lineWidth = ds*.19; c.stroke();
+      } else if (design === "star"){
         c.beginPath();
-        c.ellipse(x + Math.cos(fa)*rs*.3, y + Math.sin(fa)*rs*.3, rs*.2, rs*.3, fa + Math.PI/2, 0, 6.29);
+        for (var k = 0; k < 10; k++){
+          var ang = -Math.PI / 2 + k * Math.PI / 5;
+          var rad = k % 2 === 0 ? ds*.55 : ds*.27;
+          var px = dx + Math.cos(ang) * rad, py = dy + Math.sin(ang) * rad;
+          if (k === 0) c.moveTo(px, py); else c.lineTo(px, py);
+        }
+        c.closePath(); c.fill();
+      } else if (design === "dots"){
+        [[0,0],[-.38,-.34],[.38,-.34],[-.38,.36],[.38,.36]].forEach(function(o){
+          c.beginPath();
+          c.arc(dx + o[0]*ds, dy + o[1]*ds, ds*.125, 0, 6.29); c.fill();
+        });
+      } else if (design === "flower"){
+        for (var f2 = 0; f2 < 5; f2++){
+          var fa = -Math.PI / 2 + f2 * Math.PI * 2 / 5;
+          c.beginPath();
+          c.arc(dx + Math.cos(fa)*ds*.30, dy + Math.sin(fa)*ds*.30,
+                ds*.215, 0, 6.29);
+          c.fill();
+        }
+        c.beginPath(); c.arc(dx, dy, ds*.16, 0, 6.29);
+        c.fillStyle = luminance(base) > 0.55 ? "#d97706" : "#ffd34d";
         c.fill();
       }
-      c.beginPath(); c.arc(x, y, rs*.13, 0, 6.29);
-      c.fillStyle = shade(base, .55); c.fill();
+      if (shape === "fish"){
+        /* the eye stays, so the fish still reads as a fish */
+        c.fillStyle = ink;
+        c.beginPath(); c.arc(x - rs*.60, y - rs*.16, rs*.085, 0, 6.29); c.fill();
+      }
+    } else if (shape === "cat" || shape === "bear" || shape === "rabbit"){
+      /* a simple face: two eyes, a nose, a small mouth */
+      var eyeY = shape === "rabbit" ? y + rs*.27 : y + rs*.10;
+      var eyeX = rs*.28;
+      c.fillStyle = ink;
+      c.beginPath(); c.arc(x - eyeX, eyeY, rs*.072, 0, 6.29); c.fill();
+      c.beginPath(); c.arc(x + eyeX, eyeY, rs*.072, 0, 6.29); c.fill();
+      if (shape === "bear"){
+        /* pale muzzle behind the nose and mouth */
+        c.fillStyle = luminance(base) > 0.55
+          ? "rgba(120,84,50,.20)" : "rgba(255,244,220,.30)";
+        c.beginPath();
+        c.ellipse(x, y + rs*.42, rs*.33, rs*.24, 0, 0, 6.29); c.fill();
+        c.fillStyle = ink;
+        c.beginPath();
+        c.ellipse(x, y + rs*.34, rs*.11, rs*.08, 0, 0, 6.29); c.fill();
+        c.strokeStyle = ink; c.lineWidth = Math.max(1.2, rs*.04);
+        c.beginPath();
+        c.moveTo(x, y + rs*.42); c.lineTo(x, y + rs*.52);
+        c.moveTo(x, y + rs*.52);
+        c.quadraticCurveTo(x - rs*.10, y + rs*.62, x - rs*.18, y + rs*.54);
+        c.moveTo(x, y + rs*.52);
+        c.quadraticCurveTo(x + rs*.10, y + rs*.62, x + rs*.18, y + rs*.54);
+        c.stroke();
+      } else if (shape === "cat"){
+        c.fillStyle = "rgba(224,102,128,.9)";
+        c.beginPath();
+        c.moveTo(x - rs*.075, y + rs*.28);
+        c.lineTo(x + rs*.075, y + rs*.28);
+        c.lineTo(x, y + rs*.39);
+        c.closePath(); c.fill();
+        c.strokeStyle = ink; c.lineWidth = Math.max(1.2, rs*.04);
+        c.beginPath();
+        c.moveTo(x, y + rs*.39);
+        c.quadraticCurveTo(x - rs*.09, y + rs*.50, x - rs*.18, y + rs*.43);
+        c.moveTo(x, y + rs*.39);
+        c.quadraticCurveTo(x + rs*.09, y + rs*.50, x + rs*.18, y + rs*.43);
+        c.stroke();
+        /* two short whiskers a side, kept inside the cheeks */
+        c.lineWidth = Math.max(1.1, rs*.038);
+        [[-1,.24,.18],[-1,.40,.46],[1,.24,.18],[1,.40,.46]].forEach(function(w){
+          c.beginPath();
+          c.moveTo(x + w[0]*rs*.40, y + rs*w[1]);
+          c.lineTo(x + w[0]*rs*.70, y + rs*w[2]);
+          c.stroke();
+        });
+      } else { /* rabbit */
+        c.fillStyle = "rgba(224,102,128,.92)";
+        c.beginPath();
+        c.ellipse(x, y + rs*.45, rs*.09, rs*.062, 0, 0, 6.29); c.fill();
+        c.strokeStyle = ink; c.lineWidth = Math.max(1.2, rs*.04);
+        c.beginPath();
+        c.moveTo(x, y + rs*.51); c.lineTo(x, y + rs*.58);
+        c.moveTo(x, y + rs*.58);
+        c.quadraticCurveTo(x - rs*.09, y + rs*.67, x - rs*.17, y + rs*.60);
+        c.moveTo(x, y + rs*.58);
+        c.quadraticCurveTo(x + rs*.09, y + rs*.67, x + rs*.17, y + rs*.60);
+        c.stroke();
+        /* front teeth */
+        c.fillStyle = "rgba(255,255,255,.94)";
+        c.strokeStyle = "rgba(90,70,40,.55)";
+        c.lineWidth = Math.max(1, rs*.028);
+        c.beginPath();
+        c.moveTo(x - rs*.085, y + rs*.64);
+        c.lineTo(x + rs*.085, y + rs*.64);
+        c.lineTo(x + rs*.085, y + rs*.79);
+        c.quadraticCurveTo(x, y + rs*.83, x - rs*.085, y + rs*.79);
+        c.closePath(); c.fill(); c.stroke();
+        c.beginPath();
+        c.moveTo(x, y + rs*.65); c.lineTo(x, y + rs*.80); c.stroke();
+      }
+    } else if (shape === "fish"){
+      c.fillStyle = ink;
+      c.beginPath(); c.arc(x - rs*.60, y - rs*.16, rs*.09, 0, 6.29); c.fill();
+      c.fillStyle = "rgba(255,255,255,.85)";
+      c.beginPath(); c.arc(x - rs*.63, y - rs*.19, rs*.03, 0, 6.29); c.fill();
     }
     c.restore();
-  } else if (shape === "cat" || shape === "bear" || shape === "rabbit"){
-    // little face
-    var fy = shape === "rabbit" ? y + rs*.18 : y + rs*.02;
-    c.fillStyle = contrastInk(base);
-    c.beginPath(); c.arc(x - rs*.3, fy, rs*.075, 0, 6.29); c.fill();
-    c.beginPath(); c.arc(x + rs*.3, fy, rs*.075, 0, 6.29); c.fill();
-    c.beginPath(); c.ellipse(x, fy + rs*.24, rs*.1, rs*.07, 0, 0, 6.29); c.fill();
-    if (shape === "cat"){
-      c.strokeStyle = contrastInk(base); c.lineWidth = Math.max(1, rs*.035); c.lineCap = "round";
-      [[-1,-.06],[-1,.14],[1,-.06],[1,.14]].forEach(function(w){
-        c.beginPath();
-        c.moveTo(x + w[0]*rs*.42, fy + rs*(.16 + w[1]*.5));
-        c.lineTo(x + w[0]*rs*.78, fy + rs*(.1 + w[1]));
-        c.stroke();
-      });
-    }
-  } else if (shape === "fish" && design === "none"){
-    c.fillStyle = contrastInk(base);
-    c.beginPath(); c.arc(x - rs*.48, y - rs*.14, rs*.09, 0, 6.29); c.fill();
   }
   c.restore();
-  // specular, clipped to the disc
+  /* specular highlight, clipped to the disc and kept small so it
+     never washes out ears or faces */
   c.save();
   c.beginPath(); c.arc(x, y, r, 0, 6.29); c.clip();
   c.beginPath();
-  c.ellipse(x - r*.36, y - r*.44, r*.30, r*.17, -0.6, 0, 6.29);
-  c.fillStyle = shape !== "circle" ? "rgba(255,255,255,.5)" :
-    (luminance(base) > 0.6 ? "rgba(255,255,255,.8)" : "rgba(255,255,255,.34)");
+  if (shape === "circle"){
+    c.ellipse(x - r*.36, y - r*.44, r*.30, r*.17, -0.6, 0, 6.29);
+    c.fillStyle = luminance(base) > 0.6
+      ? "rgba(255,255,255,.8)" : "rgba(255,255,255,.34)";
+  } else {
+    c.ellipse(x - r*.34, y - r*.46, r*.23, r*.12, -0.6, 0, 6.29);
+    c.fillStyle = "rgba(255,255,255,.36)";
+  }
   c.fill();
   c.restore();
 }
@@ -2949,15 +3371,16 @@ function drawAim(t){
 
 function render(t){
   var scaleX = dpr * cssW / BOARD_W, scaleY = dpr * cssH / BOARD_H;
-  /* brief shake after a hard collision, scaled by its strength */
+  /* barely-there nudge after the hardest collisions only — kept very
+     weak and slow so it never strains the eyes */
   var shakeX = 0, shakeY = 0;
   if (shakeFx && !reducedMotion){
-    var shakeDur = 150 + shakeFx.mag * 190;
+    var shakeDur = 110 + shakeFx.mag * 70;
     var shakeAge = t - shakeFx.t0;
     if (shakeAge < shakeDur){
-      var amp = shakeFx.mag * shakeFx.mag * 15 * (1 - shakeAge / shakeDur);
-      shakeX = Math.sin(shakeAge * 0.115 + shakeFx.seed) * amp;
-      shakeY = Math.cos(shakeAge * 0.093 + shakeFx.seed * 1.7) * amp * 0.75;
+      var amp = shakeFx.mag * shakeFx.mag * 2.2 * (1 - shakeAge / shakeDur);
+      shakeX = Math.sin(shakeAge * 0.055 + shakeFx.seed) * amp;
+      shakeY = Math.cos(shakeAge * 0.045 + shakeFx.seed * 1.7) * amp * 0.75;
     } else shakeFx = null;
   }
   if (viewFlipped())
@@ -3216,7 +3639,7 @@ function stepPhysics(dt){
                          t0:nowFx, mag:fxMag, nx:nx, ny:ny,
                          seed:Math.random() * 6.283});
           if (impactFx.length > 10) impactFx.shift();
-          if (!reducedMotion && fxMag > 0.42)
+          if (!reducedMotion && fxMag > 0.8)
             shakeFx = {t0:nowFx, mag:fxMag, seed:Math.random() * 6.283};
         }
         if (Math.abs(vn) > 520 && nowFx - lastBuzz > 180 &&
@@ -3395,6 +3818,47 @@ function countWin(){
   if (lastWinner === winner) streak++;
   else { lastWinner = winner; streak = 1; }
 }
+/* 天鳳: picking it wins the round on the spot, before a single stone
+   is flicked and without waiting for the other player's pick. The
+   score is snapshotted first so that if the opponent also picked
+   天鳳 at the same moment (online), the win can be undone into a
+   draw on both terminals. */
+function resolveTenhou(color){
+  if (phase === "over" && judgeReason === "tenhou" && winner === color)
+    return true;
+  if (phase === "over") return false;
+  stopDraftSync(); clearSpin();
+  clearTimeout(revealTimer); clearTimeout(cpuTimer);
+  draft = null; aiming = null; skillSelect = null;
+  hammer = null; drive = null; renseiState = null; ropeSetup = null;
+  $("draftOverlay").hidden = true;
+  if (!scoreCounted)
+    tenhouScoreSnapshot = {score:{black:score.black, white:score.white},
+                           streak:streak, lastWinner:lastWinner};
+  winner = color; judgeReason = "tenhou"; phase = "over";
+  countWin(); showResult(); updateStatus();
+  return true;
+}
+function resolveDoubleTenhou(){
+  if (winner === "draw" && judgeReason === "tenhou") return true;
+  if (phase === "over" && judgeReason !== "tenhou") return false;
+  stopDraftSync(); clearSpin();
+  clearTimeout(revealTimer); clearTimeout(cpuTimer);
+  draft = null; aiming = null; skillSelect = null;
+  hammer = null; drive = null; renseiState = null; ropeSetup = null;
+  $("draftOverlay").hidden = true;
+  if (tenhouScoreSnapshot){
+    score = {black:tenhouScoreSnapshot.score.black,
+             white:tenhouScoreSnapshot.score.white};
+    streak = tenhouScoreSnapshot.streak;
+    lastWinner = tenhouScoreSnapshot.lastWinner;
+    tenhouScoreSnapshot = null;
+  }
+  scoreCounted = false;
+  winner = "draw"; judgeReason = "tenhou"; phase = "over";
+  countWin(); showResult(); updateStatus();
+  return true;
+}
 function finishTurn(){
   stones.forEach(function(s){ s.kakiShield = false; }); // fried shield was for that move
   var b = aliveCount("black"), w = aliveCount("white");
@@ -3499,7 +3963,8 @@ function applyState(msg){
     black:Math.min(TURN_LIMIT, msg.shotsTaken.black|0),
     white:Math.min(TURN_LIMIT, msg.shotsTaken.white|0)};
   judgeReason = (msg.judgeReason === "count" || msg.judgeReason === "center" ||
-                 msg.judgeReason === "allmight") ? msg.judgeReason : null;
+                 msg.judgeReason === "allmight" ||
+                 msg.judgeReason === "tenhou") ? msg.judgeReason : null;
   if (Array.isArray(msg.ropes))
     ropes.forEach(function(r, i){
       var mr = msg.ropes[i];
@@ -3675,7 +4140,11 @@ function spinOffers(cards){
         return;
       }
       var taken = cards.map(function(c){ return c.shown; });
-      var pool = SKILLS.filter(function(s){ return taken.indexOf(s) < 0; });
+      /* 天鳳 never flashes past in the roulette: it only ever appears
+         as a real 0.001% offer */
+      var pool = SKILLS.filter(function(s){
+        return s.id !== "tenhou" && taken.indexOf(s) < 0;
+      });
       var shown = pool[Math.floor(Math.random() * pool.length)] || SKILLS[0];
       card.shown = shown;
       card.btn.className = "skillOpt spinning " + shown.rarity;
@@ -3787,13 +4256,26 @@ function applyOpponentSkill(skillId, round, quiet){
   if (round < 1) return false;
   if (round === roundNum){
     if (newlyPicked[opp] === skillId){
-      if (phase === "draft" && newlyPicked[myColor]) revealSkills();
+      if (skillId === "tenhou" && newlyPicked[myColor] === "tenhou")
+        resolveDoubleTenhou(); // resend arriving after our own 天鳳 win
+      else if (skillId === "tenhou" && phase === "draft")
+        resolveTenhou(opp);
+      else if (phase === "draft" && newlyPicked[myColor]) revealSkills();
       return true; // duplicate / resend of the same pick
     }
     if (newlyPicked[opp]) return false; // first pick stands
     skills[opp].push(skillId);
     newlyPicked[opp] = skillId;
     if (draft) draft.oppPicked = true;
+    if (skillId === "tenhou"){
+      /* the opponent picked 天鳳: the round ends this instant, even
+         if we have not picked yet. If we picked 天鳳 too, both
+         terminals turn the result into a draw. */
+      if (newlyPicked[myColor] === "tenhou") resolveDoubleTenhou();
+      else if (phase === "draft") resolveTenhou(opp);
+      else updateStatus();
+      return true;
+    }
     if (!quiet){
       if (phase === "draft" && newlyPicked[myColor]) revealSkills();
       else if (phase === "draft" && draft && draft.stage === "pick"){
@@ -3829,6 +4311,7 @@ function beginDraft(){
     if (early){
       delete pendingSkillPicks[roundNum];
       applyOpponentSkill(early, roundNum, true);
+      if (phase === "over") return; // early 天鳳 already ended the round
     }
     renderOffers(myColor, draft.offers,
       newlyPicked[other(myColor)]
@@ -3844,6 +4327,18 @@ function pickSkill(picker, skill){
   skills[picker].push(skill.id);
   newlyPicked[picker] = skill.id;
   thock();
+  if (skill.id === "tenhou"){
+    /* instant win on the spot: online, tell the opponent first so
+       their terminal ends the round too (and a simultaneous 天鳳
+       there turns both results into a draw) */
+    if (isOnline() && conn && conn.open)
+      conn.send({type:"skill", skill:skill.id, round:roundNum});
+    if (isOnline() && newlyPicked[other(myColor)] === "tenhou")
+      resolveDoubleTenhou();
+    else resolveTenhou(picker);
+    updateStatus();
+    return;
+  }
   if (mode === "local"){
     if (picker === startTurn){
       draft.stage = "pass";
@@ -3868,10 +4363,14 @@ function pickSkill(picker, skill){
       revealSkills();
     }
   } else if (mode === "cpu"){
-    var cpuPick = draft.cpuOffers[Math.floor(Math.random() * draft.cpuOffers.length)];
+    /* the CPU never passes up 天鳳 */
+    var cpuPick = draft.cpuOffers.filter(function(s){
+      return s.id === "tenhou";
+    })[0] || draft.cpuOffers[Math.floor(Math.random() * draft.cpuOffers.length)];
     skills.white.push(cpuPick.id);
     newlyPicked.white = cpuPick.id;
-    revealSkills();
+    if (cpuPick.id === "tenhou") resolveTenhou("white");
+    else revealSkills();
   } else if (isOnline()){
     if (conn && conn.open) conn.send({type:"skill", skill:skill.id, round:roundNum});
     startDraftSync(); // resends this pick until the opponent's arrives
@@ -3893,6 +4392,12 @@ function pickSkill(picker, skill){
 }
 function revealSkills(){
   if (!draft || draft.stage === "reveal") return;
+  /* safety net: a 天鳳 pick never reaches the VS screen */
+  if (newlyPicked.black === "tenhou" && newlyPicked.white === "tenhou"){
+    resolveDoubleTenhou(); return;
+  }
+  if (newlyPicked.black === "tenhou"){ resolveTenhou("black"); return; }
+  if (newlyPicked.white === "tenhou"){ resolveTenhou("white"); return; }
   stopDraftSync();
   clearSpin();
   draft.stage = "reveal";
@@ -4074,6 +4579,8 @@ function beginRound(){
    Tapping during the banner skips straight to the result card. */
 var CONFETTI_COLORS = ["#f5b93c", "#d94f43", "#3a6fd8", "#3f9e5f",
   "#e87fa8", "#4fb6c9", "#7d5fc0", "#ff8a3c", "#fff3c4"];
+var TENHOU_CONFETTI_COLORS = ["#ffd34d", "#f5b93c", "#ffe89a", "#f59e0b",
+  "#fff3b0", "#e8843c", "#ffffff"];
 function stopCelebration(){
   celebrate = null; confetti = [];
   if (confettiRaf) cancelAnimationFrame(confettiRaf);
@@ -4125,7 +4632,9 @@ function spawnConfetti(kind, count){
       x:x, y:y, vx:vx, vy:vy, grav:grav, term:term,
       w:7 + Math.random() * 7, h:9 + Math.random() * 9,
       rot:Math.random() * 6.283, vr:(Math.random() - 0.5) * 13,
-      color:CONFETTI_COLORS[(Math.random() * CONFETTI_COLORS.length) | 0],
+      color:(celebrate.tenhou ? TENHOU_CONFETTI_COLORS : CONFETTI_COLORS)[
+        (Math.random() * (celebrate.tenhou
+          ? TENHOU_CONFETTI_COLORS.length : CONFETTI_COLORS.length)) | 0],
       shape:shapeRoll < 0.62 ? 0 : shapeRoll < 0.82 ? 1 : 2,
       phase:Math.random() * 6.283, age:0,
       life:2.4 + Math.random() * 1.3
@@ -4182,7 +4691,7 @@ function confettiLoop(now){
       (confetti.length === 0 || elapsed > celebrate.duration + 0.7))
     stopCelebration();
 }
-function startCelebration(big, kicker, text, sub){
+function startCelebration(big, kicker, text, sub, tenhou){
   stopCelebration();
   var rect = wrap.getBoundingClientRect();
   var w = Math.max(60, rect.width), h = Math.max(60, rect.height);
@@ -4192,15 +4701,17 @@ function startCelebration(big, kicker, text, sub){
   canvasEl.height = Math.round(h * dprC);
   celebrate = {
     t0:performance.now(), lastT:performance.now(), big:big,
+    tenhou:!!tenhou,
     color:winner, w:w, h:h, dpr:dprC,
     ctx:canvasEl.getContext("2d"),
-    duration:reducedMotion ? 1.8 : big ? 5.4 : 3.5,
+    duration:reducedMotion ? 1.8 : tenhou ? (big ? 6.2 : 5.0) : big ? 5.4 : 3.5,
     token:Math.random()
   };
   $("winKicker").textContent = kicker;
   $("winBannerText").textContent = text;
   $("winBannerSub").textContent = sub;
-  $("winBanner").className = "winBanner" + (big ? " match" : "");
+  $("winBanner").className = "winBanner" + (big ? " match" : "") +
+    (tenhou ? " tenhou" : "");
   $("celebrateLayer").hidden = false;
   var token = celebrate.token;
   var scaleF = Math.max(0.55, Math.min(1.25, w / 900));
@@ -4211,7 +4722,17 @@ function startCelebration(big, kicker, text, sub){
     }, ms);
   }
   if (reducedMotion){
-    spawnConfetti("rain", 16);
+    spawnConfetti("rain", tenhou ? 28 : 16);
+  } else if (tenhou){
+    spawnConfetti("center", Math.round(150 * scaleF));
+    later(260, "left", 58); later(260, "right", 58);
+    later(900, "rain", 105);
+    later(1650, "left", 48); later(1650, "right", 48);
+    later(2350, "rain", 70);
+    if (big){
+      later(3100, "left", 44); later(3100, "right", 44);
+      later(3800, "rain", 60);
+    }
   } else if (big){
     spawnConfetti("center", Math.round(115 * scaleF));
     later(240, "left", 48); later(240, "right", 48);
@@ -4225,7 +4746,8 @@ function startCelebration(big, kicker, text, sub){
   }
   try{
     if (navigator.vibrate)
-      navigator.vibrate(big ? [70, 60, 70, 60, 170] : [45, 55, 45]);
+      navigator.vibrate(tenhou ? [80, 50, 80, 50, 80, 50, 240]
+        : big ? [70, 60, 70, 60, 170] : [45, 55, 45]);
   }catch(e){}
   confettiRaf = requestAnimationFrame(confettiLoop);
 }
@@ -4233,9 +4755,24 @@ function startCelebration(big, kicker, text, sub){
 function showResult(){
   var mw = matchWinnerColor();
   var title, sub;
+  var isTenhou = judgeReason === "tenhou";
   var iWon = (isOnline() || mode === "cpu") && winner === myColor;
   var iLost = (isOnline() || mode === "cpu") && winner !== myColor && winner !== "draw";
-  if (winner === "draw" && judgeReason === "allmight"){
+  if (isTenhou && winner === "draw"){
+    title = "天鳳・引き分け";
+    sub = "両者が同時に「天鳳」を選んだため、このラウンドはノーカウント。スコアはそのまま。";
+  } else if (isTenhou && mw){
+    title = displayName(mw) + "の優勝！";
+    sub = "0.001%のレジェンド「天鳳」で即勝利し、3ラウンド先取！" +
+      (iWon ? "見事な奇跡でした。" : iLost ? "次こそリベンジしよう。" : "熱い対戦でした。");
+  } else if (isTenhou){
+    title = "天鳳！";
+    sub = displayName(winner) + "が0.001%のレジェンド「天鳳」を選んだ瞬間に即勝利。" +
+      (score[winner] === MATCH_TARGET - 1
+        ? displayName(winner) + "はあと1ラウンドで優勝。"
+        : score.black === score.white ? "スコアは互角。次のラウンドへ。"
+        : "次のラウンドで巻き返せるかな。");
+  } else if (winner === "draw" && judgeReason === "allmight"){
     title = "引き分け";
     sub = "オールマイト判定｜両方とも敵が残っていたため、両者敗北。このラウンドはノーカウント。";
   } else if (winner === "draw" && judgeReason === "center"){
@@ -4263,6 +4800,15 @@ function showResult(){
          "次のラウンドで巻き返せるかな。");
     if (iLost) jingle(false); else fanfare(!!mw);
   }
+  if (isTenhou){
+    /* the phoenix fanfare plays whoever picked it, once per result */
+    var soundKey = roundNum + ":" + winner + ":" +
+      score.black + "-" + score.white + ":" + (trialSkill || "");
+    if (tenhouSoundKey !== soundKey){
+      tenhouSoundKey = soundKey;
+      tenhouSound();
+    }
+  }
   if (judgeReason === "allmight" && winner !== "draw"){
     sub = "オールマイト判定｜敵が残っていたため" +
       displayName(other(winner)) + "の敗北。" + sub;
@@ -4278,23 +4824,31 @@ function showResult(){
     sub += " " + displayName(winner) + "、" + streak + "連勝中！";
   }
   var bigWin = !!mw && winner === mw;
-  var celebrateWin = winner !== "draw" && !iLost;
+  /* 天鳳 is shown in full even to the player who lost to it */
+  var celebrateWin = isTenhou || (winner !== "draw" && !iLost);
   $("resultOverlay").className = "overlay" +
-    (celebrateWin ? " win" + (bigWin ? " match" : "") : "");
+    (celebrateWin ? " win" + (bigWin || isTenhou ? " match" : "") : "");
   $("resultCard").className = "card" +
-    (celebrateWin ? " winCard" + (bigWin ? " matchCard" : "")
+    (celebrateWin ? " winCard" + (bigWin || isTenhou ? " matchCard" : "")
                   : iLost ? " loseCard" : "");
   $("resultCrown").hidden = !bigWin;
   if (celebrateWin){
-    var bannerText = bigWin ? "優勝！" : trialSkill ? "勝利！" :
+    var bannerText = isTenhou ? "天鳳" :
+      bigWin ? "優勝！" : trialSkill ? "勝利！" :
       iWon ? "ラウンド勝利！" : displayName(winner) + "の勝利！";
-    var bannerKicker = bigWin ? MATCH_TARGET + "ラウンド先取" :
+    var bannerKicker = isTenhou
+      ? (winner === "draw" ? "両者同時" : "0.001%の奇跡")
+      : bigWin ? MATCH_TARGET + "ラウンド先取" :
       trialSkill ? "「" + SKILL_MAP[trialSkill].name + "」お試し" :
       streak >= 2 ? streak + "連勝中" : "ラウンド獲得";
-    var bannerSub = trialSkill ? displayName(winner) :
+    var bannerSub = isTenhou
+      ? (winner === "draw" ? "両者同時に選んだため引き分け"
+         : displayName(winner) + "の即勝利　" + displayName("black") + " " +
+           score.black + " - " + score.white + " " + displayName("white"))
+      : trialSkill ? displayName(winner) :
       displayName("black") + " " + score.black + " - " + score.white +
       " " + displayName("white");
-    startCelebration(bigWin, bannerKicker, bannerText, bannerSub);
+    startCelebration(bigWin, bannerKicker, bannerText, bannerSub, isTenhou);
   } else stopCelebration();
   if (winner === "draw"){
     drawPreview($("resultCanvas"), {color:"#8a8a92", design:"none", shape:"circle"});
@@ -4322,9 +4876,9 @@ function showResult(){
   $("btnResultMenu").textContent = trialSkill ? "スキル一覧へ" : "メニューへ";
   clearTimeout(resultTimer);
   resultTimer = setTimeout(revealResultNow,
-    celebrateWin ? (reducedMotion ? 550 : bigWin ? 1750 : 1150) : 650);
+    isTenhou ? (reducedMotion ? 750 : bigWin ? 3000 : 2600)
+      : celebrateWin ? (reducedMotion ? 550 : bigWin ? 1750 : 1150) : 650);
 }
-
 
 /* ================= active skills =================
    ハンマー投げ / 人体錬成 / カキフライ: fired from the board on your
@@ -5498,7 +6052,9 @@ function updateStatus(){
     else if (skillSelect) tt = SKILL_MAP[skillSelect.skillId].name;
     else if (phase === "over"){
       var mine = isOnline() || mode === "cpu";
-      tt = winner === "draw" ? "引き分け" :
+      tt = judgeReason === "tenhou"
+             ? (winner === "draw" ? "天鳳・引き分け" : "天鳳！") :
+           winner === "draw" ? "引き分け" :
            mwNow ? displayName(mwNow) + "の優勝！" :
            mine && winner === myColor ? score[winner] + "ラウンド勝利！" :
            mine ? "ラウンド敗北…" :
@@ -5774,7 +6330,10 @@ function startTrial(id){
 }
 (function renderTrialList(){
   var list = $("trialList");
-  SKILLS.forEach(function(skill){
+  /* 天鳳 is not in the trial list: it only ever appears in the real
+     skill draft, at 0.001% per slot */
+  SKILLS.filter(function(skill){ return skill.id !== "tenhou"; })
+  .forEach(function(skill){
     var b = document.createElement("button");
     b.type = "button";
     b.className = "skillOpt trialOpt " + skill.rarity;
@@ -5925,24 +6484,23 @@ function paintArtEditor(){
   var cv = $("artCanvas"); if (!cv) return;
   var c = cv.getContext("2d"), prof = editProfile();
   var size = cv.width, ctr = size / 2, r = ctr - 3;
-  var shape = prof.shape || "circle", rs = shape === "circle" ? r : r * .93;
+  var shape = prof.shape || "circle", rs = shape === "circle" ? r : r * .95;
   c.clearRect(0, 0, size, size);
   if (shape !== "circle"){
     var rg = c.createRadialGradient(ctr - r*.4, ctr - r*.45, r*.1, ctr, ctr, r*1.02);
-    rg.addColorStop(0, "rgba(255,255,255,.46)");
-    rg.addColorStop(.55, "rgba(214,236,244,.20)");
-    rg.addColorStop(1, "rgba(168,205,224,.34)");
+    rg.addColorStop(0, "rgba(255,255,255,.34)");
+    rg.addColorStop(.55, "rgba(214,236,244,.14)");
+    rg.addColorStop(1, "rgba(168,205,224,.26)");
     c.beginPath(); c.arc(ctr, ctr, r, 0, 6.29); c.fillStyle = rg; c.fill();
-    c.strokeStyle = "rgba(255,255,255,.7)"; c.lineWidth = 2; c.stroke();
+    c.strokeStyle = "rgba(90,70,40,.38)"; c.lineWidth = 2; c.stroke();
   }
-  var g = c.createRadialGradient(ctr - rs*.38, ctr - rs*.42, rs*.12, ctr, ctr, rs*1.05);
-  g.addColorStop(0, shade(prof.color, .5));
-  g.addColorStop(.48, shade(prof.color, .06));
-  g.addColorStop(1, shade(prof.color, -.38));
+  var g = c.createRadialGradient(ctr - rs*.36, ctr - rs*.4, rs*.14, ctr, ctr, rs*1.08);
+  g.addColorStop(0, shade(prof.color, .42));
+  g.addColorStop(.5, shade(prof.color, .04));
+  g.addColorStop(1, shade(prof.color, -.3));
   shapePath(c, shape, ctr, ctr, rs); c.fillStyle = g; c.fill();
-  if (shape === "circle"){
-    c.strokeStyle = "rgba(60,42,18,.5)"; c.lineWidth = 2; c.stroke();
-  }
+  c.strokeStyle = "rgba(60,42,18,.45)"; c.lineWidth = 2.4;
+  c.lineJoin = "round"; c.stroke();
   c.save();
   shapePath(c, shape, ctr, ctr, rs); c.clip();
   c.drawImage(artCanvas, ctr - rs, ctr - rs, rs * 2, rs * 2);
