@@ -86,16 +86,21 @@
   .heldSkill .skillArt{width:100%; display:block;}
   .heldSkill svg{width:100%; height:100%; display:block;}
   .heldSkill.used{opacity:.34; filter:grayscale(.85);}
-  /* グングニル予告中: the spear icon throbs orange until the
-     noticed turn comes (and passes) */
+  /* グングニル予告中: the spear icon throbs orange and wears a
+     予告 sash until the noticed turn comes (and passes), so the
+     warning stays readable through the opponent's whole turn */
   .heldSkill.noticePulse{border-color:#e8843c;
     box-shadow:0 0 0 1.5px #f0b429, 0 0 7px rgba(232,132,60,.75);}
+  .heldSkill.noticePulse::after{content:"予告"; position:absolute;
+    left:0; right:0; bottom:0; z-index:1; text-align:center;
+    background:#d94f1e; color:#fff6e0; font-size:8px; font-weight:900;
+    line-height:1.35; letter-spacing:.14em; text-indent:.14em;}
   @media (prefers-reduced-motion:no-preference){
-    .heldSkill.noticePulse{animation:noticePulse 1.6s ease-in-out infinite alternate;}
+    .heldSkill.noticePulse{animation:noticePulse .55s ease-in-out infinite alternate;}
   }
   @keyframes noticePulse{
     from{box-shadow:0 0 0 1.5px rgba(240,180,41,.55), 0 0 3px rgba(232,132,60,.45);}
-    to{box-shadow:0 0 0 2px #f0b429, 0 0 13px rgba(232,132,60,.95);}}
+    to{box-shadow:0 0 0 2.5px #f0b429, 0 0 16px rgba(232,132,60,1);}}
   /* 断捨離コンボ: the two partner icons get a red/gold frame and a
      badge sits beside them, so both players can see it is live */
   .heldSkill.comboPart{border-color:#d9352c;
@@ -166,9 +171,9 @@
     background:rgba(22,16,10,.82); color:#f2eee3; border:1px solid rgba(255,226,170,.4);}
   body.trial #btnTrialEnd{display:block;}
   /* 100均の紐: one short instruction while tying the rope before a round */
-  #ropeHint{position:absolute; z-index:4; pointer-events:none; white-space:nowrap;
+  #ropeHint{position:absolute; z-index:4; pointer-events:none;
     left:50%; transform:translateX(-50%); max-width:94%;
-    overflow:hidden; text-overflow:ellipsis;
+    text-align:center; line-height:1.35;
     top:calc(10px + env(safe-area-inset-top,0px));
     padding:.5rem 1.05rem; border-radius:999px;
     background:rgba(22,16,10,.86); color:#f7f1e3; font-weight:900; font-size:.95rem;
@@ -228,11 +233,18 @@
      behind, グングニル already noticed): shown dim, not tappable */
   #skillBar button.dimmed{opacity:.36; filter:grayscale(.65);
     box-shadow:none; pointer-events:none;}
-  /* グングニル予告: orange-rimmed, gently throbbing like its icon */
+  /* グングニル予告: orange-rimmed, throbbing like its icon */
   #skillBar button.noticeBtn{border-color:#e8843c;
     box-shadow:0 0 0 1.5px rgba(240,180,41,.8), 0 8px 22px rgba(0,0,0,.35);}
   @media (prefers-reduced-motion:no-preference){
-    #skillBar button.noticeBtn{animation:noticePulse 1.6s ease-in-out infinite alternate;}
+    #skillBar button.noticeBtn{animation:noticePulse .55s ease-in-out infinite alternate;}
+  }
+  /* while a グングニル notice is live the guidance pill itself
+     turns warning-orange, through the opponent's turn too */
+  #ropeHint.noticeGuide{background:#d94f1e; color:#fff6e0;
+    border-color:#f0b429;}
+  @media (prefers-reduced-motion:no-preference){
+    #ropeHint.noticeGuide{animation:noticePulse .55s ease-in-out infinite alternate;}
   }
   @media (max-width:560px){
     #topBar{gap:3px; padding-left:calc(6px + env(safe-area-inset-left,0px));
@@ -873,10 +885,11 @@
   .heldSkill.legend{box-shadow:0 0 0 2px #b5761f, 3px 3px 0 #d99a22;}
   .heldSkill.noticePulse{border-color:#f0643c;
     box-shadow:0 0 0 2px #ffd23f, 3px 3px 0 #f0643c;}
+  .heldSkill.noticePulse::after{background:#ef4444; color:#ffffff;}
   @media (prefers-reduced-motion:no-preference){
-    .heldSkill.noticePulse{animation:popPulse .5s ease-in-out infinite alternate;}
+    .heldSkill.noticePulse{animation:popPulse .42s ease-in-out infinite alternate;}
   }
-  @keyframes popPulse{from{transform:scale(1);} to{transform:scale(1.14) rotate(-3deg);}}
+  @keyframes popPulse{from{transform:scale(1);} to{transform:scale(1.2) rotate(-4deg);}}
   .heldSkill.comboPart{box-shadow:0 0 0 2px #ffd23f, 3px 3px 0 #d9352c;}
   .comboBadge{background:#ef4444; color:#ffffff; border:2.5px solid var(--ink);
     border-radius:8px; box-shadow:2px 2px 0 var(--ink); animation:none;}
@@ -899,7 +912,15 @@
     box-shadow:0 0 0 2px #ffd34d, 0 5px 0 #b5761f;}
   #skillBar button.cancel{background:#e8eef7; color:var(--sub);}
   #skillBar button.noticeBtn{border-color:#f0643c; background:#ffe9d6;
-    box-shadow:0 4px 0 #f0643c; animation:none;}
+    box-shadow:0 4px 0 #f0643c;}
+  @media (prefers-reduced-motion:no-preference){
+    #skillBar button.noticeBtn{animation:noticeBtnPulse .5s ease-in-out infinite alternate;}
+  }
+  @keyframes noticeBtnPulse{
+    from{box-shadow:0 4px 0 #f0643c, 0 0 0 0 rgba(240,100,60,.0);}
+    to{box-shadow:0 4px 0 #f0643c, 0 0 0 5px rgba(240,100,60,.45);}}
+  #ropeHint.noticeGuide{background:#ef4444; color:#ffffff;
+    border-color:var(--ink); box-shadow:0 4px 0 var(--ink);}
   #hammerMeter .hmRight{color:#f0643c;}
   #hammerMeter .hmTrack{background:#e8eef7; border:2.5px solid var(--ink);
     border-radius:10px; box-shadow:none;}
@@ -2027,15 +2048,19 @@ var burstArmed = null;   // 滅びのバーストストリーム: {color} armed,
 var burstFx = [];        // frame-gripping dragon beam: {x, y, ux, uy, len, hits, t0, seed}
 var gungnirArmed = null; // グングニル: {color} armed, next flick becomes the spear
 var gungnirNotice = {black:-1, white:-1}; // グングニル予告: shotsTaken[color]
-                         // when the notice was declared, -1 = none. Ready
-                         // on that player's next turn (shotsTaken === n + 1),
-                         // gone once that turn is spent either way
+                         // when the notice was declared, -1 = none.
+                         // Declaring spends that turn on the spot
+                         // (shotsTaken becomes n + 1 and the turn
+                         // passes); ready at the start of that
+                         // player's next turn, gone once it is spent
 var gungnirCharge = {black:null, white:null}; // the secret charge set at
                          // 予告 time: {stoneId, angle, power}. The charged
                          // stone flies by itself at the start of the
                          // owner's next turn and spends that turn. The
-                         // opponent only ever sees the notice, never
-                         // which stone, direction or power was charged
+                         // opponent sees the notice and which stone is
+                         // charging, never the direction or power (on
+                         // the opponent's terminal angle/power are
+                         // null: a display-only charge)
 var gungnirCharging = null;    // colour currently choosing its charge (local UI)
 var gungnirAutoPending = null; // colour whose charged stone is about to fly
 var gungnirAutoTimer = null;
@@ -3538,19 +3563,43 @@ function suikenSound(){ // a tipsy wobble: pitch lurches sideways
   o.connect(g); g.connect(masterGain);
   o.start(t); o.stop(t + 0.32);
 }
-function gungnirNoticeSound(){ // a low rising hum: the spear is being readied
+function gungnirNoticeSound(){ // the 予告 alarm: a drum hit, two warning
+  // blasts and a rising charge hum under them — both players should
+  // look up from whatever they were doing
   if (!soundOn) return;
   var ac = audio(); if (!ac) return;
   var t = ac.currentTime;
-  var o = ac.createOscillator(), g = ac.createGain();
-  o.type = "triangle";
-  o.frequency.setValueAtTime(240, t);
-  o.frequency.exponentialRampToValueAtTime(720, t + 0.42);
-  g.gain.setValueAtTime(0.0001, t);
-  g.gain.exponentialRampToValueAtTime(0.11, t + 0.08);
-  g.gain.exponentialRampToValueAtTime(0.001, t + 0.5);
-  o.connect(g); g.connect(masterGain);
-  o.start(t); o.stop(t + 0.52);
+  var drum = ac.createOscillator(), dg = ac.createGain();
+  drum.type = "sine";
+  drum.frequency.setValueAtTime(150, t);
+  drum.frequency.exponentialRampToValueAtTime(55, t + 0.34);
+  dg.gain.setValueAtTime(0.0001, t);
+  dg.gain.exponentialRampToValueAtTime(0.30, t + 0.02);
+  dg.gain.exponentialRampToValueAtTime(0.001, t + 0.4);
+  drum.connect(dg); dg.connect(masterGain);
+  drum.start(t); drum.stop(t + 0.42);
+  [0, 0.22].forEach(function(off){
+    var o = ac.createOscillator(), g = ac.createGain();
+    o.type = "square";
+    o.frequency.setValueAtTime(660, t + off);
+    o.frequency.setValueAtTime(880, t + off + 0.09);
+    g.gain.setValueAtTime(0.0001, t + off);
+    g.gain.exponentialRampToValueAtTime(0.055, t + off + 0.02);
+    g.gain.setValueAtTime(0.055, t + off + 0.13);
+    g.gain.exponentialRampToValueAtTime(0.001, t + off + 0.19);
+    o.connect(g); g.connect(masterGain);
+    o.start(t + off); o.stop(t + off + 0.21);
+  });
+  var hum = ac.createOscillator(), hg = ac.createGain();
+  hum.type = "triangle";
+  hum.frequency.setValueAtTime(220, t);
+  hum.frequency.exponentialRampToValueAtTime(980, t + 0.85);
+  hg.gain.setValueAtTime(0.0001, t);
+  hg.gain.exponentialRampToValueAtTime(0.10, t + 0.12);
+  hg.gain.setValueAtTime(0.10, t + 0.7);
+  hg.gain.exponentialRampToValueAtTime(0.001, t + 0.95);
+  hum.connect(hg); hg.connect(masterGain);
+  hum.start(t); hum.stop(t + 0.97);
 }
 function kinSwapSound(){ // 100禁の術: two pitches trade places, then a stamp
   if (!soundOn) return;
@@ -4641,6 +4690,34 @@ function drawSkillMarks(t){
       ctx.lineDashOffset = reducedMotion ? 0 : -t / 36;
       ctx.stroke(); ctx.setLineDash([]);
       drawStoneBadge(s, "成り候補", "#a51f14");
+    }
+    if (gungnirCharge[s.color] &&
+        gungnirCharge[s.color].stoneId === s.id &&
+        gungnirNoticeState(s.color) !== "none" && phase !== "over"){
+      /* グングニル予告中: the charging stone glows and wears two
+         counter-turning rings all through the opponent's turn, so
+         both players can see exactly which stone is about to fly
+         (the direction and power stay secret) */
+      var pulse = reducedMotion ? 0.5 : 0.5 + Math.sin(t / 190) * 0.5;
+      var glowR = (s.r || R) + 46 + pulse * 14;
+      var glow = ctx.createRadialGradient(s.x, s.y, (s.r || R) * 0.4,
+                                          s.x, s.y, glowR);
+      glow.addColorStop(0, "rgba(255,150,50," + (0.34 + pulse * 0.22) + ")");
+      glow.addColorStop(1, "rgba(255,120,30,0)");
+      ctx.beginPath(); ctx.arc(s.x, s.y, glowR, 0, 6.29);
+      ctx.fillStyle = glow; ctx.fill();
+      var gr = (s.r || R) + 12 + pulse * 4;
+      ctx.beginPath(); ctx.arc(s.x, s.y, gr, 0, 6.29);
+      ctx.strokeStyle = "rgba(240,100,40,.98)"; ctx.lineWidth = 6;
+      ctx.setLineDash([16, 10]);
+      ctx.lineDashOffset = reducedMotion ? 0 : -t / 16;
+      ctx.stroke(); ctx.setLineDash([]);
+      ctx.beginPath(); ctx.arc(s.x, s.y, gr + 10, 0, 6.29);
+      ctx.strokeStyle = "rgba(250,199,72,.9)"; ctx.lineWidth = 4;
+      ctx.setLineDash([9, 13]);
+      ctx.lineDashOffset = reducedMotion ? 0 : t / 22;
+      ctx.stroke(); ctx.setLineDash([]);
+      drawStoneBadge(s, "予告中", "#c2410c", 30);
     }
     if (renseiState && renseiState.stoneId === s.id &&
         renseiState.color === s.color && renseiState.shotsLeft > 0 &&
@@ -6814,25 +6891,30 @@ function drawBatSwing(t){
     ctx.restore();
   });
 }
-/* グングニル予告: an orange vortex sweeps the whole board for a
-   moment — preparation is all the opponent learns: no stone is
-   lit and no line gives the direction away */
+/* グングニル予告: the declaration takes over the whole board —
+   an orange vortex, hazard bands top and bottom and a huge
+   グングニル予告！ across the middle. Which stone is charging is
+   shown (its ring), the direction and power never are. */
 function drawGungnirNoticeFx(t){
   gungnirNoticeFx = gungnirNoticeFx.filter(function(fx){
-    return t - fx.t0 < 950;
+    return t - fx.t0 < 1750;
   });
   gungnirNoticeFx.forEach(function(fx){
-    var prog = (t - fx.t0) / 950;
-    var alpha = Math.sin(Math.PI * Math.min(1, prog));
+    var prog = (t - fx.t0) / 1750;
+    /* snap in, hold, then fade: the warning has to be read, not
+       just glimpsed */
+    var alpha = prog < 0.08 ? prog / 0.08
+              : prog > 0.78 ? Math.max(0, 1 - (prog - 0.78) / 0.22) : 1;
     var cx = BOARD_W / 2, cy = BOARD_H / 2;
     ctx.save();
-    ctx.globalAlpha = alpha * 0.10;
-    ctx.beginPath(); ctx.arc(cx, cy, 640, 0, 6.29);
-    ctx.fillStyle = "#e8843c"; ctx.fill();
+    ctx.globalAlpha = alpha * 0.16;
+    ctx.fillStyle = "#e8843c";
+    ctx.fillRect(0, 0, BOARD_W, BOARD_H);
+    ctx.globalAlpha = alpha;
     ctx.lineCap = "round";
     for (var arm = 0; arm < 3; arm++){
       var base = arm * (Math.PI * 2 / 3) +
-                 (reducedMotion ? 0.6 : prog * 2.4);
+                 (reducedMotion ? 0.6 : prog * 3.4);
       ctx.beginPath();
       for (var i = 0; i <= 26; i++){
         var u = i / 26;
@@ -6841,15 +6923,103 @@ function drawGungnirNoticeFx(t){
         var px = cx + Math.cos(aa) * rr, py = cy + Math.sin(aa) * rr;
         if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
       }
-      ctx.strokeStyle = "rgba(232,120,40," + (alpha * 0.5) + ")";
-      ctx.lineWidth = 30 * (1 - prog) + 8;
+      ctx.strokeStyle = "rgba(232,120,40," + (alpha * 0.55) + ")";
+      ctx.lineWidth = 34 * (1 - prog) + 9;
       ctx.stroke();
-      ctx.strokeStyle = "rgba(255,190,90," + (alpha * 0.55) + ")";
-      ctx.lineWidth = 11 * (1 - prog) + 3;
+      ctx.strokeStyle = "rgba(255,190,90," + (alpha * 0.6) + ")";
+      ctx.lineWidth = 12 * (1 - prog) + 3;
       ctx.stroke();
     }
+    /* hazard bands along both edges, stripes crawling inward */
+    [0, BOARD_H - 66].forEach(function(bandY){
+      ctx.save();
+      ctx.beginPath(); ctx.rect(0, bandY, BOARD_W, 66); ctx.clip();
+      ctx.fillStyle = "rgba(37,48,74," + (alpha * 0.92) + ")";
+      ctx.fillRect(0, bandY, BOARD_W, 66);
+      ctx.fillStyle = "rgba(255,210,63," + alpha + ")";
+      var off = reducedMotion ? 0 : (t / 9) % 92;
+      for (var sx = -92 + off; sx < BOARD_W + 92; sx += 92){
+        ctx.beginPath();
+        ctx.moveTo(sx, bandY + 66);
+        ctx.lineTo(sx + 46, bandY);
+        ctx.lineTo(sx + 92, bandY);
+        ctx.lineTo(sx + 46, bandY + 66);
+        ctx.closePath(); ctx.fill();
+      }
+      ctx.restore();
+    });
+    /* the announcement itself, upright for whoever is looking */
+    ctx.translate(cx, cy);
+    if (viewFlipped()) ctx.rotate(Math.PI);
+    var pop = reducedMotion ? 1
+      : prog < 0.16 ? 0.55 + (prog / 0.16) * 0.58
+      : 1.13 - Math.min(1, (prog - 0.16) / 0.14) * 0.13;
+    ctx.rotate(reducedMotion ? -0.035
+               : -0.035 + Math.sin(Math.min(1, prog * 2.2) * Math.PI) * 0.02);
+    ctx.scale(pop, pop);
+    /* warning triangles flanking the words */
+    [-1, 1].forEach(function(side){
+      ctx.save();
+      ctx.translate(side * 612, -6);
+      ctx.beginPath();
+      ctx.moveTo(0, -58); ctx.lineTo(54, 40); ctx.lineTo(-54, 40);
+      ctx.closePath();
+      ctx.fillStyle = "#ffd23f"; ctx.fill();
+      ctx.lineWidth = 9; ctx.strokeStyle = "#25304a"; ctx.stroke();
+      ctx.font = "900 62px 'M PLUS Rounded 1c',sans-serif";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillStyle = "#25304a";
+      ctx.fillText("!", 0, 8);
+      ctx.restore();
+    });
+    ctx.font = "900 118px 'M PLUS Rounded 1c',sans-serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.lineWidth = 22; ctx.lineJoin = "round";
+    ctx.strokeStyle = "#25304a";
+    ctx.strokeText("グングニル予告！", 7, 9);
+    ctx.strokeStyle = "#c0271b";
+    ctx.strokeText("グングニル予告！", 0, 0);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillText("グングニル予告！", 0, 0);
+    /* sub-line pill: when it lands */
+    var sub = "次の番に発動！";
+    ctx.font = "900 52px 'M PLUS Rounded 1c',sans-serif";
+    var subW = ctx.measureText(sub).width + 72;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(-subW / 2, 84, subW, 76, 38);
+    else ctx.rect(-subW / 2, 84, subW, 76);
+    ctx.fillStyle = "#25304a"; ctx.fill();
+    ctx.lineWidth = 5; ctx.strokeStyle = "#ffd23f"; ctx.stroke();
+    ctx.fillStyle = "#ffd23f";
+    ctx.fillText(sub, 0, 124);
     ctx.restore();
   });
+}
+/* グングニル予告中: while a notice is live the board's rim keeps
+   glowing warning-orange through the opponent's whole turn, so
+   nobody forgets what is coming */
+function drawGungnirNoticeFrame(t){
+  var live = gungnirNoticeState("black") !== "none" ||
+             gungnirNoticeState("white") !== "none";
+  if (!live || phase === "over") return;
+  var pulse = reducedMotion ? 0.65 : 0.55 + Math.sin(t / 240) * 0.45;
+  ctx.save();
+  ctx.lineJoin = "round";
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(14, 14, BOARD_W - 28, BOARD_H - 28, 26);
+  else ctx.rect(14, 14, BOARD_W - 28, BOARD_H - 28);
+  ctx.strokeStyle = "rgba(240,100,40," + (0.35 + pulse * 0.55) + ")";
+  ctx.lineWidth = 16 + pulse * 8;
+  ctx.stroke();
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(30, 30, BOARD_W - 60, BOARD_H - 60, 20);
+  else ctx.rect(30, 30, BOARD_W - 60, BOARD_H - 60);
+  ctx.strokeStyle = "rgba(255,210,63," + (0.30 + pulse * 0.5) + ")";
+  ctx.lineWidth = 5;
+  ctx.setLineDash([26, 18]);
+  ctx.lineDashOffset = reducedMotion ? 0 : -t / 18;
+  ctx.stroke();
+  ctx.restore();
 }
 function drawSpearWake(t){
   var wakes = [];
@@ -7191,6 +7361,7 @@ function render(t){
   drawRyuWater(t);
   drawBatSwing(t);
   drawGungnirNoticeFx(t);
+  drawGungnirNoticeFrame(t);
   drawSuikenFx(t);
   drawAtFieldFx(t);
   drawComboFx(t);
@@ -8022,21 +8193,29 @@ function onSettled(){
     return;
   }
   finishTurn();
-  if (mode === "host" && conn && conn.open){
-    conn.send({type:"state", turn:turn, winner:winner,
-      score:score, streak:streak, lastWinner:lastWinner, roundNum:roundNum,
-      shotsTaken:shotsTaken, judgeReason:judgeReason,
-      skillUses:skillUses, kinFalls:kinFalls, renseiState:renseiState,
-      gungnirNotice:gungnirNotice,
-      ropes:ropes.map(function(r){
-        return {axisId:r.axisId, partnerId:r.partnerId,
-                active:r.active, length:r.length};
-      }),
-      stones:stones.map(function(s){ return {id:s.id, x:s.x, y:s.y, alive:s.alive,
-        color:s.color, kaki:!!s.kaki, kakiPower:!!s.kakiPower,
-        atfield:!!s.atfield, naruCandidate:!!s.naruCandidate,
-        hp:s.hp, promoted:!!s.promoted, batPower:s.batPower || 0}; })});
-  }
+  if (mode === "host" && conn && conn.open) sendHostState();
+}
+/* the host's authoritative snapshot: after every settled shot,
+   and after a グングニル declaration (which ends the turn without
+   a shot ever settling) */
+function sendHostState(){
+  conn.send({type:"state", turn:turn, winner:winner,
+    score:score, streak:streak, lastWinner:lastWinner, roundNum:roundNum,
+    shotsTaken:shotsTaken, judgeReason:judgeReason,
+    skillUses:skillUses, kinFalls:kinFalls, renseiState:renseiState,
+    gungnirNotice:gungnirNotice,
+    /* which stone is charging is public; direction/power are not */
+    gungnirStone:{
+      black:gungnirCharge.black ? gungnirCharge.black.stoneId : null,
+      white:gungnirCharge.white ? gungnirCharge.white.stoneId : null},
+    ropes:ropes.map(function(r){
+      return {axisId:r.axisId, partnerId:r.partnerId,
+              active:r.active, length:r.length};
+    }),
+    stones:stones.map(function(s){ return {id:s.id, x:s.x, y:s.y, alive:s.alive,
+      color:s.color, kaki:!!s.kaki, kakiPower:!!s.kakiPower,
+      atfield:!!s.atfield, naruCandidate:!!s.naruCandidate,
+      hp:s.hp, promoted:!!s.promoted, batPower:s.batPower || 0}; })});
 }
 
 function matchWinnerColor(){
@@ -8247,6 +8426,20 @@ function applyState(msg){
       var nv = msg.gungnirNotice[c];
       if (typeof nv === "number" && isFinite(nv))
         gungnirNotice[c] = Math.max(-1, Math.min(TURN_LIMIT, nv | 0));
+    });
+  }
+  /* the charging stone's identity is public (its ring shows on
+     both terminals); a full local charge is never downgraded to
+     the display-only copy */
+  if (msg.gungnirStone && typeof msg.gungnirStone === "object"){
+    ["black", "white"].forEach(function(c){
+      var sid = msg.gungnirStone[c];
+      if (typeof sid === "string" && stoneById(sid) &&
+          !(gungnirCharge[c] &&
+            typeof gungnirCharge[c].angle === "number"))
+        gungnirCharge[c] = {stoneId:sid, angle:null, power:null};
+      else if (sid === null && gungnirNotice[c] < 0)
+        gungnirCharge[c] = null;
     });
   }
   if (msg.renseiState && typeof msg.renseiState === "object" &&
@@ -9219,21 +9412,26 @@ function hammerPairExists(color){
     }
   return false;
 }
-/* グングニル予告: declared on your own turn (the turn still plays
-   out normally, and the notice does not spend the once-per-round
-   use). At declaration the owner secretly charges one stone with
-   a direction and power; at the start of their NEXT turn that
-   stone flies by itself as the spear and spends the turn. The
-   opponent sees the vortex and the pulsing icon, never the stone,
+/* グングニル予告: declared on your own turn, and declaring ENDS
+   that turn — no normal flick, the shared 14-turn count moves by
+   one and play passes to the opponent. At declaration the owner
+   secretly charges one stone with a direction and power; at the
+   start of their NEXT turn that stone flies by itself as the
+   spear and spends that turn too. The opponent gets the full
+   warning show and can see which stone is charging, never the
    direction or power. If the charged stone has fallen or been
    fried by then, the charge fizzles and the turn plays normally.
    No noticing inside 人体錬成's double action, and not without
-   three shared turns left (this one, the opponent's, the flight). */
+   three shared turns left (the declaration, the opponent's, the
+   flight). */
 function gungnirNoticeState(color){
   var n = gungnirNotice[color];
   if (typeof n !== "number" || n < 0) return "none";
-  if (shotsTaken[color] === n) return "pending";
-  if (shotsTaken[color] === n + 1) return "ready";
+  if (shotsTaken[color] === n) return "pending"; // the declaring instant
+  if (shotsTaken[color] === n + 1)
+    /* declaration spent: pending through the opponent's turn,
+       ready the moment the owner's next turn begins */
+    return turn === color ? "ready" : "pending";
   return "none"; // that turn came and went unused
 }
 function canDeclareGungnirNotice(color){
@@ -9247,28 +9445,58 @@ function cleanGungnirCharge(raw, color){
   if (!raw || typeof raw !== "object") return null;
   var stone = stoneById(raw.stoneId);
   if (!stone || stone.color !== color) return null;
-  if (typeof raw.angle !== "number" || !isFinite(raw.angle)) return null;
-  if (typeof raw.power !== "number" || !isFinite(raw.power)) return null;
+  if (typeof raw.angle !== "number" || !isFinite(raw.angle) ||
+      typeof raw.power !== "number" || !isFinite(raw.power))
+    /* display-only: the opponent's terminal knows which stone is
+       charging (for the ring) but never the direction or power */
+    return {stoneId:stone.id, angle:null, power:null};
   return {stoneId:stone.id, angle:raw.angle,
           power:Math.max(0.12, Math.min(1, raw.power))};
 }
 function declareGungnirNotice(color, send, charge){
+  if (phase !== "aim" || turn !== color) return false;
   if (!canDeclareGungnirNotice(color)) return false;
   gungnirNotice[color] = shotsTaken[color];
   gungnirCharge[color] = cleanGungnirCharge(charge, color);
   gungnirNoticeFx.push({color:color, t0:performance.now()});
   if (gungnirNoticeFx.length > 2) gungnirNoticeFx.shift();
   gungnirNoticeSound();
+  /* a barely-there nudge under the announcement, kept weak like
+     the collision shake so it never strains the eyes */
+  if (!reducedMotion)
+    shakeFx = {t0:performance.now(), mag:0.75, seed:Math.random() * 6.283};
+  try{ if (navigator.vibrate) navigator.vibrate(30); }catch(e){}
   if (send && isOnline() && conn && conn.open){
     var msg = {type:"gungnirNotice", round:roundNum,
-               shots:shotsTaken[color]};
-    /* the guest's charge goes to the host so the host's copy of the
-       match knows it too (it is never shown); the host's charge is
-       never sent — the guest only learns the notice happened */
+               shots:shotsTaken[color],
+               stoneId:gungnirCharge[color]
+                 ? gungnirCharge[color].stoneId : null};
+    /* the guest's full charge goes to the host so the host's copy
+       of the match knows it too; the host's direction and power
+       are never sent — the guest learns the notice and which
+       stone is charging, nothing more */
     if (mode === "guest" && gungnirCharge[color])
       msg.charge = gungnirCharge[color];
     conn.send(msg);
   }
+  /* the declaration spends the turn: it counts toward the shared
+     14, no stone is flicked, and play passes to the opponent */
+  shotsTaken[color]++;
+  lastShooter = color;
+  aiming = null; skillSelect = null;
+  burstArmed = null; gungnirArmed = null;
+  turn = other(color);
+  phase = "aim";
+  processPendingRemoteActions();
+  maybeScheduleGungnirAuto();
+  if (mode === "cpu" && turn === "white" && phase === "aim" &&
+      !gungnirAutoPending){
+    /* let the announcement land before the CPU answers it */
+    clearTimeout(cpuTimer);
+    cpuTimer = setTimeout(cpuShot, 1550);
+  }
+  if (mode === "host" && conn && conn.open) sendHostState();
+  maybeFollowOpponent();
   updateStatus();
   return true;
 }
@@ -9304,7 +9532,9 @@ function runGungnirAuto(){
   var stone = charge ? stoneById(charge.stoneId) : null;
   var valid = stone && stone.alive && stone.color === color &&
               !stone.kaki && hasSkill(color, "gungnir") &&
-              skillUsesLeft(color, "gungnir") > 0;
+              skillUsesLeft(color, "gungnir") > 0 &&
+              typeof charge.angle === "number" &&
+              typeof charge.power === "number";
   if (!valid){
     /* 不発: the charged stone fell or was fried in the meantime.
        The turn is not spent and the once-per-round use survives. */
@@ -9367,8 +9597,9 @@ function guidanceText(){
   }
   if (gungnirCharging){
     if (mode === "local")
-      return displayName(gungnirCharging) + "：方向と強さを決めてね";
-    return "引っ張って方向と強さを決めてね";
+      return displayName(gungnirCharging) +
+        "：方向と強さを決めてね（決めたらターン終了）";
+    return "引っ張って方向と強さを決めてね（決めたらターン終了）";
   }
   if (gungnirAutoPending)
     return displayName(gungnirAutoPending) + "：グングニル発動！";
@@ -9413,7 +9644,9 @@ function guidanceText(){
          pct > 0 ? "道筋 " + pct + "%" : "道筋を描いてね");
     }
   }
-  if (phase === "aim"){
+  if (phase === "aim" || phase === "moving" || phase === "sync"){
+    /* the warning stays up through the opponent's whole turn,
+       including while their shot is still rolling */
     var noticeColor = gungnirNoticeState(turn) !== "none" ? turn
       : gungnirNoticeState(other(turn)) !== "none" ? other(turn) : null;
     if (noticeColor){
@@ -9421,7 +9654,7 @@ function guidanceText(){
         ? displayName(noticeColor) + "：" : "";
       return nWho + (gungnirNoticeState(noticeColor) === "ready"
         ? "グングニル発動！"
-        : "グングニル予告中：次の番に勝手に飛ぶ");
+        : "グングニル予告中！次の番に勝手に飛ぶ");
     }
   }
   if (phase === "aim" && hasSkill(turn, "ryu"))
@@ -9538,11 +9771,11 @@ function updateSkillBar(){
           nb.setAttribute("aria-label", "グングニルは今は予告できない");
         } else {
           nb.className = "epic noticeBtn";
-          nb.textContent = "グングニル予告";
+          nb.textContent = "グングニル予告（ターン終了）";
           nb.setAttribute("aria-label",
             "グングニルを予告する。コマと方向と強さをこっそり決めて" +
-            "チャージし、次の自分の番に勝手に飛ぶ。" +
-            "予告した番は普通に弾けて、相手には準備したことだけが伝わる");
+            "チャージするとこの番は終了し、次の自分の番に勝手に飛ぶ。" +
+            "相手には予告とチャージ中のコマだけが伝わる");
           nb.addEventListener("click", function(){
             audio();
             if (phase !== "aim" || !myTurn() || aiming) return;
@@ -10515,7 +10748,13 @@ function applyRemoteSkillAction(msg, sender){
   }
   if (msg.type === "gungnirNotice"){
     if (phase !== "aim" || turn !== sender) return false;
-    declareGungnirNotice(sender, false, msg.charge);
+    /* the guest sends its full charge; the host sends only which
+       stone is charging, so the ring shows but the line stays
+       secret. Either way the declaration ends the sender's turn
+       here too. */
+    declareGungnirNotice(sender, false,
+      msg.charge || (typeof msg.stoneId === "string"
+        ? {stoneId:msg.stoneId} : null));
     return true;
   }
   if (msg.type === "gungnirFizzle"){
@@ -10536,6 +10775,11 @@ function queueOrApplyRemoteAction(msg, sender){
     pendingRemoteActions.push({msg:msg, sender:sender});
 }
 function processPendingRemoteActions(){
+  /* a グングニル declaration ends the turn from inside
+     applyRemoteSkillAction and asks for the queue to be drained;
+     the outer loop is already doing that, so never recurse */
+  if (processPendingRemoteActions._busy) return;
+  processPendingRemoteActions._busy = true;
   var guard = 0;
   while (pendingRemoteActions.length && guard++ < 8){
     var head = pendingRemoteActions[0];
@@ -10543,6 +10787,7 @@ function processPendingRemoteActions(){
     pendingRemoteActions.shift();
     if (phase === "moving" || phase === "over") break;
   }
+  processPendingRemoteActions._busy = false;
 }
 
 /* ================= CPU ================= */
@@ -10757,6 +11002,11 @@ function cpuWild(plan){
 }
 function cpuShot(){
   if (mode !== "cpu" || phase !== "aim" || turn !== "white") return;
+  if (gungnirAutoPending) return; // the charged stone flies by itself
+  if (gungnirNoticeState("white") === "ready"){
+    maybeScheduleGungnirAuto();
+    return;
+  }
   if (!$("pauseOverlay").hidden){ // menu open: wait until it closes
     cpuTimer = setTimeout(cpuShot, 600);
     return;
@@ -10892,6 +11142,38 @@ function cpuShot(){
   }
   var ang = Math.atan2(best.dy, best.dx) +
     (Math.random() - 0.5) * (cpuComboTrade && !best.m.kaki ? 0.03 : 0.06);
+  /* グングニル予告: declaring spends this whole turn (no flick),
+     so the CPU only pays that price for a clean line at a foe
+     standing close to an edge. The announcement warns the player
+     and the charging stone is ringed; direction and power stay
+     secret until it flies by itself next turn. Decided before
+     any other skill is granted, so nothing stacks for free. */
+  if (!renseiState && canDeclareGungnirNotice("white") &&
+      Math.random() < 0.72){
+    var chargeBest = null;
+    mine.forEach(function(m){
+      if (m.kaki) return;
+      foes.forEach(function(f){
+        var dx = f.x - m.x, dy = f.y - m.y;
+        var d = Math.hypot(dx, dy);
+        if (d < 200 || d > 1150) return;
+        var ux = dx / d, uy = dy / d;
+        var target = gungnirSkewerTarget(m, ux, uy, 1600);
+        if (!target || target.color !== "black" || target.atfield) return;
+        var edgeAlong = rayEdgeDist(f.x, f.y, ux, uy);
+        if (edgeAlong > 640) return;
+        var score = edgeAlong + d * 0.25 + Math.random() * 60;
+        if (!chargeBest || score < chargeBest.score)
+          chargeBest = {m:m, angle:Math.atan2(dy, dx) +
+                        (Math.random() - 0.5) * 0.04, score:score};
+      });
+    });
+    if (chargeBest &&
+        declareGungnirNotice("white", false,
+          {stoneId:chargeBest.m.id, angle:chargeBest.angle,
+           power:0.82 + Math.random() * 0.16}))
+      return; // the declaration was the CPU's turn
+  }
   /* カキフライ: bless the shooter when the enemy's skills are worth
      sealing (above all 100禁の術), not on a shot that would drop the
      target anyway, since a freshly fried stone cannot fall */
@@ -10957,35 +11239,6 @@ function cpuShot(){
      alone goes straight at flick speed, unmetered. */
   if (hasSkill("white", "ryu") && !best.m.kaki){
     speed = Math.max(150, (speed - 80) / 1.3);
-  }
-  /* グングニル予告: secretly charge a stone that is not about to be
-     flicked, aimed at the foe standing closest to an edge along
-     its line. The vortex warns the player; the stone, direction
-     and power stay hidden until it flies by itself next turn. */
-  if (!renseiState && canDeclareGungnirNotice("white") &&
-      Math.random() < 0.85){
-    var chargeBest = null;
-    mine.forEach(function(m){
-      if (m.kaki || m === best.m) return;
-      foes.forEach(function(f){
-        var dx = f.x - m.x, dy = f.y - m.y;
-        var d = Math.hypot(dx, dy);
-        if (d < 200 || d > 1150) return;
-        var ux = dx / d, uy = dy / d;
-        var target = gungnirSkewerTarget(m, ux, uy, 1600);
-        if (!target || target.color !== "black" || target.atfield) return;
-        var edgeAlong = rayEdgeDist(f.x, f.y, ux, uy);
-        if (edgeAlong > 640) return;
-        var score = edgeAlong + d * 0.25 + Math.random() * 60;
-        if (!chargeBest || score < chargeBest.score)
-          chargeBest = {m:m, angle:Math.atan2(dy, dx) +
-                        (Math.random() - 0.5) * 0.04, score:score};
-      });
-    });
-    if (chargeBest)
-      declareGungnirNotice("white", false,
-        {stoneId:chargeBest.m.id, angle:chargeBest.angle,
-         power:0.82 + Math.random() * 0.16});
   }
   // telegraph: brief aim preview
   aiming = {stone:best.m, sx:best.m.x, sy:best.m.y,
@@ -11281,6 +11534,9 @@ function updateStatus(){
   var guide = inMenu ? "" : guidanceText();
   ropeHint.hidden = !guide;
   ropeHint.textContent = guide;
+  ropeHint.classList.toggle("noticeGuide",
+    guide.indexOf("グングニル予告") >= 0 ||
+    guide.indexOf("グングニル発動") >= 0);
   updateHammerMeter();
   $("turnStone").style.background = stoneBgCss(profiles[turn]);
   var round = "", tt = "";
