@@ -4184,23 +4184,9 @@ function designPlacement(shape){
 }
 /* the optional face, independent of pattern and hand-drawn art:
    species faces for cat / bear / rabbit / fish, a simple smile for
-   the rest. Over a pattern or art it sits on a pale disc with dark
-   features so it never merges into what is underneath. */
-function drawStoneFace(c, x, y, rs, shape, ink, base, overPattern){
-  if (overPattern){
-    var place0 = designPlacement(shape);
-    var bx = shape === "fish" ? x - rs*.60 : x + place0[0] * rs;
-    var by = shape === "fish" ? y - rs*.04
-           : shape === "rabbit" ? y + rs*.47
-           : (shape === "cat" || shape === "bear") ? y + rs*.30
-           : y + place0[1] * rs + rs*.04;
-    c.fillStyle = "rgba(255,250,238,.62)";
-    c.beginPath();
-    c.ellipse(bx, by, rs * (shape === "fish" ? .25 : .55),
-              rs * (shape === "fish" ? .36 : .45), 0, 0, 6.29);
-    c.fill();
-    ink = "rgba(70,52,28,.92)";
-  }
+   the rest. The features draw straight onto the stone's colour,
+   pattern, shape or hand-drawn art — no pale disc behind them. */
+function drawStoneFace(c, x, y, rs, shape, ink, base){
   if (shape === "cat" || shape === "bear" || shape === "rabbit"){
     /* a simple face: two eyes, a nose, a small mouth */
     var eyeY = shape === "rabbit" ? y + rs*.27 : y + rs*.10;
@@ -4431,8 +4417,7 @@ function drawStoneBody(c, x, y, r, prof, forceRing, angle){
     c.save();
     shapePath(c, shape, x, y, rs); c.clip();
     c.lineCap = "round"; c.lineJoin = "round";
-    drawStoneFace(c, x, y, rs, shape, ink, base,
-                  hasArt || design !== "none");
+    drawStoneFace(c, x, y, rs, shape, ink, base);
     c.restore();
   }
   c.restore();
