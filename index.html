@@ -1098,6 +1098,38 @@
   .rarityLegend .epic{box-shadow:0 0 0 2px #f0b429, 0 4px 0 #8b5cf6;}
   .rarityLegend .legend{background:#ffe14d; color:var(--ink);
     border-color:#d99a22; box-shadow:0 0 0 2px #b5761f, 0 4px 0 #d99a22;}
+
+  /* held-skill name bubble: hover (mouse) or touch-and-slide (finger)
+     over a top-bar skill icon shows just its name, below the bar so
+     the finger does not cover it. The icon itself stays the same
+     size; only the hit area is widened in JS. */
+  #topBar{touch-action:none;}
+  .heldSkills{touch-action:none;}
+  .heldSkill{cursor:pointer; touch-action:none;}
+  .heldSkill.tipActive{outline:3px solid #ef4444; outline-offset:1.5px;
+    z-index:2;}
+  .heldSkill.used.tipActive{opacity:.88; filter:none;}
+  #skillNameTip{position:fixed; left:0; top:0; z-index:8;
+    pointer-events:none; max-width:calc(100vw - 16px);
+    padding:.42rem .85rem; border:3px solid var(--ink); border-radius:12px;
+    background:#ffd23f; color:var(--ink);
+    font-weight:800; font-size:1rem; line-height:1.3; letter-spacing:.03em;
+    white-space:nowrap; box-shadow:4px 4px 0 var(--ink);
+    opacity:0; visibility:hidden;
+    transform:translateY(-4px) scale(.92);
+    transform-origin:var(--caret-x, 50%) 0;
+    transition:opacity .12s ease, transform .12s ease,
+      visibility 0s linear .12s;}
+  #skillNameTip.show{opacity:1; visibility:visible; transform:none;
+    transition:opacity .12s ease, transform .12s ease;}
+  #skillNameTip::before{content:""; position:absolute;
+    left:calc(var(--caret-x, 50%) - 7px); top:-9px;
+    width:12px; height:12px; background:#ffd23f;
+    border-top:3px solid var(--ink); border-left:3px solid var(--ink);
+    border-top-left-radius:3px; transform:rotate(45deg);}
+  @media (prefers-reduced-motion: reduce){
+    #skillNameTip{transition:none; transform:none;}
+  }
 </style>
 </head>
 <body class="menuMode">
@@ -1130,6 +1162,7 @@
       <button id="btnMenu" aria-label="メニューを開く" title="メニュー">&#9776;</button>
     </div>
   </header>
+  <div id="skillNameTip" aria-hidden="true"></div>
 
   <div id="boardWrap">
     <canvas id="board" aria-label="囲碁盤。自分の石を引っ張って離すと弾きます"></canvas>
@@ -11707,11 +11740,8 @@ function renderHeldSkills(color){
       (spent(id) ? " used" : "") +
       (noticed(id) ? " noticePulse" : "") +
       (combo && (id === "danshari" || id === "brake" || id === "kin")
-        ? " comboPart" : "") + '" title="' +
-      esc(skill.name + "（" + RARITY_LABEL[skill.rarity] + "）" +
-          (skill.desc ? " 効果：" + skill.desc : "") +
-          (spent(id) ? " 使用済み"
-           : noticed(id) ? " 予告中：次の番に勝手に飛ぶ" : "")) + '">' +
+        ? " comboPart" : "") + '" data-skill-id="' + esc(id) +
+      '" data-skill-name="' + esc(skill.name) + '">' +
       skillArt(id) +
       (counts[id] > 1
         ? '<span class="heldCount">×' + counts[id] + "</span>" : "") +
@@ -11719,9 +11749,174 @@ function renderHeldSkills(color){
   }).join("") + (combo
     ? '<span class="comboBadge" title="断捨離コンボ発動中">断捨離コンボ</span>'
     : "") : '<span class="heldEmpty">スキルなし</span>';
+  /* the icons were just rebuilt: keep a visible name bubble pinned
+     to the same skill, or drop it if that skill left the bar */
+  refreshSkillTipAfterRender(color);
 }
+/* ---- held-skill name bubble ----
+   Mouse: hovering a top-bar skill icon shows its name.
+   Finger: touching an icon shows the name, sliding sideways swaps
+   it to the neighbouring icon, lifting the finger hides it.
+   Name only: no effect text, no warnings. Only icons actually on
+   the bar are targets, so a secret draft pick (already kept out of
+   renderHeldSkills) can never leak through here. */
+var skillTip = {pointerId:null, el:null, color:null, skillId:null};
+function hideSkillTip(){
+  if (typeof skillTip === "undefined" || !skillTip) return;
+  if (skillTip.el) skillTip.el.classList.remove("tipActive");
+  skillTip.el = null; skillTip.color = null; skillTip.skillId = null;
+  var tip = $("skillNameTip");
+  if (tip) tip.classList.remove("show");
+}
+function positionSkillTip(el){
+  var tip = $("skillNameTip");
+  if (!tip || !el) return;
+  var r = el.getBoundingClientRect();
+  var w = tip.offsetWidth, h = tip.offsetHeight;
+  var cx = r.left + r.width / 2;
+  /* centred on the icon, clamped so it never runs off either edge;
+     below the bar with a gap, so the touching finger stays clear */
+  var left = Math.round(Math.max(8,
+    Math.min(cx - w / 2, window.innerWidth - w - 8)));
+  var top = Math.round(r.bottom + 16);
+  if (top + h > window.innerHeight - 8)
+    top = Math.max(8, window.innerHeight - h - 8);
+  tip.style.left = left + "px";
+  tip.style.top = top + "px";
+  tip.style.setProperty("--caret-x",
+    Math.max(14, Math.min(cx - left, w - 14)) + "px");
+}
+function showSkillTip(el){
+  var tip = $("skillNameTip");
+  if (!tip) return;
+  if (!el){ hideSkillTip(); return; }
+  if (skillTip.el === el && tip.classList.contains("show")){
+    positionSkillTip(el);
+    return;
+  }
+  if (skillTip.el) skillTip.el.classList.remove("tipActive");
+  skillTip.el = el;
+  var holder = el.closest ? el.closest(".heldSkills") : null;
+  skillTip.color = holder ? holder.id.replace(/Skills$/, "") : null;
+  skillTip.skillId = el.getAttribute("data-skill-id");
+  el.classList.add("tipActive");
+  tip.textContent = el.getAttribute("data-skill-name") || "";
+  tip.classList.add("show");
+  positionSkillTip(el);
+}
+function refreshSkillTipAfterRender(color){
+  if (typeof skillTip === "undefined" || !skillTip || !skillTip.el) return;
+  if (skillTip.color !== color) return;
+  if (document.contains(skillTip.el)){
+    positionSkillTip(skillTip.el);
+    return;
+  }
+  var holder = $(color + "Skills");
+  var icons = holder ? holder.querySelectorAll(".heldSkill") : [];
+  for (var i = 0; i < icons.length; i++){
+    if (icons[i].getAttribute("data-skill-id") === skillTip.skillId){
+      showSkillTip(icons[i]);
+      return;
+    }
+  }
+  hideSkillTip();
+}
+/* the icon under a point, with the hit area widened a little past
+   the picture (the picture itself does not grow). When the widened
+   areas of neighbours overlap, the closest centre wins, so sliding
+   a finger across the row swaps names at the midpoint. */
+function heldSkillAt(x, y){
+  var icons = document.querySelectorAll("#topBar .heldSkill");
+  var best = null, bestScore = Infinity;
+  for (var i = 0; i < icons.length; i++){
+    var r = icons[i].getBoundingClientRect();
+    if (x < r.left - 5 || x > r.right + 5 ||
+        y < r.top - 9 || y > r.bottom + 9) continue;
+    var dx = x < r.left ? r.left - x : x > r.right ? x - r.right : 0;
+    var dy = y < r.top ? r.top - y : y > r.bottom ? y - r.bottom : 0;
+    var dcx = x - (r.left + r.right) / 2;
+    var dcy = y - (r.top + r.bottom) / 2;
+    var score = (dx + dy) * 1000 + Math.sqrt(dcx * dcx + dcy * dcy);
+    if (score < bestScore){ bestScore = score; best = icons[i]; }
+  }
+  return best;
+}
+(function(){
+  var topBar = $("topBar");
+  if (!topBar) return;
+  function onTopActions(e){
+    return !!(e.target.closest && e.target.closest("#topActions"));
+  }
+  topBar.addEventListener("pointerdown", function(e){
+    if (skillTip.pointerId !== null && e.pointerId !== skillTip.pointerId){
+      /* a second finger while checking a skill must not land on the
+         sound / menu buttons by accident */
+      if (onTopActions(e)){ e.preventDefault(); e.stopPropagation(); }
+      return;
+    }
+    if (onTopActions(e)){ hideSkillTip(); return; }
+    var el = heldSkillAt(e.clientX, e.clientY);
+    if (!el){
+      if (e.pointerType !== "mouse") hideSkillTip();
+      return;
+    }
+    /* claim the gesture: no board pull, no scroll, and sliding onto
+       the menu button then releasing cannot press it, because the
+       pointer stays captured by the bar until it is lifted */
+    e.preventDefault();
+    skillTip.pointerId = e.pointerId;
+    try{ topBar.setPointerCapture(e.pointerId); }catch(err){}
+    showSkillTip(el);
+  });
+  topBar.addEventListener("pointermove", function(e){
+    if (skillTip.pointerId !== null){
+      if (e.pointerId !== skillTip.pointerId) return;
+      e.preventDefault();
+      showSkillTip(heldSkillAt(e.clientX, e.clientY));
+      return;
+    }
+    if (e.pointerType !== "mouse" && e.pointerType !== "pen") return;
+    if (e.buttons) return; /* dragging in from the board: leave it alone */
+    if (onTopActions(e)){ hideSkillTip(); return; }
+    showSkillTip(heldSkillAt(e.clientX, e.clientY));
+  });
+  function endPointer(e){
+    if (skillTip.pointerId === null || e.pointerId !== skillTip.pointerId)
+      return;
+    skillTip.pointerId = null;
+    if (e.type === "pointercancel" || e.pointerType !== "mouse"){
+      hideSkillTip(); /* finger lifted: the name goes away */
+      return;
+    }
+    /* mouse released over an icon: still hovering, keep the name */
+    showSkillTip(heldSkillAt(e.clientX, e.clientY));
+  }
+  topBar.addEventListener("pointerup", endPointer);
+  topBar.addEventListener("pointercancel", endPointer);
+  topBar.addEventListener("pointerleave", function(){
+    if (skillTip.pointerId === null) hideSkillTip();
+  });
+  /* mouse wandering off the bar without crossing it again (e.g.
+     after a captured drag) still dismisses the bubble */
+  document.addEventListener("pointermove", function(e){
+    if (e.pointerType !== "mouse" || skillTip.pointerId !== null) return;
+    if (!skillTip.el) return;
+    if (!(e.target.closest && e.target.closest("#topBar"))) hideSkillTip();
+  });
+  topBar.addEventListener("contextmenu", function(e){
+    if (heldSkillAt(e.clientX, e.clientY)) e.preventDefault();
+  });
+  window.addEventListener("blur", function(){
+    skillTip.pointerId = null;
+    hideSkillTip();
+  });
+  window.addEventListener("resize", function(){
+    if (skillTip.el) positionSkillTip(skillTip.el);
+  });
+})();
 function updateStatus(){
   var inMenu = mode === "menu";
+  if (inMenu) hideSkillTip();
   document.body.classList.toggle("menuMode", inMenu);
   document.body.classList.toggle("playing", !inMenu);
   document.body.classList.toggle("trial", !!trialSkill && !inMenu);
