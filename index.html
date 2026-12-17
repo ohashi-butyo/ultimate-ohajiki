@@ -1047,13 +1047,13 @@
             <button type="button" class="ghost" data-goto="viewMain">← もどる</button>
           </div>
           <ul class="rules">
-            <li><b>操作</b>：自分の石を引っ張って離すと、その反対方向へ弾く。短い引きは細かい位置調整に、強い引きは細かく力を加減できるよ。画面の端まで引いてそのまま待つと、パワーをためられる</li>
-            <li><b>勝敗</b>：相手の石を全部落としたらラウンド勝利（HPで消滅させても同じ）。二人で合計14ターン打ち終わっても決まらなければ、残っている石が多い方、同数なら石の中心までの距離の合計が小さい方の勝ち。3ラウンド先取で優勝。自分の石も落ちるので注意</li>
-            <li><b>スキル</b>：ラウンド前にルーレットで止まった3つから1つ選ぶ。カードに書かれた「効果」と「注意」を読んで選んでね。選んだスキルは次のラウンドにも残って積み重なっていく。対局中は上部の名前の下に両者のスキルがアイコンで並んでいて、1ラウンド1回までのスキルを使い終わると薄くなるよ。枠の色はレアリティで、灰色がコモン、青がレア、紫と金がエピック、特別な金枠がレジェンド。「自分の番に発動」のスキルは、自分の番に盤面のボタンから使える（1ラウンド1回まで）。グングニルは前の番に「予告」して次の番に使うタイプで、滅びのバーストストリームは自分のコマが相手より少ない劣勢のときだけ使えるよ。土遁・土流壁は自分の番に弾いたコマだけを、落ちる場所の壁で一度反射させるよ（相手の番には出ない）。「天鳳」は本編のスキル選択でのみ、1枠あたり0.001%（10万分の1）で出現する。「断捨離」と「ツルツル」か「100禁」を両方持つと<b>断捨離コンボ</b>が発動して、上部のスキル欄に赤いバッジが出る。パワー70%以上で強く弾いて敵に当てると、相手と自分のコマが一緒に消し飛んで相打ちになる（この相打ちは100禁でも助からない）</li>
+            <li><b>操作</b>：自分の石を引っ張って離すと反対方向へ弾く。端まで引いて待つとパワーをためられる</li>
+            <li><b>勝敗</b>：相手の石を全部落とす（HPで消滅させても可）とラウンド勝利。合計14ターンで決まらなければ、残り数→中心までの距離合計で判定。3ラウンド先取で優勝</li>
+            <li><b>スキル</b>：ラウンド前に3つから1つ選び、次ラウンドにも積み重なる。カードの「効果」と「注意」を読んで選んでね。グングニルは予告→次の番、バーストは劣勢のときだけ、土遁・土流壁は自分の番に弾いたコマだけ守る。天鳳は0.001%で出現。断捨離＋ツルツル／100禁で<b>断捨離コンボ</b>（パワー70%以上で当てると相打ち）</li>
             <li><b>スキル一覧</b>
               <ul class="rulesSkills" id="rulesSkills"></ul>
             </li>
-            <li><b>オンライン</b>：2人で同じ合言葉を決めて、先に1人が「部屋を作る」、相手は同じ合言葉で「入る」。合言葉はこの端末に残るので次回もそのまま使える。招待リンクを送れば開くだけで入れるよ。名前とコマの色・形・模様・描いた絵も相手に見えるよ</li>
+            <li><b>オンライン</b>：同じ合言葉で部屋を作る／入る。招待リンクでも入れる。名前とコマの見た目は相手にも見える</li>
           </ul>
           <div class="col">
             <button class="ghost" data-goto="viewMain">← もどる</button>
@@ -1334,99 +1334,99 @@ var score = {black:0, white:0}, streak = 0, lastWinner = null, scoreCounted = fa
 var SKILLS = [
   {id:"jet", name:"ジェットエンジン", rarity:"common", weight:10,
    tag:"常時",
-   desc:"弾く力が1.6倍になり、相手を強く吹き飛ばせる。",
-   risk:"弾いたコマの真後ろ扇形（約70°）にいる味方は、噴射で後ろへ吹き飛んでしまう。位置取りに注意。"},
+   desc:"弾く力が1.6倍になる。",
+   risk:"真後ろの味方は噴射で吹き飛ぶ。"},
   {id:"mashi", name:"オールマイト", rarity:"epic", weight:3.5,
    tag:"常時",
-   desc:"自分のコマが約1.3倍大きく、1.2倍重くなる。近くの味方同士は引っ付いて一緒に動く。",
-   risk:"合計14ターン終わった時、敵が1個でも残っていたら判定に関係なく敗北。敵を全滅させるしかない。"},
+   desc:"コマが約1.3倍大きく1.2倍重くなり、近くの味方同士が引っ付く。",
+   risk:"14ターン終了時に敵が残ると、判定なしで敗北。"},
   {id:"brake", name:"ツルツル", rarity:"common", weight:10,
    tag:"常時",
-   desc:"自分のコマの摩擦がほぼなくなり、弱い一撃でも長く滑って遠くまで届く。断捨離も持つと「断捨離コンボ」が発動し、パワー70%以上で強く弾いて敵に当てると、相手と自分のコマが一緒に消し飛んで相打ちになる。",
-   risk:"止めたい場所で止まりにくい。当てられた時もよく滑るので、そのまま盤外へ落ちやすい。"},
+   desc:"摩擦がほぼなくなり、弱い一撃でも長く滑る。断捨離と合わせると断捨離コンボ（パワー70%以上で当てると相打ち）。",
+   risk:"止まりにくく、当てられると盤外へ落ちやすい。"},
   {id:"danshari", name:"断捨離", rarity:"common", weight:10,
    tag:"常時",
-   desc:"自分のコマが小さくなって狙われにくく、弾く力は1.12倍になる。ツルツルか100禁も持つと「断捨離コンボ」が発動し、パワー70%以上で強く弾いて敵に当てると、相手と自分のコマが一緒に消し飛んで相打ちになる。",
-   risk:"重さが0.15倍しかない。当てても相手はあまり動かず、当てられると遠くまで吹き飛ぶ。コンボの相打ちでは自分のコマも必ず失い、100禁でも助からない。相手の100禁でも相打ちは防げないが、ATフィールドに防がれたら発動しない。"},
+   desc:"コマが小さくなり、弾く力は1.12倍。ツルツルか100禁と合わせると断捨離コンボ（パワー70%以上で当てると相打ち）。",
+   risk:"重さ0.15倍で吹き飛びやすい。相打ちは100禁でも助からない（ATフィールドには防がれる）。"},
   {id:"lifeline", name:"100均の命綱", rarity:"rare", weight:6,
    tag:"ラウンド開始前に設定",
-   desc:"開始前に味方2個を「軸」と「つなぐコマ」に選んで綱で結ぶ。つないだコマは落ちそうになっても軸へ引き戻され、軸が残る限り落ちない。",
-   risk:"軸のコマが落ちると、つないだコマも一緒に落ちてしまう。軸には落ちにくいコマを選ぼう。"},
+   desc:"味方2個を綱で結ぶ。つないだコマは軸が残る限り落ちない。",
+   risk:"軸が落ちると、つないだコマも一緒に落ちる。"},
   {id:"kin", name:"100禁", rarity:"epic", weight:3.5,
    tag:"常時・自動で発動｜1ラウンド1回",
-   desc:"自分のコマが盤外へ落ちるたび50%で抽選し、当たった瞬間にそのコマと相手のランダムなコマ1個の位置が入れ替わる。何回目の落下で当たるかは分からない。断捨離も持つと「断捨離コンボ」が発動し、パワー70%以上で強く弾いて敵に当てると、相手と自分のコマが一緒に消し飛んで相打ちになる。",
-   risk:"外れたらそのコマはそのまま落ちるし、当たる前にラウンドが終わることもある。相手のコマは落ちかけの盤端へ行くので大抵そのまま落ちるが、相手も100禁を持っていると入れ替え返されることがある。断捨離コンボの相打ちでは発動しない。"},
+   desc:"コマが落ちるたび50%で、相手のランダムなコマと位置が入れ替わる。断捨離と合わせると断捨離コンボ（パワー70%以上で当てると相打ち）。",
+   risk:"外れたらそのまま落ちる。相手も100禁だと入れ替え返されることも。相打ちでは発動しない。"},
   {id:"hidden", name:"隠し子", rarity:"epic", weight:3.5,
    tag:"ラウンド開始時",
-   desc:"小さいコマが1個増え、6個で戦える。残り数の判定でも有利になる。",
-   risk:"大きなデメリットはない。子どもは小さい分、ぶつける面積が狭い。"},
+   desc:"小さいコマが1個増えて、6個で戦える。",
+   risk:"子どもは小さい分、当たりにくい。"},
   {id:"hammer", name:"ハンマー投げ", rarity:"rare", weight:6,
    tag:"自分の番に発動｜1ラウンド1回",
-   desc:"軸と回すコマを選ぶと自動で回り始める。6回転までにタップで離すと接線方向へ飛び、回すほど速く強くなる。ガイドの線が当たる相手と、落ちるかどうかを教えてくれる。",
-   risk:"6回転で勝手に飛ぶ。ガイドが赤い時に離すと味方に当たったり、自分が落ちたりする。"},
+   desc:"軸と回すコマを選び、6回転までにタップで離すと接線方向へ飛ぶ。回すほど強い。",
+   risk:"6回転で自動で飛ぶ。ガイドが赤い時は危険。"},
   {id:"rensei", name:"人体錬成", rarity:"epic", weight:3.5,
    tag:"自分の番に発動｜1ラウンド1回",
-   desc:"味方1個を選ぶと、そのコマだけその番に2回弾ける。2回目はターン数に数えない。",
-   risk:"残りの味方からランダムに1個が生贄になって消える。1回目で落ちたら2回目はなし。",
+   desc:"味方1個がその番に2回弾ける（2回目はターン数に数えない）。",
+   risk:"残りの味方1個が生贄になって消える。",
    flavor:"かんのいいガキは嫌いだよ"},
   {id:"kaki", name:"カキフライ", rarity:"rare", weight:6,
    tag:"自分の番に発動｜1ラウンド1回",
-   desc:"味方1個に能力を与える。そのコマが敵に当たると相手はカキフライ化し、そのラウンド中スキルの恩恵を受けられなくなる。",
-   risk:"当たったその手では相手は落ちない。そのラウンド中に当てないと能力は無駄になる。",
+   desc:"味方1個が敵に当たると、相手はそのラウンド中スキルの恩恵を失う。",
+   risk:"当てたその手では相手は落ちない。",
    flavor:"旬のいい牡蠣はフライだよ"},
   {id:"wild", name:"ワイルド・スピード", rarity:"epic", weight:3.5,
    tag:"自分の番に発動｜1ラウンド1回",
-   desc:"味方1個を車にし、指で描いた道筋を走らせる。道中のコマを押しのけ、最後に爆発して周りを吹き飛ばす。",
-   risk:"車になったコマは爆発で失われる。味方も巻き込むし、道筋には長さの上限がある。"},
+   desc:"味方1個を車にして、描いた道筋を走らせ、最後に爆発させる。",
+   risk:"車は爆発で失われ、味方も巻き込む。"},
   {id:"burst", name:"滅びのバーストストリーム", rarity:"epic", weight:3.5,
    tag:"自分の番に発動｜1ラウンド1回",
-   desc:"自分のコマが相手より少ない劣勢のときだけ使える。ボタンを押してからコマを弾くと、盤の枠を掴んで現れたドラゴンが弾いた方向の一直線上6マス先までビームで撃ち、線上のコマを敵も味方もまとめて吹き飛ばす。",
-   risk:"同数や優勢のときは使えない。味方も消し飛ぶので、狙う前に直線上6マス以内に味方がいないか確認しよう。"},
+   desc:"劣勢（自分のコマが相手より少ない）のときだけ使える。弾いた方向の直線上6マスまでビームで吹き飛ばす。",
+   risk:"線上の味方も吹き飛ぶ。"},
   {id:"gungnir", name:"グングニル", rarity:"epic", weight:3.5,
    tag:"予告して次の番に発動｜1ラウンド1回",
-   desc:"自分の番に「予告」しておくと、次の自分の番に使える。予告した番は普通に弾けて、相手には準備したことだけが伝わる（どのコマで・どの方向かは分からない）。発動できる番にボタンを押してからコマを弾くと、オレンジ色の渦巻きドリルのような巨大な槍をまとって、回らずに一直線に突進する。最初に当たったコマ1個だけを敵も味方も串刺しにして一緒に運び、通った軌跡の両側では垂直方向に風圧がかかって、近くのコマが軌跡から離れる方向へ吹き飛ぶ。",
-   risk:"予告した次の番に使わないと予告は消えて、もう一度予告からやり直しになる。串刺しにできるのは最初に当たった1個だけ。勢いが強すぎると串刺しにした相手と一緒に自分も落ちるし、軌跡の両側に味方がいると風圧で吹き飛ばしてしまう。ATフィールドには防がれる。龍の舞を持っていると、龍の舞で回ってから突進する。",
+   desc:"前の番に「予告」し、次の番に発動。一直線に突進して最初の1個を串刺しにし、両側を風圧で吹き飛ばす。予告は相手に準備だけ伝わる。",
+   risk:"次の番に使わないと予告は消える。味方も串刺し・風圧の対象。ATフィールドには防がれる。",
    flavor:"渦巻く神槍、貫け"},
   {id:"atfield", name:"ATフィールド", rarity:"epic", weight:3.5,
    tag:"自分の番に発動｜1ラウンド1回",
-   desc:"味方1個を選ぶとATフィールドを張る。そのコマが他のコマにぶつかられた時、1回だけオレンジ色のバリアが展開して微動だにしない。ぶつかってきたコマは壁に当たったように跳ね返る。",
-   risk:"防げるのはぶつかられた1回だけ。ビームや爆発で吹き飛ばされるのは防げないし、自分で弾いて落ちるのも防げない。カキフライ化すると消えてしまう。",
+   desc:"味方1個にバリアを張り、ぶつかられた時1回だけ微動だにせず相手を跳ね返す。",
+   risk:"ビーム・爆発・自分で落ちるのは防げない。",
    flavor:"心の壁"},
   {id:"naru", name:"成る", rarity:"rare", weight:6,
    tag:"自分の番に発動｜1ラウンド1回",
-   desc:"味方1個を「成り候補」に指定する。そのコマが相手陣地3マス以内に入ると裏返って成り、将棋の駒の姿になる。成ったコマはオールマイトと同じ性能（約1.3倍大きく、1.2倍重く、近くの味方を引きずる）になる。",
-   risk:"成る前に候補が落ちたら、そのラウンドは成れない。成れるのは指定した1個だけ。カキフライ化すると候補も成った姿も失われる。"},
+   desc:"味方1個を指定し、相手陣地3マス以内に入ると成ってオールマイト性能になる。",
+   risk:"成る前に落ちたら、そのラウンドは成れない。"},
   {id:"ryu", name:"龍の舞", rarity:"rare", weight:6,
    tag:"常時・自動で発動",
-   desc:"コマを弾くたび、自分のいた場所を軸に、大きく時計回りにぐるっと一周回ってから、弾いた方向へまっすぐ飛んでいく。回転の勢いで弾いた時より速く飛ぶ。回る向きはいつも同じ（時計回り）。回数制限なし。",
-   risk:"回り終わるまで飛んでいけない。弱く弾いてそっと置くこともできないし、回る円が大きいぶん、盤の端の近くで弾くと回っている途中で盤の外に出てそのまま落ちやすい。飛び出す位置も元の場所からかなり横にずれる。グングニルと合わせると、回ってからグングニルで突進する。ハンマー投げで飛ぶ時と、カキフライ化したコマは回らない。",
+   desc:"弾くたび時計回りに一周回ってから、速くなって飛ぶ。回数制限なし。",
+   risk:"そっと置けず、端の近くでは回る途中で落ちやすい。",
    flavor:"舞え、龍巻"},
   {id:"bat", name:"バット", rarity:"rare", weight:6,
    tag:"常時・自動で発動",
-   desc:"打ったコマが敵コマに当たった直後、相手が少しノックバックしたタイミングで、そのコマが120°の範囲でバットを振る。振った範囲内の敵コマに当たれば、ホームランみたいに大きく吹き飛ばす。吹き飛んだ敵は弧を描いて飛んでいく。味方には当たらない。敵に当てずに止まった時も、止まった場所で振る。吹き飛ばす強さは弾いた強さで変わる。軽く弾くと弱い一振り、全力で弾くと今までより強いホームランになる。バットの軌跡が太く明るいほど強い。回数制限なし。",
-   risk:"そっと当てただけではあまり飛ばない。振るのは打ったコマだけ。振る範囲と届く距離の外に敵がいれば空振りで終わるし、打ったコマが落ちたりカキフライ化したりしたら振れない。吹き飛ばす方向は敵のいる方向なので、飛ぶ先が盤の中央だと落ちないこともある。",
+   desc:"敵に当たった後（または止まった場所で）120°の範囲を振り、範囲内の敵をホームランで吹き飛ばす。弾いた強さで威力が変わる。",
+   risk:"軽く弾くと弱い。範囲外の敵には空振り。",
    flavor:"かっとばせ！"},
   {id:"suiken", name:"酔拳", rarity:"rare", weight:6,
    tag:"常時・自動で発動",
-   desc:"弾く力がジェットエンジン並みの1.6倍になる。ただし最初から酔っていて、弾いたコマが飛んでいく角度がランダムにブレる。序盤でも±8°ほど、残り手数が減るほど急に広がって、最後の1手では±55°ほどまで。ほっぺの赤さとコマの揺れで酔い具合が分かる。狙いの扇形がブレる範囲。",
-   risk:"序盤から狙いがずれるし、終盤は狙った方向に飛ぶとは限らない。味方に当たったり、自分が端へ飛んで落ちたりすることもある。ハンマー投げで飛ぶ角度もブレる。カキフライ化したコマは酔いも力も失う。",
+   desc:"弾く力1.6倍だが、飛ぶ角度がブレる（序盤±8°→最後±55°）。ほっぺと揺れで酔い具合が分かる。",
+   risk:"終盤は狙った方向に飛ぶとは限らない。",
    flavor:"酔えば酔うほど強い"},
   {id:"hp", name:"HP", rarity:"rare", weight:6,
    tag:"常時・自動で発動",
-   desc:"自分のコマ全てにHP（ハート3つ）が付く。敵コマに当てると、その敵にもHPを押し付ける。HPのあるコマは、敵に当てられた時にハートが1つ減り、3回当てられるとその場で消滅する。押し付けた当たり自体も1回に数えるので、押し付けられた敵は残り2つから始まる。自分から敵に当てに行っても減らない。相手に当てられたコマが、その反動で別の敵コマにぶつかったら、その別の敵もハートが1つ減る（連鎖当たり。少し弱めの当たりでも連鎖なら数える）。バットで打たれた時も1つ減る。グングニルの風圧みたいな間接的なものでは減らないし、風圧で吹き飛んで敵にぶつかっても、その敵のハートは減らない。ハートはコマの上に表示される。回数制限なし。",
-   risk:"自分のコマも敵に当てられるたびハートが減る。ハートが1つのコマは、次に当てられた瞬間に消滅してしまう。自分から当てに行く分には減らない。味方同士の当たりや、そっと触れる程度では減らない。消滅は落下じゃないので100禁や命綱では助からず、カキフライ化してもハートは消えない。軸のコマが消滅したら、つないだコマも一緒に落ちる。",
+   desc:"自分のコマにハート3つ。敵に当てると相手にも付き、敵に当てられるたび1つ減って0で消滅。反動・風圧・爆発などで動いたコマが当たっても減る。",
+   risk:"自分のコマも当てられるたび減る（自分から当てる分は減らない）。消滅は100禁・命綱で助からない。",
    flavor:"ハートを押し付けろ"},
   {id:"doton", name:"土遁・土流壁", rarity:"epic", weight:3.5,
    tag:"常時・自動で発動｜自分の番だけ",
-   desc:"自分の番に弾いたコマが盤外へ落ちそうになると、落ちる場所に土の壁が一度だけ現れて、そのコマを盤内へ反射する。弾いたコマ専用で、相手の番には壁は出ない。ハンマー投げで飛んだコマや、龍の舞・グングニルで進むコマにも出る。",
-   risk:"守れるのは弾いたコマだけ。味方が落ちそうでも壁は出ないし、相手の番に当てられたコマも守れない。反射したコマが味方に当たったり、もう一度端へ行けば落ちる。カキフライ化したコマと、断捨離コンボで相打ちになったコマには出ない。",
+   desc:"自分の番に弾いたコマが落ちそうな時、一度だけ土の壁で反射する。",
+   risk:"守れるのは弾いたコマだけ。相手の番には出ない。",
    flavor:"落ちる所に、壁"},
   /* 天鳳 never comes from the weighted pool: drawOffers rolls it
      separately at exactly 0.001% for every single offer slot */
   {id:"tenhou", name:"天鳳", rarity:"legend", weight:0,
    tag:"選んだ瞬間",
-   desc:"選んだ瞬間にそのラウンドを即勝利する。コマを弾く必要はない。",
-   risk:"相手も同時に選んだら引き分けでノーカウント。出現は1枠あたり0.001%だけ。",
+   desc:"選んだ瞬間にそのラウンドを即勝利する。",
+   risk:"相手も同時に選んだら引き分け。出現率0.001%。",
    flavor:"レジェンド｜0.001%・選んだ瞬間に即勝利"}
 ];
 var TENHOU_CHANCE = 0.00001; // 0.001% = 1 in 100,000, per offer slot
@@ -2134,9 +2134,9 @@ function applyGungnirWind(o, perp, speed){
   spear.windApplied[o.id] = true;
   var side = gungnirWindSide(perp, o.id, spear.stoneId);
   var imp = gungnirWindImpulse(Math.abs(perp), speed, o.mass);
-  /* HP: wind pressure is indirect — it never cracks a heart, and
-     crashing into an enemy on the gust does not crack that
-     enemy's heart either (hpIndirect, spent on that contact) */
+  /* HP: the gust itself cracks no heart, but a stone blown by it
+     into an enemy cracks that enemy's heart (hpIndirect marks the
+     borrowed momentum; the contact counts like a rebound chain) */
   o.hpIndirect = true;
   o.hpChainFrom = null; o.hpChainUntil = 0;
   o.vx += -spear.uy * side * imp;
@@ -2365,8 +2365,8 @@ function skewerStone(o){
      victim is imposed on and cracks one heart; the carrier
      charged in itself, so it cracks nothing. A victim vanishing
      here simply leaves the shaft. The carried victim crashing
-     on after release is indirect, so that contact cracks no
-     heart either. */
+     into an enemy after release also cracks that enemy's heart
+     (hpIndirect: borrowed momentum counts like a rebound chain). */
   if (o.color !== carrier.color){
     hpImpose(carrier, o);
     hpDamage(o);
@@ -2394,10 +2394,15 @@ function skewerStone(o){
    (and is imposed on first if the rebounding stone holds HP), even
    on a gentler contact than a fresh hit needs. Direct weapon
    hits count the same way: a bat hit (and the グングニル skewer)
-   cracks the victim's heart, while indirect pressure like the
-   グングニル wind never does, not even when the gust slams a stone
-   into an enemy (hpIndirect marks that borrowed momentum until the
-   contact or the stop spends it). Ally contact and soft touches
+   cracks the victim's heart. Indirect movement counts too: a
+   stone moved by anything other than a flick — blown by the
+   グングニル wind, launched by the bat, carried on the spear,
+   blasted by an explosion, beam or jet exhaust — cracks the
+   heart of an enemy it crashes into, at the same gentler
+   threshold as a rebound chain (hpIndirect marks that borrowed
+   momentum until the contact or the stop spends it; the wind,
+   beam or blast itself, with no stone contact, cracks nothing).
+   Ally contact and soft touches
    never count, a deployed ATフィールド and a just-fried stone's
    shield refuse the contact, and a brief grace after each heart
    lost stops one rattling cluster from draining all three.
@@ -2451,19 +2456,20 @@ function hpVanish(s){
   updateStatus();
 }
 /* one solid enemy contact: the stone that was hit cracks one
-   heart — never the stone that charged in. Only a stone actually
-   moving into the enemy under its own momentum, not carried there
-   by wind, bat flight or the spear, lands that hit (and imposes
-   hearts first if it holds HP). Head-on, both were moving in, so
-   each was hit by the other and both crack one.
-   Rebound chain: a stone struck by an enemy is marked for a short
-   while. If that rebound carries it into a DIFFERENT enemy, the
-   second enemy cracks a heart as well — from a gentler closing
-   speed than a fresh hit, because the chain contact is usually
-   slower — and the second enemy is marked in turn, so the chain
-   can keep running through a cluster. Borrowed momentum never
-   starts a chain: a stone slammed in by wind, bat flight or the
-   spear neither cracks the stone it meets nor marks it. */
+   heart — never the stone that charged in. Any stone actually
+   moving into the enemy lands that hit (and imposes hearts
+   first if it holds HP), whether it was flicked there or moved
+   by something else. Head-on, both were moving in, so each was
+   hit by the other and both crack one.
+   Rebound chain and indirect movement: a stone struck by an
+   enemy is marked for a short while, and a stone moved by wind,
+   bat flight, the spear, an explosion, a beam or jet exhaust
+   carries hpIndirect. If that borrowed momentum carries it into
+   a DIFFERENT enemy, the second enemy cracks a heart as well —
+   from a gentler closing speed than a fresh hit, because the
+   chain contact is usually slower — and the second enemy is
+   marked in turn, so the chain can keep running through a
+   cluster. */
 function hpContact(a, b, aApproach, bApproach, closing, aWall, bWall){
   if (a.color === b.color || closing < HP_CHAIN_HIT_MIN) return;
   var now = performance.now();
@@ -2472,25 +2478,29 @@ function hpContact(a, b, aApproach, bApproach, closing, aWall, bWall){
   var bChain = !!(b.hpChainFrom && b.hpChainFrom !== a.id &&
                   now < b.hpChainUntil);
   var solid = closing >= HP_HIT_MIN;
-  var aIndirect = !!a.hpIndirect, bIndirect = !!b.hpIndirect;
-  var aSelf = !aWall && !a.hpIndirect &&
-              ((solid && aApproach > 60) || (aChain && aApproach > 25));
-  var bSelf = !bWall && !b.hpIndirect &&
-              ((solid && bApproach > 60) || (bChain && bApproach > 25));
+  /* a hit lands on a solid contact, or on a gentler one when the
+     stone arrives on borrowed momentum: a rebound chain, or
+     indirect movement (wind, bat flight, spear carry, explosion,
+     beam, jet exhaust) marked hpIndirect */
+  var aHit = !aWall &&
+             ((solid && aApproach > 60) ||
+              ((aChain || a.hpIndirect) && aApproach > 25));
+  var bHit = !bWall &&
+             ((solid && bApproach > 60) ||
+              ((bChain || b.hpIndirect) && bApproach > 25));
   if (aApproach > 60) a.hpIndirect = false; // borrowed momentum spent
   if (bApproach > 60) b.hpIndirect = false;
-  if (aSelf && !bWall){ hpImpose(a, b); hpDamage(b); }
-  if (b.alive && bSelf && !aWall){ hpImpose(b, a); hpDamage(a); }
+  if (aHit && !bWall){ hpImpose(a, b); hpDamage(b); }
+  if (b.alive && bHit && !aWall){ hpImpose(b, a); hpDamage(a); }
   /* mark whoever was genuinely struck by the other stone, so its
-     rebound into the next enemy counts. A deployed ATフィールド
-     refuses the hit, so neither side is marked through it. */
-  if (solid && aApproach > 40 && !aWall && !bWall && !aIndirect &&
-      b.alive){
+     rebound into the next enemy counts too. A deployed
+     ATフィールド refuses the hit, so neither side is marked
+     through it. */
+  if (aHit && !bWall && b.alive){
     b.hpChainFrom = a.id;
     b.hpChainUntil = now + HP_CHAIN_MS;
   }
-  if (solid && bApproach > 40 && !aWall && !bWall && !bIndirect &&
-      a.alive){
+  if (bHit && !aWall && a.alive){
     a.hpChainFrom = b.id;
     a.hpChainUntil = now + HP_CHAIN_MS;
   }
@@ -7417,6 +7427,7 @@ function fire(stone, vx, vy, fromRemote, opts){
     var victims = jetVictims(stone, ux, uy);
     victims.forEach(function(o){
       var blast = jetBlastSpeed(stone, o, frac);
+      o.hpIndirect = true; // HP: blown into an enemy, that enemy cracks a heart
       o.vx += -ux * blast; o.vy += -uy * blast;
     });
     // visible exhaust burst, so the other player sees where it went too
@@ -7443,6 +7454,7 @@ function fire(stone, vx, vy, fromRemote, opts){
         var dx = o.x - stone.x, dy = o.y - stone.y;
         var side = dx * -buy + dy * bux; // signed offset from the line
         var power = 1080 / Math.pow(Math.max(0.12, o.mass || 1), 0.35);
+        o.hpIndirect = true; // HP: beamed into an enemy, that enemy cracks a heart
         o.vx += bux * power + -buy * Math.sign(side) * 130;
         o.vy += buy * power + bux * Math.sign(side) * 130;
         var osp = Math.hypot(o.vx, o.vy);
@@ -8865,7 +8877,7 @@ function guidanceText(){
     return "酔拳：威力1.6倍・ブレ最大±" +
       Math.round(suikenMaxDevDeg(turn, remainingTurns())) + "°";
   if (phase === "aim" && hasSkill(turn, "hp"))
-    return "HP：当てられた側♥-1・連鎖も数える";
+    return "HP：当てられた側♥-1・反動や風圧の当たりも数える";
   if (phase === "aim" && hasSkill(turn, "doton"))
     return "土遁・土流壁：落ちる所に一度だけ壁";
   if (phase === "aim" && comboActive(turn))
@@ -9480,9 +9492,9 @@ function applyBatHit(sw){
        imposed on and cracks one heart; a stone that vanishes is
        not launched. The batter cracks nothing for swinging (and
        the grace after the stone contact on the way in stops the
-       same victim losing two hearts to one shot). Crashing on
-       after the home-run flight is indirect, so that contact
-       cracks no heart either. */
+       same victim losing two hearts to one shot). Crashing into
+       an enemy after the home-run flight also cracks that
+       enemy's heart (hpIndirect counts like a rebound chain). */
     hpImpose(batter, o);
     hpDamage(o);
     if (!o.alive) return;
@@ -9772,6 +9784,7 @@ function explodeCar(){
     if (d < 1){ ux = Math.cos(drive.angle); uy = Math.sin(drive.angle); }
     else { ux = dx / d; uy = dy / d; }
     var blast = 280 + 980 * Math.pow(1 - d / WILD_BLAST_R, 1.15);
+    s.hpIndirect = true; // HP: blasted into an enemy, that enemy cracks a heart
     s.vx += ux * blast;
     s.vy += uy * blast;
     var sp = Math.hypot(s.vx, s.vy);
