@@ -2077,7 +2077,8 @@ var ryuRipples = [];     // 龍の舞: ripples {x, y, t0, maxR}
 var ryuDropClock = 0;    // last droplet spawn time (visual only)
 var batSwings = [];      // バット: live swings {stoneId, color, age, aim, sign, hitIds}
 var batPending = null;   // バット: shot stone that will swing {stoneId, color, ux, uy, foeId, wait} — foeId set on enemy contact, then it swings after a short knockback delay; otherwise it swings once the shot settles
-var batFx = [];          // バット: {x, y, t0} home-run pop
+var batFx = [];          // バット: {x, y, t0, power} impact pop (カキーン！)
+var homeRunFx = null;    // バットで飛ばした敵が場外に落ちた時だけの大きな演出（複数でも1つにまとめる）
 var suikenFx = [];       // 酔拳: {x, y, ux, uy, dev, t0} wobble launch pop
 var hpFx = [];           // HP: {x, y, t0, text, big, burst, seed} impose / hurt / vanish pops
 var HP_MAX = 3;          // hearts per HP stone: three hits taken and it vanishes
@@ -2192,6 +2193,7 @@ function tryKinSwap(s){
   if (kinRoll(key) >= KIN_CHANCE) return false; // missed: it just falls
   var target = pool[Math.floor(kinRoll(key + "|target") * pool.length)];
   skillUses[s.color].kin++;
+  s.batLaunch = null; target.batLaunch = null; // swapped falls are not home runs
   if (isRyuOrbiting(s)) ryuOrbit = null; // swapped away: dance over
   detachFromSpear(s); // off the shaft, whichever end it was on
   var sx = s.x, sy = s.y, svx = s.vx, svy = s.vy, sSpin = s.spin || 0;
@@ -3167,7 +3169,7 @@ function makeStone(id, color, x, y, isChild){
           comboDoomed:false, airT:0, airDur:0,
           naruCandidate:false, promoted:false,
           hp:null, hpHurtT:0,
-          batPower:0,
+          batPower:0, batLaunch:null, // set only while a バット hit is carrying this stone
           carStyle:null, carAngle:0, driving:false,
           r:stoneRadius(color), mass:stoneMass(color)};
   if (isChild) st.r = Math.max(16, st.r * 0.62); // only the child is small;
@@ -3291,7 +3293,7 @@ function resetStones(){
   gungnirCharging = null; gungnirAutoPending = null;
   clearTimeout(gungnirAutoTimer); gungnirNoticeFx = [];
   ryuOrbit = null; ryuFx = []; ryuDrops = []; ryuRipples = [];
-  batSwings = []; batPending = null; batFx = []; suikenFx = [];
+  batSwings = []; batPending = null; batFx = []; homeRunFx = null; suikenFx = [];
   dotonShot = null; dotonFx = [];
   comboShot = null; comboFx = [];
   winner = null; aiming = null; pendingState = null;
@@ -3659,6 +3661,42 @@ function batHitSound(){ // the crack of a home run
     o.connect(g2); g2.connect(masterGain); o.start(t); o.stop(t + 0.38);
   });
   boom();
+}
+function homeRunSound(){ // the fanfare when a batted stone leaves the board
+  if (!soundOn) return;
+  var ac = audio(); if (!ac) return;
+  var t = ac.currentTime;
+  /* rising whistle, like the ball sailing out */
+  var wh = ac.createOscillator(), wg = ac.createGain();
+  wh.type = "sine";
+  wh.frequency.setValueAtTime(880, t);
+  wh.frequency.exponentialRampToValueAtTime(1760, t + 0.28);
+  wg.gain.setValueAtTime(0.0001, t);
+  wg.gain.exponentialRampToValueAtTime(0.05, t + 0.05);
+  wg.gain.exponentialRampToValueAtTime(0.001, t + 0.34);
+  wh.connect(wg); wg.connect(masterGain);
+  wh.start(t); wh.stop(t + 0.38);
+  /* pop fanfare: do-mi-sol-do, then a bright held chord */
+  [523.25, 659.25, 783.99, 1046.5].forEach(function(fr, k){
+    var o = ac.createOscillator(), g = ac.createGain();
+    o.type = "square"; o.frequency.value = fr;
+    var st = t + 0.06 + k * 0.09;
+    g.gain.setValueAtTime(0.0001, st);
+    g.gain.exponentialRampToValueAtTime(0.075, st + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.001, st + 0.24);
+    o.connect(g); g.connect(masterGain);
+    o.start(st); o.stop(st + 0.28);
+  });
+  [1046.5, 1318.5, 1568].forEach(function(fr){
+    var o = ac.createOscillator(), g = ac.createGain();
+    o.type = "triangle"; o.frequency.value = fr;
+    var st = t + 0.44;
+    g.gain.setValueAtTime(0.0001, st);
+    g.gain.exponentialRampToValueAtTime(0.06, st + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.001, st + 0.55);
+    o.connect(g); g.connect(masterGain);
+    o.start(st); o.stop(st + 0.6);
+  });
 }
 function atFieldSound(big){ // ATフィールド: a rising harmonic hum as the
   if (!soundOn) return;     // octagonal barrier unfolds
@@ -6882,14 +6920,122 @@ function drawBatSwing(t){
                   Math.max(50, Math.min(BOARD_H - 50, ty)));
     if (viewFlipped()) ctx.rotate(Math.PI);
     ctx.scale(pop, pop);
-    ctx.font = "900 58px 'M PLUS Rounded 1c',sans-serif";
+    ctx.font = "900 46px 'M PLUS Rounded 1c',sans-serif";
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.lineWidth = 11; ctx.strokeStyle = "rgba(255,244,214,.95)";
-    ctx.strokeText("ホームラン！", 0, 0);
+    ctx.lineWidth = 10; ctx.strokeStyle = "rgba(255,244,214,.95)";
+    ctx.strokeText("カキーン！", 0, 0);
     ctx.fillStyle = "#b3541e";
-    ctx.fillText("ホームラン！", 0, 0);
+    ctx.fillText("カキーン！", 0, 0);
     ctx.restore();
   });
+}
+/* ホームラン！ show: flash-game pop — a starburst and a huge
+   tilted banner slam in over the board centre, confetti bursts
+   around it, and a dashed gold trail arcs from where the bat met
+   the stone to where it left the board. One show at a time;
+   extra falls just raise the count. The shake is the usual mild
+   one, and reduced motion gets a plain fade. */
+function drawHomeRunFx(t){
+  var fx = homeRunFx;
+  if (!fx) return;
+  var age = t - fx.t0;
+  if (age >= fx.dur){ homeRunFx = null; return; }
+  var prog = age / fx.dur;
+  var alpha = prog < 0.06 ? prog / 0.06
+            : prog > 0.78 ? Math.max(0, 1 - (prog - 0.78) / 0.22) : 1;
+  var vs = viewSign();
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  /* trajectory trail: hit point -> fall point, bowed outward */
+  var mx = (fx.fromX + fx.x) / 2, my = (fx.fromY + fx.y) / 2;
+  var tdx = fx.x - fx.fromX, tdy = fx.y - fx.fromY;
+  var td = Math.hypot(tdx, tdy) || 1;
+  var cxp = mx - tdy / td * td * 0.16, cyp = my + tdx / td * td * 0.16;
+  ctx.beginPath();
+  ctx.moveTo(fx.fromX, fx.fromY);
+  ctx.quadraticCurveTo(cxp, cyp, fx.x, fx.y);
+  ctx.strokeStyle = "rgba(245,158,11,.85)";
+  ctx.lineWidth = 6; ctx.lineCap = "round";
+  ctx.setLineDash([2, 20]);
+  ctx.lineDashOffset = reducedMotion ? 0 : -age / 14;
+  ctx.stroke();
+  ctx.setLineDash([]);
+  /* sparkle at the exit point */
+  var tw = reducedMotion ? 1 : 0.75 + Math.sin(age / 70 + fx.seed) * 0.25;
+  ctx.save();
+  ctx.translate(fx.x, fx.y);
+  ctx.rotate(fx.seed + (reducedMotion ? 0 : age / 500));
+  ctx.fillStyle = "#facc15";
+  ctx.beginPath();
+  for (var si = 0; si < 8; si++){
+    var sa = si * Math.PI / 4, sr = (si % 2 ? 16 : 44) * tw;
+    if (si === 0) ctx.moveTo(Math.cos(sa) * sr, Math.sin(sa) * sr);
+    else ctx.lineTo(Math.cos(sa) * sr, Math.sin(sa) * sr);
+  }
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+  /* banner at board centre, readable from either side */
+  ctx.translate(BOARD_W / 2, BOARD_H / 2 - vs * 30);
+  if (viewFlipped()) ctx.rotate(Math.PI);
+  var popT = Math.min(1, age / 340);
+  var pop = reducedMotion ? 1
+    : 0.3 + 0.7 * (1 + 2.2 * Math.pow(popT - 1, 3) +
+                   1.2 * Math.pow(popT - 1, 2)); // ease-out-back slam
+  ctx.rotate(reducedMotion ? 0 : -0.055);
+  /* starburst behind the words */
+  ctx.save();
+  ctx.scale(pop, pop);
+  ctx.rotate(reducedMotion ? 0 : age / 2600);
+  ctx.fillStyle = "rgba(250,204,21,.5)";
+  ctx.beginPath();
+  for (var ri = 0; ri < 24; ri++){
+    var ra = ri * Math.PI / 12, rr = ri % 2 ? 300 : 430;
+    if (ri === 0) ctx.moveTo(Math.cos(ra) * rr, Math.sin(ra) * rr * 0.42);
+    else ctx.lineTo(Math.cos(ra) * rr, Math.sin(ra) * rr * 0.42);
+  }
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+  /* confetti around the banner (screen-down is +y * viewSign,
+     and we are already rotated for the flipped view) */
+  if (!reducedMotion) fx.parts.forEach(function(pt){
+    var pa = age / 1000 - pt.delay;
+    if (pa < 0) return;
+    var px = pt.ox + pt.vx * pa;
+    var py = pt.oy + pt.vy * pa + 620 * pa * pa;
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.rotate(pt.rot + pt.vr * pa);
+    ctx.globalAlpha = alpha * Math.max(0, 1 - pa / 1.5);
+    ctx.fillStyle = pt.color;
+    ctx.fillRect(-pt.w / 2, -pt.h / 2, pt.w, pt.h);
+    ctx.restore();
+  });
+  ctx.scale(pop, pop);
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.font = "900 132px 'M PLUS Rounded 1c',sans-serif";
+  ctx.lineJoin = "round";
+  ctx.fillStyle = "rgba(120,53,15,.55)";
+  ctx.fillText("ホームラン！", 7, 10);
+  ctx.lineWidth = 26; ctx.strokeStyle = "#fff7e0";
+  ctx.strokeText("ホームラン！", 0, 0);
+  var grad = ctx.createLinearGradient(0, -70, 0, 70);
+  grad.addColorStop(0, "#fbbf24");
+  grad.addColorStop(0.55, "#f97316");
+  grad.addColorStop(1, "#dc2626");
+  ctx.fillStyle = grad;
+  ctx.fillText("ホームラン！", 0, 0);
+  /* sub-pill: how many went out */
+  var sub = fx.count > 1 ? fx.count + "個まとめて場外！" : "場外へ飛んだ！";
+  ctx.font = "800 44px 'M PLUS Rounded 1c',sans-serif";
+  var subW = ctx.measureText(sub).width + 56;
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(-subW / 2, 92, subW, 68, 34);
+  else ctx.rect(-subW / 2, 92, subW, 68);
+  ctx.fillStyle = "#1d4ed8"; ctx.fill();
+  ctx.lineWidth = 6; ctx.strokeStyle = "#fff7e0"; ctx.stroke();
+  ctx.fillStyle = "#ffffff";
+  ctx.fillText(sub, 0, 128);
+  ctx.restore();
 }
 /* グングニル予告: the declaration takes over the whole board —
    an orange vortex, hazard bands top and bottom and a huge
@@ -7360,6 +7506,7 @@ function render(t){
   drawRyuOver(t);
   drawRyuWater(t);
   drawBatSwing(t);
+  drawHomeRunFx(t);
   drawGungnirNoticeFx(t);
   drawGungnirNoticeFrame(t);
   drawSuikenFx(t);
@@ -7595,6 +7742,7 @@ function stepPhysics(dt){
          move. It is caught at the edge and bounced back in, however
          hard it was hit; from the next move it falls like any stone. */
       if (s.kakiShield){
+        s.batLaunch = null; // caught at the edge: no longer flying out
         if (s.x < EDGE + 4){ s.x = EDGE + 4; s.vx = Math.abs(s.vx) * 0.38 + 60; }
         if (s.x > BOARD_W - EDGE - 4){ s.x = BOARD_W - EDGE - 4; s.vx = -Math.abs(s.vx) * 0.38 - 60; }
         if (s.y < EDGE + 4){ s.y = EDGE + 4; s.vy = Math.abs(s.vy) * 0.38 + 60; }
@@ -7616,6 +7764,7 @@ function stepPhysics(dt){
         }
       }
       if (rope){
+        s.batLaunch = null; // hauled back in: no longer flying out
         var anchor = stoneById(rope.axisId);
         s.x = Math.max(EDGE + 4, Math.min(BOARD_W - EDGE - 4, s.x));
         s.y = Math.max(EDGE + 4, Math.min(BOARD_H - EDGE - 4, s.y));
@@ -7646,6 +7795,7 @@ function stepPhysics(dt){
       if (isRyuOrbiting(s)) ryuOrbit = null; // fell mid-dance: no launch
       s.alive = false; s.falling = true; s.fallT = 0;
       clack(0.5);
+      maybeHomeRun(s); // only a stone the bat itself launched counts
       dragRopePartners(s); // an axis takes its tied stone down with it
       if (spearRiders){
         /* the carrier left the board: everyone still skewered on
@@ -8302,6 +8452,7 @@ function finishTurn(){
   stones.forEach(function(s){ s.airT = 0; });
   comboShot = null;
   stones.forEach(function(s){
+    s.batLaunch = null; // the shot is over: bat credit does not carry over
     s.kakiShield = false; // fried shield was for that move
     s.comboDoomed = false; // a stone the rope or the fry saved is safe again
   });
@@ -8402,7 +8553,7 @@ function applyState(msg){
   hpPairs = {};
   gungnirArmed = null; spear = null; dotonShot = null;
   ryuOrbit = null; batSwings = []; batPending = null;
-  stones.forEach(function(s){ s.driving = false; s.carStyle = null; s.airT = 0; });
+  stones.forEach(function(s){ s.driving = false; s.carStyle = null; s.airT = 0; s.batLaunch = null; });
   if (msg.skillUses && typeof msg.skillUses === "object"){
     ["black", "white"].forEach(function(c){
       var mu = msg.skillUses[c];
@@ -9618,7 +9769,7 @@ function guidanceText(){
       return "龍の舞：大きく回ってからグングニル突進！";
     return "龍の舞：大きく回ってからまっすぐ飛ぶ！";
   }
-  if (batSwings.length) return "バットを振る！当たればホームラン！";
+  if (batSwings.length) return "バットを振る！カキーンと飛ばせ！";
   if (phase === "drive" && drive)
     return carSpec(drive.style).name + "が走ってる！";
   if (skillSelect){
@@ -9660,7 +9811,7 @@ function guidanceText(){
   if (phase === "aim" && hasSkill(turn, "ryu"))
     return "龍の舞：大きく回ってからまっすぐ飛ぶ";
   if (phase === "aim" && hasSkill(turn, "bat"))
-    return "バット：強く弾くほど強いホームラン（90°振る）";
+    return "バット：マックスで約3マス飛ばす（90°振る）場外ならホームラン！";
   if (phase === "aim" && hasSkill(turn, "suiken"))
     return "酔拳：威力1.6倍・ブレ最大±" +
       Math.round(suikenMaxDevDeg(turn, remainingTurns())) + "°";
@@ -10210,8 +10361,12 @@ function grantNaru(color, stone, send){
    terminals run the same physics from the same shot, so the
    same contact and swing happen on both sides; the host's
    settled state confirms. The launch speed scales with how hard
-   the stone was flicked (0.35x gentle, 1.10x full power); a hammer
-   release counts its hammer speed, 龍の舞's boost does not. */
+   the stone was flicked (0.35x gentle, 1.10x full power, full
+   power = about 3 cells to a stop; see batLaunchSpeed); a hammer
+   release counts its hammer speed, 龍の舞's boost does not. If a
+   stone the bat launched falls off the board, the big ホームラン！
+   show fires (maybeHomeRun) — plain collisions and other skills
+   never trigger it. */
 var BAT_REACH = 168;      // centre-to-centre hit distance
 var BAT_ARC = Math.PI * 90 / 180; // the sweep: 90 degrees (narrowed from 120)
 var BAT_AIR = 0.5;        // home-run flight time
@@ -10233,9 +10388,18 @@ function batTargetOk(batter, o){
     !(o.airT > 0) && !isSpearMember(o) && !isRyuOrbiting(o) &&
     !(hammer && o.id === hammer.spinnerId);
 }
+/* Calibrated so a full-power flick (swing factor 1.10) sends a
+   standard-mass stone about 3 board cells from where the bat met
+   it to where it stops: one cell is (1290-110)/12 = 98.3, so the
+   target is 295. At 462*1.10 = 508 the stone flies 0.5s in the
+   air (~254), lands at 0.45x speed and slides the rest under the
+   normal friction (FRICTION_DECEL 685) — simulated at the game's
+   1/240 step, it stops at ~295, i.e. 3.0 cells. Weaker flicks
+   scale down with the 0.35..1.10 swing factor; a lighter or
+   ツルツル victim travels further, a heavier one less. */
 function batLaunchSpeed(mass){
   var massF = Math.sqrt(Math.max(0.15, Math.min(2, mass || 1)));
-  return Math.min(1380, 950 / massF);
+  return Math.min(670, 462 / massF);
 }
 /* where the bat points at this age of the swing: it sweeps the
    full 90 degrees across the aim, fast at first so it meets the
@@ -10315,7 +10479,12 @@ function applyBatHit(sw){
     var speed = batLaunchSpeed(o.mass) * (0.35 + 0.75 * swingPower);
     o.vx = dx / d * speed;
     o.vy = dy / d * speed;
-    o.airT = BAT_AIR; o.airDur = BAT_AIR; // home-run arc over the board
+    o.airT = BAT_AIR; o.airDur = BAT_AIR; // arc over the board
+    /* remember the bat did this (and from where, for the trail):
+       if this stone now falls off the board it is a home run.
+       Cleared when it is saved at the edge, swapped away, or the
+       turn ends, so no later fall can claim the credit. */
+    o.batLaunch = {x:o.x, y:o.y};
     o.spin = (o.spin || 0) + 7 * sw.sign;
     if (comboShot && comboShot.stoneId === o.id) comboShot = null;
   });
@@ -10346,6 +10515,53 @@ function updateBats(dt){
   });
   if (kept.length !== batSwings.length) updateStatus();
   batSwings = kept;
+}
+/* ホームラン！: fired from the one place a stone crosses the edge
+   and falls, and only when the bat launched that stone (batLaunch
+   is set in applyBatHit and cleared if it is saved, swapped, or
+   the turn ends). Rope-dragged, skewered, vanished and car-blast
+   falls never reach here with the mark, so they stay quiet. CPU,
+   same-device 2P and online all run this same physics, so the
+   show fires identically everywhere. Several batted stones
+   falling together merge into one show with a count, instead of
+   stacking banners. */
+function maybeHomeRun(s){
+  if (!s || !s.batLaunch) return;
+  var from = s.batLaunch;
+  s.batLaunch = null;
+  var now = performance.now();
+  var fx = homeRunFx;
+  if (fx && now - fx.t0 < fx.dur){
+    fx.count++;
+    fx.dur = Math.min(2400, (now - fx.t0) + 1150); // hold a beat longer
+    fx.x = Math.max(EDGE, Math.min(BOARD_W - EDGE, s.x));
+    fx.y = Math.max(EDGE, Math.min(BOARD_H - EDGE, s.y));
+    fx.fromX = from.x; fx.fromY = from.y;
+    return;
+  }
+  var colors = ["#ef4444", "#f59e0b", "#facc15", "#22c55e",
+                "#38bdf8", "#f472b6", "#ffffff"];
+  var parts = [];
+  for (var i = 0; i < 76; i++){
+    var ang = Math.random() * 6.283, spd = 160 + Math.random() * 560;
+    parts.push({ox:(Math.random() - 0.5) * 560,
+                oy:(Math.random() - 0.5) * 120,
+                vx:Math.cos(ang) * spd,
+                vy:-Math.abs(Math.sin(ang)) * spd - 240,
+                w:9 + Math.random() * 10, h:5 + Math.random() * 7,
+                rot:Math.random() * 6.283,
+                vr:(Math.random() - 0.5) * 14,
+                delay:Math.random() * 0.18,
+                color:colors[i % colors.length]});
+  }
+  homeRunFx = {x:Math.max(EDGE, Math.min(BOARD_W - EDGE, s.x)),
+               y:Math.max(EDGE, Math.min(BOARD_H - EDGE, s.y)),
+               fromX:from.x, fromY:from.y,
+               t0:now, dur:1650, count:1, parts:parts,
+               seed:Math.random() * 6.283};
+  homeRunSound();
+  shakeFx = {t0:now, mag:0.95, seed:Math.random() * 6.283};
+  try{ if (navigator.vibrate) navigator.vibrate([35, 40, 70]); }catch(e){}
 }
 /* ---- ワイルド・スピード ----
    One ally becomes a random car. Draw its route on the board, up
