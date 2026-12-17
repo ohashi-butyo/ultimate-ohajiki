@@ -1932,11 +1932,11 @@ function skillArt(id){
       foe(34, 20, 10) + burst(34, 20, 15, "#a8dcfa") +
       ally(108, 74, 9),
     /* バット: right after the shot stone knocks a foe back, it
-       swings through a 120-degree arc; a foe caught in the arc
+       swings through a 90-degree arc; a foe caught in the arc
        goes flying in a home-run arc toward the edge, allies are
        never hit */
     bat:
-      '<path d="M46 62 L24 24 A44 44 0 0 1 84 82 Z" fill="rgba(240,180,41,.20)" stroke="rgba(217,154,20,.8)" stroke-width="2.6" stroke-dasharray="6 5" stroke-linejoin="round"/>' +
+      '<path d="M46 62 L57 20 A44 44 0 0 1 89 73 Z" fill="rgba(240,180,41,.20)" stroke="rgba(217,154,20,.8)" stroke-width="2.6" stroke-dasharray="6 5" stroke-linejoin="round"/>' +
       '<path d="M52 58 Q84 26 122 30" fill="none" stroke="rgba(240,180,41,.85)" stroke-width="5" stroke-dasharray="7 6" stroke-linecap="round"/>' +
       '<rect x="112" y="4" width="16" height="84" fill="#5a3d1e"/>' +
       ally(24, 74, 11) + me(46, 62, 14) +
@@ -6771,9 +6771,9 @@ function drawRyuOver(t){
   });
 }
 /* バット: the stone that was shot carries the bat, its faint
-   dashed reach ring and the 120-degree sweep sector while the
+   dashed reach ring and the 90-degree sweep sector while the
    shot plays out. On enemy contact it cocks the bat back, then
-   sweeps the full 120-degree arc a beat later, while the
+   sweeps the full 90-degree arc a beat later, while the
    knocked-back foe is still in range. */
 function drawBatShape(len, wid){
   var batGrad = ctx.createLinearGradient(0, 0, len, 0);
@@ -6845,7 +6845,7 @@ function drawBatSwing(t){
     var ang = batAngleAt(sw);
     ctx.save();
     ctx.translate(batter.x, batter.y);
-    // the full 120-degree sector, faint, under the motion trail
+    // the full 90-degree sector, faint, under the motion trail
     ctx.beginPath();
     ctx.moveTo(0, 0);
     ctx.arc(0, 0, reach, sw.aim - BAT_ARC / 2, sw.aim + BAT_ARC / 2);
@@ -7871,7 +7871,7 @@ function stepPhysics(dt){
         if (!a.alive) break; // vanished in the contact: no more pairs
         /* バット: the shot stone has just knocked an enemy back —
            mark the contact so it swings a beat later, while the
-           foe is still inside the 120-degree arc. Only the shot
+           foe is still inside the 90-degree arc. Only the shot
            stone's own direct hit counts: being rammed, smacking
            into an ATフィールド, or riding the spear does not. */
         if (batPending && batPending.foeId == null &&
@@ -9660,7 +9660,7 @@ function guidanceText(){
   if (phase === "aim" && hasSkill(turn, "ryu"))
     return "龍の舞：大きく回ってからまっすぐ飛ぶ";
   if (phase === "aim" && hasSkill(turn, "bat"))
-    return "バット：強く弾くほど強いホームラン（120°振る）";
+    return "バット：強く弾くほど強いホームラン（90°振る）";
   if (phase === "aim" && hasSkill(turn, "suiken"))
     return "酔拳：威力1.6倍・ブレ最大±" +
       Math.round(suikenMaxDevDeg(turn, remainingTurns())) + "°";
@@ -10199,7 +10199,7 @@ function grantNaru(color, stone, send){
 }
 /* ---- バット ----
    Always on, no activation, no once-per-round. The stone that
-   was shot swings its bat through a 120-degree arc a beat after
+   was shot swings its bat through a 90-degree arc a beat after
    it knocks an enemy back — while the foe is still within reach,
    not after everything has settled and the foe has slid away.
    If the shot never connects with an enemy, it swings once the
@@ -10210,14 +10210,14 @@ function grantNaru(color, stone, send){
    terminals run the same physics from the same shot, so the
    same contact and swing happen on both sides; the host's
    settled state confirms. The launch speed scales with how hard
-   the stone was flicked (0.4x gentle, 1.3x full power); a hammer
+   the stone was flicked (0.35x gentle, 1.10x full power); a hammer
    release counts its hammer speed, 龍の舞's boost does not. */
 var BAT_REACH = 168;      // centre-to-centre hit distance
-var BAT_ARC = Math.PI * 120 / 180; // the sweep: 120 degrees (narrowed from 150)
+var BAT_ARC = Math.PI * 90 / 180; // the sweep: 90 degrees (narrowed from 120)
 var BAT_AIR = 0.5;        // home-run flight time
 var BAT_SWING_TIME = 0.34;
 var BAT_DELAY = 0.08;     // contact -> swing: the foe knocks back a little first
-var BAT_HIT_HALF = 0.34;  // angular half-width of the bat itself, radians (narrowed with the arc)
+var BAT_HIT_HALF = 0.255; // angular half-width of the bat itself, radians (scaled with the 90-degree arc)
 function batReach(color){
   /* a second copy (only draftable once everything is owned) reaches
      a little further */
@@ -10238,7 +10238,7 @@ function batLaunchSpeed(mass){
   return Math.min(1380, 950 / massF);
 }
 /* where the bat points at this age of the swing: it sweeps the
-   full 120 degrees across the aim, fast at first so it meets the
+   full 90 degrees across the aim, fast at first so it meets the
    knocked-back foe early in the sweep, then follows through */
 function batAngleAt(sw){
   var p = Math.min(1, sw.age / BAT_SWING_TIME);
@@ -10309,10 +10309,10 @@ function applyBatHit(sw){
     if (!o.alive) return;
     var dx = o.x - batter.x, dy = o.y - batter.y;
     var d = Math.hypot(dx, dy) || 1;
-    /* a gentle flick swings weakly (0.4x), a full-power flick
-       launches at 1.3x the old home-run speed */
+    /* a gentle flick swings weakly (0.35x), a full-power flick
+       launches at 1.10x the base home-run speed */
     var swingPower = typeof sw.power === "number" ? sw.power : 0.67;
-    var speed = batLaunchSpeed(o.mass) * (0.4 + 0.9 * swingPower);
+    var speed = batLaunchSpeed(o.mass) * (0.35 + 0.75 * swingPower);
     o.vx = dx / d * speed;
     o.vy = dy / d * speed;
     o.airT = BAT_AIR; o.airDur = BAT_AIR; // home-run arc over the board
