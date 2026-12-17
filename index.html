@@ -86,6 +86,16 @@
   .heldSkill .skillArt{width:100%; display:block;}
   .heldSkill svg{width:100%; height:100%; display:block;}
   .heldSkill.used{opacity:.34; filter:grayscale(.85);}
+  /* グングニル予告中: the spear icon throbs orange until the
+     noticed turn comes (and passes) */
+  .heldSkill.noticePulse{border-color:#e8843c;
+    box-shadow:0 0 0 1.5px #f0b429, 0 0 7px rgba(232,132,60,.75);}
+  @media (prefers-reduced-motion:no-preference){
+    .heldSkill.noticePulse{animation:noticePulse 1.6s ease-in-out infinite alternate;}
+  }
+  @keyframes noticePulse{
+    from{box-shadow:0 0 0 1.5px rgba(240,180,41,.55), 0 0 3px rgba(232,132,60,.45);}
+    to{box-shadow:0 0 0 2px #f0b429, 0 0 13px rgba(232,132,60,.95);}}
   /* 断捨離コンボ: the two partner icons get a red/gold frame and a
      badge sits beside them, so both players can see it is live */
   .heldSkill.comboPart{border-color:#d9352c;
@@ -214,6 +224,16 @@
   #skillBar button.legend{border-color:#ffd34d;
     box-shadow:0 0 0 2px #b5761f, 0 0 18px rgba(255,190,40,.8), 0 8px 22px rgba(0,0,0,.35);}
   #skillBar button.cancel{color:#cbbfa8; border-color:rgba(255,226,170,.28);}
+  /* a skill whose condition is not met yet (バースト while not
+     behind, グングニル already noticed): shown dim, not tappable */
+  #skillBar button.dimmed{opacity:.36; filter:grayscale(.65);
+    box-shadow:none; pointer-events:none;}
+  /* グングニル予告: orange-rimmed, gently throbbing like its icon */
+  #skillBar button.noticeBtn{border-color:#e8843c;
+    box-shadow:0 0 0 1.5px rgba(240,180,41,.8), 0 8px 22px rgba(0,0,0,.35);}
+  @media (prefers-reduced-motion:no-preference){
+    #skillBar button.noticeBtn{animation:noticePulse 1.6s ease-in-out infinite alternate;}
+  }
   @media (max-width:560px){
     #topBar{gap:3px; padding-left:calc(6px + env(safe-area-inset-left,0px));
       padding-right:calc(6px + env(safe-area-inset-right,0px));}
@@ -1029,7 +1049,7 @@
           <ul class="rules">
             <li><b>操作</b>：自分の石を引っ張って離すと、その反対方向へ弾く。短い引きは細かい位置調整に、強い引きは細かく力を加減できるよ。画面の端まで引いてそのまま待つと、パワーをためられる</li>
             <li><b>勝敗</b>：相手の石を全部落としたらラウンド勝利（HPで消滅させても同じ）。二人で合計14ターン打ち終わっても決まらなければ、残っている石が多い方、同数なら石の中心までの距離の合計が小さい方の勝ち。3ラウンド先取で優勝。自分の石も落ちるので注意</li>
-            <li><b>スキル</b>：ラウンド前にルーレットで止まった3つから1つ選ぶ。カードに書かれた「効果」と「注意」を読んで選んでね。選んだスキルは次のラウンドにも残って積み重なっていく。対局中は上部の名前の下に両者のスキルがアイコンで並んでいて、1ラウンド1回までのスキルを使い終わると薄くなるよ。枠の色はレアリティで、灰色がコモン、青がレア、紫と金がエピック、特別な金枠がレジェンド。「自分の番に発動」のスキルは、自分の番に盤面のボタンから使える（1ラウンド1回まで）。「天鳳」は本編のスキル選択でのみ、1枠あたり0.001%（10万分の1）で出現する。「断捨離」と「ツルツル」か「100禁」を両方持つと<b>断捨離コンボ</b>が発動して、上部のスキル欄に赤いバッジが出る。パワー70%以上で強く弾いて敵に当てると、相手と自分のコマが一緒に消し飛んで相打ちになる（この相打ちは100禁でも助からない）</li>
+            <li><b>スキル</b>：ラウンド前にルーレットで止まった3つから1つ選ぶ。カードに書かれた「効果」と「注意」を読んで選んでね。選んだスキルは次のラウンドにも残って積み重なっていく。対局中は上部の名前の下に両者のスキルがアイコンで並んでいて、1ラウンド1回までのスキルを使い終わると薄くなるよ。枠の色はレアリティで、灰色がコモン、青がレア、紫と金がエピック、特別な金枠がレジェンド。「自分の番に発動」のスキルは、自分の番に盤面のボタンから使える（1ラウンド1回まで）。グングニルは前の番に「予告」して次の番に使うタイプで、滅びのバーストストリームは自分のコマが相手より少ない劣勢のときだけ使えるよ。土遁・土流壁は自分の番に弾いたコマだけを、落ちる場所の壁で一度反射させるよ（相手の番には出ない）。「天鳳」は本編のスキル選択でのみ、1枠あたり0.001%（10万分の1）で出現する。「断捨離」と「ツルツル」か「100禁」を両方持つと<b>断捨離コンボ</b>が発動して、上部のスキル欄に赤いバッジが出る。パワー70%以上で強く弾いて敵に当てると、相手と自分のコマが一緒に消し飛んで相打ちになる（この相打ちは100禁でも助からない）</li>
             <li><b>スキル一覧</b>
               <ul class="rulesSkills" id="rulesSkills"></ul>
             </li>
@@ -1360,12 +1380,12 @@ var SKILLS = [
    risk:"車になったコマは爆発で失われる。味方も巻き込むし、道筋には長さの上限がある。"},
   {id:"burst", name:"滅びのバーストストリーム", rarity:"epic", weight:3.5,
    tag:"自分の番に発動｜1ラウンド1回",
-   desc:"ボタンを押してからコマを弾くと、盤の枠を掴んで現れたドラゴンが弾いた方向の一直線上6マス先までビームで撃ち、線上のコマを敵も味方もまとめて吹き飛ばす。",
-   risk:"味方も消し飛ぶ。狙う前に、直線上6マス以内に味方がいないか確認しよう。"},
+   desc:"自分のコマが相手より少ない劣勢のときだけ使える。ボタンを押してからコマを弾くと、盤の枠を掴んで現れたドラゴンが弾いた方向の一直線上6マス先までビームで撃ち、線上のコマを敵も味方もまとめて吹き飛ばす。",
+   risk:"同数や優勢のときは使えない。味方も消し飛ぶので、狙う前に直線上6マス以内に味方がいないか確認しよう。"},
   {id:"gungnir", name:"グングニル", rarity:"epic", weight:3.5,
-   tag:"自分の番に発動｜1ラウンド1回",
-   desc:"ボタンを押してからコマを弾くと、オレンジ色の渦巻きドリルのような巨大な槍をまとって、回らずに一直線に突進する。最初に当たったコマ1個だけを敵も味方も串刺しにして一緒に運び、通った軌跡の両側では垂直方向に風圧がかかって、近くのコマが軌跡から離れる方向へ吹き飛ぶ。",
-   risk:"串刺しにできるのは最初に当たった1個だけ。勢いが強すぎると串刺しにした相手と一緒に自分も落ちるし、軌跡の両側に味方がいると風圧で吹き飛ばしてしまう。ATフィールドには防がれる。龍の舞を持っていると、龍の舞で回ってから突進する。",
+   tag:"予告して次の番に発動｜1ラウンド1回",
+   desc:"自分の番に「予告」しておくと、次の自分の番に使える。予告した番は普通に弾けて、相手には準備したことだけが伝わる（どのコマで・どの方向かは分からない）。発動できる番にボタンを押してからコマを弾くと、オレンジ色の渦巻きドリルのような巨大な槍をまとって、回らずに一直線に突進する。最初に当たったコマ1個だけを敵も味方も串刺しにして一緒に運び、通った軌跡の両側では垂直方向に風圧がかかって、近くのコマが軌跡から離れる方向へ吹き飛ぶ。",
+   risk:"予告した次の番に使わないと予告は消えて、もう一度予告からやり直しになる。串刺しにできるのは最初に当たった1個だけ。勢いが強すぎると串刺しにした相手と一緒に自分も落ちるし、軌跡の両側に味方がいると風圧で吹き飛ばしてしまう。ATフィールドには防がれる。龍の舞を持っていると、龍の舞で回ってから突進する。",
    flavor:"渦巻く神槍、貫け"},
   {id:"atfield", name:"ATフィールド", rarity:"epic", weight:3.5,
    tag:"自分の番に発動｜1ラウンド1回",
@@ -1383,19 +1403,24 @@ var SKILLS = [
    flavor:"舞え、龍巻"},
   {id:"bat", name:"バット", rarity:"rare", weight:6,
    tag:"常時・自動で発動",
-   desc:"打ったコマが敵コマに当たった直後、相手が少しノックバックしたタイミングで、そのコマが150°の範囲でバットを振る。振った範囲内の敵コマに当たれば、ホームランみたいに大きく吹き飛ばす。吹き飛んだ敵は弧を描いて飛んでいく。味方には当たらない。敵に当てずに止まった時も、止まった場所で振る。回数制限なし。",
-   risk:"振るのは打ったコマだけ。150°の範囲と届く距離の外に敵がいれば空振りで終わるし、打ったコマが落ちたりカキフライ化したりしたら振れない。吹き飛ばす方向は敵のいる方向なので、飛ぶ先が盤の中央だと落ちないこともある。",
+   desc:"打ったコマが敵コマに当たった直後、相手が少しノックバックしたタイミングで、そのコマが120°の範囲でバットを振る。振った範囲内の敵コマに当たれば、ホームランみたいに大きく吹き飛ばす。吹き飛んだ敵は弧を描いて飛んでいく。味方には当たらない。敵に当てずに止まった時も、止まった場所で振る。吹き飛ばす強さは弾いた強さで変わる。軽く弾くと弱い一振り、全力で弾くと今までより強いホームランになる。バットの軌跡が太く明るいほど強い。回数制限なし。",
+   risk:"そっと当てただけではあまり飛ばない。振るのは打ったコマだけ。振る範囲と届く距離の外に敵がいれば空振りで終わるし、打ったコマが落ちたりカキフライ化したりしたら振れない。吹き飛ばす方向は敵のいる方向なので、飛ぶ先が盤の中央だと落ちないこともある。",
    flavor:"かっとばせ！"},
   {id:"suiken", name:"酔拳", rarity:"rare", weight:6,
    tag:"常時・自動で発動",
-   desc:"弾く力がジェットエンジン並みの1.6倍になる。ただし酔いが回って、残り手数が少なくなるほど弾いたコマが飛んでいく角度がランダムに激しくブレる。序盤は±2°ほど、半分を過ぎると±20°を超え、最後の1手では±50°ほどまで広がる。狙いの扇形がブレる範囲。",
-   risk:"終盤は狙った方向に飛ぶとは限らない。味方に当たったり、自分が端へ飛んで落ちたりすることもある。ハンマー投げで飛ぶ角度もブレる。カキフライ化したコマは酔いも力も失う。",
+   desc:"弾く力がジェットエンジン並みの1.6倍になる。ただし最初から酔っていて、弾いたコマが飛んでいく角度がランダムにブレる。序盤でも±8°ほど、残り手数が減るほど急に広がって、最後の1手では±55°ほどまで。ほっぺの赤さとコマの揺れで酔い具合が分かる。狙いの扇形がブレる範囲。",
+   risk:"序盤から狙いがずれるし、終盤は狙った方向に飛ぶとは限らない。味方に当たったり、自分が端へ飛んで落ちたりすることもある。ハンマー投げで飛ぶ角度もブレる。カキフライ化したコマは酔いも力も失う。",
    flavor:"酔えば酔うほど強い"},
   {id:"hp", name:"HP", rarity:"rare", weight:6,
    tag:"常時・自動で発動",
-   desc:"自分のコマ全てにHP（ハート3つ）が付く。敵コマに当てると、その敵にもHPを押し付ける。HPのあるコマは、敵に当てられた時にハートが1つ減り、3回当てられるとその場で消滅する。押し付けた当たり自体も1回に数えるので、押し付けられた敵は残り2つから始まる。自分から敵に当てに行っても減らない。バットで打たれた時も1つ減る。グングニルの風圧みたいな間接的なものでは減らないし、風圧で吹き飛んで敵にぶつかっても、その敵のハートは減らない。ハートはコマの上に表示される。回数制限なし。",
+   desc:"自分のコマ全てにHP（ハート3つ）が付く。敵コマに当てると、その敵にもHPを押し付ける。HPのあるコマは、敵に当てられた時にハートが1つ減り、3回当てられるとその場で消滅する。押し付けた当たり自体も1回に数えるので、押し付けられた敵は残り2つから始まる。自分から敵に当てに行っても減らない。相手に当てられたコマが、その反動で別の敵コマにぶつかったら、その別の敵もハートが1つ減る（連鎖当たり。少し弱めの当たりでも連鎖なら数える）。バットで打たれた時も1つ減る。グングニルの風圧みたいな間接的なものでは減らないし、風圧で吹き飛んで敵にぶつかっても、その敵のハートは減らない。ハートはコマの上に表示される。回数制限なし。",
    risk:"自分のコマも敵に当てられるたびハートが減る。ハートが1つのコマは、次に当てられた瞬間に消滅してしまう。自分から当てに行く分には減らない。味方同士の当たりや、そっと触れる程度では減らない。消滅は落下じゃないので100禁や命綱では助からず、カキフライ化してもハートは消えない。軸のコマが消滅したら、つないだコマも一緒に落ちる。",
    flavor:"ハートを押し付けろ"},
+  {id:"doton", name:"土遁・土流壁", rarity:"epic", weight:3.5,
+   tag:"常時・自動で発動｜自分の番だけ",
+   desc:"自分の番に弾いたコマが盤外へ落ちそうになると、落ちる場所に土の壁が一度だけ現れて、そのコマを盤内へ反射する。弾いたコマ専用で、相手の番には壁は出ない。ハンマー投げで飛んだコマや、龍の舞・グングニルで進むコマにも出る。",
+   risk:"守れるのは弾いたコマだけ。味方が落ちそうでも壁は出ないし、相手の番に当てられたコマも守れない。反射したコマが味方に当たったり、もう一度端へ行けば落ちる。カキフライ化したコマと、断捨離コンボで相打ちになったコマには出ない。",
+   flavor:"落ちる所に、壁"},
   /* 天鳳 never comes from the weighted pool: drawOffers rolls it
      separately at exactly 0.001% for every single offer slot */
   {id:"tenhou", name:"天鳳", rarity:"legend", weight:0,
@@ -1654,11 +1679,11 @@ function skillArt(id){
       foe(34, 20, 10) + burst(34, 20, 15, "#7fd8c8") +
       ally(108, 74, 9),
     /* バット: right after the shot stone knocks a foe back, it
-       swings through a 150-degree arc; a foe caught in the arc
+       swings through a 120-degree arc; a foe caught in the arc
        goes flying in a home-run arc toward the edge, allies are
        never hit */
     bat:
-      '<path d="M46 62 L35 20 A44 44 0 0 1 77 93 Z" fill="rgba(240,180,41,.20)" stroke="rgba(217,154,20,.8)" stroke-width="2.6" stroke-dasharray="6 5" stroke-linejoin="round"/>' +
+      '<path d="M46 62 L24 24 A44 44 0 0 1 84 82 Z" fill="rgba(240,180,41,.20)" stroke="rgba(217,154,20,.8)" stroke-width="2.6" stroke-dasharray="6 5" stroke-linejoin="round"/>' +
       '<path d="M52 58 Q84 26 122 30" fill="none" stroke="rgba(240,180,41,.85)" stroke-width="5" stroke-dasharray="7 6" stroke-linecap="round"/>' +
       '<rect x="112" y="4" width="16" height="84" fill="#5a3d1e"/>' +
       ally(24, 74, 11) + me(46, 62, 14) +
@@ -1702,6 +1727,19 @@ function skillArt(id){
       heart(98, 26, 8, "#e5484d", "#8f1d22") +
       heart(116, 26, 8, "rgba(90,70,50,.22)", "rgba(90,70,50,.6)") +
       '<path d="M113 19 l4 6 l-4 4 l5 6" fill="none" stroke="#8f1d22" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
+    /* 土遁・土流壁: an earthen wall rises at the very edge where
+       the shot stone would fall and reflects it back in; the ally
+       standing in the rebound line is the price */
+    doton:
+      '<rect x="108" y="8" width="17" height="76" rx="3" fill="#8a5a33" stroke="' + ink + '" stroke-width="2.6"/>' +
+      '<path d="M108 24 H125 M108 42 H125 M108 60 H125 M116 8 V24 M112 42 V60 M119 60 V84" stroke="#5f3d1e" stroke-width="2.4"/>' +
+      '<path d="M111 16 l5 6 l-4 5 M120 48 l-5 6 l4 5 M112 68 l6 5" fill="none" stroke="#3f2a12" stroke-width="2" stroke-linecap="round"/>' +
+      '<circle cx="104" cy="18" r="4" fill="rgba(176,122,63,.75)"/><circle cx="100" cy="76" r="5" fill="rgba(176,122,63,.65)"/>' +
+      arrow(62, 34, 96, 42, "#2a9d8f", 4) +
+      me(88, 46, 14) + burst(103, 46, 13, "#c98a4a") +
+      arrow(76, 56, 44, 68, "#2a9d8f", 4) +
+      ally(30, 72, 11) + arrow(20, 80, 8, 86, "#d9534a", 3.4) +
+      foe(34, 24, 11),
     /* 天鳳: a golden phoenix spreads its wings over the board and
        the round is decided before a single stone is flicked */
     tenhou:
@@ -1756,6 +1794,11 @@ var explosionFx = [];    // the final explosion
 var burstArmed = null;   // 滅びのバーストストリーム: {color} armed, next flick beams
 var burstFx = [];        // frame-gripping dragon beam: {x, y, ux, uy, len, hits, t0, seed}
 var gungnirArmed = null; // グングニル: {color} armed, next flick becomes the spear
+var gungnirNotice = {black:-1, white:-1}; // グングニル予告: shotsTaken[color]
+                         // when the notice was declared, -1 = none. Ready
+                         // on that player's next turn (shotsTaken === n + 1),
+                         // gone once that turn is spent either way
+var gungnirNoticeFx = []; // 予告: {color, t0} orange vortex over the board
 var spear = null;        // flying spiral drill: {stoneId, color, ux, uy, x0, y0,
                          //  victims:[one id], offsets, targets, windApplied:{id:true}}
 var spearFx = [];        // グングニル: {x, y, t0, text, big} launch / pierce pops
@@ -1770,7 +1813,11 @@ var suikenFx = [];       // 酔拳: {x, y, ux, uy, dev, t0} wobble launch pop
 var hpFx = [];           // HP: {x, y, t0, text, big, burst, seed} impose / hurt / vanish pops
 var HP_MAX = 3;          // hearts per HP stone: three hits taken and it vanishes
 var HP_HIT_MIN = 170;    // closing speed a contact needs to count as a hit
+var HP_CHAIN_HIT_MIN = 90; // a rebound chain hit counts from this gentler closing speed
+var HP_CHAIN_MS = 1500;  // how long a stone that was just hit carries the chain
 var HP_GRACE_MS = 450;   // brief invulnerability after losing a heart
+var dotonShot = null;    // 土遁・土流壁: {stoneId, color, uses} for the stone flicked this turn only
+var dotonFx = [];        // 土遁・土流壁: {x, y, edge, t0, seed, power, length} earthen wall pops
 var atFieldFx = [];      // ATフィールド: {x, y, t0, big} octagonal barrier
 var naruFx = [];         // 成る: {x, y, t0, color} flip burst where a stone promoted
 var comboShot = null;    // 断捨離コンボ: {stoneId, color} armed by a strong flick
@@ -1899,19 +1946,31 @@ function powerMul(color, stone){
          Math.pow(1.12, skillCount(color, "danshari"));
 }
 /* 酔拳: jet-level power, paid for with a random angle deviation
-   that widens steeply as the shared 14 turns run out — about ±2
-   degrees on the first shot, past ±20 by halfway, and about ±50
-   on the last, so the endgame is properly drunken. The deviation
+   that is already about ±8 degrees on the first shot and widens
+   steeply as the shared 14 turns run out — past ±20 by halfway
+   and about ±55 on the last, so the endgame is properly drunken. The deviation
    is rolled by the shooter's own terminal before the shot is sent,
    so online both sides fly the exact same deviated line; a remote
    shot is never re-rolled. A second copy hits harder and wobbles
    wider. */
+function suikenProgress(remaining){
+  /* the shot about to be taken counts: first shot 1/14, last 14/14 */
+  return Math.max(0, Math.min(1, (TURN_LIMIT - remaining + 1) / TURN_LIMIT));
+}
 function suikenMaxDevDeg(color, remaining){
   var stacks = skillCount(color, "suiken");
   if (!stacks) return 0;
-  var progress = Math.max(0, Math.min(1, 1 - remaining / TURN_LIMIT));
-  return (2 + 54 * Math.pow(progress, 1.35)) *
+  return (8 + 47 * Math.pow(suikenProgress(remaining), 1.6)) *
          (1 + 0.35 * (stacks - 1));
+}
+/* how drunk the holder looks, 0..1, tracking the deviation width:
+   drives the cheeks, the sway and the hiccups in drawStone */
+function suikenDrunkLevel(color){
+  var stacks = skillCount(color, "suiken");
+  if (!stacks) return 0;
+  var level = Math.pow(suikenProgress(remainingTurns()), 1.6) *
+              (1 + 0.2 * (stacks - 1));
+  return Math.max(0, Math.min(1, level));
 }
 function suikenDeviate(stone, vx, vy, remaining){
   if (!stone || stone.kaki || !hasSkill(stone.color, "suiken"))
@@ -2079,6 +2138,7 @@ function applyGungnirWind(o, perp, speed){
      crashing into an enemy on the gust does not crack that
      enemy's heart either (hpIndirect, spent on that contact) */
   o.hpIndirect = true;
+  o.hpChainFrom = null; o.hpChainUntil = 0;
   o.vx += -spear.uy * side * imp;
   o.vy += spear.ux * side * imp;
   o.spin = (o.spin || 0) + side * 2.4;
@@ -2312,6 +2372,7 @@ function skewerStone(o){
     hpDamage(o);
   }
   o.hpIndirect = true;
+  o.hpChainFrom = null; o.hpChainUntil = 0;
   spearFx.push({x:o.x, y:o.y, t0:performance.now(), text:"串刺し！", big:false});
   if (spearFx.length > 5) spearFx.shift();
   spearPierceSound();
@@ -2327,7 +2388,11 @@ function skewerStone(o){
    the same hearts on it. An HP stone loses one heart when it is
    hit by an enemy — the imposing hit itself counts, so an imposed
    stone starts on two — and vanishes on the spot at zero; charging
-   into an enemy yourself costs the attacker nothing. Direct weapon
+   into an enemy yourself costs the attacker nothing. A stone that
+   was just struck by an enemy carries a short chain: if the rebound
+   carries it into a different enemy, that enemy cracks a heart too
+   (and is imposed on first if the rebounding stone holds HP), even
+   on a gentler contact than a fresh hit needs. Direct weapon
    hits count the same way: a bat hit (and the グングニル skewer)
    cracks the victim's heart, while indirect pressure like the
    グングニル wind never does, not even when the gust slams a stone
@@ -2370,6 +2435,7 @@ function hpVanish(s){
   if (!s || !s.alive) return;
   s.alive = false; s.falling = false;
   s.vx = 0; s.vy = 0; s.airT = 0;
+  s.hpChainFrom = null; s.hpChainUntil = 0;
   detachFromSpear(s); // a vanished carrier releases its rider
   if (isRyuOrbiting(s)) ryuOrbit = null;
   if (batPending && batPending.stoneId === s.id) batPending = null;
@@ -2389,15 +2455,45 @@ function hpVanish(s){
    moving into the enemy under its own momentum, not carried there
    by wind, bat flight or the spear, lands that hit (and imposes
    hearts first if it holds HP). Head-on, both were moving in, so
-   each was hit by the other and both crack one. */
+   each was hit by the other and both crack one.
+   Rebound chain: a stone struck by an enemy is marked for a short
+   while. If that rebound carries it into a DIFFERENT enemy, the
+   second enemy cracks a heart as well — from a gentler closing
+   speed than a fresh hit, because the chain contact is usually
+   slower — and the second enemy is marked in turn, so the chain
+   can keep running through a cluster. Borrowed momentum never
+   starts a chain: a stone slammed in by wind, bat flight or the
+   spear neither cracks the stone it meets nor marks it. */
 function hpContact(a, b, aApproach, bApproach, closing, aWall, bWall){
-  if (a.color === b.color || closing < HP_HIT_MIN) return;
-  var aSelf = !aWall && aApproach > 60 && !a.hpIndirect;
-  var bSelf = !bWall && bApproach > 60 && !b.hpIndirect;
+  if (a.color === b.color || closing < HP_CHAIN_HIT_MIN) return;
+  var now = performance.now();
+  var aChain = !!(a.hpChainFrom && a.hpChainFrom !== b.id &&
+                  now < a.hpChainUntil);
+  var bChain = !!(b.hpChainFrom && b.hpChainFrom !== a.id &&
+                  now < b.hpChainUntil);
+  var solid = closing >= HP_HIT_MIN;
+  var aIndirect = !!a.hpIndirect, bIndirect = !!b.hpIndirect;
+  var aSelf = !aWall && !a.hpIndirect &&
+              ((solid && aApproach > 60) || (aChain && aApproach > 25));
+  var bSelf = !bWall && !b.hpIndirect &&
+              ((solid && bApproach > 60) || (bChain && bApproach > 25));
   if (aApproach > 60) a.hpIndirect = false; // borrowed momentum spent
   if (bApproach > 60) b.hpIndirect = false;
   if (aSelf && !bWall){ hpImpose(a, b); hpDamage(b); }
-  if (bSelf && !aWall){ hpImpose(b, a); hpDamage(a); }
+  if (b.alive && bSelf && !aWall){ hpImpose(b, a); hpDamage(a); }
+  /* mark whoever was genuinely struck by the other stone, so its
+     rebound into the next enemy counts. A deployed ATフィールド
+     refuses the hit, so neither side is marked through it. */
+  if (solid && aApproach > 40 && !aWall && !bWall && !aIndirect &&
+      b.alive){
+    b.hpChainFrom = a.id;
+    b.hpChainUntil = now + HP_CHAIN_MS;
+  }
+  if (solid && bApproach > 40 && !aWall && !bWall && !bIndirect &&
+      a.alive){
+    a.hpChainFrom = b.id;
+    a.hpChainUntil = now + HP_CHAIN_MS;
+  }
 }
 function hpImposeSound(){ // hearts stamped on: a bright double pop
   if (!soundOn) return;
@@ -2438,6 +2534,275 @@ function hpVanishSound(){ // the last heart goes: a long downward sigh
     o.connect(g); g.connect(masterGain);
     o.start(t + i * 0.09); o.stop(t + i * 0.09 + 0.32);
   });
+}
+
+/* 土遁・土流壁: always on, but only for the stone its holder
+   flicked on their own turn. The first time that stone would cross
+   the fall line during that shot, an earthen wall rises at the
+   falling place and reflects it back onto the board. It never
+   appears on the opponent's turn, never for an ally that was merely
+   knocked toward the edge, and never for a fried stone or a
+   断捨離コンボ trade. A hammer release counts as the flick; a
+   龍の舞 loop that leaves the board is caught mid-dance (the dance
+   ends), and a グングニル carrier that reaches the wall stops being
+   the spear there. Online both terminals fire the same shot with
+   the same skills, so the same wall rises on both sides and the
+   host's settled state confirms the result. */
+var DOTON_REST = 0.72;   // how much outward speed the wall throws back
+function dotonWallLength(color){
+  return 300 + 45 * Math.max(0, skillCount(color, "doton") - 1);
+}
+function dotonGeometry(x, y, edge, length){
+  var half = length / 2, cx, cy, nx, ny, tx, ty;
+  if (edge === "left"){
+    cx = EDGE - 20; nx = 1; ny = 0; tx = 0; ty = 1;
+    cy = Math.max(half + 8, Math.min(BOARD_H - half - 8, y));
+  } else if (edge === "right"){
+    cx = BOARD_W - EDGE + 20; nx = -1; ny = 0; tx = 0; ty = 1;
+    cy = Math.max(half + 8, Math.min(BOARD_H - half - 8, y));
+  } else if (edge === "top"){
+    cy = EDGE - 20; nx = 0; ny = 1; tx = 1; ty = 0;
+    cx = Math.max(half + 8, Math.min(BOARD_W - half - 8, x));
+  } else {
+    cy = BOARD_H - EDGE + 20; nx = 0; ny = -1; tx = 1; ty = 0;
+    cx = Math.max(half + 8, Math.min(BOARD_W - half - 8, x));
+  }
+  return {cx:cx, cy:cy, nx:nx, ny:ny, tx:tx, ty:ty,
+          length:length, edge:edge};
+}
+function dotonEdgeAt(x, y){
+  var pens = [
+    {edge:"left", pen:EDGE - x},
+    {edge:"right", pen:x - (BOARD_W - EDGE)},
+    {edge:"top", pen:EDGE - y},
+    {edge:"bottom", pen:y - (BOARD_H - EDGE)}
+  ];
+  pens.sort(function(a, b){ return b.pen - a.pen; });
+  return pens[0].pen > 0 ? pens[0].edge : null;
+}
+function tryDotonWall(s){
+  if (!dotonShot || dotonShot.uses <= 0 ||
+      dotonShot.stoneId !== s.id || dotonShot.color !== s.color)
+    return false;
+  if (phase !== "moving" && phase !== "sync") return false;
+  if (!s.alive || s.kaki || s.comboDoomed || s.driving || s.airT > 0)
+    return false;
+  if (!hasSkill(s.color, "doton")) return false;
+  var edge = dotonEdgeAt(s.x, s.y);
+  if (!edge) return false;
+  var speedBefore = Math.hypot(s.vx, s.vy);
+  dotonShot.uses--;
+  var geo = dotonGeometry(s.x, s.y, edge, dotonWallLength(s.color));
+  /* reflect every crossed axis, so a corner fall bounces back
+     diagonally instead of escaping along the other edge; the
+     uncrossed component keeps most of its slide along the wall */
+  if (s.x < EDGE) s.vx = Math.abs(s.vx) * DOTON_REST + 70;
+  else if (s.x > BOARD_W - EDGE) s.vx = -Math.abs(s.vx) * DOTON_REST - 70;
+  else s.vx *= 0.92;
+  if (s.y < EDGE) s.vy = Math.abs(s.vy) * DOTON_REST + 70;
+  else if (s.y > BOARD_H - EDGE) s.vy = -Math.abs(s.vy) * DOTON_REST - 70;
+  else s.vy *= 0.92;
+  s.x = Math.max(EDGE + 4, Math.min(BOARD_W - EDGE - 4, s.x));
+  s.y = Math.max(EDGE + 4, Math.min(BOARD_H - EDGE - 4, s.y));
+  s.spin = (s.spin || 0) + (geo.tx * s.vy - geo.ty * s.vx >= 0 ? 1.6 : -1.6);
+  if (isRyuOrbiting(s)) ryuOrbit = null; // caught mid-dance: dance over
+  if (spear && spear.stoneId === s.id)
+    endSpear(); // the wall stops the spear; riders keep the rebound
+  dotonFx.push({x:geo.cx, y:geo.cy, edge:edge,
+                t0:performance.now(), seed:Math.random() * 6.283,
+                power:Math.min(1, speedBefore / 1100),
+                length:geo.length});
+  if (dotonFx.length > 3) dotonFx.shift();
+  dotonSound();
+  if (mode === "local" || s.color === myColor){
+    try{ if (navigator.vibrate) navigator.vibrate(40); }catch(e){}
+  }
+  updateStatus();
+  return true;
+}
+function dotonSound(){ // earth rumbles up, then the stone thuds off it
+  if (!soundOn) return;
+  var ac = audio(); if (!ac) return;
+  var t = ac.currentTime;
+  var len = ac.sampleRate * 0.34, buf = ac.createBuffer(1, len, ac.sampleRate);
+  var d = buf.getChannelData(0);
+  for (var i = 0; i < len; i++)
+    d[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * i / len);
+  var src = ac.createBufferSource(); src.buffer = buf;
+  var f = ac.createBiquadFilter(); f.type = "lowpass";
+  f.frequency.setValueAtTime(420, t);
+  f.frequency.exponentialRampToValueAtTime(110, t + 0.32);
+  var g = ac.createGain(); g.gain.value = 0.5;
+  src.connect(f); f.connect(g); g.connect(masterGain); src.start(t);
+  var o = ac.createOscillator(), g2 = ac.createGain();
+  o.type = "sine";
+  o.frequency.setValueAtTime(150, t);
+  o.frequency.exponentialRampToValueAtTime(58, t + 0.3);
+  g2.gain.setValueAtTime(0.3, t);
+  g2.gain.exponentialRampToValueAtTime(0.001, t + 0.34);
+  o.connect(g2); g2.connect(masterGain); o.start(t); o.stop(t + 0.36);
+  clack(0.9, 0.85);
+}
+/* the wall itself, drawn in local coords: +x points back onto the
+   board, the segment runs along y. Blocks, seams and cracks make it
+   read as packed earth, not a board frame. */
+function drawDotonWallShape(geo, alpha, rise, seed, preview){
+  var half = geo.length / 2 * (0.35 + 0.65 * rise);
+  var thick = 38 * (0.55 + 0.45 * rise);
+  ctx.save();
+  ctx.translate(geo.cx, geo.cy);
+  ctx.rotate(Math.atan2(geo.ny, geo.nx));
+  ctx.globalAlpha = alpha;
+  ctx.beginPath();
+  ctx.rect(-thick / 2, -half, thick, half * 2);
+  var grad = ctx.createLinearGradient(-thick / 2, 0, thick / 2, 0);
+  grad.addColorStop(0, "#5f3d1e");
+  grad.addColorStop(0.55, "#8a5a33");
+  grad.addColorStop(1, "#b07a3f");
+  ctx.fillStyle = grad; ctx.fill();
+  ctx.strokeStyle = preview ? "rgba(95,61,30,.95)" : "#3f2a12";
+  ctx.lineWidth = preview ? 4 : 5;
+  if (preview) ctx.setLineDash([16, 10]);
+  ctx.stroke(); ctx.setLineDash([]);
+  /* block seams across the segment */
+  ctx.strokeStyle = "rgba(63,42,18,.75)";
+  ctx.lineWidth = 3.4;
+  for (var off = -half + 54; off < half - 8; off += 54){
+    ctx.beginPath();
+    ctx.moveTo(-thick / 2, off);
+    ctx.lineTo(thick / 2, off + ((seed * 37 + off) % 9) - 4);
+    ctx.stroke();
+  }
+  ctx.beginPath();
+  ctx.moveTo(0, -half); ctx.lineTo(0, half);
+  ctx.strokeStyle = "rgba(63,42,18,.45)"; ctx.lineWidth = 2.6; ctx.stroke();
+  /* cracks on the board-facing side */
+  ctx.strokeStyle = "rgba(47,31,14,.8)";
+  ctx.lineWidth = 2.6; ctx.lineCap = "round"; ctx.lineJoin = "round";
+  for (var k = 0; k < 5; k++){
+    var cy0 = -half + (k + 0.5) * (half * 2 / 5) +
+              Math.sin(seed * 7 + k * 2.4) * 14;
+    ctx.beginPath();
+    ctx.moveTo(thick / 2 - 3, cy0 - 16);
+    ctx.lineTo(thick / 2 - 13, cy0 - 4);
+    ctx.lineTo(thick / 2 - 6, cy0 + 7);
+    ctx.lineTo(thick / 2 - 15, cy0 + 18);
+    ctx.stroke();
+  }
+  /* pale rim where the stone strikes */
+  ctx.beginPath();
+  ctx.moveTo(thick / 2, -half); ctx.lineTo(thick / 2, half);
+  ctx.strokeStyle = "rgba(232,196,138,.9)"; ctx.lineWidth = 4; ctx.stroke();
+  ctx.restore();
+}
+function drawDotonUnder(t){
+  dotonFx = dotonFx.filter(function(fx){ return t - fx.t0 < 1150; });
+  dotonFx.forEach(function(fx){
+    var age = t - fx.t0;
+    var rise = reducedMotion ? 1 : Math.min(1, age / 150);
+    var alpha = age < 800 ? 1 : 1 - (age - 800) / 350;
+    var geo = dotonGeometry(fx.x, fx.y, fx.edge, fx.length);
+    geo.cx = fx.x; geo.cy = fx.y;
+    drawDotonWallShape(geo, alpha, rise, fx.seed, false);
+    /* dust shaken off the inner face */
+    if (!reducedMotion){
+      ctx.save();
+      ctx.globalAlpha = alpha * 0.75;
+      for (var k = 0; k < 9; k++){
+        var along = (k / 8 - 0.5) * fx.length * 0.92;
+        var out = 26 + (age / 1150) * (54 + fx.power * 70) *
+                  (0.6 + 0.4 * Math.sin(fx.seed + k * 1.7));
+        var px = fx.x + geo.nx * out + geo.tx * along;
+        var py = fx.y + geo.ny * out + geo.ty * along;
+        ctx.beginPath();
+        ctx.arc(px, py, 7 + (age / 1150) * 17, 0, 6.29);
+        ctx.fillStyle = "rgba(176,122,63,.45)"; ctx.fill();
+      }
+      ctx.restore();
+    }
+  });
+}
+function drawDotonOver(t){
+  dotonFx.forEach(function(fx){
+    var age = t - fx.t0;
+    if (age >= 1150) return;
+    var prog = age / 1150;
+    var geo = dotonGeometry(fx.x, fx.y, fx.edge, fx.length);
+    var tx = Math.max(190, Math.min(BOARD_W - 190,
+      fx.x + geo.nx * 118));
+    var ty = Math.max(54, Math.min(BOARD_H - 54,
+      fx.y + geo.ny * 118 - viewSign() * prog * 22));
+    ctx.save();
+    ctx.globalAlpha = prog < 0.72 ? 1 : 1 - (prog - 0.72) / 0.28;
+    ctx.translate(tx, ty);
+    if (viewFlipped()) ctx.rotate(Math.PI);
+    var pop = reducedMotion ? 1 : 0.62 + Math.min(1, prog * 3.2) * 0.5;
+    ctx.scale(pop, pop);
+    ctx.font = "800 50px 'Shippori Mincho B1',serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.lineWidth = 10; ctx.strokeStyle = "rgba(255,244,214,.95)";
+    ctx.strokeText("土遁・土流壁！", 0, 0);
+    ctx.fillStyle = "#6e4514";
+    ctx.fillText("土遁・土流壁！", 0, 0);
+    ctx.restore();
+  });
+}
+/* aim-guide preview: where the shot stone would cross the fall
+   line, the wall that would rise there, and the rebound line */
+function dotonPreviewCross(x, y, vx, vy, decel){
+  var spd = Math.hypot(vx, vy);
+  if (spd < 40 || decel <= 0) return null;
+  var ux = vx / spd, uy = vy / spd;
+  var dist = rayEdgeDist(x, y, ux, uy);
+  var slide = spd * spd / (2 * decel);
+  if (slide <= dist) return null;
+  var cx = x + ux * dist, cy = y + uy * dist;
+  var edge = Math.abs(cx - EDGE) < 2 ? "left"
+    : Math.abs(cx - (BOARD_W - EDGE)) < 2 ? "right"
+    : Math.abs(cy - EDGE) < 2 ? "top" : "bottom";
+  var speedAt = Math.sqrt(Math.max(0, spd * spd - 2 * decel * dist));
+  return {x:cx, y:cy, edge:edge,
+          vx:ux * speedAt, vy:uy * speedAt, dist:dist};
+}
+function drawDotonPreview(cross, decel, stoneR, color){
+  if (!cross) return;
+  var geo = dotonGeometry(cross.x, cross.y, cross.edge,
+                          dotonWallLength(color || turn));
+  drawDotonWallShape(geo, 0.58, 1, 1.7, true);
+  var rvx = cross.vx, rvy = cross.vy;
+  if (cross.edge === "left") rvx = Math.abs(rvx) * DOTON_REST + 70;
+  else if (cross.edge === "right") rvx = -Math.abs(rvx) * DOTON_REST - 70;
+  else rvx *= 0.92;
+  if (cross.edge === "top") rvy = Math.abs(rvy) * DOTON_REST + 70;
+  else if (cross.edge === "bottom") rvy = -Math.abs(rvy) * DOTON_REST - 70;
+  else rvy *= 0.92;
+  var rspd = Math.hypot(rvx, rvy) || 1;
+  var rSlide = rspd * rspd / (2 * decel);
+  var rLen = Math.max(70, Math.min(300, rSlide));
+  var sx = cross.x + geo.nx * ((stoneR || R) + 8);
+  var sy = cross.y + geo.ny * ((stoneR || R) + 8);
+  var ex = sx + rvx / rspd * rLen, ey = sy + rvy / rspd * rLen;
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(sx, sy); ctx.lineTo(ex, ey);
+  ctx.strokeStyle = "rgba(110,69,20,.92)"; ctx.lineWidth = 5.5;
+  ctx.lineCap = "round"; ctx.setLineDash([13, 9]); ctx.stroke();
+  ctx.setLineDash([]);
+  var ang = Math.atan2(rvy, rvx);
+  ctx.beginPath();
+  ctx.moveTo(ex, ey);
+  ctx.lineTo(ex - Math.cos(ang - 0.46) * 21, ey - Math.sin(ang - 0.46) * 21);
+  ctx.moveTo(ex, ey);
+  ctx.lineTo(ex - Math.cos(ang + 0.46) * 21, ey - Math.sin(ang + 0.46) * 21);
+  ctx.stroke();
+  if (ex > EDGE && ex < BOARD_W - EDGE && ey > EDGE && ey < BOARD_H - EDGE){
+    ctx.beginPath(); ctx.arc(ex, ey, stoneR || R, 0, 6.29);
+    ctx.strokeStyle = "rgba(110,69,20,.55)"; ctx.lineWidth = 3;
+    ctx.setLineDash([6, 8]); ctx.stroke(); ctx.setLineDash([]);
+  }
+  ctx.restore();
+  drawStoneBadge({x:cross.x + geo.nx * 54, y:cross.y + geo.ny * 54,
+                  r:stoneR || R}, "土流壁！", "#6e4514", 40);
 }
 
 /* hand-drawn art: a small PNG data URL carried inside the profile, so the
@@ -2544,6 +2909,8 @@ function makeStone(id, color, x, y, isChild){
           comboDoomed:false, airT:0, airDur:0,
           naruCandidate:false, promoted:false,
           hp:null, hpGraceUntil:0, hpHurtT:0, hpIndirect:false,
+          hpChainFrom:null, hpChainUntil:0,
+          batPower:0,
           carStyle:null, carAngle:0, driving:false,
           r:stoneRadius(color), mass:stoneMass(color)};
   if (isChild) st.r = Math.max(16, st.r * 0.62); // only the child is small;
@@ -2660,7 +3027,9 @@ function resetStones(){
   drive = null; driveTrail = []; dustFx = []; explosionFx = [];
   burstArmed = null; burstFx = []; atFieldFx = []; naruFx = [];
   gungnirArmed = null; spear = null; spearFx = []; windFx = []; spearWakeFx = [];
+  gungnirNotice = {black:-1, white:-1}; gungnirNoticeFx = [];
   ryuOrbit = null; ryuFx = []; batSwings = []; batPending = null; batFx = []; suikenFx = [];
+  dotonShot = null; dotonFx = [];
   comboShot = null; comboFx = [];
   winner = null; aiming = null; pendingState = null;
   shotsTaken = {black:0, white:0}; judgeReason = null; lastShooter = null;
@@ -2930,6 +3299,20 @@ function suikenSound(){ // a tipsy wobble: pitch lurches sideways
   g.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
   o.connect(g); g.connect(masterGain);
   o.start(t); o.stop(t + 0.32);
+}
+function gungnirNoticeSound(){ // a low rising hum: the spear is being readied
+  if (!soundOn) return;
+  var ac = audio(); if (!ac) return;
+  var t = ac.currentTime;
+  var o = ac.createOscillator(), g = ac.createGain();
+  o.type = "triangle";
+  o.frequency.setValueAtTime(240, t);
+  o.frequency.exponentialRampToValueAtTime(720, t + 0.42);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.11, t + 0.08);
+  g.gain.exponentialRampToValueAtTime(0.001, t + 0.5);
+  o.connect(g); g.connect(masterGain);
+  o.start(t); o.stop(t + 0.52);
 }
 function kinSwapSound(){ // 100禁: two pitches trade places, then a stamp
   if (!soundOn) return;
@@ -3803,11 +4186,26 @@ function drawStone(s, t){
       (celebrate.big ? 17 : 11) * Math.min(1, hopT * 3);
   }
   var drawY = s.y - viewSign() * (hop + airH * 52);
+  /* 酔拳: the holder's stones sway where they stand, wider the
+     drunker they get. Drawing only — physics and touch keep the
+     true position, so online positions never drift. */
+  var drunk = (s.alive && !s.kaki && !s.carStyle && !s.promoted &&
+               hasSkill(s.color, "suiken")) ? suikenDrunkLevel(s.color) : 0;
+  var swayX = 0;
+  if (drunk > 0 && !reducedMotion && !(s.airT > 0)){
+    var spdNow = Math.hypot(s.vx, s.vy);
+    var swayAmp = 16 * Math.pow(drunk, 1.2) *
+                  Math.max(0, 1 - spdNow / 160);
+    var swaySeed = (parseInt(s.id.slice(1), 10) || 0) * 1.7 +
+                   (s.color === "white" ? 2.3 : 0);
+    swayX = Math.sin(t / 430 + swaySeed) * swayAmp;
+  }
+  var drawX = s.x + swayX;
   ctx.save();
   ctx.globalAlpha = Math.max(0, alpha);
   // shadow
   ctx.beginPath();
-  ctx.ellipse(s.x + viewSign() * (7 + airH * 30 + (s.falling ? s.fallT * 26 : 0)),
+  ctx.ellipse(drawX + viewSign() * (7 + airH * 30 + (s.falling ? s.fallT * 26 : 0)),
               s.y + viewSign() * (11 + airH * 38 + (s.falling ? s.fallT * 34 : 0)),
     (s.r || R) * 0.96 * (1 - hop / 130) * (1 - airH * 0.35),
     (s.r || R) * 0.88 * (1 - hop / 130) * (1 - airH * 0.35), 0, 0, 6.29);
@@ -3821,21 +4219,63 @@ function drawStone(s, t){
        upright for the viewer on the far side */
     ctx.save();
     if (viewFlipped()){
-      ctx.translate(s.x, drawY); ctx.rotate(Math.PI);
-      ctx.translate(-s.x, -drawY);
+      ctx.translate(drawX, drawY); ctx.rotate(Math.PI);
+      ctx.translate(-drawX, -drawY);
     }
     if (s.kaki) drawKakiCoating(s, r, drawY);
-    else drawStoneBody(ctx, s.x, drawY, r, profiles[s.color],
+    else drawStoneBody(ctx, drawX, drawY, r, profiles[s.color],
       s.color === "white" && colorsClose(), s.angle || 0);
     ctx.restore();
+  }
+  if (drunk > 0){
+    /* flushed cheeks, deeper and bigger the drunker */
+    var cheekR = r * (0.15 + 0.17 * drunk);
+    ctx.fillStyle = "rgba(232,80,70," + (0.16 + 0.5 * drunk) + ")";
+    [-1, 1].forEach(function(side){
+      ctx.beginPath();
+      ctx.ellipse(drawX + side * r * 0.48,
+                  drawY + viewSign() * r * 0.16,
+                  cheekR, cheekR * 0.62, 0, 0, 6.29);
+      ctx.fill();
+    });
   }
   ctx.restore();
 
   // 隠し子: a small gold ring so the little one is easy to spot
   if (s.alive && s.child){
-    ctx.beginPath(); ctx.arc(s.x, drawY, (s.r || R) + 6, 0, 6.29);
+    ctx.beginPath(); ctx.arc(drawX, drawY, (s.r || R) + 6, 0, 6.29);
     ctx.strokeStyle = "rgba(232,185,60,.9)"; ctx.lineWidth = 3.5;
     ctx.stroke();
+  }
+  /* 酔拳: late on, an occasional hiccup bubble */
+  if (drunk > 0.62 && s.alive && !reducedMotion && phase !== "over"){
+    var hSeed = (parseInt(s.id.slice(1), 10) || 0) * 977 +
+                (s.color === "white" ? 331 : 0);
+    var hCycle = 6000, hLocal = (t + hSeed) % hCycle;
+    var hIdx = Math.floor((t + hSeed) / hCycle);
+    if (hLocal < 620 && (hIdx + hSeed) % 2 === 0){
+      var hProg = hLocal / 620;
+      var hx = drawX + r * 0.62;
+      var hy = drawY - viewSign() * (r + 16 + hProg * 26);
+      ctx.save();
+      ctx.globalAlpha = Math.sin(Math.PI * Math.min(1, hProg)) * 0.95;
+      ctx.beginPath(); ctx.arc(hx, hy, 9 + hProg * 7, 0, 6.29);
+      ctx.fillStyle = "rgba(255,244,214,.5)"; ctx.fill();
+      ctx.strokeStyle = "rgba(232,120,90,.9)"; ctx.lineWidth = 2.6;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(hx - 3, hy - viewSign() * 3, 3.2, 0, 6.29);
+      ctx.fillStyle = "rgba(255,255,255,.85)"; ctx.fill();
+      ctx.translate(hx + 20, hy);
+      if (viewFlipped()) ctx.rotate(Math.PI);
+      ctx.font = "900 21px 'Zen Kaku Gothic New',sans-serif";
+      ctx.textAlign = "left"; ctx.textBaseline = "middle";
+      ctx.lineWidth = 5; ctx.strokeStyle = "rgba(255,244,214,.92)";
+      ctx.strokeText("ヒック", 0, 0);
+      ctx.fillStyle = "#c0452e";
+      ctx.fillText("ヒック", 0, 0);
+      ctx.restore();
+    }
   }
   // movable pulse; while tying a rope or choosing skill stones,
   // the stones you may tap pulse
@@ -5183,7 +5623,13 @@ function drawAim(t){
   var guideDist = gungnirReady
     ? Math.min(launchStop, rayEdgeDist(ox, oy, ux, uy))
     : Math.min(launchStop, 620);
-  var hit = len >= MIN_PULL ? predictHit(origin, ux, uy, guideDist) : null;
+  var dotonReady = !!(hasSkill(s.color, "doton") && !s.kaki &&
+                      len >= MIN_PULL);
+  /* a 土遁 holder's guide follows the shot to the fall line, so the
+     wall preview never promises a rebound through a stone that is
+     standing in the way beyond the usual guide length */
+  var hitCap = dotonReady ? Math.min(launchStop, 1500) : guideDist;
+  var hit = len >= MIN_PULL ? predictHit(origin, ux, uy, hitCap) : null;
   var gSkewer = gungnirReady ? gungnirSkewerTarget(origin, ux, uy, launchStop) : null;
   /* skewering bleeds speed (momentum + load drag), so the carrier
      stops sooner than a clean slide: shorten the guide to match */
@@ -5199,6 +5645,14 @@ function drawAim(t){
       gSpeedAfterSkewer * gSpeedAfterSkewer / (2 * decel * 1.1));
   }
   var dotEnd = hit && !gungnirReady ? hit.dist : guideDist;
+  var dotonCross = null;
+  if (dotonReady && !gungnirReady && !hit &&
+      !(ryuGeo && ryuGeo.falls)){
+    dotonCross = dotonPreviewCross(ox, oy, ux * launchSpd,
+                                   uy * launchSpd, decel);
+    if (dotonCross)
+      dotEnd = Math.max(dotEnd, Math.min(dotonCross.dist, 1500));
+  }
   /* 酔拳: the deviation cone — the stone may leave anywhere inside
      this fan, wider the fewer turns remain */
   if (!s.kaki && hasSkill(s.color, "suiken") && len >= MIN_PULL){
@@ -5326,6 +5780,24 @@ function drawAim(t){
         ctx.strokeStyle = "rgba(255,250,235,.5)"; ctx.lineWidth = 3.5;
         ctx.setLineDash([5, 7]); ctx.stroke(); ctx.setLineDash([]);
       }
+      /* 土遁・土流壁: the deflection itself runs off the board —
+         show the wall rising there and the rebound line */
+      if (dotonReady && !comboReady && !gungnirReady && rspd > 40){
+        var dvx = rvx, dvy = rvy;
+        if (o.atfield && !o.kaki){
+          var vDot = arrive * (ux * nx + uy * ny);
+          dvx = ux * arrive - (1 + REST) * vDot * nx;
+          dvy = uy * arrive - (1 + REST) * vDot * ny;
+        }
+        var dCross = dotonPreviewCross(hx, hy, dvx, dvy, decel);
+        if (dCross){
+          ctx.beginPath();
+          ctx.moveTo(hx, hy); ctx.lineTo(dCross.x, dCross.y);
+          ctx.strokeStyle = "rgba(110,69,20,.55)"; ctx.lineWidth = 3.5;
+          ctx.setLineDash([5, 8]); ctx.stroke(); ctx.setLineDash([]);
+          drawDotonPreview(dCross, decel, s.r, s.color);
+        }
+      }
     }
   } else if (len >= MIN_PULL && launchStop <= guideDist + 1 && launchStop > (s.r || R) + 30){
     // no contact: ghost of where the stone would come to rest
@@ -5333,6 +5805,44 @@ function drawAim(t){
     ctx.arc(ox + ux * launchStop, oy + uy * launchStop, s.r || R, 0, 6.29);
     ctx.strokeStyle = "rgba(255,250,235,.5)"; ctx.lineWidth = 2.6;
     ctx.setLineDash([6, 8]); ctx.stroke(); ctx.setLineDash([]);
+  }
+  /* 土遁・土流壁 preview for the clean shot, the spear charge and
+     the 龍の舞 loop that would leave the board mid-dance */
+  if (dotonReady && len >= MIN_PULL){
+    if (ryuGeo && ryuGeo.falls){
+      for (var li = 0; li <= 96; li++){
+        var la = ryuGeo.startAngle + RYU_ARC * li / 96;
+        var lx = ryuGeo.cx + Math.cos(la) * ryuGeo.radius;
+        var ly = ryuGeo.cy + Math.sin(la) * ryuGeo.radius;
+        var lEdge = dotonEdgeAt(lx, ly);
+        if (lEdge){
+          drawDotonPreview({
+            x:Math.max(EDGE, Math.min(BOARD_W - EDGE, lx)),
+            y:Math.max(EDGE, Math.min(BOARD_H - EDGE, ly)),
+            edge:lEdge,
+            vx:-Math.sin(la) * launchSpd,
+            vy:Math.cos(la) * launchSpd
+          }, decel, s.r, s.color);
+          break;
+        }
+      }
+    } else if (gungnirReady){
+      var gCross = null;
+      if (gSkewer && gSkewer.atfield && !gSkewer.kaki){
+        gCross = null; // the barrier stops the spear: no wall promise
+      } else if (gSkewer){
+        gCross = dotonPreviewCross(
+          ox + ux * gSkewerAlong, oy + uy * gSkewerAlong,
+          ux * gSpeedAfterSkewer, uy * gSpeedAfterSkewer,
+          decel * 1.1);
+      } else {
+        gCross = dotonPreviewCross(ox, oy, ux * launchSpd,
+                                   uy * launchSpd, decel * 1.1);
+      }
+      if (gCross) drawDotonPreview(gCross, decel * 1.1, s.r, s.color);
+    } else if (dotonCross){
+      drawDotonPreview(dotonCross, decel, s.r, s.color);
+    }
   }
   // burst stream armed: the beam band ahead, and a ring on every
   // stone it would catch — red for allies, so the price is visible
@@ -5479,12 +5989,13 @@ function drawAim(t){
   if (orbitReady){
     var geo = ryuGeo;
     var loopFalls = geo.falls;
+    var loopSaved = loopFalls && dotonReady; // 土流壁 catches the dance
     ctx.save();
     ctx.beginPath(); ctx.arc(geo.cx, geo.cy, geo.radius, 0, 6.29);
-    ctx.fillStyle = loopFalls ? "rgba(217,53,44,.10)"
+    ctx.fillStyle = loopSaved ? "rgba(176,122,63,.16)" : loopFalls ? "rgba(217,53,44,.10)"
                               : "rgba(42,157,143,.10)";
     ctx.fill();
-    ctx.strokeStyle = loopFalls ? "rgba(217,53,44,.85)"
+    ctx.strokeStyle = loopSaved ? "rgba(110,69,20,.9)" : loopFalls ? "rgba(217,53,44,.85)"
                                 : "rgba(42,157,143,.65)";
     ctx.lineWidth = 3.5;
     ctx.setLineDash([16, 11]);
@@ -5493,12 +6004,12 @@ function drawAim(t){
     /* the rim itself: the stone loops just outside this circle,
        around its own starting spot */
     ctx.beginPath(); ctx.arc(geo.cx, geo.cy, geo.rimRadius, 0, 6.29);
-    ctx.strokeStyle = loopFalls ? "rgba(217,53,44,.95)" : "#2a9d8f";
+    ctx.strokeStyle = loopSaved ? "#8a5a33" : loopFalls ? "rgba(217,53,44,.95)" : "#2a9d8f";
     ctx.lineWidth = 5;
     ctx.stroke();
     /* the exit point: the straight flight leaves from here */
     ctx.beginPath(); ctx.arc(geo.exitX, geo.exitY, 13, 0, 6.29);
-    ctx.fillStyle = loopFalls ? "rgba(217,53,44,.9)"
+    ctx.fillStyle = loopSaved ? "rgba(138,90,51,.95)" : loopFalls ? "rgba(217,53,44,.9)"
                               : "rgba(42,157,143,.9)";
     ctx.fill();
     ctx.strokeStyle = "rgba(255,250,235,.95)"; ctx.lineWidth = 3.5;
@@ -5508,7 +6019,7 @@ function drawAim(t){
     var axx = geo.cx + Math.cos(arrowAng) * geo.radius;
     var ayy = geo.cy + Math.sin(arrowAng) * geo.radius;
     var tangAng = arrowAng + Math.PI / 2; // clockwise tangent
-    ctx.strokeStyle = loopFalls ? "#d9352c" : "#2a9d8f";
+    ctx.strokeStyle = loopSaved ? "#8a5a33" : loopFalls ? "#d9352c" : "#2a9d8f";
     ctx.lineWidth = 6; ctx.lineCap = "round";
     ctx.beginPath();
     ctx.moveTo(axx - Math.cos(tangAng) * 26, ayy - Math.sin(tangAng) * 26);
@@ -5523,7 +6034,8 @@ function drawAim(t){
                ayy + Math.sin(tangAng) * 12 + Math.sin(tangAng - Math.PI / 2) * 13);
     ctx.stroke();
     ctx.restore();
-    if (loopFalls) drawStoneBadge(s, "回って盤外！", "#b32318");
+    if (loopSaved) drawStoneBadge(s, "土流壁で反射！", "#6e4514");
+    else if (loopFalls) drawStoneBadge(s, "回って盤外！", "#b32318");
   }
   // jet: ring + arrow on every ally the exhaust would blast
   drawJetVictims({stone:s, ux:ux, uy:uy, len:len, eff:eff}, t || 0);
@@ -5736,10 +6248,10 @@ function drawRyuOver(t){
   });
 }
 /* バット: the stone that was shot carries the bat, its faint
-   dashed reach ring and the 150-degree sweep sector while the
+   dashed reach ring and the 120-degree sweep sector while the
    shot plays out. On enemy contact it cocks the bat back, then
-   sweeps the full arc a beat later, while the knocked-back foe
-   is still in range. */
+   sweeps the full 120-degree arc a beat later, while the
+   knocked-back foe is still in range. */
 function drawBatShape(len, wid){
   var batGrad = ctx.createLinearGradient(0, 0, len, 0);
   batGrad.addColorStop(0, "#8a5a33");
@@ -5797,7 +6309,9 @@ function drawBatSwing(t){
       ctx.rotate(rest);
       ctx.translate((s.r || R) * 0.55, 0);
       ctx.globalAlpha = 0.92;
-      drawBatShape(96, 17);
+      var restPower = typeof batPending.power === "number"
+        ? batPending.power : 0.67;
+      drawBatShape(84 + 28 * restPower, 14 + 7 * restPower);
     }
     ctx.restore();
   });
@@ -5808,19 +6322,25 @@ function drawBatSwing(t){
     var ang = batAngleAt(sw);
     ctx.save();
     ctx.translate(batter.x, batter.y);
-    // the full 150-degree sector, faint, under the motion trail
+    // the full 120-degree sector, faint, under the motion trail
     ctx.beginPath();
     ctx.moveTo(0, 0);
     ctx.arc(0, 0, reach, sw.aim - BAT_ARC / 2, sw.aim + BAT_ARC / 2);
     ctx.closePath();
-    ctx.fillStyle = "rgba(240,180,41,.13)";
+    var swPower = typeof sw.power === "number" ? sw.power : 0.67;
+    ctx.fillStyle = "rgba(240,180,41," + (0.07 + 0.11 * swPower) + ")";
     ctx.fill();
-    // motion arc trail from the start of the sweep to the bat now
+    /* motion arc trail: thicker and brighter orange the harder
+       the flick that set the swing up */
     ctx.beginPath();
     ctx.arc(0, 0, reach * 0.82, sw.aim - sw.sign * BAT_ARC / 2, ang,
             sw.sign < 0);
-    ctx.strokeStyle = "rgba(240,180,41,.45)";
-    ctx.lineWidth = 22; ctx.lineCap = "round"; ctx.stroke();
+    ctx.strokeStyle = "rgba(" +
+      Math.round(240 + 15 * swPower) + "," +
+      Math.round(190 - 80 * swPower) + "," +
+      Math.round(90 - 70 * swPower) + "," +
+      (0.3 + 0.55 * swPower) + ")";
+    ctx.lineWidth = 10 + 24 * swPower; ctx.lineCap = "round"; ctx.stroke();
     ctx.rotate(ang);
     ctx.translate((batter.r || R) * 0.4, 0);
     drawBatShape(reach * 0.92, 25);
@@ -5831,7 +6351,9 @@ function drawBatSwing(t){
     var prog = Math.min(1, (t - fx.t0) / 1000);
     ctx.save();
     ctx.globalAlpha = prog < .72 ? 1 : 1 - (prog - .72) / .28;
-    var pop = reducedMotion ? 1 : 0.6 + Math.min(1, prog * 3) * 0.55;
+    var fxPower = typeof fx.power === "number" ? fx.power : 0.67;
+    var pop = (reducedMotion ? 1 : 0.6 + Math.min(1, prog * 3) * 0.55) *
+              (0.8 + 0.45 * fxPower);
     var ty = fx.y - viewSign() * (96 + prog * 34);
     ctx.translate(Math.max(170, Math.min(BOARD_W - 170, fx.x)),
                   Math.max(50, Math.min(BOARD_H - 50, ty)));
@@ -5843,6 +6365,43 @@ function drawBatSwing(t){
     ctx.strokeText("ホームラン！", 0, 0);
     ctx.fillStyle = "#b3541e";
     ctx.fillText("ホームラン！", 0, 0);
+    ctx.restore();
+  });
+}
+/* グングニル予告: an orange vortex sweeps the whole board for a
+   moment — preparation is all the opponent learns: no stone is
+   lit and no line gives the direction away */
+function drawGungnirNoticeFx(t){
+  gungnirNoticeFx = gungnirNoticeFx.filter(function(fx){
+    return t - fx.t0 < 950;
+  });
+  gungnirNoticeFx.forEach(function(fx){
+    var prog = (t - fx.t0) / 950;
+    var alpha = Math.sin(Math.PI * Math.min(1, prog));
+    var cx = BOARD_W / 2, cy = BOARD_H / 2;
+    ctx.save();
+    ctx.globalAlpha = alpha * 0.10;
+    ctx.beginPath(); ctx.arc(cx, cy, 640, 0, 6.29);
+    ctx.fillStyle = "#e8843c"; ctx.fill();
+    ctx.lineCap = "round";
+    for (var arm = 0; arm < 3; arm++){
+      var base = arm * (Math.PI * 2 / 3) +
+                 (reducedMotion ? 0.6 : prog * 2.4);
+      ctx.beginPath();
+      for (var i = 0; i <= 26; i++){
+        var u = i / 26;
+        var rr = 90 + u * (430 + prog * 190);
+        var aa = base + u * 2.1;
+        var px = cx + Math.cos(aa) * rr, py = cy + Math.sin(aa) * rr;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.strokeStyle = "rgba(232,120,40," + (alpha * 0.5) + ")";
+      ctx.lineWidth = 30 * (1 - prog) + 8;
+      ctx.stroke();
+      ctx.strokeStyle = "rgba(255,190,90," + (alpha * 0.55) + ")";
+      ctx.lineWidth = 11 * (1 - prog) + 3;
+      ctx.stroke();
+    }
     ctx.restore();
   });
 }
@@ -6164,6 +6723,7 @@ function render(t){
                  fx.power * (1 + prog * 0.35), t, (1 - prog) * 0.95);
   });
   drawRopes(t);
+  drawDotonUnder(t);
   drawDriveTrail(t);
   drawHammerUnder(t);
   drawSpearWake(t);
@@ -6183,10 +6743,12 @@ function render(t){
   drawSpearOver(t);
   drawRyuOver(t);
   drawBatSwing(t);
+  drawGungnirNoticeFx(t);
   drawSuikenFx(t);
   drawAtFieldFx(t);
   drawComboFx(t);
   drawHpFx(t);
+  drawDotonOver(t);
   // 成る: ring burst and a popping 成 where a stone just flipped
   naruFx = naruFx.filter(function(fx){ return t - fx.t0 < 780; });
   naruFx.forEach(function(fx){
@@ -6402,7 +6964,10 @@ function stepPhysics(dt){
       if (spear && s.id === spear.stoneId)
         dec *= 1 + 0.10 * spear.victims.length; // the load drags
       var nsp = Math.max(0, sp - dec);
-      if (nsp < 6){ nsp = 0; s.hpIndirect = false; } // stopped: borrowed momentum gone
+      if (nsp < 6){ // stopped: borrowed momentum and chain are gone
+        nsp = 0; s.hpIndirect = false;
+        s.hpChainFrom = null; s.hpChainUntil = 0;
+      }
       s.vx *= nsp / sp; s.vy *= nsp / sp;
     }
     if (s.spin){
@@ -6449,6 +7014,11 @@ function stepPhysics(dt){
         updateStatus();
         return;
       }
+      /* 土遁・土流壁: the flicked stone's one wall rises at the
+         falling place and reflects it. Only that stone, only on
+         its holder's own turn (dotonShot is set by fire() and
+         cleared when the turn ends). */
+      if (tryDotonWall(s)) return;
       /* 100禁: the forbidden swap. The draw happens at the very
          instant the stone crosses the edge; on a hit it trades
          places with a random enemy stone (see tryKinSwap), and the
@@ -6666,7 +7236,7 @@ function stepPhysics(dt){
         if (!a.alive) break; // vanished in the contact: no more pairs
         /* バット: the shot stone has just knocked an enemy back —
            mark the contact so it swings a beat later, while the
-           foe is still inside the 150-degree arc. Only the shot
+           foe is still inside the 120-degree arc. Only the shot
            stone's own direct hit counts: being rammed, smacking
            into an ATフィールド, or riding the spear does not. */
         if (batPending && batPending.foeId == null &&
@@ -6836,6 +7406,7 @@ function fire(stone, vx, vy, fromRemote, opts){
   comboShot = (comboActiveForStone(stone) && pullEquiv >= COMBO_PULL_MIN)
     ? {stoneId:stone.id, color:stone.color} : null;
   stone.hpIndirect = false; // flicked by its owner: its hits are its own
+  stone.hpChainFrom = null; stone.hpChainUntil = 0;
   stone.vx = vx; stone.vy = vy;
   phase = "moving"; aiming = null; skillSelect = null;
   thock();
@@ -6905,6 +7476,7 @@ function fire(stone, vx, vy, fromRemote, opts){
         skillUsesLeft(stone.color, "gungnir") > 0){
       skillUses[stone.color].gungnir++;
       gungnirFired = true;
+      gungnirNotice[stone.color] = -1; // the notice is spent
       comboShot = null;
     }
   }
@@ -6937,10 +7509,25 @@ function fire(stone, vx, vy, fromRemote, opts){
   /* バット: the stone that was shot swings its bat — right after
      it knocks an enemy back, or, if it never connects, once the
      shot has settled and before the turn passes */
+  /* バット: how hard this flick was, as a fraction of full power.
+     Derived from the shot velocity itself, so a remote shot and a
+     hammer release (whose speed is the hammer's) land on the same
+     value on both terminals; 龍の舞's boost comes later and never
+     counts. The swing's home-run speed scales with it. */
+  var batPower = Math.max(0, Math.min(1,
+    spd / (MAX_SPEED * powerMul(stone.color, stone))));
+  stone.batPower = batPower;
   batPending = (!stone.kaki && spd > 0 &&
                 hasSkill(stone.color, "bat"))
     ? {stoneId:stone.id, color:stone.color, ux:vx / spd, uy:vy / spd,
-       foeId:null, wait:0}
+       foeId:null, wait:0, power:batPower}
+    : null;
+  /* 土遁・土流壁: this flicked stone, and only it, may raise the
+     wall once during this shot. Every flick re-decides it, so the
+     opponent's turn never inherits a wall. */
+  dotonShot = (!stone.kaki && spd > 0 && hasSkill(stone.color, "doton"))
+    ? {stoneId:stone.id, color:stone.color,
+       uses:skillCount(stone.color, "doton")}
     : null;
   if (isOnline() && !fromRemote && conn && conn.open){
     conn.send({type:"shot", id:stone.id, vx:vx, vy:vy,
@@ -6950,7 +7537,10 @@ function fire(stone, vx, vy, fromRemote, opts){
 }
 
 function onSettled(){
-  stones.forEach(function(s){ s.hpIndirect = false; });
+  stones.forEach(function(s){
+    s.hpIndirect = false;
+    s.hpChainFrom = null; s.hpChainUntil = 0;
+  });
   if (mode === "guest"){
     // wait for host's authoritative state
     phase = "sync"; updateStatus();
@@ -6967,6 +7557,7 @@ function onSettled(){
       score:score, streak:streak, lastWinner:lastWinner, roundNum:roundNum,
       shotsTaken:shotsTaken, judgeReason:judgeReason,
       skillUses:skillUses, kinFalls:kinFalls, renseiState:renseiState,
+      gungnirNotice:gungnirNotice,
       ropes:ropes.map(function(r){
         return {axisId:r.axisId, partnerId:r.partnerId,
                 active:r.active, length:r.length};
@@ -6974,7 +7565,7 @@ function onSettled(){
       stones:stones.map(function(s){ return {id:s.id, x:s.x, y:s.y, alive:s.alive,
         color:s.color, kaki:!!s.kaki, kakiPower:!!s.kakiPower,
         atfield:!!s.atfield, naruCandidate:!!s.naruCandidate,
-        hp:s.hp, promoted:!!s.promoted}; })});
+        hp:s.hp, promoted:!!s.promoted, batPower:s.batPower || 0}; })});
   }
 }
 
@@ -7012,7 +7603,9 @@ function resolveTenhou(color){
   clearTimeout(revealTimer); clearTimeout(cpuTimer);
   draft = null; aiming = null; skillSelect = null;
   hammer = null; drive = null; renseiState = null; ropeSetup = null;
+  gungnirNotice = {black:-1, white:-1};
   ryuOrbit = null; batSwings = []; batPending = null;
+  dotonShot = null;
   $("draftOverlay").hidden = true;
   if (!scoreCounted)
     tenhouScoreSnapshot = {score:{black:score.black, white:score.white},
@@ -7028,7 +7621,9 @@ function resolveDoubleTenhou(){
   clearTimeout(revealTimer); clearTimeout(cpuTimer);
   draft = null; aiming = null; skillSelect = null;
   hammer = null; drive = null; renseiState = null; ropeSetup = null;
+  gungnirNotice = {black:-1, white:-1};
   ryuOrbit = null; batSwings = []; batPending = null;
+  dotonShot = null;
   $("draftOverlay").hidden = true;
   if (tenhouScoreSnapshot){
     score = {black:tenhouScoreSnapshot.score.black,
@@ -7045,6 +7640,7 @@ function resolveDoubleTenhou(){
 function finishTurn(){
   burstArmed = null; // arming only lasts for the turn it was pressed on
   gungnirArmed = null;
+  dotonShot = null; // the wall belongs to the shot that just ended
   endSpear(); // riders are released wherever the spear stopped
   ryuOrbit = null;
   batSwings = []; batPending = null;
@@ -7057,6 +7653,7 @@ function finishTurn(){
   var b = aliveCount("black"), w = aliveCount("white");
   if (b === 0 || w === 0){
     renseiState = null; hammer = null; skillSelect = null; drive = null;
+    gungnirNotice = {black:-1, white:-1};
     winner = (b === 0 && w === 0) ? "draw" : (b === 0 ? "white" : "black");
     judgeReason = null;
     phase = "over";
@@ -7074,6 +7671,7 @@ function finishTurn(){
       cpuTimer = setTimeout(cpuShot, 800);
   } else if (totalShots() >= TURN_LIMIT){
     renseiState = null;
+    gungnirNotice = {black:-1, white:-1};
     // the shared 14 turns are used up. All Might first: its holder
     // loses unless every enemy stone is gone, whatever the count says.
     var blackFailed = hasSkill("black", "mashi") && w > 0;
@@ -7136,9 +7734,12 @@ function applyState(msg){
       s.hp = Math.max(0, Math.min(HP_MAX, ms.hp | 0));
     s.hpGraceUntil = 0;
     s.hpIndirect = false;
+    s.hpChainFrom = null; s.hpChainUntil = 0;
+    if (typeof ms.batPower === "number" && isFinite(ms.batPower))
+      s.batPower = Math.max(0, Math.min(1, ms.batPower));
   });
   hammer = null; skillSelect = null; drive = null; comboShot = null;
-  gungnirArmed = null; spear = null;
+  gungnirArmed = null; spear = null; dotonShot = null;
   ryuOrbit = null; batSwings = []; batPending = null;
   stones.forEach(function(s){ s.driving = false; s.carStyle = null; s.airT = 0; });
   if (msg.skillUses && typeof msg.skillUses === "object"){
@@ -7155,6 +7756,15 @@ function applyState(msg){
     ["black", "white"].forEach(function(c){
       if (typeof msg.kinFalls[c] === "number" && isFinite(msg.kinFalls[c]))
         kinFalls[c] = Math.max(0, Math.min(99, msg.kinFalls[c] | 0));
+    });
+  }
+  /* グングニル予告: the host's notice flags overwrite the guest's,
+     so both icons pulse (and expire) together */
+  if (msg.gungnirNotice && typeof msg.gungnirNotice === "object"){
+    ["black", "white"].forEach(function(c){
+      var nv = msg.gungnirNotice[c];
+      if (typeof nv === "number" && isFinite(nv))
+        gungnirNotice[c] = Math.max(-1, Math.min(TURN_LIMIT, nv | 0));
     });
   }
   if (msg.renseiState && typeof msg.renseiState === "object" &&
@@ -8115,7 +8725,7 @@ function showResult(){
    100均の命綱. Online, the choice is sent to the opponent and both
    terminals apply the same thing; the host's settled state then
    confirms skill uses, fried stones and the double action. */
-var ACTIVE_SKILLS = ["hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru"]; // バット and 龍の舞 are passive: always on
+var ACTIVE_SKILLS = ["hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru"]; // バット / 龍の舞 / 酔拳 / HP / 土遁・土流壁 are passive: always on
 var skillBarSig = "";
 function ownSelectable(color){
   return stones.filter(function(s){
@@ -8131,6 +8741,37 @@ function hammerPairExists(color){
     }
   return false;
 }
+/* グングニル予告: declared on your own turn (the turn still plays
+   out normally, and the notice does not spend the once-per-round
+   use), it makes the spear available on your NEXT turn only.
+   Unused, it lapses; noticing again is allowed. The opponent sees
+   the vortex and the pulsing icon, never the stone or direction.
+   No noticing inside 人体錬成's double action. */
+function gungnirNoticeState(color){
+  var n = gungnirNotice[color];
+  if (typeof n !== "number" || n < 0) return "none";
+  if (shotsTaken[color] === n) return "pending";
+  if (shotsTaken[color] === n + 1) return "ready";
+  return "none"; // that turn came and went unused
+}
+function canDeclareGungnirNotice(color){
+  return hasSkill(color, "gungnir") &&
+         skillUsesLeft(color, "gungnir") > 0 &&
+         !renseiState &&
+         gungnirNoticeState(color) === "none";
+}
+function declareGungnirNotice(color, send){
+  if (!canDeclareGungnirNotice(color)) return false;
+  gungnirNotice[color] = shotsTaken[color];
+  gungnirNoticeFx.push({color:color, t0:performance.now()});
+  if (gungnirNoticeFx.length > 2) gungnirNoticeFx.shift();
+  gungnirNoticeSound();
+  if (send && isOnline() && conn && conn.open)
+    conn.send({type:"gungnirNotice", round:roundNum,
+               shots:shotsTaken[color]});
+  updateStatus();
+  return true;
+}
 function availableActiveSkills(color){
   if (renseiState) return []; // no stacking activations inside a double action
   return ACTIVE_SKILLS.filter(function(id){
@@ -8140,8 +8781,15 @@ function availableActiveSkills(color){
     if (id === "kaki")
       return ownSelectable(color).some(function(s){ return !s.kakiPower; });
     if (id === "wild") return ownSelectable(color).length >= 1;
-    if (id === "burst") return ownSelectable(color).length >= 1;
-    if (id === "gungnir") return ownSelectable(color).length >= 1;
+    if (id === "burst")
+      /* 滅びのバーストストリーム: only from behind — fewer stones
+         left (the hidden child counts) than the opponent */
+      return ownSelectable(color).length >= 1 &&
+             aliveCount(color) < aliveCount(other(color));
+    if (id === "gungnir")
+      /* グングニル: only on the turn after a 予告 */
+      return ownSelectable(color).length >= 1 &&
+             gungnirNoticeState(color) === "ready";
     if (id === "atfield")
       return ownSelectable(color).some(function(s){ return !s.atfield; });
     if (id === "naru")
@@ -8197,15 +8845,29 @@ function guidanceText(){
                     pct > 0 ? "道筋 " + pct + "%" : "道筋を描いてね");
     }
   }
+  if (phase === "aim"){
+    var noticeColor = gungnirNoticeState(turn) !== "none" ? turn
+      : gungnirNoticeState(other(turn)) !== "none" ? other(turn) : null;
+    if (noticeColor){
+      var nWho = mode === "local" || isOnline() || noticeColor === "white"
+        ? displayName(noticeColor) + "：" : "";
+      return nWho + (noticeColor === turn &&
+                     gungnirNoticeState(noticeColor) === "ready"
+        ? "グングニル発動可能！ボタンで構えて弾こう"
+        : "グングニル予告中：次の番に発動できる");
+    }
+  }
   if (phase === "aim" && hasSkill(turn, "ryu"))
     return "龍の舞：大きく回ってからまっすぐ飛ぶ";
   if (phase === "aim" && hasSkill(turn, "bat"))
-    return "バット：敵に当てた直後に150°振って吹き飛ばす";
+    return "バット：強く弾くほど強いホームラン（120°振る）";
   if (phase === "aim" && hasSkill(turn, "suiken"))
     return "酔拳：威力1.6倍・ブレ最大±" +
       Math.round(suikenMaxDevDeg(turn, remainingTurns())) + "°";
   if (phase === "aim" && hasSkill(turn, "hp"))
-    return "HP：当てた敵にハート押し付け・当てられた側が♥-1（3回で消滅）";
+    return "HP：当てられた側♥-1・連鎖も数える";
+  if (phase === "aim" && hasSkill(turn, "doton"))
+    return "土遁・土流壁：落ちる所に一度だけ壁";
   if (phase === "aim" && comboActive(turn))
     return "断捨離コンボ：70%以上で当てると相打ち";
   return "";
@@ -8217,16 +8879,31 @@ function updateSkillBar(){
              !aiming && !renseiState;
   var avail = show && !skillSelect && !burstArmed && !gungnirArmed
     ? availableActiveSkills(turn) : [];
+  /* グングニル's slot holds the 予告 button until the noticed turn
+     comes; バースト's slot stays visible but dim while its holder
+     is not behind. Both keep the bar up even when nothing is
+     activatable right now. (show already excludes 人体錬成's
+     double action, where noticing is not allowed.) */
+  var noticeState = gungnirNoticeState(turn);
+  var showNoticeBtn = show && !skillSelect && !burstArmed && !gungnirArmed &&
+    hasSkill(turn, "gungnir") && skillUsesLeft(turn, "gungnir") > 0 &&
+    avail.indexOf("gungnir") < 0;
+  var showDimBurst = show && !skillSelect && !burstArmed && !gungnirArmed &&
+    hasSkill(turn, "burst") && skillUsesLeft(turn, "burst") > 0 &&
+    avail.indexOf("burst") < 0;
   var sig = [show, skillSelect ? skillSelect.skillId : "",
              burstArmed ? burstArmed.color : "",
              gungnirArmed ? gungnirArmed.color : "",
              avail.join(","),
              avail.map(function(id){ return skillUsesLeft(turn, id); }).join(","),
+             noticeState, showNoticeBtn, showDimBurst,
+             aliveCount("black"), aliveCount("white"),
              turn, mode].join("|");
   if (sig === skillBarSig) return;
   skillBarSig = sig;
   bar.innerHTML = "";
-  if (!show || (!skillSelect && !burstArmed && !gungnirArmed && !avail.length)){
+  if (!show || (!skillSelect && !burstArmed && !gungnirArmed &&
+                !avail.length && !showNoticeBtn && !showDimBurst)){
     bar.style.display = "none";
     return;
   }
@@ -8264,7 +8941,47 @@ function updateSkillBar(){
     bar.appendChild(cancel);
     return;
   }
-  avail.forEach(function(id){
+  ACTIVE_SKILLS.forEach(function(id){
+    if (avail.indexOf(id) < 0){
+      if (id === "gungnir" && showNoticeBtn){
+        var nb = document.createElement("button");
+        nb.type = "button";
+        if (noticeState === "pending"){
+          nb.className = "epic dimmed";
+          nb.textContent = "グングニル予告済み";
+          nb.disabled = true;
+          nb.setAttribute("aria-label",
+            "グングニル予告済み。次の自分の番に使える");
+        } else if (noticeState === "ready"){
+          nb.className = "epic dimmed";
+          nb.textContent = "グングニル";
+          nb.disabled = true;
+          nb.setAttribute("aria-label", "グングニルは今は使えない");
+        } else {
+          nb.className = "epic noticeBtn";
+          nb.textContent = "グングニル予告";
+          nb.setAttribute("aria-label",
+            "グングニルを予告する。次の自分の番に使えるようになる。" +
+            "予告した番は普通に弾けて、相手には準備したことだけが伝わる");
+          nb.addEventListener("click", function(){
+            audio();
+            if (phase !== "aim" || !myTurn() || aiming) return;
+            declareGungnirNotice(turn, true);
+          });
+        }
+        bar.appendChild(nb);
+      } else if (id === "burst" && showDimBurst){
+        var db = document.createElement("button");
+        db.type = "button";
+        db.className = "epic burstBtn dimmed";
+        db.textContent = SKILL_MAP.burst.name;
+        db.disabled = true;
+        db.setAttribute("aria-label",
+          "滅びのバーストストリームは、自分のコマが相手より少ない劣勢のときだけ使える");
+        bar.appendChild(db);
+      }
+      return;
+    }
     var skill = SKILL_MAP[id];
     var left = skillUsesLeft(turn, id);
     var b = document.createElement("button");
@@ -8659,7 +9376,7 @@ function grantNaru(color, stone, send){
 }
 /* ---- バット ----
    Always on, no activation, no once-per-round. The stone that
-   was shot swings its bat through a 150-degree arc a beat after
+   was shot swings its bat through a 120-degree arc a beat after
    it knocks an enemy back — while the foe is still within reach,
    not after everything has settled and the foe has slid away.
    If the shot never connects with an enemy, it swings once the
@@ -8669,13 +9386,15 @@ function grantNaru(color, stone, send){
    A batter that fell or was fried cannot swing. Online both
    terminals run the same physics from the same shot, so the
    same contact and swing happen on both sides; the host's
-   settled state confirms. */
+   settled state confirms. The launch speed scales with how hard
+   the stone was flicked (0.4x gentle, 1.3x full power); a hammer
+   release counts its hammer speed, 龍の舞's boost does not. */
 var BAT_REACH = 168;      // centre-to-centre hit distance
-var BAT_ARC = Math.PI * 150 / 180; // the sweep: 150 degrees
+var BAT_ARC = Math.PI * 120 / 180; // the sweep: 120 degrees (narrowed from 150)
 var BAT_AIR = 0.5;        // home-run flight time
 var BAT_SWING_TIME = 0.34;
 var BAT_DELAY = 0.08;     // contact -> swing: the foe knocks back a little first
-var BAT_HIT_HALF = 0.52;  // angular half-width of the bat itself, radians
+var BAT_HIT_HALF = 0.34;  // angular half-width of the bat itself, radians (narrowed with the arc)
 function batReach(color){
   /* a second copy (only draftable once everything is owned) reaches
      a little further */
@@ -8696,7 +9415,7 @@ function batLaunchSpeed(mass){
   return Math.min(1380, 950 / massF);
 }
 /* where the bat points at this age of the swing: it sweeps the
-   full 150 degrees across the aim, fast at first so it meets the
+   full 120 degrees across the aim, fast at first so it meets the
    knocked-back foe early in the sweep, then follows through */
 function batAngleAt(sw){
   var p = Math.min(1, sw.age / BAT_SWING_TIME);
@@ -8730,7 +9449,9 @@ function startPostShotBatSwing(){
     uy = best ? (best.y - batter.y) / (bestD || 1) : pending.uy;
   }
   batSwings.push({stoneId:batter.id, color:batter.color,
-                  age:0, aim:Math.atan2(uy, ux), sign:1, hitIds:{}});
+                  age:0, aim:Math.atan2(uy, ux), sign:1, hitIds:{},
+                  power:typeof pending.power === "number"
+                    ? pending.power : 0.67});
   batSwingSound();
   updateStatus();
   return true;
@@ -8766,9 +9487,13 @@ function applyBatHit(sw){
     hpDamage(o);
     if (!o.alive) return;
     o.hpIndirect = true;
+    o.hpChainFrom = null; o.hpChainUntil = 0;
     var dx = o.x - batter.x, dy = o.y - batter.y;
     var d = Math.hypot(dx, dy) || 1;
-    var speed = batLaunchSpeed(o.mass);
+    /* a gentle flick swings weakly (0.4x), a full-power flick
+       launches at 1.3x the old home-run speed */
+    var swingPower = typeof sw.power === "number" ? sw.power : 0.67;
+    var speed = batLaunchSpeed(o.mass) * (0.4 + 0.9 * swingPower);
     o.vx = dx / d * speed;
     o.vy = dy / d * speed;
     o.airT = BAT_AIR; o.airDur = BAT_AIR; // home-run arc over the board
@@ -8776,7 +9501,8 @@ function applyBatHit(sw){
     if (comboShot && comboShot.stoneId === o.id) comboShot = null;
   });
   batter.spin = (batter.spin || 0) + 3 * sw.sign;
-  batFx.push({x:batter.x, y:batter.y, t0:performance.now()});
+  batFx.push({x:batter.x, y:batter.y, t0:performance.now(),
+              power:typeof sw.power === "number" ? sw.power : 0.67});
   if (batFx.length > 3) batFx.shift();
   batHitSound();
   shakeFx = {t0:performance.now(), mag:0.9, seed:Math.random() * 6.283};
@@ -8922,6 +9648,7 @@ function startDrive(color, stone, path, controller, opts){
     cum.push(cum[j - 1] + Math.hypot(pts[j].x - pts[j - 1].x,
                                      pts[j].y - pts[j - 1].y));
   comboShot = null; // nor on a drive
+  dotonShot = null; // a drive is not a flick: no wall for the car
   skillUses[color].wild++;
   shotsTaken[color]++;
   lastShooter = color;
@@ -9117,6 +9844,11 @@ function applyRemoteSkillAction(msg, sender){
     if (naruStone) grantNaru(sender, naruStone, false);
     return true;
   }
+  if (msg.type === "gungnirNotice"){
+    if (phase !== "aim" || turn !== sender) return false;
+    declareGungnirNotice(sender, false);
+    return true;
+  }
   return true;
 }
 function queueOrApplyRemoteAction(msg, sender){
@@ -9142,7 +9874,7 @@ function processPendingRemoteActions(){
    near-equal picks from being identical every match. */
 var CPU_SKILL_VALUE = {
   tenhou:1000, hidden:96, burst:92, gungnir:90, jet:88, wild:84, lifeline:80,
-  rensei:78, atfield:76, naru:74, hammer:72, ryu:74, bat:82, suiken:80, hp:72, mashi:66, kaki:56,
+  rensei:78, atfield:76, naru:74, hammer:72, ryu:74, bat:82, suiken:80, hp:72, doton:86, mashi:66, kaki:56,
   brake:44, danshari:18, kin:76
 };
 function cpuSkillValue(id){
@@ -9382,13 +10114,37 @@ function cpuShot(){
   /* active skills, when the situation calls for them */
   if (!renseiState){
     var avail = availableActiveSkills("white");
-    if (avail.indexOf("rensei") >= 0 && aliveCount("white") >= 4 &&
+    /* グングニル予告: when a foe looks skewerable next turn, declare
+       now (the vortex and pulsing icon warn the player) and let
+       the usual charge logic fire it on the next CPU turn. Needs
+       three shared turns left: this one, the player's, and the
+       noticed one. */
+    if (remainingTurns() >= 3 && canDeclareGungnirNotice("white")){
+      var noticeTarget = mine.some(function(m){
+        if (m.kaki) return false;
+        return foes.some(function(f){
+          var dx = f.x - m.x, dy = f.y - m.y;
+          var d = Math.hypot(dx, dy);
+          if (d < 160 || d > 1150) return false;
+          return rayEdgeDist(f.x, f.y, dx / d, dy / d) < 620;
+        });
+      });
+      if (noticeTarget &&
+          Math.random() < (remainingTurns() <= 3 ? 0.95 : 0.8))
+        declareGungnirNotice("white", false);
+    }
+    /* on the noticed turn, keep the turn for the spear charge
+       below instead of spending it on another activation */
+    var cpuGungnirReady = gungnirNoticeState("white") === "ready";
+    if (!cpuGungnirReady && avail.indexOf("rensei") >= 0 &&
+        aliveCount("white") >= 4 &&
         aliveCount("black") <= 2 && remainingTurns() > 1 &&
         Math.random() < 0.8 && cpuRensei()) return;
-    var wildPlan = avail.indexOf("wild") >= 0 ? cpuWildPlan() : null;
+    var wildPlan = !cpuGungnirReady && avail.indexOf("wild") >= 0
+      ? cpuWildPlan() : null;
     if (wildPlan && wildPlan.score >= 2.3 && Math.random() < 0.8 &&
         cpuWild(wildPlan)) return;
-    if (avail.indexOf("hammer") >= 0){
+    if (!cpuGungnirReady && avail.indexOf("hammer") >= 0){
       var foeNearEdge = foes.some(function(f){
         return Math.min(f.x - EDGE, BOARD_W - EDGE - f.x,
                         f.y - EDGE, BOARD_H - EDGE - f.y) < 250;
@@ -9606,6 +10362,10 @@ function cpuShot(){
       burstArmed = {color:"white"};
     }
   }
+  /* 土遁・土流壁: the CPU's shot stone cannot fall on the first
+     crossing, so it throws a little harder than the metered speed */
+  if (hasSkill("white", "doton") && !best.m.kaki)
+    speed = Math.min(MAX_SPEED * powerMul("white", best.m), speed * 1.09);
   /* 龍の舞 is always on for the CPU too: the flick launches
      faster than flicked, so meter the flick down to land the
      intended launch speed, spear charge included. グングニル
@@ -9809,9 +10569,14 @@ function renderHeldSkills(color){
   /* judged on the visible ids, so a secret draft pick cannot leak
      the combo before the reveal */
   var combo = comboActiveIds(visibleSkillIds(color));
+  function noticed(id){
+    return id === "gungnir" && !spent(id) &&
+           gungnirNoticeState(color) !== "none";
+  }
   var sig = displayName(color) + "|" + (combo ? "combo|" : "") +
     order.map(function(id){
-      return id + "x" + counts[id] + (spent(id) ? ":used" : "");
+      return id + "x" + counts[id] + (spent(id) ? ":used" : "") +
+             (noticed(id) ? ":notice" : "");
     }).join(",");
   if (sig === heldSkillsSig[color]) return;
   heldSkillsSig[color] = sig;
@@ -9819,18 +10584,20 @@ function renderHeldSkills(color){
     (order.length ? order.map(function(id){
       return SKILL_MAP[id].name +
         (counts[id] > 1 ? "×" + counts[id] : "") +
-        (spent(id) ? "（使用済み）" : "");
+        (spent(id) ? "（使用済み）" : noticed(id) ? "（予告中）" : "");
     }).join("、") + (combo ? "。断捨離コンボ発動中" : "") : "なし"));
   el.innerHTML = order.length ? order.map(function(id){
     var skill = SKILL_MAP[id];
     return '<span class="heldSkill ' + skill.rarity +
       (spent(id) ? " used" : "") +
+      (noticed(id) ? " noticePulse" : "") +
       (combo && (id === "danshari" || id === "brake" || id === "kin")
         ? " comboPart" : "") + '" title="' +
       esc(skill.name + "（" + RARITY_LABEL[skill.rarity] + "）" +
           (skill.desc ? " 効果：" + skill.desc : "") +
           (skill.risk ? " 注意：" + skill.risk : "") +
-          (spent(id) ? " 使用済み" : "")) + '">' +
+          (spent(id) ? " 使用済み"
+           : noticed(id) ? " 予告中：次の番に発動できる" : "")) + '">' +
       skillArt(id) +
       (counts[id] > 1
         ? '<span class="heldCount">×' + counts[id] + "</span>" : "") +
@@ -10183,6 +10950,7 @@ function bindConn(c, asHost){
     else if (msg.type === "hammerStart" || msg.type === "hammerRelease" ||
              msg.type === "rensei" || msg.type === "kaki" ||
              msg.type === "atfield" || msg.type === "naru" ||
+             msg.type === "gungnirNotice" ||
              msg.type === "wildDrive"){
       queueOrApplyRemoteAction(msg, asHost ? "white" : "black");
     }
