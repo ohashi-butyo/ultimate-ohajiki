@@ -624,16 +624,26 @@
     background:var(--panel); color:var(--sub); border-color:var(--line);}
   #btnMute[aria-pressed="true"]{background:var(--danger); color:#fff; border-color:transparent;}
   /* ---- hand-drawn stone art ---- */
-  #artCanvas{display:block; margin:10px auto 4px; width:min(230px,72vw);
-    aspect-ratio:1 / 1; border-radius:50%; touch-action:none; cursor:crosshair;
+  .artCanvasWrap{position:relative; margin:10px auto 4px;
+    width:min(230px,72vw); aspect-ratio:1 / 1;}
+  #artCanvas{display:block; width:100%; height:100%;
+    border-radius:50%; touch-action:none; cursor:crosshair;
     box-shadow:0 10px 24px rgba(0,0,0,.35), inset 0 0 0 1px rgba(0,0,0,.15);
     background:var(--panel);}
+  /* the face rides on its own layer over the drawing canvas: it is
+     never baked into the hand-drawn art, and it takes no touches, so
+     strokes pass straight through to the canvas below. Inset by the
+     drawing canvas's 4px border so the face lands exactly where it
+     sits on the real stone. */
+  #artFaceCanvas{position:absolute; top:4px; left:4px;
+    width:calc(100% - 8px); height:calc(100% - 8px); display:block;
+    border-radius:50%; pointer-events:none; touch-action:none;}
   .penSwatches{display:flex; flex-wrap:wrap; gap:7px; justify-content:center; margin-top:8px;}
   .artTools{justify-content:center;}
   .artTools .clearBtn{margin-left:0; color:var(--danger); border-color:var(--line);
     background:transparent;}
   @media (orientation:landscape) and (max-height:560px){
-    #artCanvas{width:min(180px,60vh);}
+    .artCanvasWrap{width:min(180px,60vh);}
     .homeName{margin-top:8px;}
   }
   .bigStone{display:flex; align-items:center; justify-content:center; background:none; box-shadow:none;}
@@ -1332,7 +1342,10 @@
               <button type="button" id="btnFace" aria-pressed="false">顔</button>
             </div>
             <div class="fieldLabel">コマに絵を描く</div>
-            <canvas id="artCanvas" width="256" height="256" aria-label="コマの丸の中に指やマウスで絵を描くキャンバス"></canvas>
+            <div class="artCanvasWrap">
+              <canvas id="artCanvas" width="256" height="256" aria-label="コマの丸の中に指やマウスで絵を描くキャンバス"></canvas>
+              <canvas id="artFaceCanvas" width="256" height="256" aria-hidden="true"></canvas>
+            </div>
             <div class="penSwatches" id="penSwatches" aria-label="ペンの色"></div>
             <div class="designRow artTools" aria-label="描く道具">
               <button type="button" id="btnPen" class="selected">ペン</button>
@@ -12667,6 +12680,28 @@ function paintArtEditor(){
   c.beginPath();
   c.ellipse(ctr - r*.36, ctr - r*.44, r*.30, r*.17, -0.6, 0, 6.29);
   c.fillStyle = "rgba(255,255,255,.22)"; c.fill();
+  c.restore();
+  paintArtFace();
+}
+/* the face over the drawing canvas, on its own transparent layer:
+   same centre, radius and shape clip as the stone drawn underneath
+   (and as drawStoneBody), so it sits exactly where it will sit in
+   play. It never touches the offscreen art canvas, so exporting the
+   hand-drawn art cannot bake the face in, and turning 顔 off clears
+   this layer and leaves the drawing itself untouched. Repainted on
+   every paintArtEditor, including mid-stroke, so it stays visible
+   while drawing. No pale disc behind the features. */
+function paintArtFace(){
+  var cv = $("artFaceCanvas"); if (!cv) return;
+  var c = cv.getContext("2d"), prof = editProfile();
+  var size = cv.width, ctr = size / 2, r = ctr - 3;
+  var shape = prof.shape || "circle", rs = shape === "circle" ? r : r * .95;
+  c.clearRect(0, 0, size, size);
+  if (prof.face !== true) return;
+  c.save();
+  shapePath(c, shape, ctr, ctr, rs); c.clip();
+  c.lineCap = "round"; c.lineJoin = "round";
+  drawStoneFace(c, ctr, ctr, rs, shape, contrastInk(prof.color), prof.color);
   c.restore();
 }
 function refreshArtTools(){
