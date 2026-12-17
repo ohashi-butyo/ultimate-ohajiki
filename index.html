@@ -124,13 +124,19 @@
   .playerSide.active{background:rgba(224,168,60,.20); border-color:rgba(224,168,60,.45);}
   .stoneDot{width:18px; height:18px; border-radius:50%; flex:none;
     box-shadow:inset -2px -3px 5px rgba(0,0,0,.35), 0 1px 2px rgba(0,0,0,.5);}
-  .playerSide .who{font-size:.92rem; font-weight:900; white-space:nowrap;
-    max-width:7em; overflow:hidden; text-overflow:ellipsis;}
-  .playerSide .pips{letter-spacing:.14em; font-size:.85rem; flex:none;}
+  /* names run to 8 characters: give them the full 8em before any
+     ellipsis, and keep the shots-left count out of the sides (it
+     sits once in the centre) so it never eats name width */
+  .playerSide .who{font-size:.9rem; font-weight:900; white-space:nowrap;
+    max-width:8.6em; overflow:hidden; text-overflow:ellipsis;}
+  .playerSide .pips{letter-spacing:.06em; font-size:.85rem; flex:none;}
   .playerSide .pips .on{color:#e8b93c;}
   .playerSide .pips .off{color:rgba(255,255,255,.28);}
-  .playerSide .remain{font-size:.72rem; font-weight:700; color:#cbbfa8; white-space:nowrap; flex:none;}
-  .playerSide.active .remain{color:#f2d492;}
+  #remainText{display:inline-block; margin-top:3px; padding:1px 9px;
+    border-radius:999px; border:2px solid rgba(255,226,170,.4);
+    font-size:.7rem; font-weight:900; letter-spacing:.05em;
+    color:#f2d492; white-space:nowrap; line-height:1.45;}
+  #remainText:empty{display:none;}
   #centerInfo{text-align:center; min-width:0; line-height:1.25;}
   #roundText{font-size:.66rem; font-weight:700; color:#cbbfa8; letter-spacing:.1em; white-space:nowrap;}
   #turnLine{display:flex; align-items:center; justify-content:center; gap:6px;
@@ -246,25 +252,41 @@
   @media (prefers-reduced-motion:no-preference){
     #ropeHint.noticeGuide{animation:noticePulse .55s ease-in-out infinite alternate;}
   }
+  /* narrow screens: one row cannot hold two 8-character names, the
+     centre status and the menu buttons, so the bar goes two rows —
+     names + skills on top, round / turn / shots-left centred below.
+     That is what lets a full-length name show without ellipsis. */
+  @media (max-width:560px), (max-width:760px) and (orientation:portrait){
+    #topBar{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;
+      grid-template-areas:"blackSide whiteSide topActions"
+                          "centerInfo centerInfo centerInfo";
+      column-gap:4px; row-gap:3px;}
+    #blackSide{grid-area:blackSide;}
+    #whiteSide{grid-area:whiteSide;}
+    #topActions{grid-area:topActions; align-self:start;}
+    #centerInfo{grid-area:centerInfo; display:flex; flex-wrap:wrap;
+      align-items:center; justify-content:center; column-gap:12px;
+      row-gap:1px; overflow:visible;}
+    #remainText{margin-top:0;}
+  }
   @media (max-width:560px){
-    #topBar{gap:3px; padding-left:calc(6px + env(safe-area-inset-left,0px));
+    #topBar{column-gap:2px; padding-left:calc(6px + env(safe-area-inset-left,0px));
       padding-right:calc(6px + env(safe-area-inset-right,0px));}
-    .playerSide{gap:2px; padding:4px 5px;}
-    .playerMain{gap:3px;}
+    .playerSide{gap:2px; padding:4px;}
+    .playerMain{gap:2px;}
     .heldSkills{gap:2px; min-height:15px;}
     .heldSkill{width:21px; border-width:1.5px; border-radius:4px;}
     .heldEmpty{font-size:.55rem;}
     .comboBadge{font-size:.54rem; padding:1px 5px;}
-    .playerSide .who{font-size:.76rem; max-width:3.8em; flex:none;}
-    .playerSide .pips{font-size:.6rem; letter-spacing:0;}
-    /* narrow portrait: the name and skill icons matter more than the
-       shots-left count, which the turn line still flags at the end */
-    .playerSide .remain{display:none;}
-    .stoneDot{width:13px; height:13px;}
-    #centerInfo{overflow:hidden;}
+    /* sized to the viewport so 8 full-width characters still fit
+       the half-bar each side gets on a phone */
+    .playerSide .who{font-size:clamp(.68rem, 3vw, .8rem); max-width:8.6em;}
+    .playerSide .pips{font-size:.55rem; letter-spacing:0;}
+    .stoneDot{width:12px; height:12px;}
     #turnLine{font-size:.78rem; gap:4px;}
     #turnStone{width:12px; height:12px;}
-    #roundText{font-size:.58rem; letter-spacing:.03em;}
+    #roundText{font-size:.62rem; letter-spacing:.03em;}
+    #remainText{font-size:.66rem; padding:0 8px;}
     #topActions{gap:4px;}
     #topActions button{width:30px; min-height:30px; font-size:.9rem;}
   }
@@ -875,8 +897,8 @@
     box-shadow:0 2px 0 var(--ink);}
   .playerSide .pips .on{color:#f59e0b;}
   .playerSide .pips .off{color:#c3cede;}
-  .playerSide .remain{color:var(--sub);}
-  .playerSide.active .remain{color:var(--ink);}
+  #remainText{background:#dff3ff; color:var(--ink);
+    border:2.5px solid var(--ink); box-shadow:0 2px 0 var(--ink);}
   #roundText{color:var(--sub);}
   .heldEmpty{color:#8a97ad;}
   .heldSkill{border-width:2.5px; border-radius:6px; background:#f9d98c;}
@@ -1140,17 +1162,16 @@
         <span class="stoneDot" id="blackDot"></span>
         <span class="who" id="blackWho">黒</span>
         <span class="pips" id="blackPips" aria-label="黒のラウンドスコア"></span>
-        <span class="remain" id="blackRemain"></span>
       </div>
       <div class="heldSkills" id="blackSkills" aria-label="黒のスキル"></div>
     </div>
     <div id="centerInfo">
       <div id="roundText">ラウンド1</div>
       <div id="turnLine"><span id="turnStone"></span><span id="turnText">黒の番</span></div>
+      <div id="remainText"></div>
     </div>
     <div class="playerSide right" id="whiteSide">
       <div class="playerMain">
-        <span class="remain" id="whiteRemain"></span>
         <span class="pips" id="whitePips" aria-label="白のラウンドスコア"></span>
         <span class="who" id="whiteWho">白</span>
         <span class="stoneDot" id="whiteDot"></span>
@@ -1305,6 +1326,10 @@
               <button type="button" data-design="dots">ドット</button>
               <button type="button" data-design="flower">はな</button>
               <button type="button" id="btnRandomProfile" class="randomBtn">おまかせ</button>
+            </div>
+            <div class="fieldLabel">顔</div>
+            <div class="designRow" aria-label="コマの顔">
+              <button type="button" id="btnFace" aria-pressed="false">顔</button>
             </div>
             <div class="fieldLabel">コマに絵を描く</div>
             <canvas id="artCanvas" width="256" height="256" aria-label="コマの丸の中に指やマウスで絵を描くキャンバス"></canvas>
@@ -1596,12 +1621,14 @@ var PALETTE = [
   ["#3f9e5f","緑"],["#e8b93c","黄"],["#7d5fc0","紫"],["#e87fa8","ピンク"],
   ["#4fb6c9","水色"],["#8a5a33","茶"]
 ];
-var myProfile = {name:"", color:"#26262c", design:"none", shape:"circle", art:""};
-var rivalProfile = {name:"", color:"#f4efe2", design:"none", shape:"circle", art:""};
+/* face is its own on/off layer, independent of pattern and art,
+   and starts off: no face unless the player turns it on */
+var myProfile = {name:"", color:"#26262c", design:"none", shape:"circle", art:"", face:false};
+var rivalProfile = {name:"", color:"#f4efe2", design:"none", shape:"circle", art:"", face:false};
 var rivalTouched = false;
 var profiles = {
-  black:{name:"", color:"#26262c", design:"none", shape:"circle", art:""},
-  white:{name:"", color:"#f4efe2", design:"none", shape:"circle", art:""}
+  black:{name:"", color:"#26262c", design:"none", shape:"circle", art:"", face:false},
+  white:{name:"", color:"#f4efe2", design:"none", shape:"circle", art:"", face:false}
 };
 
 /* settings persist on this device: volume / mute / name / stone / drawn art.
@@ -1627,9 +1654,9 @@ function saveSettings(){
   soundMuted = !!saved.muted;
   soundOn = !soundMuted;
   myProfile = cleanProfile(saved.myProfile,
-    {name:"", color:"#26262c", design:"none", shape:"circle", art:""});
+    {name:"", color:"#26262c", design:"none", shape:"circle", art:"", face:false});
   rivalProfile = cleanProfile(saved.rivalProfile,
-    {name:"", color:"#f4efe2", design:"none", shape:"circle", art:""});
+    {name:"", color:"#f4efe2", design:"none", shape:"circle", art:"", face:false});
   rivalTouched = !!saved.rivalTouched;
   if (typeof saved.lastPass === "string")
     lastPass = saved.lastPass.slice(0, 20);
@@ -3122,16 +3149,21 @@ function getArtImage(art){
   return img;
 }
 function cleanProfile(p, fallback){
-  var f = fallback || {name:"", color:"#f4efe2", design:"none", shape:"circle", art:""};
+  var f = fallback || {name:"", color:"#f4efe2", design:"none", shape:"circle", art:"", face:false};
   if (!p || typeof p !== "object")
     return {name:f.name, color:f.color, design:f.design,
-            shape:f.shape || "circle", art:validArt(f.art) ? f.art : ""};
+            shape:f.shape || "circle", art:validArt(f.art) ? f.art : "",
+            face:f.face === true};
   return {
     name: String(p.name || "").replace(/[<>]/g, "").slice(0, 8),
     color: /^#[0-9a-fA-F]{6}$/.test(p.color || "") ? p.color.toLowerCase() : f.color,
     design: DESIGNS.indexOf(p.design) >= 0 ? p.design : "none",
     shape: SHAPES.indexOf(p.shape) >= 0 ? p.shape : "circle",
-    art: validArt(p.art) ? p.art : ""
+    art: validArt(p.art) ? p.art : "",
+    /* only an explicit true turns the face on, so settings saved
+       before the toggle existed (and older online clients) stay
+       faceless until the player opts in */
+    face: p.face === true
   };
 }
 function displayName(color){
@@ -3156,11 +3188,36 @@ function luminance(h){
 function stoneGradientCss(h){
   return "radial-gradient(circle at 32% 28%, " + shade(h,.48) + ", " + h + " 55%, " + shade(h,-.34) + " 100%)";
 }
-function stoneBgCss(prof){ /* small stone dots show the drawn art too */
+/* small stone dots (top bar, turn line, draft and VS screens):
+   plain colour or drawn art normally, but with the face on the dot
+   is a tiny rendering of the stone itself so the face shows there
+   too, exactly as it does on the board */
+var stoneDotCache = {};
+function stoneBgCss(prof){
   var grad = stoneGradientCss(prof.color);
-  return validArt(prof.art)
-    ? 'url("' + prof.art + '") center / cover no-repeat, ' + grad
-    : grad;
+  /* single quotes: the VS screen drops this into a double-quoted
+     style attribute, where url("...") would break the markup */
+  if (prof.face !== true)
+    return validArt(prof.art)
+      ? "url('" + prof.art + "') center / cover no-repeat, " + grad
+      : grad;
+  var key = [prof.color, prof.design, prof.shape,
+             prof.art ? prof.art.length + ":" + prof.art.slice(-24) : ""]
+            .join("|");
+  if (stoneDotCache[key]) return stoneDotCache[key];
+  var cv = document.createElement("canvas");
+  cv.width = cv.height = 96;
+  drawStoneBody(cv.getContext("2d"), 48, 48, 45, prof, false);
+  var css = "url('" + cv.toDataURL("image/png") +
+            "') center / cover no-repeat, " + grad;
+  /* drawn art may still be loading: do not cache a dot without it,
+     the next status update re-renders once the image is in */
+  var artImg = prof.art ? getArtImage(prof.art) : null;
+  if (!artImg || (artImg.complete && artImg.naturalWidth)){
+    if (Object.keys(stoneDotCache).length > 24) stoneDotCache = {};
+    stoneDotCache[key] = css;
+  }
+  return css;
 }
 function contrastInk(h){
   return luminance(h) > 0.55 ? "rgba(70,52,28,.78)" : "rgba(255,250,240,.92)";
@@ -4125,6 +4182,125 @@ function designPlacement(shape){
   if (shape === "heart") return [0, -.02, .80];
   return [0, 0, 1];
 }
+/* the optional face, independent of pattern and hand-drawn art:
+   species faces for cat / bear / rabbit / fish, a simple smile for
+   the rest. Over a pattern or art it sits on a pale disc with dark
+   features so it never merges into what is underneath. */
+function drawStoneFace(c, x, y, rs, shape, ink, base, overPattern){
+  if (overPattern){
+    var place0 = designPlacement(shape);
+    var bx = shape === "fish" ? x - rs*.60 : x + place0[0] * rs;
+    var by = shape === "fish" ? y - rs*.04
+           : shape === "rabbit" ? y + rs*.47
+           : (shape === "cat" || shape === "bear") ? y + rs*.30
+           : y + place0[1] * rs + rs*.04;
+    c.fillStyle = "rgba(255,250,238,.62)";
+    c.beginPath();
+    c.ellipse(bx, by, rs * (shape === "fish" ? .25 : .55),
+              rs * (shape === "fish" ? .36 : .45), 0, 0, 6.29);
+    c.fill();
+    ink = "rgba(70,52,28,.92)";
+  }
+  if (shape === "cat" || shape === "bear" || shape === "rabbit"){
+    /* a simple face: two eyes, a nose, a small mouth */
+    var eyeY = shape === "rabbit" ? y + rs*.27 : y + rs*.10;
+    var eyeX = rs*.28;
+    c.fillStyle = ink;
+    c.beginPath(); c.arc(x - eyeX, eyeY, rs*.072, 0, 6.29); c.fill();
+    c.beginPath(); c.arc(x + eyeX, eyeY, rs*.072, 0, 6.29); c.fill();
+    if (shape === "bear"){
+      /* pale muzzle behind the nose and mouth */
+      c.fillStyle = luminance(base) > 0.55
+        ? "rgba(120,84,50,.20)" : "rgba(255,244,220,.30)";
+      c.beginPath();
+      c.ellipse(x, y + rs*.42, rs*.33, rs*.24, 0, 0, 6.29); c.fill();
+      c.fillStyle = ink;
+      c.beginPath();
+      c.ellipse(x, y + rs*.34, rs*.11, rs*.08, 0, 0, 6.29); c.fill();
+      c.strokeStyle = ink; c.lineWidth = Math.max(1.2, rs*.04);
+      c.beginPath();
+      c.moveTo(x, y + rs*.42); c.lineTo(x, y + rs*.52);
+      c.moveTo(x, y + rs*.52);
+      c.quadraticCurveTo(x - rs*.10, y + rs*.62, x - rs*.18, y + rs*.54);
+      c.moveTo(x, y + rs*.52);
+      c.quadraticCurveTo(x + rs*.10, y + rs*.62, x + rs*.18, y + rs*.54);
+      c.stroke();
+    } else if (shape === "cat"){
+      c.fillStyle = "rgba(224,102,128,.9)";
+      c.beginPath();
+      c.moveTo(x - rs*.075, y + rs*.28);
+      c.lineTo(x + rs*.075, y + rs*.28);
+      c.lineTo(x, y + rs*.39);
+      c.closePath(); c.fill();
+      c.strokeStyle = ink; c.lineWidth = Math.max(1.2, rs*.04);
+      c.beginPath();
+      c.moveTo(x, y + rs*.39);
+      c.quadraticCurveTo(x - rs*.09, y + rs*.50, x - rs*.18, y + rs*.43);
+      c.moveTo(x, y + rs*.39);
+      c.quadraticCurveTo(x + rs*.09, y + rs*.50, x + rs*.18, y + rs*.43);
+      c.stroke();
+      /* two short whiskers a side, kept inside the cheeks */
+      c.lineWidth = Math.max(1.1, rs*.038);
+      [[-1,.24,.18],[-1,.40,.46],[1,.24,.18],[1,.40,.46]].forEach(function(w){
+        c.beginPath();
+        c.moveTo(x + w[0]*rs*.40, y + rs*w[1]);
+        c.lineTo(x + w[0]*rs*.70, y + rs*w[2]);
+        c.stroke();
+      });
+    } else { /* rabbit */
+      c.fillStyle = "rgba(224,102,128,.92)";
+      c.beginPath();
+      c.ellipse(x, y + rs*.45, rs*.09, rs*.062, 0, 0, 6.29); c.fill();
+      c.strokeStyle = ink; c.lineWidth = Math.max(1.2, rs*.04);
+      c.beginPath();
+      c.moveTo(x, y + rs*.51); c.lineTo(x, y + rs*.58);
+      c.moveTo(x, y + rs*.58);
+      c.quadraticCurveTo(x - rs*.09, y + rs*.67, x - rs*.17, y + rs*.60);
+      c.moveTo(x, y + rs*.58);
+      c.quadraticCurveTo(x + rs*.09, y + rs*.67, x + rs*.17, y + rs*.60);
+      c.stroke();
+      /* front teeth */
+      c.fillStyle = "rgba(255,255,255,.94)";
+      c.strokeStyle = "rgba(90,70,40,.55)";
+      c.lineWidth = Math.max(1, rs*.028);
+      c.beginPath();
+      c.moveTo(x - rs*.085, y + rs*.64);
+      c.lineTo(x + rs*.085, y + rs*.64);
+      c.lineTo(x + rs*.085, y + rs*.79);
+      c.quadraticCurveTo(x, y + rs*.83, x - rs*.085, y + rs*.79);
+      c.closePath(); c.fill(); c.stroke();
+      c.beginPath();
+      c.moveTo(x, y + rs*.65); c.lineTo(x, y + rs*.80); c.stroke();
+    }
+  } else if (shape === "fish"){
+    c.fillStyle = ink;
+    c.beginPath(); c.arc(x - rs*.60, y - rs*.16, rs*.09, 0, 6.29); c.fill();
+    c.fillStyle = "rgba(255,255,255,.85)";
+    c.beginPath(); c.arc(x - rs*.63, y - rs*.19, rs*.03, 0, 6.29); c.fill();
+    c.strokeStyle = ink; c.lineWidth = Math.max(1.2, rs*.04);
+    c.beginPath();
+    c.arc(x - rs*.60, y + rs*.12, rs*.13, Math.PI*0.72, Math.PI*1.28);
+    c.stroke();
+  } else {
+    /* plain shapes get a simple smiling face */
+    var place = designPlacement(shape);
+    var cx = x + place[0] * rs, cy = y + place[1] * rs;
+    c.fillStyle = "rgba(244,143,177,.55)";
+    c.beginPath();
+    c.ellipse(cx - rs*.43, cy + rs*.13, rs*.115, rs*.075, 0, 0, 6.29);
+    c.fill();
+    c.beginPath();
+    c.ellipse(cx + rs*.43, cy + rs*.13, rs*.115, rs*.075, 0, 0, 6.29);
+    c.fill();
+    c.fillStyle = ink;
+    c.beginPath(); c.arc(cx - rs*.26, cy - rs*.10, rs*.078, 0, 6.29); c.fill();
+    c.beginPath(); c.arc(cx + rs*.26, cy - rs*.10, rs*.078, 0, 6.29); c.fill();
+    c.strokeStyle = ink; c.lineWidth = Math.max(1.4, rs*.05);
+    c.beginPath();
+    c.arc(cx, cy + rs*.06, rs*.17, Math.PI*0.18, Math.PI*0.82);
+    c.stroke();
+  }
+}
 function drawStoneBody(c, x, y, r, prof, forceRing, angle){
   var base = prof.color, shape = prof.shape || "circle";
   var rs = shape === "circle" ? r : r * .95;
@@ -4152,6 +4328,9 @@ function drawStoneBody(c, x, y, r, prof, forceRing, angle){
 
   var artImg = prof.art ? getArtImage(prof.art) : null;
   var hasArt = !!(artImg && artImg.complete && artImg.naturalWidth);
+  var design = prof.design;
+  if (design === "none" && forceRing) design = "ring";
+  var ink = contrastInk(base);
   if (hasArt){
     /* hand-drawn art replaces the pattern, clipped to the shape */
     c.save();
@@ -4159,9 +4338,6 @@ function drawStoneBody(c, x, y, r, prof, forceRing, angle){
     c.drawImage(artImg, x - rs, y - rs, rs * 2, rs * 2);
     c.restore();
   } else {
-    var design = prof.design;
-    if (design === "none" && forceRing) design = "ring";
-    var ink = contrastInk(base);
     c.save();
     shapePath(c, shape, x, y, rs); c.clip();
     c.lineCap = "round"; c.lineJoin = "round";
@@ -4246,88 +4422,17 @@ function drawStoneBody(c, x, y, r, prof, forceRing, angle){
         c.fillStyle = luminance(base) > 0.55 ? "#d97706" : "#ffd34d";
         c.fill();
       }
-      if (shape === "fish"){
-        /* the eye stays, so the fish still reads as a fish */
-        c.fillStyle = ink;
-        c.beginPath(); c.arc(x - rs*.60, y - rs*.16, rs*.085, 0, 6.29); c.fill();
-      }
-    } else if (shape === "cat" || shape === "bear" || shape === "rabbit"){
-      /* a simple face: two eyes, a nose, a small mouth */
-      var eyeY = shape === "rabbit" ? y + rs*.27 : y + rs*.10;
-      var eyeX = rs*.28;
-      c.fillStyle = ink;
-      c.beginPath(); c.arc(x - eyeX, eyeY, rs*.072, 0, 6.29); c.fill();
-      c.beginPath(); c.arc(x + eyeX, eyeY, rs*.072, 0, 6.29); c.fill();
-      if (shape === "bear"){
-        /* pale muzzle behind the nose and mouth */
-        c.fillStyle = luminance(base) > 0.55
-          ? "rgba(120,84,50,.20)" : "rgba(255,244,220,.30)";
-        c.beginPath();
-        c.ellipse(x, y + rs*.42, rs*.33, rs*.24, 0, 0, 6.29); c.fill();
-        c.fillStyle = ink;
-        c.beginPath();
-        c.ellipse(x, y + rs*.34, rs*.11, rs*.08, 0, 0, 6.29); c.fill();
-        c.strokeStyle = ink; c.lineWidth = Math.max(1.2, rs*.04);
-        c.beginPath();
-        c.moveTo(x, y + rs*.42); c.lineTo(x, y + rs*.52);
-        c.moveTo(x, y + rs*.52);
-        c.quadraticCurveTo(x - rs*.10, y + rs*.62, x - rs*.18, y + rs*.54);
-        c.moveTo(x, y + rs*.52);
-        c.quadraticCurveTo(x + rs*.10, y + rs*.62, x + rs*.18, y + rs*.54);
-        c.stroke();
-      } else if (shape === "cat"){
-        c.fillStyle = "rgba(224,102,128,.9)";
-        c.beginPath();
-        c.moveTo(x - rs*.075, y + rs*.28);
-        c.lineTo(x + rs*.075, y + rs*.28);
-        c.lineTo(x, y + rs*.39);
-        c.closePath(); c.fill();
-        c.strokeStyle = ink; c.lineWidth = Math.max(1.2, rs*.04);
-        c.beginPath();
-        c.moveTo(x, y + rs*.39);
-        c.quadraticCurveTo(x - rs*.09, y + rs*.50, x - rs*.18, y + rs*.43);
-        c.moveTo(x, y + rs*.39);
-        c.quadraticCurveTo(x + rs*.09, y + rs*.50, x + rs*.18, y + rs*.43);
-        c.stroke();
-        /* two short whiskers a side, kept inside the cheeks */
-        c.lineWidth = Math.max(1.1, rs*.038);
-        [[-1,.24,.18],[-1,.40,.46],[1,.24,.18],[1,.40,.46]].forEach(function(w){
-          c.beginPath();
-          c.moveTo(x + w[0]*rs*.40, y + rs*w[1]);
-          c.lineTo(x + w[0]*rs*.70, y + rs*w[2]);
-          c.stroke();
-        });
-      } else { /* rabbit */
-        c.fillStyle = "rgba(224,102,128,.92)";
-        c.beginPath();
-        c.ellipse(x, y + rs*.45, rs*.09, rs*.062, 0, 0, 6.29); c.fill();
-        c.strokeStyle = ink; c.lineWidth = Math.max(1.2, rs*.04);
-        c.beginPath();
-        c.moveTo(x, y + rs*.51); c.lineTo(x, y + rs*.58);
-        c.moveTo(x, y + rs*.58);
-        c.quadraticCurveTo(x - rs*.09, y + rs*.67, x - rs*.17, y + rs*.60);
-        c.moveTo(x, y + rs*.58);
-        c.quadraticCurveTo(x + rs*.09, y + rs*.67, x + rs*.17, y + rs*.60);
-        c.stroke();
-        /* front teeth */
-        c.fillStyle = "rgba(255,255,255,.94)";
-        c.strokeStyle = "rgba(90,70,40,.55)";
-        c.lineWidth = Math.max(1, rs*.028);
-        c.beginPath();
-        c.moveTo(x - rs*.085, y + rs*.64);
-        c.lineTo(x + rs*.085, y + rs*.64);
-        c.lineTo(x + rs*.085, y + rs*.79);
-        c.quadraticCurveTo(x, y + rs*.83, x - rs*.085, y + rs*.79);
-        c.closePath(); c.fill(); c.stroke();
-        c.beginPath();
-        c.moveTo(x, y + rs*.65); c.lineTo(x, y + rs*.80); c.stroke();
-      }
-    } else if (shape === "fish"){
-      c.fillStyle = ink;
-      c.beginPath(); c.arc(x - rs*.60, y - rs*.16, rs*.09, 0, 6.29); c.fill();
-      c.fillStyle = "rgba(255,255,255,.85)";
-      c.beginPath(); c.arc(x - rs*.63, y - rs*.19, rs*.03, 0, 6.29); c.fill();
     }
+    c.restore();
+  }
+  /* the face is its own on/off layer over pattern, art and shape
+     alike: off means no face at all, on means it always shows */
+  if (prof.face === true){
+    c.save();
+    shapePath(c, shape, x, y, rs); c.clip();
+    c.lineCap = "round"; c.lineJoin = "round";
+    drawStoneFace(c, x, y, rs, shape, ink, base,
+                  hasArt || design !== "none");
     c.restore();
   }
   c.restore();
@@ -8680,13 +8785,13 @@ function applyState(msg){
 
 var CPU_PERSONAS = [
   {name:"たぬき", color:"#8a5a33", design:"dots", shape:"bear"},
-  {name:"ねこ", color:"#e87fa8", design:"none", shape:"cat"},
+  {name:"ねこ", color:"#e87fa8", design:"none", shape:"cat", face:true},
   {name:"ロボ", color:"#7d8a99", design:"ring", shape:"circle"},
   {name:"ほしぞら", color:"#7d5fc0", design:"none", shape:"star"},
   {name:"まっちゃ", color:"#3f9e5f", design:"none", shape:"onigiri"},
   {name:"ゴーレム", color:"#5a5a63", design:"ring", shape:"bear"},
-  {name:"うさぎ", color:"#f4efe2", design:"none", shape:"rabbit"},
-  {name:"さかな", color:"#4fb6c9", design:"dots", shape:"fish"}
+  {name:"うさぎ", color:"#f4efe2", design:"none", shape:"rabbit", face:true},
+  {name:"さかな", color:"#4fb6c9", design:"dots", shape:"fish", face:true}
 ];
 function startGame(newMode, color, firstTurn, opts){
   opts = opts || {};
@@ -11929,9 +12034,10 @@ function updateStatus(){
   $("whiteDot").style.background = stoneBgCss(profiles.white);
   $("blackPips").innerHTML = trialSkill ? "" : pipsHtml("black");
   $("whitePips").innerHTML = trialSkill ? "" : pipsHtml("white");
-  var sharedRemain = inMenu ? "" : "二人で残り" + remainingTurns() + "手";
-  $("blackRemain").textContent = sharedRemain;
-  $("whiteRemain").textContent = sharedRemain;
+  /* shots left, once in the centre: the sides keep their width
+     for the players' names */
+  $("remainText").textContent =
+    inMenu ? "" : "残り" + remainingTurns() + "手";
   var activeColor = phase === "drive" && drive ? drive.color
     : phase === "hammer" && hammer ? hammer.color
     : phase === "rope"
@@ -12498,6 +12604,9 @@ function refreshEditor(){
   document.querySelectorAll("#shapeRow button[data-shape]").forEach(function(b){
     b.className = b.getAttribute("data-shape") === prof.shape ? "selected" : "";
   });
+  var faceBtn = $("btnFace");
+  faceBtn.className = prof.face === true ? "selected" : "";
+  faceBtn.setAttribute("aria-pressed", prof.face === true ? "true" : "false");
   drawPreview($("previewCanvas"), prof);
   var hn = $("homeNameInput");
   if (hn && document.activeElement !== hn && hn.value !== myProfile.name)
@@ -12780,6 +12889,14 @@ document.querySelectorAll("#shapeRow button[data-shape]").forEach(function(b){
     editProfile().shape = b.getAttribute("data-shape");
     touchRival(); refreshEditor();
   });
+});
+/* face on/off, independent of shape, pattern and drawn art;
+   refreshEditor persists it with the rest of the profile, and the
+   profile is what travels to the online opponent */
+$("btnFace").addEventListener("click", function(){
+  var prof = editProfile();
+  prof.face = prof.face !== true;
+  touchRival(); refreshEditor();
 });
 $("btnRandomProfile").addEventListener("click", function(){
   var prof = editProfile();
