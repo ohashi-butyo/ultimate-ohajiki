@@ -2653,9 +2653,15 @@ var SKILLS = [
   {id:"showtime", name:"SHOW TIME", rarity:"legend", weight:1.75,
    tag:"自分の番に発動｜1ラウンド1回",
    desc:"伝説の野球選手になる。自身の駒の弾くスピードは165kmになり、相手の駒が弾かれ自身に触れた際200kmのスピードで打ち返す。二刀流。愛犬の名はデコピン。"},
-  {id:"senpai", name:"先輩", rarity:"epic", weight:3.5,
+  {id:"senpai", name:"先輩", rarity:"legend", weight:1.75,
    tag:"常時",
-   desc:"触れた駒、触れてきた駒を永遠にくっつける。やりますねぇ。"},
+   desc:"あたったコマをこっちのコマにする。やりますねぇ。"},
+  {id:"chipi", name:"Chipi Chapa", rarity:"rare", weight:6,
+   tag:"自分の番に発動｜1ラウンド1回",
+   desc:"自分の駒一つ選び駒三つ分の範囲で揺れ始める。元ネタの効果音も入れちゃおう"},
+  {id:"nonomura", name:"野々村竜太郎", rarity:"epic", weight:3.5,
+   tag:"自分の番に発動｜1ラウンド1回",
+   desc:"泣き喚きながら進み、涙で軌跡を濡らしまくる。敵がそれに触れるとツルツル滑る（重複する）「この日本……世の中を変えたいッ！ その一心で、やっと議員になったんですぅ～。命懸けでぇ〜。」"},
   {id:"ryoko", name:"Ryoko Hirosue", rarity:"epic", weight:3.5,
    tag:"自分の番に発動｜1ラウンド1回",
    desc:"165kmものスピードで盤面を駆け巡る。2025年4月に新東名高速で時速165キロ超の追突事故と病院での暴行容疑で逮捕された後、病気療養による活動休止や罰金70万円の略式命令と免許返納"},
@@ -3489,17 +3495,39 @@ function skillArt(id){
       '<ellipse cx="124.5" cy="78" rx="2.6" ry="2" fill="' + ink + '"/>' +
       '<path d="M98 80 Q90 72 93 64" fill="none" stroke="' + ink + '" stroke-width="3.4" stroke-linecap="round"/>' +
       '<path d="M104 92 L104 98 M118 92 L118 98" stroke="' + ink + '" stroke-width="3.4" stroke-linecap="round"/>',
-    /* 先輩: two stones glued together, amber strands stretching
-       between them, a droplet of glue above */
+    /* 先輩: the touched foe stone turns into one of yours —
+       half of it already wears your colour */
     senpai:
-      ally(48, 52, 24) + foe(88, 44, 22) +
-      '<path d="M48 52 Q68 30 88 44 Q70 66 48 52 Z" fill="rgba(245,197,66,.55)"/>' +
-      '<path d="M52 40 Q68 34 84 38 M50 54 Q68 50 86 50 M54 66 Q68 62 82 58" fill="none" stroke="#f5c542" stroke-width="4.5" stroke-linecap="round"/>' +
-      '<path d="M52 40 Q68 34 84 38" fill="none" stroke="#fff6c8" stroke-width="2.2" stroke-linecap="round"/>' +
-      '<circle cx="66" cy="46" r="5" fill="rgba(255,251,230,.85)"/>' +
-      '<circle cx="74" cy="56" r="3.6" fill="rgba(255,251,230,.85)"/>' +
-      '<path d="M66 6 Q76 20 76 27 A10 10 0 1 1 56 27 Q56 20 66 6 Z" fill="#f5c542" stroke="' + ink + '" stroke-width="2.8" stroke-linejoin="round"/>' +
-      me(24, 80, 10),
+      ally(40, 50, 24) + foe(90, 46, 23) +
+      '<path d="M90 23 A23 23 0 0 1 90 69 Z" fill="#57b6f2" stroke="' + ink + '" stroke-width="3.2" stroke-linejoin="round"/>' +
+      burst(90, 46, 34, "#e8b93c") +
+      arrow(58, 80, 84, 80, "#17b26a", 4.5) +
+      me(24, 82, 9),
+    /* Chipi Chapa: a cat face swaying side to side, notes flying */
+    chipi:
+      arrow(14, 78, 34, 78, "#e87fa8", 4) + arrow(118, 78, 98, 78, "#e87fa8", 4) +
+      '<path d="M38 34 L34 12 L56 24 Z" fill="#f4a259" stroke="' + ink + '" stroke-width="3" stroke-linejoin="round"/>' +
+      '<path d="M94 34 L98 12 L76 24 Z" fill="#f4a259" stroke="' + ink + '" stroke-width="3" stroke-linejoin="round"/>' +
+      '<circle cx="66" cy="52" r="34" fill="#f7c08a" stroke="' + ink + '" stroke-width="3.4"/>' +
+      '<path d="M44 50 Q52 42 60 50 M72 50 Q80 42 88 50" fill="none" stroke="' + ink + '" stroke-width="3.6" stroke-linecap="round"/>' +
+      '<path d="M58 66 Q62 61 66 66 Q70 61 74 66" fill="none" stroke="' + ink + '" stroke-width="3.2" stroke-linecap="round"/>' +
+      '<path d="M30 58 H46 M86 58 H102 M34 68 L48 64 M98 68 L84 64" stroke="' + ink + '" stroke-width="2.4" stroke-linecap="round"/>' +
+      '<circle cx="46" cy="62" r="6" fill="rgba(232,127,168,.65)"/>' +
+      '<circle cx="86" cy="62" r="6" fill="rgba(232,127,168,.65)"/>' +
+      '<text x="16" y="34" font-size="26" font-weight="900" fill="#7d5fc0" font-family="sans-serif">♪</text>' +
+      '<text x="104" y="26" font-size="30" font-weight="900" fill="#1d9e75" font-family="sans-serif">♪</text>' +
+      '<text x="112" y="58" font-size="20" font-weight="900" fill="#e87fa8" font-family="sans-serif">♪</text>',
+    /* 野々村竜太郎: a generic wailing face, tears streaming into
+       the puddle it leaves behind (no likeness of anyone) */
+    nonomura:
+      '<ellipse cx="66" cy="82" rx="52" ry="9" fill="rgba(86,170,240,.55)"/>' +
+      '<ellipse cx="50" cy="80" rx="22" ry="4.5" fill="rgba(190,230,255,.8)"/>' +
+      '<circle cx="66" cy="42" r="30" fill="#f7d7b0" stroke="' + ink + '" stroke-width="3.4"/>' +
+      '<path d="M42 38 L56 46 M56 38 L42 46 M76 38 L90 46 M90 38 L76 46" stroke="' + ink + '" stroke-width="3.6" stroke-linecap="round"/>' +
+      '<ellipse cx="66" cy="60" rx="9" ry="11" fill="#8a3b2e" stroke="' + ink + '" stroke-width="2.8"/>' +
+      '<path d="M44 48 Q38 66 42 80 M88 48 Q94 66 90 80" fill="none" stroke="#3d9be9" stroke-width="5" stroke-linecap="round"/>' +
+      '<path d="M50 50 Q46 64 50 78 M82 50 Q86 64 82 78" fill="none" stroke="#7cc4f5" stroke-width="3.4" stroke-linecap="round"/>' +
+      '<path d="M28 30 q-6 10 0 14 q6 -4 0 -14 M104 30 q-6 10 0 14 q6 -4 0 -14" fill="#56aaf0"/>',
     /* 天鳳: a golden phoenix spreads its wings over the board and
        the round is decided before a single stone is flicked */
     tenhou:
@@ -3653,6 +3681,13 @@ var ryokoTrail = [];     // Ryoko Hirosue speed-line trail points {x, y, t0}
 var ryokoFx = [];        // Ryoko Hirosue hit pops {x, y, t0, blocked}
 var showtimeArmed = null; // SHOW TIME: {color} armed, next flick goes 165
 var showtimeGuard = null; // SHOW TIME: {color} bat waiting for the next opponent turn
+var chipi = null;       // Chipi Chapa: {color, stoneId, cx, cy, amp, t, nextNoteAt} the dancing stone
+var chipiFx = [];       // Chipi Chapa note / blow pops {x, y, t0, text}
+var nonomuraArmed = null; // 野々村竜太郎: {color} armed, next flick wails
+var nonomuraShot = null;  // 野々村竜太郎 live wail: {stoneId, color, trailId}
+var nonomuraTrails = [];  // tear trails for the round {id, color, pts:[{x,y}]}
+var nonomuraTrailSeq = 0;
+var nonomuraFx = [];      // wet-entry pops {x, y, t0, text}
 var cpuBoogiePreview = null; // CPU's chosen swap pair, shown to a テレパシー holder
 var demeFx = null;       // デメちゃん suction in progress: {color, x, y, t, dur, targets:[{id, fromX, fromY, toX, toY, delay}]}
 var cpuDemePreview = null; // CPU's chosen gather point, shown to a テレパシー holder {x, y}
@@ -3713,8 +3748,8 @@ var revealTimer = null;
 var pendingShot = null;
 
 function freshSkillUses(){
-  return {black:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, grass:0, goemon:0, kenbunshoku:0, conan:0, ctrlz:0, fusion:0, donchan:0, daiske:0, reborn:0, sengiri:0, ryoko:0, showtime:0},
-          white:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, grass:0, goemon:0, kenbunshoku:0, conan:0, ctrlz:0, fusion:0, donchan:0, daiske:0, reborn:0, sengiri:0, ryoko:0, showtime:0}};
+  return {black:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, grass:0, goemon:0, kenbunshoku:0, conan:0, ctrlz:0, fusion:0, donchan:0, daiske:0, reborn:0, sengiri:0, ryoko:0, showtime:0, chipi:0, nonomura:0},
+          white:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, grass:0, goemon:0, kenbunshoku:0, conan:0, ctrlz:0, fusion:0, donchan:0, daiske:0, reborn:0, sengiri:0, ryoko:0, showtime:0, chipi:0, nonomura:0}};
 }
 function skillUsesLeft(color, id){
   /* once per round, however many stacks are held — except chain
@@ -3922,7 +3957,13 @@ function frictionMul(color, stone){
   /* ツルツル: barely any friction at all. One stack slides about
      five times as far as a normal stone, so even a gentle push
      glides and glides and is very hard to stop on purpose. */
-  return Math.max(0.045, Math.pow(0.19, skillCount(color, "brake")));
+  var m = Math.pow(0.19, skillCount(color, "brake"));
+  /* 野々村竜太郎: tear-soaked stones slide further with every
+     wet level, up to five — at the top the friction is nearly
+     gone and a knock sends the stone gliding off. */
+  if (stone && stone.wetLevel)
+    m *= Math.pow(0.55, Math.min(5, stone.wetLevel));
+  return Math.max(0.04, m);
 }
 function stoneRadius(color){
   /* 隠し子 no longer shrinks the whole team: only the child stone
@@ -5043,6 +5084,7 @@ function updateLoveReturn(dt){
     stone.vy = (pos.y - prevY) / dt;
     if (!reducedMotion) stone.angle = (stone.angle || 0) + dt * 2.2;
     stepPhysics(dt); // the charge home: ordinary collisions and falls
+    if (phase === "over") return; // 先輩 decided it on the way home
     /* whatever the physics did to it, the gum's path wins */
     stone.x = pos.x; stone.y = pos.y;
     if (loveReturn.t >= loveReturn.dur){
@@ -5059,6 +5101,7 @@ function updateLoveReturn(dt){
     stone.x = loveReturn.toX; stone.y = loveReturn.toY;
     stone.vx = 0; stone.vy = 0;
     stepPhysics(dt);
+    if (phase === "over") return;
     stone.x = loveReturn.toX; stone.y = loveReturn.toY;
     stone.vx = 0; stone.vy = 0;
   }
@@ -5828,6 +5871,11 @@ function markKakiSealed(color){
       showtimeArmed = null;
     if (showtimeGuard && showtimeGuard.color === color)
       showtimeGuard = null;
+    /* Chipi Chapa: sealing stops the dance where it stands;
+       野々村竜太郎 cannot be armed while sealed */
+    if (chipi && chipi.color === color) endChipi(true);
+    if (nonomuraArmed && nonomuraArmed.color === color)
+      nonomuraArmed = null;
   }
 }
 /* テレパシー: always on for its holder, unless カキフライ has
@@ -5962,6 +6010,7 @@ function tryAttachChain(attacker, hitStone){
    (see chainEscaping). */
 function chainInverseMass(s){
   if (!s || !s.alive || s.kaki) return 0;
+  if (isChipiDancer(s)) return 0; // the dancer is never dragged
   if (s.chainAnchorStep && s.chainAnchorStep > physicsStep) return 0;
   if (s.driving || s.airT > 0) return 0;
   if (isOdmStone(s) || isRyuOrbiting(s) || isSpearMember(s)) return 0;
@@ -7156,6 +7205,7 @@ function haouSourceOk(s){
 }
 function haouVictimOk(s){
   return s.alive && !s.kaki && !s.driving && !(s.airT > 0) &&
+    !isChipiDancer(s) &&
     !isOdmStone(s) && !isRyuOrbiting(s) && !isSpearMember(s) &&
     !isLoveReturning(s) &&
     !(hammer && hammer.spinnerId === s.id) &&
@@ -9148,7 +9198,7 @@ function myTurn(){
 }
 
 function makeStone(id, color, x, y, isChild){
-  var st = {id:id, color:color, x:x, y:y, vx:0, vy:0, alive:true, falling:false, fallT:0,
+  var st = {id:id, color:color, homeColor:color, x:x, y:y, vx:0, vy:0, alive:true, falling:false, fallT:0,
           fallDur:0.42, chainDrag:null,
           angle:0, spin:0, child:!!isChild,
           kaki:false, kakiPower:false, kakiShield:false, atfield:false, godHand:false,
@@ -9160,6 +9210,7 @@ function makeStone(id, color, x, y, isChild){
           batPower:0, batLaunch:null, // set only while a バット hit is carrying this stone
           fusion:null, fusedAway:false, // 融合: monster kind 0..2 / swallowed material
           ryokoRest:0, // Ryoko Hirosue: 2 = just ran, 1 = 免許返納 next own turn
+          wetLevel:0, wetInside:null, // 野々村竜太郎: tear-soak level 0..5
           carStyle:null, carAngle:0, driving:false,
           r:stoneRadius(color), mass:stoneMass(color)};
   if (isChild) st.r = Math.max(16, st.r * 0.62); // only the child is small;
@@ -9330,7 +9381,10 @@ function resetStones(){
   ryokoTrail = []; ryokoFx = [];
   shotStone = null; showtimeFx = []; showtimeTrail = [];
   showtimeArmed = null; showtimeGuard = null;
-  senpaiLinks = []; senpaiFx = [];
+  senpaiFx = [];
+  chipi = null; chipiFx = [];
+  nonomuraArmed = null; nonomuraShot = null;
+  nonomuraTrails = []; nonomuraFx = [];
   demeFx = null; cpuDemePreview = null;
   kaguyaFx = null; benFx = null; fieldShape = "square";
   tobari = null; tobariFx = null;
@@ -11417,6 +11471,8 @@ function drawGodHandFx(t){
 function drawSkillMarks(t){
   stones.forEach(function(s){
     if (!s.alive || tobariHidden(s)) return;
+    if (s.wetLevel && !s.kaki)
+      drawStoneBadge(s, "💧ツルツル Lv" + s.wetLevel, "#1d6fb8", 58);
     if ((phase === "aim" || phase === "moving" || phase === "sync") &&
         comboActiveForStone(s)){
       /* 断捨離コンボ: every stone of the holder wears a red dashed
@@ -14703,7 +14759,8 @@ function render(t){
   drawSpearWake(t);
   drawSpearUnder(t);
   drawRyuUnder(t);
-  drawSenpaiGlue(t); // 先輩の接着剤, under the stones it joins
+  drawNonomuraTrails(t); // 涙の軌跡, a shining puddle under the stones
+  drawChipiRange(t); // the dancer's three-stone-wide stage
   drawSengiriTrail(t); // 闇の斬撃の軌跡, under the stones
   drawRyokoTrail(t); // speed lines behind the 165km/h run
   // falling stones under, then alive
@@ -14763,6 +14820,8 @@ function render(t){
   drawDonchan(t);
   drawShowtimeFx(t);
   drawSenpaiFx(t);
+  drawChipiFx(t);
+  drawNonomuraFx(t);
   drawDeathOver(t);
   drawSukunaOver(t);
   // 成る: ring burst and a popping 成 where a stone just flipped
@@ -14928,7 +14987,9 @@ function updateDeathShot(dt){
   stone.vy = st.vy / sp * want;
 }
 function stepPhysics(dt){
+  if (phase === "over") return; // 先輩 froze the round mid-slide
   physicsStep++;
+  updateChipi(dt); // the dance clock runs with the physics
   /* グングニル: the spiral drill flies dead straight and its one
      skewered stone is locked to the shaft. The charge holds at
      least GUNGNIR_MIN_SPEED however weak the flick was, so the
@@ -15008,6 +15069,7 @@ function stepPhysics(dt){
       rope.active = false; return;
     }
     if (axis.kaki || partner.kaki) return; // fried: the rope no longer helps
+    if (isChipiDancer(partner)) return; // the dancer is never hauled
     if (axis.driving || partner.driving) return;
     if (isOdmStone(axis) || isOdmStone(partner)) return;
     if (deathShot && partner.id === deathShot.stoneId) return;
@@ -15029,6 +15091,7 @@ function stepPhysics(dt){
   solveChains(); // taut links share momentum before anyone moves
   stones.forEach(function(s){
     if (!s.alive && !s.falling) return;
+    if (isChipiDancer(s)){ syncChipiStone(); return; }
     if (s.driving) return; // the car follows its route, set by updateDrive
     if (isOdmStone(s)) return; // the flight is set by updateOdm
     if (isSengiriDashing(s)) return; // vanished: updateSengiri moves it, no falling
@@ -15207,11 +15270,6 @@ function stepPhysics(dt){
       /* 律する小指の鎖: the fall line is crossed — everyone
          still connected falls together, dragged off after this
          stone. No rope haul-back, no 100禁 draw. */
-      /* 先輩: one glued member over the edge takes everyone */
-      if (senpaiGroupFall(s)){
-        updateStatus();
-        return;
-      }
       if (chained && chainGroupFall(s)){
         clack(0.5);
         maybeHomeRun(s); // only the launched stone itself counts
@@ -15392,6 +15450,19 @@ function stepPhysics(dt){
         delete hpPairs[pairKey]; // spear contact is not an HP contact
         var gOther = aSpear ? b : a;
         if (gOther.kaki) continue; // fried: the spear cannot touch it
+        if (isChipiDancer(gOther)){
+          /* the dancer blows the spear carrier away instead */
+          if (hpNewContact){
+            var gCarrier3 = spearStone();
+            if (gCarrier3){
+              var gnx2 = gOther === a ? -nx : nx;
+              var gny2 = gOther === a ? -ny : ny;
+              endSpear();
+              chipiBlow(gOther, gCarrier3, gnx2, gny2);
+            }
+          }
+          continue;
+        }
         var gnx = aSpear ? nx : -nx, gny = aSpear ? ny : -ny;
         var closing = -vn;
         if (gOther.driving) continue; // the car keeps its route; the spear passes
@@ -15437,8 +15508,78 @@ function stepPhysics(dt){
         gOther.y += spear.ux * gSide * gPush;
         continue;
       }
-      /* 先輩: any touch glues the pair together for the round */
-      trySenpaiStick(a, b);
+      /* 先輩: a touch converts the foe stone before any other
+         contact rule judges the pair, so the rest of the hit
+         lands as an ally bump */
+      trySenpaiConvert(a, b);
+      /* 野々村竜太郎: the wailing stone itself is soaked — an
+         enemy it touches slips one level, as if it had stepped
+         in the trail (once per contact episode) */
+      if (nonomuraShot && hpNewContact &&
+          (a.id === nonomuraShot.stoneId ||
+           b.id === nonomuraShot.stoneId)){
+        var wetVictim = a.id === nonomuraShot.stoneId ? b : a;
+        if (wetVictim.alive && !wetVictim.kaki &&
+            wetVictim.color !== nonomuraShot.color &&
+            (wetVictim.wetLevel || 0) < NONOMURA_MAX_LEVEL){
+          wetVictim.wetLevel = (wetVictim.wetLevel || 0) + 1;
+          if (!wetVictim.wetInside) wetVictim.wetInside = {};
+          wetVictim.wetInside[nonomuraShot.trailId] = true;
+          nonomuraFx.push({x:wetVictim.x, y:wetVictim.y,
+                           t0:performance.now(),
+                           text:"ツルツル Lv" + wetVictim.wetLevel});
+          if (nonomuraFx.length > 6) nonomuraFx.shift();
+          nonomuraSplashSound();
+          updateStatus();
+        }
+      }
+      /* Chipi Chapa: bumping the dancer blows you away — ally or
+         enemy, fried stones excepted (they just bounce off the
+         immovable dancer), an ATフィールド refuses the blow, and
+         special flights keep their own rules. One blow per
+         contact episode, like an HP hit. */
+      var aDancer = isChipiDancer(a), bDancer = isChipiDancer(b);
+      if ((aDancer || bDancer) && a.alive && b.alive){
+        var dancer = aDancer ? a : b;
+        var victim = aDancer ? b : a;
+        var vnx = aDancer ? nx : -nx, vny = aDancer ? ny : -ny;
+        var victimWall = !!(victim.atfield && !victim.kaki &&
+                            victim.color !== dancer.color);
+        if (victimWall) triggerAtField(victim);
+        var godBlocks = !victimWall && godHandActive(victim) &&
+          victim.color !== dancer.color &&
+          godHandBlocksDir(victim, dancer.color, -vnx, -vny);
+        if (godBlocks) godHandBlockFx(victim);
+        if (!victim.kaki && !victimWall && !godBlocks &&
+            !victim.driving && !(victim.airT > 0) &&
+            !isOdmStone(victim) && !isRyokoStone(victim) &&
+            !isSengiriDashing(victim) && !isRyuOrbiting(victim) &&
+            !isSpearMember(victim) && !isLoveReturning(victim) &&
+            !(deathShot && deathShot.stoneId === victim.id)){
+          if (hpNewContact) chipiBlow(dancer, victim, vnx, vny);
+          else {
+            /* still pressed against the dancer: keep the victim
+               outside the sway without re-blowing it */
+            victim.x = dancer.x + vnx * (min + 1);
+            victim.y = dancer.y + vny * (min + 1);
+          }
+          continue;
+        }
+        if (victim.kaki || victimWall || godBlocks){
+          /* excepted stones are not blown: the sway just sets
+             them back outside itself, momentum spent */
+          victim.x = dancer.x + vnx * (min + 1);
+          victim.y = dancer.y + vny * (min + 1);
+          var vNorm = victim.vx * vnx + victim.vy * vny;
+          if (vNorm < 0){
+            victim.vx -= vNorm * vnx;
+            victim.vy -= vNorm * vny;
+          }
+          continue;
+        }
+        /* special flights keep their own rules below, with the
+           dancer as a wall (ima/imb zeroed) */
+      }
       /* ATフィールド: a stone with the barrier up that gets struck
          deploys it once and does not move at all — no push, no
          velocity, no spin. The attacker bounces off it like a wall.
@@ -15516,8 +15657,10 @@ function stepPhysics(dt){
         if (busouA < 1) busouPop(a, b.color, Math.abs(vn));
         if (busouB < 1) busouPop(b, a.color, Math.abs(vn));
       }
-      var ima = (aWall || aGod || aSpear || abAWall || aLove) ? 0 : busouA / ma,
-          imb = (bWall || bGod || bSpear || abBWall || bLove) ? 0 : busouB / mb;
+      var ima = (aWall || aGod || aSpear || abAWall || aLove ||
+                 isChipiDancer(a)) ? 0 : busouA / ma,
+          imb = (bWall || bGod || bSpear || abBWall || bLove ||
+                 isChipiDancer(b)) ? 0 : busouB / mb;
       var overlap = min - d;
       if (ima + imb > 0){
         a.x -= nx * overlap * (ima / (ima + imb));
@@ -15629,6 +15772,8 @@ function stepPhysics(dt){
           kakiDst.godHand = false; // and the golden hand with it
           kakiDst.hp = null;       // and so are any hearts: no effect reaches it
           kakiDst.asleep = false; kakiDst.sleepTurns = 0; // fried awake
+        kakiDst.wetLevel = 0; kakiDst.wetInside = null;
+        if (isChipiDancer(kakiDst)) chipi = null; // fried: no more dance
           kakiDst.naruCandidate = false; // and so is the promotion:
           kakiDst.promoted = false;      // a fried piece is no shogi piece
           refreshStoneBody(kakiDst);
@@ -15747,18 +15892,17 @@ function stepPhysics(dt){
       }
     }
   }
-  solveSenpai(); // 先輩: glued lumps keep their shape and share velocity
   // mashi: oversized stones stick to their neighbours and drag them
   // along. A promoted 成る stone has the same pull on its allies.
   for (var mi = 0; mi < stones.length; mi++){
     var ma2 = stones[mi];
     if (!ma2.alive || ma2.kaki || ma2.driving || ma2.airT > 0 || isSpearMember(ma2) || isRyuOrbiting(ma2) || isOdmStone(ma2) ||
-        isLoveReturning(ma2) ||
+        isLoveReturning(ma2) || isChipiDancer(ma2) ||
         (deathShot && ma2.id === deathShot.stoneId)) continue;
     for (var mj = mi + 1; mj < stones.length; mj++){
       var mb2 = stones[mj];
       if (!mb2.alive || mb2.kaki || mb2.driving || mb2.airT > 0 || isSpearMember(mb2) || isRyuOrbiting(mb2) || isOdmStone(mb2) ||
-          isLoveReturning(mb2) ||
+          isLoveReturning(mb2) || isChipiDancer(mb2) ||
           (deathShot && mb2.id === deathShot.stoneId) ||
           mb2.color !== ma2.color) continue;
       if (!hasSkill(ma2.color, "mashi") && !ma2.promoted && !mb2.promoted)
@@ -15778,6 +15922,8 @@ function stepPhysics(dt){
     }
   }
   solveChains(); // collision impulses cannot stretch the chain
+  recordNonomuraTrail(); // the tears land where the stone has been
+  updateNonomuraWet();   // entering the puddle stacks one level
   // 成る: entering the opponent's three ranks flips the candidate,
   // however it got there
   stones.forEach(checkPromotion);
@@ -15789,7 +15935,8 @@ function allStopped(){
   /* a 龍の舞 stone is still dancing until its loop ends and it
      launches (or falls), so the dance holds the settle */
   return !ryuOrbit && stones.every(function(s){
-    return !s.alive || (Math.hypot(s.vx, s.vy) < 8 && !(s.airT > 0));
+    return !s.alive || isChipiDancer(s) ||
+      (Math.hypot(s.vx, s.vy) < 8 && !(s.airT > 0));
   }) && !stones.some(function(s){ return s.falling; });
 }
 
@@ -15825,9 +15972,9 @@ function loop(t){
   if (phase === "moving" || phase === "sync" || phase === "shrine"){
     acc += dt;
     var h = 1 / 240;
-    while (acc >= h){ stepPhysics(h); acc -= h; }
+    while (acc >= h && phase !== "over"){ stepPhysics(h); acc -= h; }
     if (phase === "shrine") updateShrine(dt);
-    if (phase !== "shrine" && !batSwings.length && !odm &&
+    if (phase !== "over" && phase !== "shrine" && !batSwings.length && !odm &&
         !ryokoShot && !sengiriShot && allStopped()){
       /* バット: the shot is over without a swing — before the turn
          passes, the stone that was shot swings at any enemy still
@@ -15848,7 +15995,7 @@ function loop(t){
        ropes and 100禁の術 judge the fall as usual. */
     acc += dt;
     var rh = 1 / 240;
-    while (acc >= rh){ stepPhysics(rh); acc -= rh; }
+    while (acc >= rh && phase !== "over"){ stepPhysics(rh); acc -= rh; }
     if (phase === "goemon") updateGoemon(dt);
     else if (phase === "rift") updateRiftSettle(dt);
   }
@@ -15863,6 +16010,19 @@ function loop(t){
       updateLoveReturn(lh); acc -= lh;
     }
     if (phase !== "love") acc = 0;
+  }
+  /* Chipi Chapa: outside the physics phases the dance clock
+     runs on frame time (the shot message re-syncs it online),
+     and the chant loops while the stone dances */
+  if (chipi && phase !== "moving" && phase !== "sync" &&
+      phase !== "shrine" && phase !== "goemon" && phase !== "rift" &&
+      phase !== "love" && phase !== "drive" && phase !== "ctrlz" &&
+      phase !== "over" && phase !== "menu" && phase !== "draft")
+    updateChipi(dt);
+  if (chipi && phase !== "over" && phase !== "menu" &&
+      t >= (chipi.nextNoteAt || 0)){
+    chipi.nextNoteAt = t + 3400;
+    chipiMelodySound();
   }
   if (phase === "conan") updateConan(dt);
   if (phase === "boogie") updateBoogie(dt);
@@ -15910,6 +16070,13 @@ function centerDistSum(c){
 
 function fire(stone, vx, vy, fromRemote, opts){
   if (phase !== "aim" || !stone.alive) return;
+  if (isChipiDancer(stone)) return; // the dancer is never flicked
+  /* Chipi Chapa online: the shooter's dance clock rides with
+     the shot, so the sway meets the same stones on both sides */
+  if (chipi && typeof opts.chipiT === "number" && isFinite(opts.chipiT)){
+    chipi.t = Math.max(0, opts.chipiT);
+    syncChipiStone();
+  }
   haouClock = 0; // a fresh shot resolution, the aura presses anew
   opts = opts || {};
   odmArmed = null; // a normal flick spends the turn, not the gear
@@ -15993,6 +16160,18 @@ function fire(stone, vx, vy, fromRemote, opts){
   if (showtimeFired){
     skillUses[stone.color].showtime++;
     showtimeGuard = {color:stone.color};
+  }
+  /* 野々村竜太郎: armed, then the flick wails and soaks its path */
+  var nonomuraFired = !!((opts.nonomura ||
+      (nonomuraArmed && nonomuraArmed.color === stone.color)) &&
+    !stone.kaki && !kakiSealed[stone.color] &&
+    hasSkill(stone.color, "nonomura") &&
+    skillUsesLeft(stone.color, "nonomura") > 0 &&
+    Math.hypot(vx, vy) > 0);
+  nonomuraArmed = null;
+  if (nonomuraFired){
+    skillUses[stone.color].nonomura++;
+    startNonomuraShot(stone);
   }
   abekobePairs = {}; // a new shot: fresh contact episodes
   deathShot = null; spearGuard = null;
@@ -16217,6 +16396,8 @@ function fire(stone, vx, vy, fromRemote, opts){
                chain:chainFired, slow:slowFired,
                sengiri:sengiriFired, ryoko:ryokoFired,
                showtime:showtimeFired,
+               nonomura:nonomuraFired,
+               chipiT:chipi ? chipi.t : null,
                death:deathShot ? deathShot.targetId : null,
                love:loveShot ? {x:loveShot.x, y:loveShot.y} : null});
   }
@@ -16230,6 +16411,7 @@ function fire(stone, vx, vy, fromRemote, opts){
 }
 
 function onSettled(){
+  if (phase === "over") return; // decided by 先輩 mid-slide
   /* 伏魔御厨子: the third finger was taken this turn, so the
      domain opens now — after the bat and the gum, before the
      turn passes or is judged. A 人体錬成 extra shot still to
@@ -16310,6 +16492,16 @@ function buildStateMsg(extra){
     /* SHOW TIME: whose bat is waiting out this opponent turn */
     showtimeGuard:showtimeGuard
       ? {color:showtimeGuard.color} : null,
+    /* Chipi Chapa's dance and 野々村竜太郎's tear trails are
+       public and host-confirmed, wet levels ride on the stones */
+    chipi:chipi ? {color:chipi.color, stoneId:chipi.stoneId,
+                   cx:chipi.cx, cy:chipi.cy, amp:chipi.amp,
+                   t:chipi.t} : null,
+    nonomuraTrails:nonomuraTrails.map(function(tr){
+      return {id:tr.id, color:tr.color,
+              pts:tr.pts.map(function(pt){
+                return {x:pt.x, y:pt.y}; })};
+    }),
     daiskeState:{
       black:daiskeState.black
         ? {extra:!!daiskeState.black.extra,
@@ -16317,10 +16509,6 @@ function buildStateMsg(extra){
       white:daiskeState.white
         ? {extra:!!daiskeState.white.extra,
            rest:!!daiskeState.white.rest} : null},
-    /* 先輩: the glue bonds, so every terminal shows the same lump */
-    senpaiLinks:senpaiLinks.map(function(l){
-      return {aId:l.aId, bId:l.bId, dx:l.dx, dy:l.dy, by:l.by};
-    }),
     rifts:rifts.map(function(r){
       return {x1:r.x1, y1:r.y1, x2:r.x2, y2:r.y2,
               owner:r.owner, seed:r.seed};
@@ -16343,6 +16531,7 @@ function buildStateMsg(extra){
         ? s.fusion : null,
       fusedAway:!!s.fusedAway,
       ryokoRest:s.ryokoRest || 0,
+      wetLevel:s.wetLevel || 0,
       batPower:s.batPower || 0}; })};
   if (extra) for (var k in extra) msg[k] = extra[k];
   return msg;
@@ -16395,6 +16584,7 @@ function resolveTenhou(color){
   chainArmed = null; slowArmed = null; chainShot = null;
   deathArmed = null; deathShot = null; spearGuard = null; abekobePairs = {};
   conanArmed = null; conanNeedle = null;
+  chipi = null; nonomuraArmed = null; nonomuraShot = null;
   sukunaPendingShrine = null; shrineFx = null;
   telepathyRemoteAim = null; cpuWildPreview = null;
   $("draftOverlay").hidden = true;
@@ -16422,6 +16612,7 @@ function resolveDoubleTenhou(){
   chainArmed = null; slowArmed = null; chainShot = null;
   deathArmed = null; deathShot = null; spearGuard = null; abekobePairs = {};
   conanArmed = null; conanNeedle = null;
+  chipi = null; nonomuraArmed = null; nonomuraShot = null;
   sukunaPendingShrine = null; shrineFx = null;
   telepathyRemoteAim = null; cpuWildPreview = null;
   $("draftOverlay").hidden = true;
@@ -16438,10 +16629,12 @@ function resolveDoubleTenhou(){
   return true;
 }
 function finishTurn(){
+  if (phase === "over") return; // decided by 先輩 mid-slide
   haouClock = 0;
   stones.forEach(function(s){ s.kenbunGhost = false; });
   burstArmed = null; // arming only lasts for the turn it was pressed on
   sengiriArmed = null; ryokoArmed = null; showtimeArmed = null;
+  nonomuraArmed = null; nonomuraShot = null; // the tears stay all round
   sengiriShot = null; // the slash is spent; its trail fades on its own
   sengiriBanner = null;
   shotStone = null; // SHOW TIME's bat only answers this turn's flick
@@ -16481,6 +16674,7 @@ function finishTurn(){
     });
   }
   if (b === 0 || w === 0){
+    endChipi(true); // the dance stops, the stone stands back home
     renseiState = null; hammer = null; skillSelect = null; drive = null;
     donPower = null; daiskeState = {black:null, white:null};
     showtimeGuard = null;
@@ -16522,6 +16716,7 @@ function finishTurn(){
         !gungnirAutoPending)
       cpuTimer = setTimeout(cpuShot, 900);
   } else if (totalShots() >= TURN_LIMIT){
+    endChipi(true); // judged from where the dancer started
     renseiState = null;
     donPower = null; daiskeState = {black:null, white:null};
     showtimeGuard = null;
@@ -16554,6 +16749,9 @@ function finishTurn(){
     spendDonPowerTurn(turn); // one of its two turns is spent
     if (showtimeGuard && other(showtimeGuard.color) === turn)
       showtimeGuard = null; // the waited-for opponent turn is over
+    /* Chipi Chapa: the opponent's turn just ended, so the sway
+       stops and the dancer stands back where it started */
+    if (chipi && chipi.color !== turn) endChipi(true);
     endRyokoRest(turn);
     turn = other(turn);
     /* Daiske Holi: the bill comes due — a resting side skips
@@ -16564,6 +16762,8 @@ function finishTurn(){
            restGuard++ < 2){
       if (showtimeGuard && other(showtimeGuard.color) === turn)
         showtimeGuard = null; // their turn passed, bat unswung
+      if (chipi && chipi.color !== turn)
+        endChipi(true); // the rested turn still ends the dance
       daiskeState[turn] = null;
       daiskeRestFx = {color:turn, t0:performance.now()};
       daiskeRestSound();
@@ -16620,7 +16820,14 @@ function applyState(msg){
     s.fallDur = 0.42; s.chainDrag = null;
     s.kakiShield = false;
     s.comboDoomed = false;
-    if (ms.color === "black" || ms.color === "white") s.color = ms.color;
+    /* 先輩: the host's colour is authoritative — a converted
+       stone counts and looks as its new owner's on every
+       terminal, spectators included */
+    if ((ms.color === "black" || ms.color === "white") &&
+        s.color !== ms.color){
+      s.color = ms.color;
+      refreshStoneBody(s);
+    }
     if (typeof ms.kaki === "boolean" && s.kaki !== ms.kaki){
       s.kaki = ms.kaki;
       refreshStoneBody(s);
@@ -16659,6 +16866,9 @@ function applyState(msg){
     }
     if (typeof ms.batPower === "number" && isFinite(ms.batPower))
       s.batPower = Math.max(0, Math.min(1, ms.batPower));
+    s.wetLevel = (typeof ms.wetLevel === "number" && isFinite(ms.wetLevel))
+      ? Math.max(0, Math.min(NONOMURA_MAX_LEVEL, ms.wetLevel | 0)) : 0;
+    s.wetInside = null; // rebuilt from the settled positions below
     /* 融合: the host's monster kind is authoritative */
     var msFusion = (ms.fusion === 0 || ms.fusion === 1 ||
                     ms.fusion === 2) ? ms.fusion : null;
@@ -16817,25 +17027,32 @@ function applyState(msg){
   else if (msg.showtimeGuard === null ||
            msg.showtimeGuard === undefined)
     showtimeGuard = null;
+  /* Chipi Chapa / 野々村竜太郎: the host's dance, trails and wet
+     levels are the settled truth for guest and spectator */
+  chipi = cleanChipi(msg.chipi);
+  if (chipi) syncChipiStone();
+  nonomuraTrails = cleanNonomuraTrails(msg.nonomuraTrails);
+  nonomuraTrails.forEach(function(tr){
+    if (tr.id > nonomuraTrailSeq) nonomuraTrailSeq = tr.id;
+  });
+  nonomuraArmed = null; nonomuraShot = null;
+  /* a stone already standing in the tears does not gain a level
+     for the sync itself: mark the entries it is inside */
+  stones.forEach(function(st){
+    if (!nonomuraWetEligible(st)) return;
+    st.wetInside = {};
+    nonomuraTrails.forEach(function(tr){
+      if (tr.color !== st.color &&
+          nonomuraTrailDist(tr, st.x, st.y) <= NONOMURA_WET_R)
+        st.wetInside[tr.id] = true;
+    });
+  });
   if (msg.daiskeState && typeof msg.daiskeState === "object"){
     ["black", "white"].forEach(function(c){
       var ds = msg.daiskeState[c];
       daiskeState[c] = (ds && typeof ds === "object" &&
                         (ds.extra || ds.rest))
         ? {extra:!!ds.extra, rest:!!ds.rest} : null;
-    });
-  }
-  if (Array.isArray(msg.senpaiLinks)){
-    senpaiLinks = msg.senpaiLinks.slice(0, 16).filter(function(l){
-      if (!l || (l.by !== "black" && l.by !== "white")) return false;
-      var a = stoneById(l.aId), b = stoneById(l.bId);
-      return a && b && a !== b &&
-             typeof l.dx === "number" && isFinite(l.dx) &&
-             typeof l.dy === "number" && isFinite(l.dy);
-    }).map(function(l){
-      return {aId:l.aId, bId:l.bId,
-              dx:Math.max(-300, Math.min(300, l.dx)),
-              dy:Math.max(-300, Math.min(300, l.dy)), by:l.by};
     });
   }
   turn = msg.turn;
@@ -16851,6 +17068,7 @@ function applyState(msg){
     white:Math.min(TURN_LIMIT, msg.shotsTaken.white|0)};
   judgeReason = (msg.judgeReason === "count" || msg.judgeReason === "center" ||
                  msg.judgeReason === "allmight" ||
+                 msg.judgeReason === "senpai" ||
                  msg.judgeReason === "tenhou") ? msg.judgeReason : null;
   if (msg.kakiSealed && typeof msg.kakiSealed === "object"){
     kakiSealed = {black:!!msg.kakiSealed.black,
@@ -17825,7 +18043,9 @@ function showResult(){
       tenhouSound();
     }
   }
-  if (judgeReason === "allmight" && winner !== "draw"){
+  if (judgeReason === "senpai" && winner !== "draw"){
+    sub = "先輩判定｜あたったコマをこっちのコマにして、相手を0個にした。やりますねぇ。" + sub;
+  } else if (judgeReason === "allmight" && winner !== "draw"){
     sub = "オールマイト判定｜敵が残っていたため" +
       displayName(other(winner)) + "の敗北。" + sub;
   } else if (judgeReason === "count" && winner !== "draw"){
@@ -17914,11 +18134,12 @@ function showResult(){
    100均の紐. Online, the choice is sent to the opponent and both
    terminals apply the same thing; the host's settled state then
    confirms skill uses, fried stones and the double action. */
-var ACTIVE_SKILLS = ["hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "odm", "chain", "slowbeam", "boogie", "deme", "kaguya", "ben", "tobari", "deathgame", "sukuna", "godhand", "grass", "goemon", "conan", "fusion", "donchan", "daiske", "reborn", "sengiri", "ryoko", "showtime", "ctrlz"]; // 狩りの祭典 is a one-round passive, never a button // あべこべ is a switch, not a once-per-round activation // バット / 龍の舞 / 酔拳 / HP / 土遁・土流壁 / 伸縮自在の愛 are passive: always on
+var ACTIVE_SKILLS = ["hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "odm", "chain", "slowbeam", "boogie", "deme", "kaguya", "ben", "tobari", "deathgame", "sukuna", "godhand", "grass", "goemon", "conan", "fusion", "donchan", "daiske", "reborn", "sengiri", "ryoko", "showtime", "chipi", "nonomura", "ctrlz"]; // 狩りの祭典 is a one-round passive, never a button // あべこべ is a switch, not a once-per-round activation // バット / 龍の舞 / 酔拳 / HP / 土遁・土流壁 / 伸縮自在の愛 are passive: always on
 var skillBarSig = "";
 function ownSelectable(color){
   var mine = stones.filter(function(s){
-    return s.alive && s.color === color && !s.kaki && !s.asleep;
+    return s.alive && s.color === color && !s.kaki && !s.asleep &&
+           !isChipiDancer(s); // the dancer cannot be chosen or flicked
   });
   /* Ryoko Hirosue: the 免許返納 stone cannot be chosen on its
      owner's next turn — unless it is the only stone left */
@@ -17979,6 +18200,8 @@ function cleanGungnirCharge(raw, color){
 function declareGungnirNotice(color, send, charge){
   if (phase !== "aim" || turn !== color) return false;
   if (!canDeclareGungnirNotice(color)) return false;
+  if (chipi && chipi.color !== color) endChipi(true);
+  nonomuraArmed = null; // declaring instead of flicking lets it lapse
   gungnirNotice[color] = shotsTaken[color];
   gungnirCharge[color] = cleanGungnirCharge(charge, color);
   gungnirNoticeFx.push({color:color, t0:performance.now()});
@@ -18219,6 +18442,15 @@ function availableActiveSkills(color){
       /* arm it, then flick: 165km/h this turn, and the bat waits
          through the next opponent turn; a sealed side sits out */
       return !kakiSealed[color] && ownSelectable(color).length >= 1;
+    if (id === "chipi")
+      /* choose a dancer; another stone must remain to flick,
+         and a sealed side hears no chant */
+      return !kakiSealed[color] && !chipi &&
+             ownSelectable(color).length >= 2;
+    if (id === "nonomura")
+      /* arm it, then flick: the wailing stone soaks its path;
+         a sealed side cannot wail */
+      return !kakiSealed[color] && ownSelectable(color).length >= 1;
     if (id === "ctrlz")
       /* rewind the opponent's last turn; a sealed side cannot
          press the keys, and before the opponent has acted at
@@ -18266,6 +18498,16 @@ function guidanceText(){
     var stWho = mode === "local" ? displayName(showtimeArmed.color) + "：" : "";
     return stWho + "SHOW TIME：弾くと165km/h！次の相手の番、触れたコマは200km/hで打ち返す";
   }
+  if (nonomuraArmed){
+    var nnWho = mode === "local" ? displayName(nonomuraArmed.color) + "：" : "";
+    return nnWho + "野々村竜太郎：弾いたコマが泣き喚いて涙の軌跡を残す！触れた敵はツルツル滑る";
+  }
+  if (nonomuraShot && phase === "moving")
+    return "「この日本……世の中を変えたいッ！」";
+  if (chipi && phase === "aim" && turn === chipi.color && !skillSelect)
+    return "Chipi Chapa♪ 揺れてるコマは選べないよ。他のコマを弾いてね";
+  if (chipi && phase === "aim" && turn !== chipi.color)
+    return "Chipi Chapa♪ 揺れてるコマにぶつかると吹き飛ぶよ";
   if (burstArmed){
     var bWho = mode === "local" ? displayName(burstArmed.color) + "：" : "";
     return bWho + "弾くと6マス一直線ビーム！味方も消し飛ぶ";
@@ -18362,6 +18604,8 @@ function guidanceText(){
       return who + "麻酔銃を撃つコマをタップ";
     if (skillSelect.skillId === "godhand")
       return who + "金の手を出すコマをタップ";
+    if (skillSelect.skillId === "chipi")
+      return who + "揺れて踊るコマをタップ（3個分の範囲で揺れる）";
     if (skillSelect.skillId === "boogie")
       return who + (skillSelect.stage
         ? "入れ替える相手のコマをタップ（自分のコマで選び直し）"
@@ -18419,7 +18663,7 @@ function guidanceText(){
     return "SHOW TIME待機中：弾いたコマが相手のコマに触れたら200km/hで打ち返される";
   if (phase === "aim" && hasSkill(turn, "senpai") &&
       !kakiSealed[turn] && !aiming)
-    return "先輩：触れたコマと永遠にくっつく。やりますねぇ";
+    return "先輩：あたったコマをこっちのコマにする（なったコマからは連鎖しない）。やりますねぇ";
   if (phase === "aim" && donPower && donPower.color === turn)
     return (donPower.rainbow
       ? "ドンちゃん騒ぎ：" + donPower.count + "ドン！虹色に光って威力×" +
@@ -18503,17 +18747,17 @@ function updateSkillBar(){
      nothing is activatable right now. (show already excludes
      人体錬成's double action, where noticing is not allowed.) */
   var noticeState = gungnirNoticeState(turn);
-  var showNoticeBtn = show && !skillSelect && !burstArmed && !odmArmed && !chainArmed && !slowArmed && !deathArmed && !conanArmed && !sengiriArmed && !ryokoArmed && !showtimeArmed && !gungnirCharging &&
+  var showNoticeBtn = show && !skillSelect && !burstArmed && !odmArmed && !chainArmed && !slowArmed && !deathArmed && !conanArmed && !sengiriArmed && !ryokoArmed && !showtimeArmed && !nonomuraArmed && !gungnirCharging &&
     hasSkill(turn, "gungnir") && skillUsesLeft(turn, "gungnir") > 0;
-  var showDimBurst = show && !skillSelect && !burstArmed && !odmArmed && !chainArmed && !slowArmed && !deathArmed && !conanArmed && !sengiriArmed && !ryokoArmed && !showtimeArmed && !gungnirCharging &&
+  var showDimBurst = show && !skillSelect && !burstArmed && !odmArmed && !chainArmed && !slowArmed && !deathArmed && !conanArmed && !sengiriArmed && !ryokoArmed && !showtimeArmed && !nonomuraArmed && !gungnirCharging &&
     hasSkill(turn, "burst") && skillUsesLeft(turn, "burst") > 0 &&
     avail.indexOf("burst") < 0;
-  var showDimCtrlZ = show && !skillSelect && !burstArmed && !odmArmed && !chainArmed && !slowArmed && !deathArmed && !conanArmed && !sengiriArmed && !ryokoArmed && !showtimeArmed && !gungnirCharging &&
+  var showDimCtrlZ = show && !skillSelect && !burstArmed && !odmArmed && !chainArmed && !slowArmed && !deathArmed && !conanArmed && !sengiriArmed && !ryokoArmed && !showtimeArmed && !nonomuraArmed && !gungnirCharging &&
     hasSkill(turn, "ctrlz") && skillUsesLeft(turn, "ctrlz") > 0 &&
     avail.indexOf("ctrlz") < 0;
   /* 死者蘇生's slot stays visible but dim while five or more
      stones stand (or the side is sealed), like バースト's */
-  var showDimReborn = show && !skillSelect && !burstArmed && !odmArmed && !chainArmed && !slowArmed && !deathArmed && !conanArmed && !sengiriArmed && !ryokoArmed && !showtimeArmed && !gungnirCharging &&
+  var showDimReborn = show && !skillSelect && !burstArmed && !odmArmed && !chainArmed && !slowArmed && !deathArmed && !conanArmed && !sengiriArmed && !ryokoArmed && !showtimeArmed && !nonomuraArmed && !gungnirCharging &&
     hasSkill(turn, "reborn") && skillUsesLeft(turn, "reborn") > 0 &&
     avail.indexOf("reborn") < 0;
   var sig = [show, skillSelect ? skillSelect.skillId : "",
@@ -18528,6 +18772,7 @@ function updateSkillBar(){
              sengiriArmed ? sengiriArmed.color : "",
              ryokoArmed ? ryokoArmed.color : "",
              showtimeArmed ? showtimeArmed.color : "",
+             nonomuraArmed ? nonomuraArmed.color : "",
              showDimReborn, physicalCount(turn),
              showSwitch ? "abekobe:" + (abekobeOn[turn] ? "on" : "off") +
                           (kakiSealed[turn] ? ":sealed" : "") : "",
@@ -18545,7 +18790,7 @@ function updateSkillBar(){
     !!(skillSelect && skillSelect.skillId === "grass"));
   bar.innerHTML = "";
   if (!show || (!skillSelect && !burstArmed && !odmArmed &&
-                !chainArmed && !slowArmed && !deathArmed && !conanArmed && !sengiriArmed && !ryokoArmed && !showtimeArmed && !gungnirCharging &&
+                !chainArmed && !slowArmed && !deathArmed && !conanArmed && !sengiriArmed && !ryokoArmed && !showtimeArmed && !nonomuraArmed && !gungnirCharging &&
                 !avail.length && !showNoticeBtn && !showDimBurst &&
                 !showDimCtrlZ && !showDimReborn && !showSwitch)){
     bar.style.display = "none";
@@ -18567,17 +18812,18 @@ function updateSkillBar(){
     appendAbekobeSwitch(bar);
     return;
   }
-  if (burstArmed || sengiriArmed || ryokoArmed || showtimeArmed){
+  if (burstArmed || sengiriArmed || ryokoArmed || showtimeArmed || nonomuraArmed){
     var disarm = document.createElement("button");
     disarm.type = "button";
     disarm.className = "cancel";
     disarm.textContent = (burstArmed ? "バースト"
       : sengiriArmed ? "神千斬り"
-      : showtimeArmed ? "SHOW TIME" : "Ryoko Hirosue") + "をやめる";
+      : showtimeArmed ? "SHOW TIME"
+      : nonomuraArmed ? "野々村竜太郎" : "Ryoko Hirosue") + "をやめる";
     disarm.addEventListener("click", function(){
       audio();
       burstArmed = null; sengiriArmed = null; ryokoArmed = null;
-      showtimeArmed = null;
+      showtimeArmed = null; nonomuraArmed = null;
       tick(1, 900);
       updateStatus();
     });
@@ -18778,6 +19024,8 @@ function updateSkillBar(){
         ryokoArmed = {color:turn};
       } else if (id === "showtime"){
         showtimeArmed = {color:turn};
+      } else if (id === "nonomura"){
+        nonomuraArmed = {color:turn};
       } else if (id === "sukuna"){
         /* no choice at all: the fingers scatter, then the
            normal flick turn, unspent */
@@ -18866,7 +19114,17 @@ function handleSkillTap(p){
     updateStatus();
     return;
   }
+  if (isChipiDancer(best)){
+    skillSelect.hint = "揺れてるコマは選べないよ♪";
+    tick(1, 620);
+    updateStatus();
+    return;
+  }
   var id = skillSelect.skillId;
+  if (id === "chipi"){
+    activateChipi(turn, best, true);
+    return;
+  }
   if (id === "fusion" && best.fusion != null){
     skillSelect.hint = "融合コマは素材にできないよ";
     tick(1, 620);
@@ -20406,6 +20664,7 @@ function collideGrassBlocks(){
   if (!grassBlocks.length) return;
   stones.forEach(function(s){
     if (!s.alive || s.falling || grassScriptedFlight(s)) return;
+    if (isChipiDancer(s)) return; // the sway is never blocked
     var hit = grassCircleHit(s);
     if (!hit) return;
     s.x += hit.nx * (hit.pen + 0.5);
@@ -20439,6 +20698,7 @@ function resolveGrassOverlaps(){
   if (!grassBlocks.length) return;
   stones.forEach(function(s){
     if (!s.alive || s.falling || grassScriptedFlight(s)) return;
+    if (isChipiDancer(s)) return; // the sway is never blocked
     var hit = grassCircleHit(s);
     if (hit){
       s.x += hit.nx * (hit.pen + 0.5);
@@ -22227,6 +22487,7 @@ function doRebornRevive(fx){
   s.alive = true; s.falling = false; s.fallT = 0;
   s.x = fx.x; s.y = fx.y; s.vx = 0; s.vy = 0; s.spin = 0;
   /* a plain stone: nothing it carried in its past life returns */
+  s.wetLevel = 0; s.wetInside = null;
   s.kaki = false; s.kakiPower = false; s.kakiShield = false;
   s.atfield = false; s.godHand = false;
   s.godHandDx = 0; s.godHandDy = 0;
@@ -23354,42 +23615,129 @@ function drawShowtimeFx(t){
 }
 
 /* ---- 先輩 ----
-   Epic, always on: whatever touches one of your stones — or
-   whatever your stones touch, ally or enemy — sticks to it for
-   the rest of the round. The stuck stones keep their relative
-   positions and move as one lump, heavier with every addition;
-   flicking any member drags the whole lump, and if one member
-   goes off the edge (or into a rift) everyone goes together.
-   Fried stones never stick, and a sealed side's glue gives up.
+   Legend, always on: a foe stone that touches one of yours —
+   yours flicked into it, or it flicked into yours — becomes
+   your stone on the spot. It wears your colour and design,
+   counts for your side in every count and judgement, and can
+   be flicked as your own from then on. Only a stone that has
+   been yours since the round began (color === homeColor) can
+   convert: a converted stone touching the next foe converts
+   nothing, so there is no chain. A fried stone is never
+   converted, and while カキフライ has sealed the holder's
+   skills nothing converts at all. The converted stone is
+   plain again — HP hearts, 成る, sleep, slow, ATフィールド,
+   ゴットハンド, the fry blessing, fusion, 免許返納 and its
+   chain and rope ties are all stripped — and next round it
+   stands as its original owner's stone again, because
+   resetStones rebuilds every stone under its home colour.
+   If a conversion leaves a side with no stones at all, the
+   round ends that instant. Both terminals run the same
+   physics from the same shot, the host's settled state carries
+   every stone's colour, and Ctrl+Z snapshots carry colours
+   too, so online, spectators and rewinds all agree.
    やりますねぇ。 */
-var senpaiLinks = []; // {aId, bId, dx, dy, by} rigid glue bonds
-var senpaiFx = [];    // {x, y, t0} やりますねぇ pops
-function senpaiLinkActive(link){
-  if (kakiSealed[link.by]) return false;
-  var a = stoneById(link.aId), b = stoneById(link.bId);
-  return !!(a && b && a.alive && b.alive && !a.kaki && !b.kaki);
+var senpaiFx = []; // {stoneId, x, y, t0, color, fromColor} conversion pops
+function senpaiHomeColor(s){
+  return s.homeColor ||
+    (s.id && s.id.charAt(0) === "w" ? "white" : "black");
 }
-function senpaiComponent(s){
-  var seen = {}, out = [], stack = [s];
-  seen[s.id] = true;
-  while (stack.length){
-    var cur = stack.pop();
-    out.push(cur);
-    senpaiLinks.forEach(function(link){
-      if (!senpaiLinkActive(link)) return;
-      var otherId = link.aId === cur.id ? link.bId :
-                    link.bId === cur.id ? link.aId : null;
-      if (otherId == null || seen[otherId]) return;
-      var o = stoneById(otherId);
-      if (!o || !o.alive) return;
-      seen[otherId] = true;
-      stack.push(o);
-    });
+/* a stone that can convert: the holder's own from the round's
+   start, not fried, and the holder's skills unsealed. A
+   converted stone (color !== homeColor) never qualifies,
+   which is exactly the no-chain rule. */
+function senpaiCanConvert(s){
+  return !!(s && s.alive && !s.kaki &&
+            s.color === senpaiHomeColor(s) &&
+            hasSkill(s.color, "senpai") && !kakiSealed[s.color]);
+}
+function senpaiConvertStone(victim, newColor){
+  var oldColor = victim.color;
+  if (oldColor === newColor) return false;
+  victim.color = newColor;
+  /* plain again: everything it carried for its old owner goes */
+  victim.kakiPower = false; victim.kakiShield = false;
+  victim.atfield = false;
+  victim.godHand = false; victim.godHandDx = 0; victim.godHandDy = 0;
+  victim.naruCandidate = false; victim.promoted = false;
+  victim.hp = null; victim.hpHurtT = 0;
+  victim.slowed = false; victim.slowTrail = [];
+  victim.asleep = false; victim.sleepTurns = 0;
+  victim.batPower = 0; victim.batLaunch = null;
+  victim.fusion = null; victim.fusedAway = false;
+  victim.ryokoRest = 0;
+  victim.wetLevel = 0; victim.wetInside = null;
+  if (chipi && chipi.stoneId === victim.id) chipi = null;
+  if (nonomuraShot && nonomuraShot.stoneId === victim.id)
+    nonomuraShot = null;
+  victim.comboDoomed = false; victim.kenbunGhost = false;
+  victim.chainDrag = null; victim.chainAnchorStep = 0;
+  victim.carStyle = null; victim.driving = false;
+  severChainsFor(victim);
+  ropes.forEach(function(rope){
+    if (rope.axisId === victim.id || rope.partnerId === victim.id){
+      rope.active = false; rope.dragging = false;
+    }
+  });
+  cancelLoveFor(victim); // the gum belonged to its old owner
+  if (chainShot && chainShot.stoneId === victim.id) chainShot = null;
+  if (renseiState && renseiState.stoneId === victim.id)
+    renseiState = null;
+  /* a グングニル charge declared on it was its old owner's:
+     the new owner never agreed to launch it */
+  if (gungnirCharge[oldColor] &&
+      gungnirCharge[oldColor].stoneId === victim.id){
+    gungnirCharge[oldColor] = null;
+    gungnirNotice[oldColor] = -1;
+    if (gungnirAutoPending === oldColor){
+      gungnirAutoPending = null;
+      clearTimeout(gungnirAutoTimer);
+    }
   }
-  return out;
+  refreshStoneBody(victim); // size and weight follow the new owner
+  senpaiFx.push({stoneId:victim.id, x:victim.x, y:victim.y,
+                 t0:performance.now(), color:newColor,
+                 fromColor:oldColor});
+  if (senpaiFx.length > 6) senpaiFx.shift();
+  senpaiConvertSound();
+  if (mode === "local" || newColor === myColor){
+    try{ if (navigator.vibrate) navigator.vibrate(35); }catch(e){}
+  }
+  updateStatus();
+  return true;
 }
-function trySenpaiStick(a, b){
-  if (!a.alive || !b.alive || a.kaki || b.kaki) return false;
+/* conversion leaving a side empty ends the round on the spot,
+   mid-slide: the board freezes as it stands at that instant */
+function senpaiCheckConversionWin(){
+  if (phase === "over") return false;
+  var b = aliveCount("black"), w = aliveCount("white");
+  if (b > 0 && w > 0) return false;
+  winner = b === 0 ? "white" : "black";
+  judgeReason = "senpai";
+  phase = "over";
+  aiming = null; skillSelect = null; hammer = null; drive = null;
+  chipi = null; nonomuraShot = null; nonomuraArmed = null;
+  renseiState = null; donPower = null;
+  daiskeState = {black:null, white:null};
+  showtimeGuard = null;
+  gungnirNotice = {black:-1, white:-1};
+  gungnirCharge = {black:null, white:null};
+  gungnirCharging = null; gungnirAutoPending = null;
+  clearTimeout(gungnirAutoTimer);
+  stones.forEach(function(s){ s.vx = 0; s.vy = 0; });
+  countWin();
+  showResult();
+  updateStatus();
+  /* the host's word reaches the guest and spectators now, not
+     when the shot would have settled */
+  if (mode === "host" && conn && conn.open) sendHostState();
+  return true;
+}
+function trySenpaiConvert(a, b){
+  if (!a.alive || !b.alive || a.color === b.color) return false;
+  if (a.kaki || b.kaki) return false; // fried stones never convert
+  /* stones mid-special-move keep their own rules, as before:
+     the car, the gear flight, the 165km/h run, the dance, the
+     spear, the gum ride home and the hunter never convert */
   if (a.driving || b.driving || a.airT > 0 || b.airT > 0)
     return false;
   if (isOdmStone(a) || isOdmStone(b) || isRyokoStone(a) ||
@@ -23398,139 +23746,32 @@ function trySenpaiStick(a, b){
       isLoveReturning(a) || isLoveReturning(b)) return false;
   if (deathShot && (a.id === deathShot.stoneId ||
                     b.id === deathShot.stoneId)) return false;
-  var by = null;
-  if (hasSkill(a.color, "senpai") && !kakiSealed[a.color])
-    by = a.color;
-  else if (hasSkill(b.color, "senpai") && !kakiSealed[b.color])
-    by = b.color;
-  if (!by) return false;
-  /* already one lump: nothing new to glue */
-  var comp = senpaiComponent(a);
-  if (comp.some(function(s){ return s.id === b.id; })) return false;
-  senpaiLinks.push({aId:a.id, bId:b.id,
-                    dx:b.x - a.x, dy:b.y - a.y, by:by});
-  senpaiFx.push({x:(a.x + b.x) / 2, y:(a.y + b.y) / 2,
-                 t0:performance.now()});
-  if (senpaiFx.length > 5) senpaiFx.shift();
-  senpaiStickSound();
-  updateStatus();
+  var aCan = senpaiCanConvert(a);
+  var bCan = senpaiCanConvert(b);
+  if (!aCan && !bCan) return false;
+  if (aCan && bCan){
+    /* both sides hold 先輩 and both stones are originals: each
+       converts the other, so they trade colours */
+    var aColor = a.color, bColor = b.color;
+    senpaiConvertStone(a, bColor);
+    senpaiConvertStone(b, aColor);
+  } else if (aCan) senpaiConvertStone(b, a.color);
+  else senpaiConvertStone(a, b.color);
+  senpaiCheckConversionWin();
   return true;
 }
-function solveSenpai(){
-  if (!senpaiLinks.length) return;
-  var active = senpaiLinks.filter(senpaiLinkActive);
-  if (!active.length) return;
-  /* rigid bonds: relative positions never change, so the lump
-     slides as one piece; positions are reconciled by inverse
-     mass, then every member shares the lump's velocity — which
-     is what makes the lump heavy to flick or to shove */
-  for (var iter = 0; iter < 3; iter++){
-    active.forEach(function(link){
-      var a = stoneById(link.aId), b = stoneById(link.bId);
-      var errX = (b.x - a.x) - link.dx;
-      var errY = (b.y - a.y) - link.dy;
-      if (errX === 0 && errY === 0) return;
-      var ima = 1 / Math.max(0.2, a.mass || 1);
-      var imb = 1 / Math.max(0.2, b.mass || 1);
-      var tot = ima + imb;
-      a.x += errX * ima / tot;
-      a.y += errY * ima / tot;
-      b.x -= errX * imb / tot;
-      b.y -= errY * imb / tot;
-    });
-  }
-  var done = {};
-  active.forEach(function(link){
-    [link.aId, link.bId].forEach(function(id){
-      if (done[id]) return;
-      var s = stoneById(id);
-      if (!s || !s.alive) return;
-      var comp = senpaiComponent(s);
-      comp.forEach(function(m){ done[m.id] = true; });
-      var mvx = 0, mvy = 0, mTot = 0;
-      comp.forEach(function(m){
-        var mMass = Math.max(0.2, m.mass || 1);
-        mvx += m.vx * mMass;
-        mvy += m.vy * mMass;
-        mTot += mMass;
-      });
-      mvx /= mTot; mvy /= mTot;
-      comp.forEach(function(m){ m.vx = mvx; m.vy = mvy; });
-    });
-  });
-}
-function senpaiGroupFall(s){
-  /* one member over the edge takes the whole lump with it */
-  var comp = senpaiComponent(s);
-  if (comp.length < 2) return false;
-  comp.forEach(function(m){
-    if (!m.alive) return;
-    severChainsFor(m);
-    m.alive = false; m.falling = true; m.fallT = 0;
-    m.fallDur = 0.42; m.chainDrag = null;
-    m.vx = s.vx; m.vy = s.vy;
-    dragRopePartners(m);
-  });
-  clack(0.6);
-  updateStatus();
-  return true;
-}
-function senpaiStickSound(){
+function senpaiConvertSound(){
   if (!soundOn) return;
   var ac = audio(); if (!ac) return;
-  var t = ac.currentTime;
-  var o = ac.createOscillator(), g = ac.createGain();
-  o.type = "sine";
-  o.frequency.setValueAtTime(320, t);
-  o.frequency.exponentialRampToValueAtTime(720, t + 0.14);
-  o.frequency.exponentialRampToValueAtTime(420, t + 0.24);
-  g.gain.setValueAtTime(0.16, t);
-  g.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
-  o.connect(g); g.connect(masterGain);
-  o.start(t); o.stop(t + 0.3);
-}
-function drawSenpaiGlue(t){
-  senpaiLinks.forEach(function(link){
-    if (!senpaiLinkActive(link)) return;
-    var a = stoneById(link.aId), b = stoneById(link.bId);
-    var mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
-    var dx = b.x - a.x, dy = b.y - a.y;
-    var d = Math.hypot(dx, dy) || 1;
-    var px = -dy / d, py = dx / d;
-    ctx.save();
-    /* the glue body: a translucent amber blob bridging the two */
-    ctx.beginPath();
-    ctx.moveTo(a.x, a.y);
-    ctx.quadraticCurveTo(mx + px * 30, my + py * 30, b.x, b.y);
-    ctx.quadraticCurveTo(mx - px * 30, my - py * 30, a.x, a.y);
-    ctx.closePath();
-    ctx.fillStyle = "rgba(245,197,66,.5)";
-    ctx.fill();
-    /* stringy strands pulling between the stones */
-    ctx.lineCap = "round";
-    [-16, 0, 16].forEach(function(off, i){
-      var wob = reducedMotion ? 0
-        : Math.sin(t / 380 + i * 2.1 + link.aId) * 5;
-      ctx.beginPath();
-      ctx.moveTo(a.x + px * off * 0.4, a.y + py * off * 0.4);
-      ctx.quadraticCurveTo(mx + px * (off + wob),
-                           my + py * (off + wob),
-                           b.x + px * off * 0.4,
-                           b.y + py * off * 0.4);
-      ctx.strokeStyle = i === 1
-        ? "rgba(255,246,200,.95)" : "rgba(245,197,66,.85)";
-      ctx.lineWidth = i === 1 ? 6 : 4;
-      ctx.stroke();
-    });
-    /* bubbles in the glue */
-    [[-0.22, 8, 6], [0.05, -12, 8], [0.26, 10, 5]].forEach(function(bb){
-      ctx.beginPath();
-      ctx.arc(mx + dx * bb[0] + px * bb[1],
-              my + dy * bb[0] + py * bb[1], bb[2], 0, 6.29);
-      ctx.fillStyle = "rgba(255,251,230,.75)";
-      ctx.fill();
-    });
-    ctx.restore();
+  [523, 784, 1047].forEach(function(freq, i){
+    var t = ac.currentTime + i * 0.07;
+    var o = ac.createOscillator(), g = ac.createGain();
+    o.type = "triangle";
+    o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(0.14, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+    o.connect(g); g.connect(masterGain);
+    o.start(t); o.stop(t + 0.18);
   });
 }
 function drawSenpaiFx(t){
@@ -23539,12 +23780,33 @@ function drawSenpaiFx(t){
     return t - fx.t0 < 1200;
   });
   senpaiFx.forEach(function(fx){
-    var p = (t - fx.t0) / 1200;
+    var p = Math.max(0, (t - fx.t0) / 1200);
+    var s = stoneById(fx.stoneId);
+    var x = s && s.alive ? s.x : fx.x;
+    var y = s && s.alive ? s.y : fx.y;
+    var r = (s && s.r) || R;
+    /* the colour change itself: a wash of the new owner's
+       colour over the stone, fading as the ring expands */
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, 0.85 * (1 - p));
+    ctx.beginPath(); ctx.arc(x, y, r * (1 + p * 0.25), 0, 6.29);
+    ctx.fillStyle = profiles[fx.color].color;
+    ctx.fill();
+    ctx.globalAlpha = Math.max(0, 1 - p);
+    ctx.beginPath(); ctx.arc(x, y, r + 10 + p * 74, 0, 6.29);
+    ctx.strokeStyle = "#e8b93c";
+    ctx.lineWidth = 7 - p * 4;
+    ctx.stroke();
+    ctx.beginPath(); ctx.arc(x, y, r + 4 + p * 44, 0, 6.29);
+    ctx.strokeStyle = "rgba(255,246,200,.95)";
+    ctx.lineWidth = 3.5;
+    ctx.stroke();
+    ctx.restore();
     ctx.save();
     ctx.globalAlpha = Math.max(0, 1 - p);
-    ctx.translate(Math.max(170, Math.min(BOARD_W - 170, fx.x)),
+    ctx.translate(Math.max(170, Math.min(BOARD_W - 170, x)),
                   Math.max(56, Math.min(BOARD_H - 56,
-                    fx.y - viewSign() * (88 + p * 30))));
+                    y - viewSign() * (88 + p * 30))));
     if (viewFlipped()) ctx.rotate(Math.PI);
     var pop = reducedMotion ? 1 : 0.7 + Math.min(1, p * 3.4) * 0.42;
     ctx.scale(pop, pop);
@@ -23554,6 +23816,512 @@ function drawSenpaiFx(t){
     ctx.strokeText("やりますねぇ", 0, 0);
     ctx.fillStyle = "#b45309";
     ctx.fillText("やりますねぇ", 0, 0);
+    ctx.restore();
+  });
+}
+
+/* ---- Chipi Chapa ----
+   Rare, once per round, on your own turn: choose one of your
+   stones and it starts swaying side to side, three stone-widths
+   across (a stone and a half each way from where it stood),
+   notes flying, the chant synthesized with Web Audio. It keeps
+   dancing through your flick and the opponent's whole next
+   turn; any stone that bumps into it — ally or enemy, fried
+   stones excepted — is blown away, and the dancer itself is
+   never blown and never falls. The dancer cannot be chosen or
+   flicked while it dances, so the activation needs another
+   stone to flick. When the opponent's turn ends the dance
+   stops and the stone stands back where it started. An
+   ATフィールド still refuses the blow, あべこべ inverts it,
+   武装色 and ノロノロ soften it, and an enemy blown away takes
+   the HP hit a direct strike would land. Online the chosen
+   stone, centre and amplitude travel with the action, every
+   shot carries the dance clock so both terminals sway in step
+   through the physics, and the host's settled state carries
+   the whole dance; Ctrl+Z snapshots carry it too. */
+var CHIPI_PERIOD = 0.9; // one full left-right-left sway, seconds
+/* チピチピ チャパチャパ ドゥビドゥビ ダバダバ: sixteen syllables,
+   one bright note each, synthesized — no audio file */
+var CHIPI_MELODY = [659, 784, 659, 784, 880, 784, 659, 587,
+                    659, 784, 659, 784, 880, 988, 880, 784];
+function isChipiDancer(s){
+  return !!(chipi && s && chipi.stoneId === s.id);
+}
+function chipiAmpFor(stone){
+  /* three stone-widths across: a diameter and a half each way,
+     clamped so the sway itself never crosses the fall line */
+  var amp = (stone.r || R) * 3;
+  var room = fieldEdgeDist(stone.x, stone.y) - 6;
+  return Math.max(0, Math.min(amp, room));
+}
+function syncChipiStone(){
+  if (!chipi) return null;
+  var s = stoneById(chipi.stoneId);
+  if (!s || !s.alive || s.kaki || s.color !== chipi.color){
+    chipi = null;
+    return null;
+  }
+  var omega = Math.PI * 2 / CHIPI_PERIOD;
+  s.x = chipi.cx + chipi.amp * Math.sin(omega * chipi.t);
+  s.y = chipi.cy;
+  s.vx = chipi.amp * omega * Math.cos(omega * chipi.t);
+  s.vy = 0;
+  return s;
+}
+function activateChipi(color, stone, send, provided){
+  if (!stone || !stone.alive || stone.color !== color) return false;
+  if (stone.kaki || stone.asleep) return false;
+  if (kakiSealed[color]) return false;
+  if (chipi) return false; // one dance at a time
+  if (physicalCount(color) < 2) return false; // another stone must flick
+  if (skillUsesLeft(color, "chipi") <= 0) return false;
+  provided = provided || {};
+  var cx = (typeof provided.cx === "number" && isFinite(provided.cx))
+    ? provided.cx : stone.x;
+  var cy = (typeof provided.cy === "number" && isFinite(provided.cy))
+    ? provided.cy : stone.y;
+  var amp = (typeof provided.amp === "number" && isFinite(provided.amp))
+    ? Math.max(0, Math.min((stone.r || R) * 3, provided.amp))
+    : chipiAmpFor(stone);
+  skillUses[color].chipi++;
+  chipi = {color:color, stoneId:stone.id, cx:cx, cy:cy, amp:amp,
+           t:0, nextNoteAt:performance.now() + 3400};
+  skillSelect = null;
+  syncChipiStone();
+  chipiFx.push({x:cx, y:cy, t0:performance.now(),
+                text:"Chipi Chapa♪"});
+  if (chipiFx.length > 5) chipiFx.shift();
+  if (send && isOnline() && conn && conn.open)
+    conn.send({type:"chipi", round:roundNum,
+               shots:shotsTaken[color], stoneId:stone.id,
+               cx:cx, cy:cy, amp:amp});
+  chipiMelodySound();
+  if (mode === "local" || color === myColor){
+    try{ if (navigator.vibrate) navigator.vibrate([20, 40, 20]); }catch(e){}
+  }
+  updateStatus();
+  return true;
+}
+function endChipi(returnHome){
+  if (!chipi) return false;
+  var s = stoneById(chipi.stoneId);
+  if (returnHome && s && s.alive){
+    s.x = chipi.cx; s.y = chipi.cy;
+    s.vx = 0; s.vy = 0;
+  }
+  chipi = null;
+  updateStatus();
+  return true;
+}
+function updateChipi(dt){
+  if (!chipi) return;
+  chipi.t += dt;
+  syncChipiStone();
+}
+function chipiMelodySound(){
+  if (!soundOn) return;
+  var ac = audio(); if (!ac) return;
+  var t0 = ac.currentTime + 0.02;
+  CHIPI_MELODY.forEach(function(freq, i){
+    var t = t0 + i * 0.19;
+    var o = ac.createOscillator(), g = ac.createGain();
+    o.type = "square";
+    o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.055, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.17);
+    o.connect(g); g.connect(masterGain);
+    o.start(t); o.stop(t + 0.19);
+    if (i % 4 === 0){ // a soft bass thump under each phrase
+      var b = ac.createOscillator(), bg = ac.createGain();
+      b.type = "triangle";
+      b.frequency.setValueAtTime(196, t);
+      bg.gain.setValueAtTime(0.09, t);
+      bg.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+      b.connect(bg); bg.connect(masterGain);
+      b.start(t); b.stop(t + 0.32);
+    }
+  });
+}
+function chipiBlowSound(){
+  if (!soundOn) return;
+  var ac = audio(); if (!ac) return;
+  var t = ac.currentTime;
+  var o = ac.createOscillator(), g = ac.createGain();
+  o.type = "triangle";
+  o.frequency.setValueAtTime(880, t);
+  o.frequency.exponentialRampToValueAtTime(1568, t + 0.09);
+  g.gain.setValueAtTime(0.13, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+  o.connect(g); g.connect(masterGain);
+  o.start(t); o.stop(t + 0.18);
+}
+/* the bump itself: the victim flies straight away from the
+   dancer, harder the faster the sway was moving */
+function chipiBlow(dancer, victim, nx, ny){
+  var enemy = victim.color !== dancer.color;
+  var blast = 820 + Math.abs(dancer.vx) * 0.28;
+  if (enemy){
+    blast = abekobeImpulse(victim, dancer.color, blast) *
+            busouFactor(victim, dancer.color) *
+            (victim.slowed ? 0.5 : 1);
+    busouPop(victim, dancer.color, blast);
+    hpHit(dancer, victim); // a direct hit's heart, as usual
+    if (!victim.alive) return true; // vanished: no flight
+  }
+  var min = (dancer.r || R) + (victim.r || R);
+  victim.x = dancer.x + nx * (min + 2);
+  victim.y = dancer.y + ny * (min + 2);
+  victim.vx = nx * blast + dancer.vx * 0.3;
+  victim.vy = ny * blast;
+  var sp = Math.hypot(victim.vx, victim.vy);
+  if (sp > 1480){ victim.vx *= 1480 / sp; victim.vy *= 1480 / sp; }
+  victim.spin = (victim.spin || 0) + (nx >= 0 ? 4 : -4);
+  victim.batLaunch = null;
+  chipiFx.push({x:victim.x, y:victim.y, t0:performance.now(),
+                text:"♪"});
+  if (chipiFx.length > 5) chipiFx.shift();
+  chipiBlowSound();
+  updateStatus();
+  return true;
+}
+function cleanChipi(raw){
+  if (!raw || typeof raw !== "object") return null;
+  if (raw.color !== "black" && raw.color !== "white") return null;
+  var s = stoneById(raw.stoneId);
+  if (!s || s.color !== raw.color) return null;
+  function num(v, dflt){
+    return (typeof v === "number" && isFinite(v)) ? v : dflt;
+  }
+  return {color:raw.color, stoneId:s.id,
+          cx:Math.max(0, Math.min(BOARD_W, num(raw.cx, s.x))),
+          cy:Math.max(0, Math.min(BOARD_H, num(raw.cy, s.y))),
+          amp:Math.max(0, Math.min((s.r || R) * 3, num(raw.amp, 0))),
+          t:Math.max(0, num(raw.t, 0)),
+          nextNoteAt:performance.now() + 3400};
+}
+function drawChipiRange(t){
+  if (!chipi) return;
+  var s = stoneById(chipi.stoneId);
+  if (!s || !s.alive || tobariHidden(s)) return;
+  var r = s.r || R;
+  ctx.save();
+  ctx.beginPath();
+  if (ctx.roundRect)
+    ctx.roundRect(chipi.cx - chipi.amp - r, chipi.cy - r - 8,
+                  (chipi.amp + r) * 2, (r + 8) * 2, r + 8);
+  else
+    ctx.rect(chipi.cx - chipi.amp - r, chipi.cy - r - 8,
+             (chipi.amp + r) * 2, (r + 8) * 2);
+  ctx.fillStyle = "rgba(232,127,168,.16)";
+  ctx.fill();
+  ctx.strokeStyle = "rgba(232,127,168,.65)";
+  ctx.lineWidth = 3;
+  ctx.setLineDash([10, 8]);
+  ctx.lineDashOffset = reducedMotion ? 0 : -t / 30;
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.restore();
+}
+function drawChipiFx(t){
+  if (chipi){
+    var s = stoneById(chipi.stoneId);
+    if (s && s.alive && !tobariHidden(s)){
+      /* notes bobbing around the dancer, in rhythm with the sway */
+      var notes = ["♪", "♫", "♪"];
+      var cols = ["#7d5fc0", "#1d9e75", "#e87fa8"];
+      for (var i = 0; i < 3; i++){
+        var ph = reducedMotion ? i * 2.1
+          : t / 300 + i * 2.1;
+        var nx2 = s.x + Math.cos(ph) * ((s.r || R) + 34);
+        var ny2 = s.y - viewSign() * ((s.r || R) + 22 +
+                    Math.sin(ph * 1.7) * 12);
+        ctx.save();
+        ctx.translate(nx2, ny2);
+        if (viewFlipped()) ctx.rotate(Math.PI);
+        ctx.font = "900 " + (34 + i * 5) +
+          "px 'M PLUS Rounded 1c',sans-serif";
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.lineWidth = 6; ctx.strokeStyle = "rgba(255,244,214,.95)";
+        ctx.strokeText(notes[i], 0, 0);
+        ctx.fillStyle = cols[i];
+        ctx.fillText(notes[i], 0, 0);
+        ctx.restore();
+      }
+      drawStoneBadge(s, "Chipi Chapa♪", "#c2517d", 26);
+    }
+  }
+  if (!chipiFx.length) return;
+  chipiFx = chipiFx.filter(function(fx){ return t - fx.t0 < 1100; });
+  chipiFx.forEach(function(fx){
+    var p = (t - fx.t0) / 1100;
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, 1 - p);
+    ctx.translate(Math.max(190, Math.min(BOARD_W - 190, fx.x)),
+                  Math.max(56, Math.min(BOARD_H - 56,
+                    fx.y - viewSign() * (84 + p * 34))));
+    if (viewFlipped()) ctx.rotate(Math.PI);
+    var pop = reducedMotion ? 1 : 0.7 + Math.min(1, p * 3.4) * 0.42;
+    ctx.scale(pop, pop);
+    ctx.font = "900 44px 'M PLUS Rounded 1c',sans-serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.lineWidth = 10; ctx.strokeStyle = "rgba(255,244,214,.97)";
+    ctx.strokeText(fx.text, 0, 0);
+    ctx.fillStyle = "#c2517d";
+    ctx.fillText(fx.text, 0, 0);
+    ctx.restore();
+  });
+}
+
+/* ---- 野々村竜太郎 ----
+   Epic, once per round, armed on your own turn: the next flick
+   wails as it goes — crying face, tears flying, a synthesized
+   sob — and leaves a tear-soaked trail that stays, shining
+   like a puddle, for the rest of the round. An enemy stone
+   that touches the trail gets slippery, one level per entry
+   (standing in it does not stack; leaving and coming back
+   does), up to five levels, for the rest of the round. Your
+   own stones never slip on your tears and fried stones are
+   untouched. Online the arming travels with the shot, both
+   terminals lay the same trail from the same flight, the
+   host's settled state carries trails and wet levels, and
+   Ctrl+Z snapshots carry both, so rewinds dry the board back
+   to how it was. */
+var NONOMURA_WET_R = 78; // centre distance that counts as touching
+var NONOMURA_MAX_LEVEL = 5;
+function startNonomuraShot(stone){
+  var trail = {id:++nonomuraTrailSeq, color:stone.color,
+               pts:[{x:stone.x, y:stone.y}]};
+  nonomuraTrails.push(trail);
+  if (nonomuraTrails.length > 8) nonomuraTrails.shift();
+  nonomuraShot = {stoneId:stone.id, color:stone.color,
+                  trailId:trail.id};
+  nonomuraFx.push({x:stone.x, y:stone.y, t0:performance.now(),
+                   text:"泣き喚き！"});
+  if (nonomuraFx.length > 6) nonomuraFx.shift();
+  nonomuraCrySound();
+}
+function recordNonomuraTrail(){
+  if (!nonomuraShot) return;
+  var s = stoneById(nonomuraShot.stoneId);
+  if (!s || !s.alive){ nonomuraShot = null; return; }
+  var trail = null;
+  nonomuraTrails.forEach(function(tr){
+    if (tr.id === nonomuraShot.trailId) trail = tr;
+  });
+  if (!trail){ nonomuraShot = null; return; }
+  var last = trail.pts[trail.pts.length - 1];
+  if (Math.hypot(s.x - last.x, s.y - last.y) >= 16)
+    trail.pts.push({x:s.x, y:s.y});
+}
+function nonomuraTrailDist(tr, x, y){
+  var best = 1e9;
+  if (tr.pts.length === 1)
+    return Math.hypot(x - tr.pts[0].x, y - tr.pts[0].y);
+  for (var i = 1; i < tr.pts.length; i++){
+    var a = tr.pts[i - 1], b = tr.pts[i];
+    var dx = b.x - a.x, dy = b.y - a.y;
+    var len2 = dx * dx + dy * dy;
+    var tt = len2 ? ((x - a.x) * dx + (y - a.y) * dy) / len2 : 0;
+    tt = Math.max(0, Math.min(1, tt));
+    var d = Math.hypot(x - (a.x + dx * tt), y - (a.y + dy * tt));
+    if (d < best) best = d;
+  }
+  return best;
+}
+function nonomuraWetEligible(s){
+  return !!(s && s.alive && !s.kaki && !s.driving &&
+            !(s.airT > 0) && !isChipiDancer(s) &&
+            !isOdmStone(s) && !isRyokoStone(s) &&
+            !isSengiriDashing(s) && !isRyuOrbiting(s) &&
+            !isSpearMember(s) && !isLoveReturning(s) &&
+            !(deathShot && deathShot.stoneId === s.id));
+}
+function updateNonomuraWet(){
+  if (!nonomuraTrails.length) return;
+  stones.forEach(function(s){
+    if (!nonomuraWetEligible(s)){
+      if (s) s.wetInside = null;
+      return;
+    }
+    if (!s.wetInside) s.wetInside = {};
+    nonomuraTrails.forEach(function(tr){
+      if (tr.color === s.color) return; // own tears never slip you
+      var inside = nonomuraTrailDist(tr, s.x, s.y) <= NONOMURA_WET_R;
+      if (inside && !s.wetInside[tr.id]){
+        s.wetInside[tr.id] = true; // one level per entry
+        if ((s.wetLevel || 0) < NONOMURA_MAX_LEVEL){
+          s.wetLevel = (s.wetLevel || 0) + 1;
+          nonomuraFx.push({x:s.x, y:s.y, t0:performance.now(),
+                           text:"ツルツル Lv" + s.wetLevel});
+          if (nonomuraFx.length > 6) nonomuraFx.shift();
+          nonomuraSplashSound();
+          updateStatus();
+        }
+      } else if (!inside && s.wetInside[tr.id]){
+        delete s.wetInside[tr.id]; // out: the next entry stacks again
+      }
+    });
+  });
+}
+function cleanNonomuraTrails(raw){
+  if (!Array.isArray(raw)) return [];
+  return raw.slice(0, 8).filter(function(tr){
+    return tr && (tr.color === "black" || tr.color === "white") &&
+           Array.isArray(tr.pts) && tr.pts.length;
+  }).map(function(tr){
+    var pts = tr.pts.slice(0, 400).filter(function(pt){
+      return pt && typeof pt.x === "number" && isFinite(pt.x) &&
+             typeof pt.y === "number" && isFinite(pt.y);
+    }).map(function(pt){
+      return {x:Math.max(-80, Math.min(BOARD_W + 80, pt.x)),
+              y:Math.max(-80, Math.min(BOARD_H + 80, pt.y))};
+    });
+    return {id:(typeof tr.id === "number" && isFinite(tr.id))
+              ? tr.id : ++nonomuraTrailSeq,
+            color:tr.color, pts:pts};
+  }).filter(function(tr){ return tr.pts.length; });
+}
+function nonomuraCrySound(){
+  if (!soundOn) return;
+  var ac = audio(); if (!ac) return;
+  /* three sobbing wails: a sawtooth sliding down, wobbling */
+  for (var k = 0; k < 3; k++){
+    var t = ac.currentTime + k * 0.34;
+    var o = ac.createOscillator(), g = ac.createGain();
+    var lfo = ac.createOscillator(), lg = ac.createGain();
+    o.type = "sawtooth";
+    o.frequency.setValueAtTime(720 - k * 60, t);
+    o.frequency.exponentialRampToValueAtTime(380 - k * 30, t + 0.3);
+    lfo.type = "sine";
+    lfo.frequency.setValueAtTime(13, t);
+    lg.gain.setValueAtTime(46, t);
+    lfo.connect(lg); lg.connect(o.frequency);
+    var f = ac.createBiquadFilter();
+    f.type = "bandpass"; f.Q.value = 2.4;
+    f.frequency.setValueAtTime(1100, t);
+    f.frequency.exponentialRampToValueAtTime(650, t + 0.3);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.075, t + 0.05);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.32);
+    o.connect(f); f.connect(g); g.connect(masterGain);
+    o.start(t); o.stop(t + 0.34);
+    lfo.start(t); lfo.stop(t + 0.34);
+  }
+}
+function nonomuraSplashSound(){
+  if (!soundOn) return;
+  var ac = audio(); if (!ac) return;
+  var t = ac.currentTime;
+  var o = ac.createOscillator(), g = ac.createGain();
+  o.type = "sine";
+  o.frequency.setValueAtTime(920, t);
+  o.frequency.exponentialRampToValueAtTime(420, t + 0.12);
+  g.gain.setValueAtTime(0.11, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+  o.connect(g); g.connect(masterGain);
+  o.start(t); o.stop(t + 0.18);
+}
+function drawNonomuraTrails(t){
+  if (!nonomuraTrails.length) return;
+  nonomuraTrails.forEach(function(tr){
+    if (tr.pts.length < 1) return;
+    ctx.save();
+    ctx.lineCap = "round"; ctx.lineJoin = "round";
+    function strokeTrail(width, style, dash){
+      ctx.beginPath();
+      ctx.moveTo(tr.pts[0].x, tr.pts[0].y);
+      for (var i = 1; i < tr.pts.length; i++)
+        ctx.lineTo(tr.pts[i].x, tr.pts[i].y);
+      if (tr.pts.length === 1)
+        ctx.lineTo(tr.pts[0].x + 0.1, tr.pts[0].y);
+      ctx.strokeStyle = style;
+      ctx.lineWidth = width;
+      if (dash){ ctx.setLineDash(dash);
+                 ctx.lineDashOffset = reducedMotion ? 0 : -t / 60; }
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    /* a shining puddle ribbon: wide wash, bright body, sparkle */
+    strokeTrail(84, "rgba(56,150,240,.20)");
+    strokeTrail(58, "rgba(86,170,240,.34)");
+    strokeTrail(34, "rgba(150,215,255,.42)");
+    strokeTrail(9, "rgba(235,250,255,.55)", [26, 34]);
+    /* puddle glints along the way */
+    for (var gi = 2; gi < tr.pts.length; gi += 5){
+      var gp = tr.pts[gi];
+      ctx.beginPath();
+      ctx.ellipse(gp.x, gp.y, 20, 7, 0.4, 0, 6.29);
+      ctx.fillStyle = "rgba(220,245,255,.5)";
+      ctx.fill();
+    }
+    ctx.restore();
+  });
+}
+function drawNonomuraFx(t){
+  /* the wailing stone itself: squeezed eyes, open mouth, tears */
+  if (nonomuraShot){
+    var s = stoneById(nonomuraShot.stoneId);
+    if (s && s.alive && !tobariHidden(s)){
+      var r = s.r || R;
+      ctx.save();
+      ctx.translate(s.x, s.y);
+      if (viewFlipped()) ctx.rotate(Math.PI);
+      var wob = reducedMotion ? 0 : Math.sin(t / 70) * 2.5;
+      ctx.translate(wob, 0);
+      ctx.strokeStyle = "#25304a";
+      ctx.lineWidth = 4; ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(-r * .52, -r * .34); ctx.lineTo(-r * .16, -r * .08);
+      ctx.moveTo(-r * .16, -r * .34); ctx.lineTo(-r * .52, -r * .08);
+      ctx.moveTo(r * .16, -r * .34); ctx.lineTo(r * .52, -r * .08);
+      ctx.moveTo(r * .52, -r * .34); ctx.lineTo(r * .16, -r * .08);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(0, r * .38, r * .24, r * .3, 0, 0, 6.29);
+      ctx.fillStyle = "#8a3b2e"; ctx.fill();
+      ctx.lineWidth = 2.6; ctx.stroke();
+      /* tear streams flying off both cheeks */
+      ctx.strokeStyle = "rgba(61,155,233,.9)";
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(-r * .42, -r * .05);
+      ctx.quadraticCurveTo(-r * 1.05, r * .25, -r * 1.25, r * .85);
+      ctx.moveTo(r * .42, -r * .05);
+      ctx.quadraticCurveTo(r * 1.05, r * .25, r * 1.25, r * .85);
+      ctx.stroke();
+      for (var di = 0; di < 6; di++){
+        var dph = reducedMotion ? di / 6
+          : ((t / 420) + di / 6) % 1;
+        var side = di % 2 ? 1 : -1;
+        var dx2 = side * r * (0.55 + dph * 0.95);
+        var dy2 = -r * 0.1 + dph * dph * r * 1.25;
+        ctx.beginPath();
+        ctx.arc(dx2, dy2, 5.5 - dph * 2, 0, 6.29);
+        ctx.fillStyle = "rgba(86,170,240,.9)";
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+  if (!nonomuraFx.length) return;
+  nonomuraFx = nonomuraFx.filter(function(fx){ return t - fx.t0 < 1200; });
+  nonomuraFx.forEach(function(fx){
+    var p = (t - fx.t0) / 1200;
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, 1 - p);
+    ctx.translate(Math.max(200, Math.min(BOARD_W - 200, fx.x)),
+                  Math.max(56, Math.min(BOARD_H - 56,
+                    fx.y - viewSign() * (88 + p * 30))));
+    if (viewFlipped()) ctx.rotate(Math.PI);
+    var pop = reducedMotion ? 1 : 0.7 + Math.min(1, p * 3.4) * 0.42;
+    ctx.scale(pop, pop);
+    ctx.font = "900 44px 'M PLUS Rounded 1c',sans-serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.lineWidth = 10; ctx.strokeStyle = "rgba(255,244,214,.97)";
+    ctx.strokeText(fx.text, 0, 0);
+    ctx.fillStyle = "#1d6fb8";
+    ctx.fillText(fx.text, 0, 0);
     ctx.restore();
   });
 }
@@ -23743,6 +24511,7 @@ function firePendingShot(){
   if (!s || !s.alive || s.color !== turn) return false;
   if (ps.burst) burstArmed = {color:turn};
   if (ps.gungnir) gungnirArmed = {color:turn};
+  if (ps.nonomura) nonomuraArmed = {color:turn};
   if (ps.conan){
     var cnSpdP = Math.hypot(ps.vx || 0, ps.vy || 0);
     if (cnSpdP > 10)
@@ -23755,6 +24524,7 @@ function firePendingShot(){
        {loveOrigin:ps.love, chain:!!ps.chain, slow:!!ps.slow,
         sengiri:!!ps.sengiri, ryoko:!!ps.ryoko,
         showtime:!!ps.showtime,
+        nonomura:!!ps.nonomura, chipiT:ps.chipiT,
         death:!!ps.death, deathTargetId:ps.death});
   return true;
 }
@@ -24667,6 +25437,7 @@ function captureUndoState(){
     round:roundNum,
     stones:stones.map(function(s){
       return {id:s.id, x:s.x, y:s.y, angle:s.angle || 0,
+              color:s.color,
               alive:!!s.alive, kaki:!!s.kaki,
               kakiPower:!!s.kakiPower, atfield:!!s.atfield,
               godHand:!!s.godHand,
@@ -24679,6 +25450,7 @@ function captureUndoState(){
                       s.fusion === 2) ? s.fusion : null,
               fusedAway:!!s.fusedAway,
               ryokoRest:s.ryokoRest || 0,
+              wetLevel:s.wetLevel || 0,
               batPower:s.batPower || 0};
     }),
     skillUses:undoDeep(skillUses),
@@ -24720,8 +25492,12 @@ function captureUndoState(){
                          turnsLeft:donPower.turnsLeft || 1} : null,
     showtimeGuard:showtimeGuard
       ? {color:showtimeGuard.color} : null,
+    /* Chipi Chapa and the tear trails rewind with the board */
+    chipi:chipi ? {color:chipi.color, stoneId:chipi.stoneId,
+                   cx:chipi.cx, cy:chipi.cy, amp:chipi.amp,
+                   t:chipi.t} : null,
+    nonomuraTrails:undoDeep(nonomuraTrails),
     daiskeState:undoDeep(daiskeState),
-    senpaiLinks:undoDeep(senpaiLinks),
     shotsTaken:{black:shotsTaken.black, white:shotsTaken.white},
     lastShooter:lastShooter
   };
@@ -24766,6 +25542,8 @@ function cleanUndoSnap(raw){
            typeof ms.y === "number" && isFinite(ms.y);
   }).map(function(ms){
     return {id:ms.id, x:ms.x, y:ms.y,
+            color:(ms.color === "black" || ms.color === "white")
+              ? ms.color : senpaiHomeColor(stoneById(ms.id)),
             angle:num(ms.angle, -100, 100, 0),
             alive:!!ms.alive, kaki:!!ms.kaki,
             kakiPower:!!ms.kakiPower, atfield:!!ms.atfield,
@@ -24783,6 +25561,8 @@ function cleanUndoSnap(raw){
                     ms.fusion === 2) ? ms.fusion : null,
             fusedAway:!!ms.fusedAway,
             ryokoRest:Math.max(0, Math.min(2, ms.ryokoRest | 0)),
+            wetLevel:Math.max(0, Math.min(NONOMURA_MAX_LEVEL,
+                                          ms.wetLevel | 0)),
             batPower:num(ms.batPower, 0, 1, 0)};
   });
   if (!snap.stones.length) return null;
@@ -24919,6 +25699,8 @@ function cleanUndoSnap(raw){
        raw.showtimeGuard.color === "white") &&
       hasSkill(raw.showtimeGuard.color, "showtime"))
     ? {color:raw.showtimeGuard.color} : null;
+  snap.chipi = cleanChipi(raw.chipi);
+  snap.nonomuraTrails = cleanNonomuraTrails(raw.nonomuraTrails);
   snap.daiskeState = {black:null, white:null};
   if (raw.daiskeState && typeof raw.daiskeState === "object")
     ["black", "white"].forEach(function(c){
@@ -24926,21 +25708,6 @@ function cleanUndoSnap(raw){
       if (ds && typeof ds === "object" && (ds.extra || ds.rest))
         snap.daiskeState[c] = {extra:!!ds.extra, rest:!!ds.rest};
     });
-  snap.senpaiLinks = [];
-  if (Array.isArray(raw.senpaiLinks))
-    snap.senpaiLinks = raw.senpaiLinks.slice(0, 16)
-      .filter(function(l){
-        if (!l || (l.by !== "black" && l.by !== "white"))
-          return false;
-        var a = stoneById(l.aId), b = stoneById(l.bId);
-        return a && b && a !== b &&
-               typeof l.dx === "number" && isFinite(l.dx) &&
-               typeof l.dy === "number" && isFinite(l.dy);
-      }).map(function(l){
-        return {aId:l.aId, bId:l.bId,
-                dx:num(l.dx, -300, 300, 0),
-                dy:num(l.dy, -300, 300, 0), by:l.by};
-      });
   snap.lastShooter = (raw.lastShooter === "black" ||
                       raw.lastShooter === "white")
     ? raw.lastShooter : null;
@@ -25002,7 +25769,6 @@ function restoreUndoBoard(snap){
   grassBlocks.forEach(function(b){ b.t0 = 0; });
   cpuGrassPreview = null;
   chains = undoDeep(snap.chains);
-  senpaiLinks = snap.senpaiLinks ? undoDeep(snap.senpaiLinks) : [];
   ropes.forEach(function(r, i){
     var mr = snap.ropes[i];
     if (!mr) return;
@@ -25025,6 +25791,10 @@ function restoreUndoBoard(snap){
                       hasSkill("white", "abekobe")};
   kakiSealed = {black:!!snap.kakiSealed.black,
                 white:!!snap.kakiSealed.white};
+  nonomuraTrails = cleanNonomuraTrails(snap.nonomuraTrails);
+  nonomuraTrails.forEach(function(tr){
+    if (tr.id > nonomuraTrailSeq) nonomuraTrailSeq = tr.id;
+  });
 }
 function applyUndoSnapshot(snap, color){
   restoreUndoBoard(snap);
@@ -25032,6 +25802,9 @@ function applyUndoSnapshot(snap, color){
     var s = stoneById(ms.id);
     if (!s) return;
     s.x = ms.x; s.y = ms.y; s.vx = 0; s.vy = 0;
+    /* 先輩: the rewind un-converts too */
+    s.color = (ms.color === "black" || ms.color === "white")
+      ? ms.color : senpaiHomeColor(s);
     s.angle = ms.angle || 0; s.spin = 0;
     s.alive = !!ms.alive; s.falling = false; s.fallT = 0;
     s.fallDur = 0.42; s.chainDrag = null;
@@ -25046,6 +25819,9 @@ function applyUndoSnapshot(snap, color){
     s.slowed = !!ms.slowed; s.slowTrail = [];
     s.asleep = !!ms.asleep; s.sleepTurns = ms.sleepTurns || 0;
     s.batPower = ms.batPower || 0; s.batLaunch = null;
+    s.wetLevel = Math.max(0, Math.min(NONOMURA_MAX_LEVEL,
+                                      ms.wetLevel | 0));
+    s.wetInside = null; // rebuilt below from rewound positions
     s.fusion = (ms.fusion === 0 || ms.fusion === 1 ||
                 ms.fusion === 2) ? ms.fusion : null;
     s.fusedAway = !!ms.fusedAway;
@@ -25088,9 +25864,22 @@ function applyUndoSnapshot(snap, color){
   showtimeGuard = snap.showtimeGuard
     ? {color:snap.showtimeGuard.color} : null;
   showtimeArmed = null;
+  /* the dance and the tears rewind too; nothing wails on */
+  chipi = cleanChipi(snap.chipi);
+  if (chipi) syncChipiStone();
+  chipiFx = []; nonomuraFx = [];
+  nonomuraArmed = null; nonomuraShot = null;
+  stones.forEach(function(st){
+    if (!nonomuraWetEligible(st)) return;
+    st.wetInside = {};
+    nonomuraTrails.forEach(function(tr){
+      if (tr.color !== st.color &&
+          nonomuraTrailDist(tr, st.x, st.y) <= NONOMURA_WET_R)
+        st.wetInside[tr.id] = true;
+    });
+  });
   daiskeState = snap.daiskeState
     ? undoDeep(snap.daiskeState) : {black:null, white:null};
-  senpaiLinks = snap.senpaiLinks ? undoDeep(snap.senpaiLinks) : [];
   lastCtrlZMark = {round:roundNum, total:totalShots(),
                    black:shotsTaken.black, white:shotsTaken.white,
                    color:color};
@@ -25164,7 +25953,10 @@ function activateCtrlZ(color, send){
             toX:ms ? ms.x : s.x, toY:ms ? ms.y : s.y,
             toAngle:ms ? (ms.angle || 0) : (s.angle || 0),
             wasAlive:!!(s.alive || s.falling),
-            willAlive:ms ? !!ms.alive : !!s.alive};
+            willAlive:ms ? !!ms.alive : !!s.alive,
+            toColor:(ms && (ms.color === "black" ||
+                             ms.color === "white"))
+              ? ms.color : s.color};
   });
   skillSelect = null; aiming = null;
   ctrlzFx = {color:color, t:0,
@@ -25177,6 +25969,7 @@ function activateCtrlZ(color, send){
     moves.forEach(function(x){ if (x.id === s.id) m = x; });
     s.vx = 0; s.vy = 0; s.falling = false; s.fallT = 0;
     s.chainDrag = null;
+    if (m) s.color = m.toColor; // un-converted from the first frame
     if (m && (m.wasAlive || m.willAlive)) s.alive = true;
     s.ctrlzAlpha = m && m.wasAlive ? 1 : 0;
   });
@@ -25431,7 +26224,7 @@ function batBatterReady(s){
 }
 function batTargetOk(batter, o){
   return o.alive && o.color !== batter.color && !o.kaki && !o.driving &&
-    !o.kenbunGhost &&
+    !o.kenbunGhost && !isChipiDancer(o) &&
     !(o.airT > 0) && !isSpearMember(o) && !isRyuOrbiting(o) &&
     !(hammer && o.id === hammer.spinnerId);
 }
@@ -26035,6 +26828,14 @@ function applyRemoteSkillAction(msg, sender){
     if (atStone) grantAtField(sender, atStone, false);
     return true;
   }
+  if (msg.type === "chipi"){
+    if (phase !== "aim" || turn !== sender) return false;
+    var chipiStone = stoneById(msg.stoneId);
+    if (chipiStone)
+      activateChipi(sender, chipiStone, false,
+                    {cx:msg.cx, cy:msg.cy, amp:msg.amp});
+    return true;
+  }
   if (msg.type === "godhand"){
     if (phase !== "aim" || turn !== sender) return false;
     var godStone = stoneById(msg.stoneId);
@@ -26483,6 +27284,98 @@ function cpuShowtime(plan){
   return true;
 }
 
+function cpuChipiPlan(){
+  var mine = ownSelectable("white");
+  if (mine.length < 2) return null;
+  var best = null;
+  mine.forEach(function(m){
+    var amp = chipiAmpFor(m);
+    var score = 0;
+    stones.forEach(function(o){
+      if (o === m || !o.alive || o.kaki) return;
+      var inBand = Math.abs(o.y - m.y) < 150 &&
+                   Math.abs(o.x - m.x) < amp + 210;
+      if (!inBand) return;
+      if (o.color === "black"){
+        score += 1.7;
+        if (fieldEdgeDist(o.x, o.y) < 300) score += 0.8;
+      } else score -= 1.3; // allies get blown away too
+    });
+    score += Math.max(0, 1 - Math.hypot(m.x - BOARD_W / 2,
+                                        m.y - BOARD_H / 2) / 900);
+    if (!best || score > best.score) best = {stone:m, score:score};
+  });
+  return best;
+}
+function cpuChipi(plan){
+  if (!plan) return false;
+  if (!activateChipi("white", plan.stone, false)) return false;
+  var epoch = roundEpoch;
+  setTimeout(function(){
+    if (epoch !== roundEpoch) return;
+    cpuShot(); // now flick another stone, dancer excluded
+  }, 950);
+  return true;
+}
+function cpuNonomuraPlan(){
+  var mine = ownSelectable("white");
+  if (!mine.length) return null;
+  var foes = stones.filter(function(s){
+    return s.color === "black" && s.alive;
+  });
+  var best = null;
+  mine.forEach(function(m){
+    var angles = [];
+    foes.forEach(function(f){
+      var base = Math.atan2(f.y - m.y, f.x - m.x);
+      [-0.15, 0, 0.15].forEach(function(off){
+        angles.push(base + off);
+      });
+    });
+    for (var k = 0; k < 12; k++) angles.push(k * Math.PI / 6);
+    angles.forEach(function(ang){
+      var ux = Math.cos(ang), uy = Math.sin(ang);
+      var score = 0;
+      foes.forEach(function(f){
+        if (f.kaki) return;
+        var dx = f.x - m.x, dy = f.y - m.y;
+        var along = dx * ux + dy * uy;
+        var perp = Math.abs(dx * -uy + dy * ux);
+        if (along < 40 || perp > 115) return;
+        score += (f.wetLevel || 0) >= 3 ? 0.5 : 1.5;
+      });
+      /* a long wet road wants room: too close to the edge and
+         the wailing stone just leaves */
+      if (rayEdgeDist(m.x, m.y, ux, uy) < 520) score -= 1.2;
+      if (!best || score > best.score)
+        best = {stone:m, angle:ang, score:score};
+    });
+  });
+  return best;
+}
+function cpuNonomura(plan){
+  if (!plan) return false;
+  nonomuraArmed = {color:"white"};
+  var speed = MAX_SPEED * powerMul("white", plan.stone) * 0.72;
+  aiming = {stone:plan.stone, sx:plan.stone.x, sy:plan.stone.y,
+    cx:plan.stone.x - Math.cos(plan.angle) * MAX_PULL * 0.72,
+    cy:plan.stone.y - Math.sin(plan.angle) * MAX_PULL * 0.72,
+    cpu:true};
+  updateStatus();
+  var epoch = roundEpoch;
+  setTimeout(function(){
+    if (epoch !== roundEpoch) return;
+    if (mode !== "cpu" || phase !== "aim" || turn !== "white"){
+      aiming = null; nonomuraArmed = null;
+      return;
+    }
+    aiming = null;
+    fire(plan.stone, Math.cos(plan.angle) * speed,
+         Math.sin(plan.angle) * speed, false);
+  }, cpuAimDelay());
+  return true;
+}
+
 /* ================= CPU ================= */
 /* how much the CPU wants each skill, roughly by how much it swings
    a round in the CPU's hands: a free extra stone and the beam top
@@ -26497,7 +27390,7 @@ var CPU_SKILL_VALUE = {
   deathgame:91, abekobe:85, sukuna:89, godhand:87, grass:86, goemon:90,
   busoshoku:64, haoshoku:88, kenbunshoku:60, conan:86, ctrlz:88,
   fusion:87, matsuri:91, donchan:86, daiske:84, reborn:88,
-  sengiri:92, ryoko:90, showtime:94, senpai:86
+  sengiri:92, ryoko:90, showtime:94, senpai:96, chipi:78, nonomura:85
 };
 function cpuSkillValue(id){
   var v = CPU_SKILL_VALUE[id] || 50;
@@ -27566,7 +28459,8 @@ function cpuShot(){
     return;
   }
   var mine = stones.filter(function(s){
-    return s.color === "white" && s.alive && !s.asleep;
+    return s.color === "white" && s.alive && !s.asleep &&
+           !isChipiDancer(s);
   });
   if (renseiState && renseiState.color === "white")
     mine = mine.filter(function(s){ return s.id === renseiState.stoneId; });
@@ -27783,6 +28677,20 @@ function cpuShot(){
            (remainingTurns() <= 3 && showtimePlan.score >= 1.4)) &&
           Math.random() < 0.9 && cpuShowtime(showtimePlan)) return;
     }
+    if (avail.indexOf("chipi") >= 0 && !veilUp){
+      var chipiPlan = cpuChipiPlan();
+      if (chipiPlan &&
+          (chipiPlan.score >= 2.2 ||
+           (remainingTurns() <= 3 && chipiPlan.score >= 1.2)) &&
+          Math.random() < 0.9 && cpuChipi(chipiPlan)) return;
+    }
+    if (avail.indexOf("nonomura") >= 0 && !veilUp){
+      var nonomuraPlan = cpuNonomuraPlan();
+      if (nonomuraPlan &&
+          (nonomuraPlan.score >= 2.2 ||
+           (remainingTurns() <= 3 && nonomuraPlan.score >= 1.2)) &&
+          Math.random() < 0.9 && cpuNonomura(nonomuraPlan)) return;
+    }
     if (avail.indexOf("hammer") >= 0){
       var foeNearEdge = foes.some(function(f){
         return fieldEdgeDist(f.x, f.y) < 250;
@@ -27844,6 +28752,16 @@ function cpuShot(){
       else if (!f.kaki && f.hp === 1) score -= 540;
       else if (!f.kaki && f.hp === 2) score -= 120;
       else if (!f.kaki && f.hp === 3) score -= 55;
+      /* 先輩: a touch converts. The CPU's own original stone
+         touching a foe is a two-stone swing, so it outranks
+         every knock-out line; touching the player's original
+         stone hands the shooter over, so it is avoided unless
+         the CPU also holds 先輩 and the stones merely trade. */
+      if (!f.kaki && senpaiCanConvert(m)) score -= 950;
+      else if (!m.kaki && senpaiCanConvert(f)) score += 1250;
+      /* Chipi Chapa: the dancer cannot be knocked away and
+         blows the shooter back, so never aim at it */
+      if (isChipiDancer(f)) score += 1600;
       // jet recoil: prefer a shooter with nobody standing behind it
       if (!m.kaki && hasSkill("white", "jet")){
         var dl = Math.hypot(dx, dy) || 1;
@@ -27874,6 +28792,12 @@ function cpuShot(){
      one that launches the holder's stone */
   if (abekobeActive("black") && !best.f.kaki && !best.f.atfield)
     arrive = Math.min(arrive, 225);
+  /* 先輩: the touch alone converts, so arrive gently — a hard
+     hit would only knock the stone it just gained toward the
+     edge, and the shooter with it */
+  if (!best.f.kaki && senpaiCanConvert(best.m) &&
+      !senpaiCanConvert(best.f))
+    arrive = Math.min(arrive, 270);
   var need = Math.sqrt(arrive * arrive + 2 * decel * best.dist);
   var speed = Math.min(MAX_SPEED * powerMul("white", best.m), need) * (0.96 + Math.random() * 0.08);
   if (remainingTurns() === 1 && aliveCount("white") < aliveCount("black"))
@@ -29121,6 +30045,7 @@ function handleGameMessage(msg, fromSeat, fromName){
   else if (msg.type === "hammerStart" || msg.type === "hammerRelease" ||
            msg.type === "rensei" || msg.type === "kaki" ||
            msg.type === "atfield" || msg.type === "naru" ||
+           msg.type === "chipi" ||
            msg.type === "godhand" ||
            msg.type === "boogie" || msg.type === "deme" ||
            msg.type === "kaguya" || msg.type === "ben" ||
@@ -29172,6 +30097,7 @@ function handleGameMessage(msg, fromSeat, fromName){
            {loveOrigin:msg.love, chain:!!msg.chain, slow:!!msg.slow,
             sengiri:!!msg.sengiri, ryoko:!!msg.ryoko,
             showtime:!!msg.showtime,
+            nonomura:!!msg.nonomura, chipiT:msg.chipiT,
             death:!!msg.death, deathTargetId:msg.death});
     }
   }
