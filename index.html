@@ -2586,10 +2586,10 @@ var SKILLS = [
    desc:"相手の駒1個に必ず命中する。命中した後は他の駒に当たらず、自分の駒はそのターン落ちない。俺からは逃げられない。"},
   {id:"abekobe", name:"あべこべ", rarity:"rare", weight:6,
    tag:"自分のターンにオンオフ切替",
-   desc:"オンにすると、自分に対する攻撃は強いほど弱く、弱いほど強くなる。"},
+   desc:"オンにすると、自分に対する攻撃は強いほど弱く、弱いほど強くなる。やる気を出すほどお前らは俺に勝てねえんだよ。"},
   {id:"sukuna", name:"宿儺の器", rarity:"epic", weight:3.5,
    tag:"自分の番に発動｜1ラウンド1回",
-   desc:"盤面ランダムな位置に当たり判定のない赤い指を3本配置する。自分の駒が触れると回収し、全て集めると集めたターンの終わりに伏魔御厨子を放つ。伏魔御厨子は盤面に素早く2回切る斬撃を40回放つ。当たったらノックバック。"},
+   desc:"宿儺の指を3本配置する。全て回収すると伏魔御厨子を放つ。がんばれがんばれ。"},
   {id:"godhand", name:"ゴットハンド", rarity:"rare", weight:6,
    tag:"自分の番に発動｜1ラウンド1回",
    desc:"コマの前方に金の手を出す。この手に当たってもコマは微動だにしない。サッカーやろうぜ。"},
@@ -2598,22 +2598,22 @@ var SKILLS = [
    desc:"草ブロックを1ブロック盤面の格子にし合わせて配置できる。マインしてクラフトしよう。"},
   {id:"goemon", name:"石川五右衛門", rarity:"epic", weight:3.5,
    tag:"自分の番に発動｜1試合1回",
-   desc:"盤面を5マスまで切り裂き、切ったところを裂け目にする。場所を長押しで選択する。直線でしか切れない。切れ目の上にいた相手のコマは穴の近くへ押し出され、穴に落ちたら壁と同じように死ぬ。『つまらぬ物を切ってしまった…。』"},
+   desc:"盤面を5マスまで切り裂き、切ったところを裂け目にする。場所を長押しで選択する。『つまらぬ物を切ってしまった…。』"},
   {id:"conan", name:"名探偵コナン", rarity:"rare", weight:6,
    tag:"自分の番に発動｜1ラウンド1回",
-   desc:"玉を弾く要領で狙いを定め時計型麻酔銃を発射する。当たった相手の駒は２ターン眠り、動かせなくなる。残り一玉で眠っている場合はターンが飛ばされる。"},
+   desc:"玉を弾く要領で狙いを定め時計型麻酔銃を発射する。当たった相手の駒は２ターン眠る。真実はいつも一つ！"},
   {id:"ctrlz", name:"Ctrl+Z", rarity:"epic", weight:3.5,
    tag:"自分の番に発動｜1ラウンド1回",
-   desc:"相手が行動したターンをなかったことにする。全部のコマが１ターン前の状態になる。落ちたコマも復活する。ターンは終了する。"},
+   desc:"相手が行動したターンをなかったことにする。全部のコマが１ターン前の状態になる。落ちたコマも復活する。"},
   {id:"busoshoku", name:"武装色の覇気", rarity:"common", weight:10,
    tag:"常時",
-   desc:"相手から攻撃を受ける時自身の駒が重く動きにくくなる"},
+   desc:"相手から攻撃を受ける時自身の駒が重く動きにくくなる。"},
   {id:"haoshoku", name:"覇王色の覇気", rarity:"legend", weight:1.75,
    tag:"常時",
-   desc:"そのコマを中心に周りにはきをだして徐々に吹っ飛ばす"},
+   desc:"そのコマを中心に周りにはきをだして徐々に吹っ飛ばす。"},
   {id:"kenbunshoku", name:"見聞色の覇気", rarity:"common", weight:10,
    tag:"常時｜1ラウンド1回",
-   desc:"相手よりコマ数が少ない時相手の攻撃を一度だけ回避する"},
+   desc:"相手よりコマ数が少ない時相手の攻撃を一度だけ回避する。"},
   /* 天鳳 never comes from the weighted pool: drawOffers rolls it
      separately at exactly 0.001% for every single offer slot */
   {id:"tenhou", name:"天鳳", rarity:"legend", weight:0,
@@ -3479,8 +3479,11 @@ var undoSnap = {black:null, white:null}; // Ctrl+Z: the board as it stood
                          // at the start of each colour's latest turn,
                          // before that colour acted
 var ctrlzFx = null;      // Ctrl+Z rewind in progress {color, t, dur, snap, moves}
-var lastCtrlZMark = null; // {round, total, black, white} after a rewind,
-                         // so a late pre-rewind state cannot undo the undo
+var lastCtrlZMark = null; // {round, total, black, white, color} after a
+                         // rewind, so a late pre-rewind state (one shot
+                         // ahead, on the opponent's side) cannot undo
+                         // the undo, while the host's confirmation of
+                         // the rewound counts still lands
 var roundNum = 1;
 var draft = null;        // {offers, picker, stage, cpuOffers, oppPicked}
 var trialSkill = null;   // skill id when playing the one-round CPU trial
@@ -15605,8 +15608,8 @@ function onSettled(){
 /* the host's authoritative snapshot: after every settled shot,
    and after a グングニル declaration (which ends the turn without
    a shot ever settling) */
-function buildStateMsg(){
-  return {type:"state", turn:turn, winner:winner,
+function buildStateMsg(extra){
+  var msg = {type:"state", turn:turn, winner:winner,
     score:score, streak:streak, lastWinner:lastWinner, roundNum:roundNum,
     shotsTaken:shotsTaken, judgeReason:judgeReason,
     /* Ctrl+Z: the board before the last turn, charge-stripped,
@@ -15653,9 +15656,11 @@ function buildStateMsg(){
       hp:s.hp, promoted:!!s.promoted, slowed:!!s.slowed,
       asleep:!!s.asleep, sleepTurns:s.sleepTurns || 0,
       batPower:s.batPower || 0}; })};
+  if (extra) for (var k in extra) msg[k] = extra[k];
+  return msg;
 }
-function sendHostState(){
-  if (conn && conn.open) conn.send(buildStateMsg());
+function sendHostState(extra){
+  if (conn && conn.open) conn.send(buildStateMsg(extra));
 }
 
 function matchWinnerColor(){
@@ -20811,8 +20816,9 @@ function drawTobariFx(t){
    stones, slow, promotion, ATフィールド, sleep, the field shape,
    rifts, fingers, chains, ropes, the veil, skill uses spent
    during that turn — all of it. The opponent's spent turn is
-   refunded, the Ctrl+Z turn itself is spent, and play passes
-   straight back to the opponent. Ctrl+Z itself stays spent.
+   refunded and the turn does not end: the activator then
+   flicks as normal, and that flick is the one counted shot.
+   Ctrl+Z itself stays spent.
    Online each terminal rewinds its own recording (the secret
    グングニル charge never travels); the host's settled state
    then confirms the result for the guest and the spectators,
@@ -21167,13 +21173,17 @@ function applyUndoSnapshot(snap, color){
     ? {color:snap.renseiState.color,
        stoneId:snap.renseiState.stoneId,
        shotsLeft:snap.renseiState.shotsLeft} : null;
-  /* the opponent's turn is refunded; this Ctrl+Z turn is spent */
+  /* the opponent's turn is refunded; Ctrl+Z itself spends no
+     shot — the activator's flick after the rewind is the one
+     that advances the count */
   shotsTaken = {black:snap.shotsTaken.black,
                 white:snap.shotsTaken.white};
-  shotsTaken[color]++;
-  lastShooter = color;
+  lastShooter = (snap.lastShooter === "black" ||
+                 snap.lastShooter === "white")
+    ? snap.lastShooter : null;
   lastCtrlZMark = {round:roundNum, total:totalShots(),
-                   black:shotsTaken.black, white:shotsTaken.white};
+                   black:shotsTaken.black, white:shotsTaken.white,
+                   color:color};
   /* nothing armed or mid-flight survives a rewind */
   burstArmed = null; pendingBurst = null;
   gungnirArmed = null; gungnirCharging = null;
@@ -21293,19 +21303,21 @@ function finishCtrlZ(){
   ctrlzFx = null;
   if (!fx) return;
   applyUndoSnapshot(fx.snap, fx.color);
-  turn = other(fx.color); // the turn ends here; play passes back
+  turn = fx.color; // the turn does not end: flick as normal now
   phase = "aim";
-  /* the Ctrl+Z turn still ends like any other: the veil counts
-     it down and the activator's sleeping stones spend a turn */
-  maybeLiftTobari(fx.color);
-  stones.forEach(function(s){
-    if (s.color === fx.color && s.asleep){
-      s.sleepTurns = Math.max(0, (s.sleepTurns || 1) - 1);
-      if (!s.sleepTurns) s.asleep = false;
-    }
-  });
-  recordUndoSnapshot(turn); // the opponent's fresh turn begins here
-  if (mode === "host" && conn && conn.open) sendHostState();
+  /* no veil countdown and no sleeping turn spent yet — those
+     belong to the end of the activator's turn, which comes
+     when the flick after the rewind settles (finishTurn) */
+  recordUndoSnapshot(turn); // the activator's turn restarts here,
+                            // so the opponent can rewind the flick
+  if (mode === "host" && conn && conn.open)
+    /* flagged so a terminal that has not rewound yet (the Ctrl+Z
+       action still queued, or missed) accepts counts that are
+       one shot behind, and one that already flicked after its
+       own rewind knows this confirmation is behind it */
+    sendHostState({ctrlz:{color:fx.color, round:roundNum,
+                          black:shotsTaken.black,
+                          white:shotsTaken.white}});
   if (pendingState){
     /* the host's confirmation of this very rewind (same shot
        counts) is authoritative; anything else is stale */
@@ -24816,18 +24828,74 @@ function handleGameMessage(msg, fromSeat, fromName){
        turn than the one already on screen is stale. */
     if (mode !== "guest" && mode !== "spectator") return;
     if (typeof msg.roundNum === "number" && msg.roundNum < roundNum) return;
-    if (msg.roundNum === roundNum && msg.shotsTaken &&
-        (msg.shotsTaken.black | 0) + (msg.shotsTaken.white | 0) < totalShots())
-      return;
-    /* Ctrl+Z keeps the shared total but moves one shot from the
-       opponent to the activator: a late state from before the
-       rewind has the same total with the old split — stale */
+    /* Ctrl+Z drops the shared total by one (the opponent's turn
+       is refunded; the activator's flick has not happened yet),
+       so the host's confirmation of the rewound counts is one
+       shot behind the pre-rewind total and must still land.
+       A late state from before the rewind is one shot ahead of
+       the mark with that shot on the opponent's side — stale.
+       The first legitimate state after the rewind is also one
+       ahead, but with the shot on the activator's side. */
+    if (msg.ctrlz && msg.roundNum === roundNum && msg.shotsTaken &&
+        (msg.ctrlz.color === "black" || msg.ctrlz.color === "white") &&
+        (msg.ctrlz.black | 0) === (msg.shotsTaken.black | 0) &&
+        (msg.ctrlz.white | 0) === (msg.shotsTaken.white | 0)){
+      /* the host's confirmation of a rewind: remember the mark
+         even when this copy is dropped, so the next settled
+         state (one shot ahead, on the activator's side) is
+         recognised as legitimate instead of stale */
+      lastCtrlZMark = {round:roundNum,
+                       total:(msg.shotsTaken.black | 0) +
+                             (msg.shotsTaken.white | 0),
+                       black:msg.shotsTaken.black | 0,
+                       white:msg.shotsTaken.white | 0,
+                       color:msg.ctrlz.color};
+      /* already flicked after rewinding here, or further along
+         than this confirmation: it must not rewind the board
+         a second time. Still one shot ahead on the opponent's
+         side means the rewind itself was missed — fall through
+         and let the confirmation land. */
+      var czAhead = lastCtrlZMark.color === "black"
+        ? (shotsTaken.black === lastCtrlZMark.black + 1 &&
+           shotsTaken.white === lastCtrlZMark.white)
+        : (shotsTaken.white === lastCtrlZMark.white + 1 &&
+           shotsTaken.black === lastCtrlZMark.black);
+      if (czAhead || totalShots() > lastCtrlZMark.total + 1)
+        return;
+    }
     if (lastCtrlZMark && msg.roundNum === lastCtrlZMark.round &&
-        msg.shotsTaken &&
-        (msg.shotsTaken.black | 0) + (msg.shotsTaken.white | 0) ===
-          lastCtrlZMark.total &&
-        ((msg.shotsTaken.black | 0) !== lastCtrlZMark.black ||
-         (msg.shotsTaken.white | 0) !== lastCtrlZMark.white))
+        msg.shotsTaken){
+      var czB = msg.shotsTaken.black | 0,
+          czW = msg.shotsTaken.white | 0,
+          czTotal = czB + czW;
+      var czConfirm = czB === lastCtrlZMark.black &&
+                      czW === lastCtrlZMark.white;
+      /* the activator already flicked after rewinding here:
+         this confirmation is behind the shot on screen. One
+         shot ahead on the opponent's side instead means the
+         rewind was missed here, and the confirmation is the
+         thing that performs it — let that one land. */
+      if (czConfirm && czTotal < totalShots()){
+        var czFlicked = lastCtrlZMark.color === "black"
+          ? (shotsTaken.black === lastCtrlZMark.black + 1 &&
+             shotsTaken.white === lastCtrlZMark.white)
+          : (shotsTaken.white === lastCtrlZMark.white + 1 &&
+             shotsTaken.black === lastCtrlZMark.black);
+        if (czFlicked || totalShots() > czTotal + 1) return;
+      }
+      if (!czConfirm){
+        if (czTotal <= lastCtrlZMark.total) return;
+        if (czTotal === lastCtrlZMark.total + 1){
+          var czAdvanced = lastCtrlZMark.color === "black"
+            ? (czB === lastCtrlZMark.black + 1 &&
+               czW === lastCtrlZMark.white)
+            : (czW === lastCtrlZMark.white + 1 &&
+               czB === lastCtrlZMark.black);
+          if (!czAdvanced) return;
+        }
+      }
+    } else if (msg.roundNum === roundNum && msg.shotsTaken &&
+        (msg.shotsTaken.black | 0) + (msg.shotsTaken.white | 0) < totalShots())
       return;
     if (phase === "over" && msg.winner && winner === msg.winner) return;
     if (phase === "sync" || phase === "aim" || phase === "over" ||
