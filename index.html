@@ -87,6 +87,21 @@
   .heldSkill .skillArt{width:100%; display:block;}
   .heldSkill svg{width:100%; height:100%; display:block;}
   .heldSkill.used{opacity:.34; filter:grayscale(.85);}
+  /* パーフェクトコピー: the copied skill sits on the copier's
+     side of the bar, its art mirrored, wearing a コピー sash */
+  .heldSkill.copiedMirror{border-color:#a855f7;
+    box-shadow:0 0 0 1.5px #e9d5ff, 0 0 9px rgba(168,85,247,.8);}
+  .heldSkill.copiedMirror svg{transform:scaleX(-1);}
+  .heldSkill.copiedMirror::after{content:"コピー"; position:absolute;
+    left:0; right:0; bottom:0; z-index:1; text-align:center;
+    background:#7c3aed; color:#f5f3ff; font-size:8px; font-weight:900;
+    line-height:1.35; letter-spacing:.1em;}
+  .copyChoice .skillArt svg{transform:scaleX(-1);}
+  .copyList{flex-wrap:wrap;}
+  .copyCancel{margin:12px auto 0; display:block; padding:10px 28px;
+    border-radius:999px; font-weight:900; font-size:.95rem;
+    background:#e8eef7; color:var(--sub);
+    border:2px solid rgba(90,70,40,.35); cursor:pointer;}
   /* グングニル予告中: the spear icon throbs orange and wears a
      予告 sash until the noticed turn comes (and passes), so the
      warning stays readable through the opponent's whole turn */
@@ -1679,7 +1694,7 @@
             <span class="settingsTitle">スキルのお試し</span>
             <button class="ghost" data-goto="viewBattle">← もどる</button>
           </div>
-          <p>効果を読んで、気になるスキルをタップしてね。そのスキルだけを装備してCPUと1ラウンド遊べるよ。CPUにスキルは付かない。</p>
+          <p>効果を読んで、気になるスキルをタップしてね。そのスキルだけを装備してCPUと1ラウンド遊べるよ。CPUにスキルは付かない（パーフェクトコピーのお試しだけ、コピー相手としてCPUにスキルが付く）。</p>
           <div class="rarityLegend" aria-label="枠の色とレアリティ">
             <span class="legend">レジェンド</span><span class="epic">エピック</span><span class="rare">レア</span><span class="common">コモン</span>
           </div>
@@ -2686,6 +2701,12 @@ var SKILLS = [
   {id:"kenbunshoku", name:"見聞色の覇気", rarity:"common", weight:10,
    tag:"常時｜1ラウンド1回",
    desc:"相手よりコマ数が少ない時相手の攻撃を一度だけ回避する。"},
+  {id:"perfectcopy", name:"パーフェクトコピー", rarity:"legend", weight:1.75,
+   tag:"自分の番に発動｜1ラウンド1回",
+   desc:"完全無欠の模倣。スキル発動ターンのみ、相手の保有しているスキルを1つ選び使用することができる。"},
+  {id:"long3p", name:"超長距離3Pシュート", rarity:"epic", weight:3.5,
+   tag:"自分の番に発動｜1ラウンド3回",
+   desc:"スーパーロングレンジ3Pシュート。盤上のどの位置からでも3Pシュートのように全てを飛び越えて移動出来る。着地時に衝撃波が出る。"},
   /* 天鳳 never comes from the weighted pool: drawOffers rolls it
      separately at exactly 0.001% for every single offer slot */
   {id:"tenhou", name:"天鳳", rarity:"legend", weight:0,
@@ -3558,6 +3579,34 @@ function skillArt(id){
       '<path d="M90 68 H122 M106 52 V84 M95 56 Q106 68 95 80 M117 56 Q106 68 117 80" fill="none" stroke="#7c3f12" stroke-width="2.4"/>' +
       burst(24, 24, 11, "#ffe89a") + me(24, 66, 11) +
       '<circle cx="24" cy="66" r="16" fill="none" stroke="#ffd34d" stroke-width="3" stroke-dasharray="5 4"/>',
+    /* パーフェクトコピー: a tall mirror in the middle — the foe
+       stone on the left, its flipped twin wearing your colour
+       stepping out on the right */
+    perfectcopy:
+      '<ellipse cx="66" cy="46" rx="17" ry="40" fill="#bfe3ff" stroke="#8a5a1e" stroke-width="4.5"/>' +
+      '<ellipse cx="66" cy="46" rx="11" ry="34" fill="#e3f2ff"/>' +
+      '<path d="M59 22 L71 40 M57 38 L69 56" stroke="rgba(255,255,255,.9)" stroke-width="4" stroke-linecap="round"/>' +
+      '<path d="M66 86 L58 92 M66 86 L74 92" stroke="#8a5a1e" stroke-width="4" stroke-linecap="round"/>' +
+      foe(30, 46, 15) + arrow(46, 46, 52, 46, "#7c3aed", 4) +
+      me(102, 46, 15) +
+      '<ellipse cx="107" cy="40" rx="4.5" ry="2.6" fill="rgba(255,255,255,.65)" transform="rotate(24 107 40)"/>' +
+      burst(102, 46, 26, "#a855f7") +
+      '<path d="M18 14 l2.4 6.4 l6.4 2.4 l-6.4 2.4 l-2.4 6.4 l-2.4 -6.4 l-6.4 -2.4 l6.4 -2.4 Z" fill="#c4b5fd"/>' +
+      '<path d="M112 78 l2 5.4 l5.4 2 l-5.4 2 l-2 5.4 l-2 -5.4 l-5.4 -2 l5.4 -2 Z" fill="#c4b5fd"/>',
+    /* 超長距離3Pシュート: the stone arcs like a basketball over
+       everything, through the hoop, and lands with a shockwave */
+    long3p:
+      '<path d="M18 74 Q58 2 104 34" fill="none" stroke="#e07b2a" stroke-width="4.5" stroke-dasharray="8 6" stroke-linecap="round"/>' +
+      '<circle cx="58" cy="24" r="13" fill="#e07b2a" stroke="' + ink + '" stroke-width="3"/>' +
+      '<path d="M45 24 H71 M58 11 V37 M49 15 Q58 24 49 33 M67 15 Q58 24 67 33" fill="none" stroke="#7c3f12" stroke-width="2.2"/>' +
+      '<rect x="100" y="8" width="26" height="20" fill="#ffffff" stroke="' + ink + '" stroke-width="3"/>' +
+      '<rect x="108" y="16" width="11" height="9" fill="none" stroke="#d93a2e" stroke-width="2.4"/>' +
+      '<ellipse cx="104" cy="34" rx="11" ry="3.6" fill="none" stroke="#d93a2e" stroke-width="3.4"/>' +
+      '<path d="M95 36 L99 52 M104 38 L104 54 M113 36 L109 52 M97 45 H111" stroke="#f4efe2" stroke-width="2.4" fill="none"/>' +
+      me(18, 78, 11) + foe(76, 80, 10) + foe(104, 78, 10) +
+      '<ellipse cx="104" cy="84" rx="24" ry="6" fill="none" stroke="#e07b2a" stroke-width="3.4"/>' +
+      '<ellipse cx="104" cy="84" rx="14" ry="3.6" fill="none" stroke="#f6c945" stroke-width="3"/>' +
+      '<text x="30" y="30" font-size="19" font-weight="900" fill="#c2571b" font-family="sans-serif">3P</text>',
     /* 天鳳: a golden phoenix spreads its wings over the board and
        the round is decided before a single stone is flicked */
     tenhou:
@@ -3602,6 +3651,22 @@ var kinFalls = {black:0, white:0}; // 100禁の術: eligible falls this round, p
    are only cleared by startGame when a new match (or a fresh
    trial) begins. */
 var skillUses = freshSkillUses(); // uses spent, per colour (chain / goemon: this match)
+/* パーフェクトコピー: the skill copied for this turn only, per
+   colour. hasSkill / skillCount read it as held, so every passive
+   and active rule of the original applies unchanged; the copied
+   skill's use counter is reset on copy and the holder's own
+   counter (copiedSaved) is restored when the copy expires at the
+   end of the turn, so the opponent's count — and your own, if you
+   hold the same skill — never moves. copiedExtra carries the
+   onset effects that must be undone on expiry (HP hearts granted,
+   the 隠し子 child stone, the 100均の紐 rope). */
+var copiedSkill = {black:null, white:null};
+var copiedSaved = {black:null, white:null};
+var copiedExtra = {black:null, white:null};
+var copyFx = null;      // パーフェクトコピー mirror banner {color, id, t0}
+var copyPick = null;    // local choice overlay open {color}
+var long3pFlight = null; // 超長距離3Pシュート flight {color, stoneId, x0, y0, x1, y1, t, dur, trail}
+var long3pFx = [];      // landing shockwave rings {x, y, t0}
 var skillSelect = null;  // choosing stones: {skillId, stage, firstId, hint}
 var hammer = null;       // spinning: {color, axisId, spinnerId, cx, cy,
                          //  radius, angle, total, controller, cpuTargetTotal, lastRot}
@@ -3783,17 +3848,23 @@ var revealTimer = null;
 var pendingShot = null;
 
 function freshSkillUses(){
-  return {black:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, grass:0, goemon:0, kenbunshoku:0, conan:0, ctrlz:0, fusion:0, donchan:0, daiske:0, reborn:0, sengiri:0, ryoko:0, showtime:0, chipi:0, nonomura:0, anzai:0},
-          white:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, grass:0, goemon:0, kenbunshoku:0, conan:0, ctrlz:0, fusion:0, donchan:0, daiske:0, reborn:0, sengiri:0, ryoko:0, showtime:0, chipi:0, nonomura:0, anzai:0}};
+  return {black:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, grass:0, goemon:0, kenbunshoku:0, conan:0, ctrlz:0, fusion:0, donchan:0, daiske:0, reborn:0, sengiri:0, ryoko:0, showtime:0, chipi:0, nonomura:0, anzai:0, perfectcopy:0, long3p:0},
+          white:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, grass:0, goemon:0, kenbunshoku:0, conan:0, ctrlz:0, fusion:0, donchan:0, daiske:0, reborn:0, sengiri:0, ryoko:0, showtime:0, chipi:0, nonomura:0, anzai:0, perfectcopy:0, long3p:0}};
 }
 function skillUsesLeft(color, id){
   /* once per round, however many stacks are held — except chain,
      goemon and anzai, whose counts are kept across rounds, so
-     once per match */
-  return skillCount(color, id) > 0 && !(skillUses[color][id] || 0) ? 1 : 0;
+     once per match; 超長距離3Pシュート alone may be fired three
+     times a round. A copied skill counts fresh: its counter was
+     reset when the copy landed (see activatePerfectCopy). */
+  if (skillCount(color, id) <= 0) return 0;
+  if (id === "long3p")
+    return Math.max(0, 3 - (skillUses[color][id] || 0));
+  return !(skillUses[color][id] || 0) ? 1 : 0;
 }
 function skillCount(color, id){
-  return skills[color].filter(function(x){ return x === id; }).length;
+  return skills[color].filter(function(x){ return x === id; }).length +
+    (copiedSkill[color] === id ? 1 : 0);
 }
 function drawOffers(color){
   var owned = color ? skills[color] : [];
@@ -3816,7 +3887,9 @@ function drawOffers(color){
   }
   return out;
 }
-function hasSkill(color, id){ return skills[color].indexOf(id) >= 0; }
+function hasSkill(color, id){
+  return skills[color].indexOf(id) >= 0 || copiedSkill[color] === id;
+}
 /* 断捨離コンボ: holding 断捨離 together with ツルツル or
    100禁の術 turns the featherweight stones into suicide attackers. A
    flick at COMBO_PULL_MIN power or more that strikes an enemy blows
@@ -3827,9 +3900,586 @@ function comboActiveIds(ids){
   return ids.indexOf("danshari") >= 0 &&
     (ids.indexOf("brake") >= 0 || ids.indexOf("kin") >= 0);
 }
-function comboActive(color){ return comboActiveIds(skills[color]); }
+function comboActive(color){
+  /* a copied 断捨離 / ツルツル / 100禁の術 completes the combo
+     for that turn, like a held one */
+  return hasSkill(color, "danshari") &&
+    (hasSkill(color, "brake") || hasSkill(color, "kin"));
+}
 function comboActiveForStone(s){
   return !!s && !s.kaki && comboActive(s.color);
+}
+
+/* ---- パーフェクトコピー ----
+   Legend, once per round, on your own turn: pick one skill the
+   opponent is holding (the ones already visible in the top bar —
+   never a secret draft pick) and use it as your own for that turn
+   only. Actives can be fired that turn, passives work that turn,
+   and at the end of the turn the copy vanishes. The opponent's
+   skill and use count never move; the copy's own limit is counted
+   fresh, even if the opponent (or you) already spent the original.
+   天鳳 never sits in the held list, and パーフェクトコピー itself,
+   狩りの祭典 (one round only) and あきらめたら… (one match
+   insurance) cannot be copied. A copied グングニル is the one
+   exception to the vanishing: declaring it ends the turn and the
+   charged stone flies at the start of the next, so the copy stays
+   until that flight's turn ends — otherwise it could never be
+   used at all. Results of using the copy (a raised ATフィールド,
+   grass blocks, a chain, the 帳 veil…) stay, exactly as the
+   original's would. */
+var COPY_EXCLUDED = {tenhou:1, perfectcopy:1, matsuri:1, anzai:1};
+function copyableSkills(color){
+  var seen = {}, out = [];
+  visibleSkillIds(other(color)).forEach(function(id){
+    if (!SKILL_MAP[id] || COPY_EXCLUDED[id] || seen[id]) return;
+    seen[id] = 1;
+    out.push(id);
+  });
+  return out;
+}
+function copySound(){
+  if (!soundOn) return;
+  var ac = audio(); if (!ac) return;
+  [880, 1318, 1760].forEach(function(fr, i){
+    var o = ac.createOscillator(), g = ac.createGain();
+    o.type = "sine";
+    o.frequency.setValueAtTime(fr, ac.currentTime + i * 0.09);
+    g.gain.setValueAtTime(0.0001, ac.currentTime + i * 0.09);
+    g.gain.exponentialRampToValueAtTime(0.16, ac.currentTime + i * 0.09 + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + i * 0.09 + 0.34);
+    o.connect(g); g.connect(masterGain);
+    o.start(ac.currentTime + i * 0.09);
+    o.stop(ac.currentTime + i * 0.09 + 0.38);
+  });
+}
+function activatePerfectCopy(color, id, send, opts){
+  opts = opts || {};
+  if (phase !== "aim" || turn !== color || renseiState) return false;
+  if (kakiSealed[color]) return false; // sealed: the mirror stays dark
+  if (skillUsesLeft(color, "perfectcopy") <= 0) return false;
+  if (copiedSkill[color]) return false;
+  if (copyableSkills(color).indexOf(id) < 0) return false;
+  skillUses[color].perfectcopy++;
+  copiedSaved[color] = {id:id, uses:(skillUses[color][id] || 0),
+                        abekobe:!!abekobeOn[color],
+                        bungee:!!bungeeOn[color]};
+  skillUses[color][id] = 0; // the copy's limit counts fresh
+  copiedSkill[color] = id;
+  copiedExtra[color] = {hpIds:[], childId:null, rope:null};
+  /* onset effects of the round-start / always-on skills, for this
+     turn only; expireCopiedSkill undoes every one of them */
+  if (id === "hp"){
+    stones.forEach(function(st){
+      if (st.color === color && st.alive && !st.kaki && st.hp == null){
+        st.hp = HP_MAX;
+        copiedExtra[color].hpIds.push(st.id);
+      }
+    });
+  }
+  if (id === "hidden"){
+    /* the hidden child steps out on your own side for this turn */
+    var cx = 700, cy = color === "black" ? BOARD_H - 350 : 350;
+    if (opts.child && typeof opts.child.x === "number" &&
+        typeof opts.child.y === "number"){
+      cx = opts.child.x; cy = opts.child.y;
+    } else {
+      var spots = [700, 560, 840, 420, 980, 280, 1120];
+      for (var i = 0; i < spots.length; i++){
+        var free = fieldContains(spots[i], cy, 30) && !stones.some(function(st){
+          return st.alive &&
+            Math.hypot(st.x - spots[i], st.y - cy) < 95;
+        });
+        if (free){ cx = spots[i]; break; }
+      }
+    }
+    var childId = "pc-" + color + "-" + roundNum + "-" + shotsTaken[color];
+    var child = makeStone(childId, color, cx, cy, true);
+    child.copyChild = true;
+    if (hasSkill(color, "hp")) child.hp = HP_MAX;
+    stones.push(child);
+    copiedExtra[color].childId = childId;
+  }
+  if (id === "lifeline"){
+    /* tie the most endangered ally to the safest one, for this
+       turn; the pair travels online so every terminal ties the
+       same two stones */
+    var mine = stones.filter(function(st){
+      return st.alive && st.color === color && !st.kaki;
+    });
+    var axis = null, partner = null;
+    if (opts.rope){
+      axis = stoneById(opts.rope.axisId);
+      partner = stoneById(opts.rope.partnerId);
+      if (!axis || !partner || axis === partner ||
+          axis.color !== color || partner.color !== color){
+        axis = null; partner = null;
+      }
+    }
+    if (!axis && mine.length >= 2){
+      partner = mine.slice().sort(function(a, b){
+        return fieldEdgeDist(a.x, a.y) - fieldEdgeDist(b.x, b.y);
+      })[0];
+      axis = mine.filter(function(st){ return st !== partner; })
+        .sort(function(a, b){
+          return fieldEdgeDist(b.x, b.y) - fieldEdgeDist(a.x, a.y);
+        })[0];
+    }
+    if (axis && partner){
+      var rope = {color:color, axisId:axis.id, partnerId:partner.id,
+                  length:Math.hypot(partner.x - axis.x,
+                                    partner.y - axis.y),
+                  active:true, chosen:true, dragging:false, copy:true};
+      ropes.push(rope);
+      copiedExtra[color].rope = rope;
+    }
+  }
+  /* オールマイト / 断捨離 bodies swell or shrink for the turn */
+  stones.forEach(function(st){
+    if (st.color === color) refreshStoneBody(st);
+  });
+  copyFx = {color:color, id:id, t0:performance.now()};
+  copySound();
+  if (mode === "local" || color === myColor){
+    try{ if (navigator.vibrate) navigator.vibrate([20, 30, 35]); }catch(e){}
+  }
+  if (send && isOnline() && conn && conn.open){
+    var msg = {type:"perfectcopy", round:roundNum,
+               shots:shotsTaken[color], skill:id};
+    if (copiedExtra[color].childId){
+      var ch = stoneById(copiedExtra[color].childId);
+      if (ch) msg.child = {x:ch.x, y:ch.y};
+    }
+    if (copiedExtra[color].rope)
+      msg.rope = {axisId:copiedExtra[color].rope.axisId,
+                  partnerId:copiedExtra[color].rope.partnerId};
+    conn.send(msg);
+  }
+  skillSelect = null;
+  updateStatus();
+  return true;
+}
+/* the copy vanishes: onset effects undone, the holder's own use
+   counter for that skill restored exactly as it stood */
+function expireCopiedSkill(color){
+  var id = copiedSkill[color];
+  if (!id) return false;
+  var extra = copiedExtra[color] || {};
+  (extra.hpIds || []).forEach(function(sid){
+    var st = stoneById(sid);
+    if (st) st.hp = null;
+  });
+  if (extra.childId){
+    stones = stones.filter(function(st){ return st.id !== extra.childId; });
+    if (renseiState && renseiState.stoneId === extra.childId)
+      renseiState = null;
+    if (chipi && chipi.stoneId === extra.childId) chipi = null;
+  }
+  if (extra.rope){
+    var ri = ropes.indexOf(extra.rope);
+    if (ri >= 0) ropes.splice(ri, 1);
+  }
+  copiedSkill[color] = null;
+  copiedExtra[color] = null;
+  if (copiedSaved[color] && copiedSaved[color].id === id){
+    skillUses[color][id] = copiedSaved[color].uses || 0;
+    if (id === "abekobe") abekobeOn[color] = !!copiedSaved[color].abekobe;
+    if (id === "bungee") bungeeOn[color] = !!copiedSaved[color].bungee;
+  }
+  copiedSaved[color] = null;
+  stones.forEach(function(st){
+    if (st.color === color) refreshStoneBody(st);
+  });
+  return true;
+}
+function clearCopiedSkills(){
+  expireCopiedSkill("black");
+  expireCopiedSkill("white");
+  copyFx = null; copyPick = null;
+}
+/* the copy as it travels in the host's settled state / spectator
+   snapshot, so a terminal that missed the activation (or joined
+   mid-turn) holds exactly the same copy */
+function copiedStateMsg(){
+  var out = {skill:{black:copiedSkill.black, white:copiedSkill.white},
+             saved:{}, extra:{}};
+  ["black", "white"].forEach(function(c){
+    out.saved[c] = copiedSaved[c]
+      ? {id:copiedSaved[c].id, uses:copiedSaved[c].uses || 0,
+         abekobe:!!copiedSaved[c].abekobe,
+         bungee:!!copiedSaved[c].bungee} : null;
+    var ex = copiedExtra[c];
+    out.extra[c] = ex ? {hpIds:(ex.hpIds || []).slice(),
+                         childId:ex.childId || null,
+                         rope:ex.rope
+                           ? {axisId:ex.rope.axisId,
+                              partnerId:ex.rope.partnerId,
+                              length:ex.rope.length} : null}
+                      : null;
+  });
+  return out;
+}
+function applyCopiedState(raw){
+  if (!raw || typeof raw !== "object" || !raw.skill) return;
+  ["black", "white"].forEach(function(c){
+    var id = raw.skill[c];
+    if (!id || !SKILL_MAP[id] || COPY_EXCLUDED[id]) id = null;
+    if (copiedSkill[c] && copiedSkill[c] !== id)
+      expireCopiedSkill(c); // the host says the copy is gone
+    if (!id) return;
+    copiedSkill[c] = id;
+    var sv = raw.saved && raw.saved[c];
+    copiedSaved[c] = (sv && sv.id === id)
+      ? {id:id, uses:Math.max(0, Math.min(9, sv.uses | 0)),
+         abekobe:!!sv.abekobe, bungee:!!sv.bungee}
+      : {id:id, uses:0, abekobe:false, bungee:true};
+    var ex = (raw.extra && raw.extra[c]) || {};
+    var rope = null;
+    if (ex.rope){
+      rope = ropes.filter(function(r){
+        return r.copy && r.color === c &&
+               r.axisId === ex.rope.axisId &&
+               r.partnerId === ex.rope.partnerId;
+      })[0] || null;
+      if (!rope && stoneById(ex.rope.axisId) &&
+          stoneById(ex.rope.partnerId)){
+        rope = {color:c, axisId:ex.rope.axisId,
+                partnerId:ex.rope.partnerId,
+                length:(typeof ex.rope.length === "number" &&
+                        ex.rope.length > 0) ? ex.rope.length : 200,
+                active:true, chosen:true, dragging:false, copy:true};
+        ropes.push(rope);
+      }
+    }
+    copiedExtra[c] = {
+      hpIds:Array.isArray(ex.hpIds)
+        ? ex.hpIds.filter(function(x){ return typeof x === "string"; })
+        : [],
+      childId:(typeof ex.childId === "string") ? ex.childId : null,
+      rope:rope};
+    stones.forEach(function(st){
+      if (st.color === c) refreshStoneBody(st);
+    });
+  });
+}
+/* the choice list: the opponent's held skills as mirrored cards */
+function openCopyPick(color){
+  var choices = copyableSkills(color);
+  if (!choices.length) return false;
+  copyPick = {color:color};
+  draftHeader("パーフェクトコピー", color,
+    "相手のスキルを1つ選んでコピー（このターンだけ使える）");
+  var body = $("draftBody");
+  body.innerHTML = "";
+  var list = document.createElement("div");
+  list.className = "skillList copyList";
+  choices.forEach(function(id, i){
+    var skill = SKILL_MAP[id];
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "skillOpt copyChoice " + skill.rarity;
+    b.style.animationDelay = (i * 0.07) + "s";
+    b.setAttribute("aria-label", skillAriaLabel(skill) +
+      "。タップでこのターンだけコピーする");
+    b.innerHTML = skillCardHtml(skill);
+    b.addEventListener("click", function(){
+      audio();
+      copyPick = null;
+      $("draftOverlay").hidden = true;
+      if (phase === "aim" && turn === color && myTurn())
+        activatePerfectCopy(color, id, true);
+      updateStatus();
+    });
+    list.appendChild(b);
+  });
+  body.appendChild(list);
+  var cancel = document.createElement("button");
+  cancel.type = "button";
+  cancel.className = "copyCancel";
+  cancel.textContent = "やめる";
+  cancel.addEventListener("click", function(){
+    audio();
+    copyPick = null;
+    $("draftOverlay").hidden = true;
+    tick(1, 900);
+    updateStatus();
+  });
+  body.appendChild(cancel);
+  $("draftOverlay").hidden = false;
+  return true;
+}
+function drawCopyFx(t){
+  if (!copyFx) return;
+  var age = t - copyFx.t0;
+  if (age > 1500){ copyFx = null; return; }
+  var prog = age / 1500;
+  var skill = SKILL_MAP[copyFx.id];
+  ctx.save();
+  ctx.globalAlpha = prog < .75 ? 1 : 1 - (prog - .75) / .25;
+  /* the mirror at the board's heart, the copied skill's name
+     stepping out of it flipped */
+  var pop = reducedMotion ? 1 : 0.6 + Math.min(1, prog * 3) * 0.5;
+  ctx.translate(BOARD_W / 2, BOARD_H / 2 - 60);
+  ctx.scale(pop, pop);
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 74, 150, 0, 0, 6.29);
+  ctx.fillStyle = "rgba(191,227,255,.88)"; ctx.fill();
+  ctx.lineWidth = 10; ctx.strokeStyle = "#8a5a1e"; ctx.stroke();
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 52, 128, 0, 0, 6.29);
+  ctx.fillStyle = "rgba(227,242,255,.9)"; ctx.fill();
+  ctx.save();
+  /* mirrored on screen, like the skill itself, from either seat */
+  if (viewFlipped()) ctx.scale(1, -1); else ctx.scale(-1, 1);
+  ctx.font = "900 44px 'M PLUS Rounded 1c',sans-serif";
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.lineWidth = 8; ctx.strokeStyle = "rgba(255,246,224,.95)";
+  var nm = skill ? skill.name : "";
+  ctx.strokeText(nm, 0, 0);
+  ctx.fillStyle = "#6d28d9";
+  ctx.fillText(nm, 0, 0);
+  ctx.restore();
+  ctx.translate(0, 215);
+  if (viewFlipped()) ctx.rotate(Math.PI);
+  ctx.font = "900 72px 'M PLUS Rounded 1c',sans-serif";
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.lineWidth = 13; ctx.strokeStyle = "rgba(255,246,224,.95)";
+  ctx.strokeText("パーフェクトコピー！", 0, 0);
+  ctx.fillStyle = "#6d28d9";
+  ctx.fillText("パーフェクトコピー！", 0, 0);
+  ctx.restore();
+}
+
+/* ---- 超長距離3Pシュート ----
+   Epic, three times per round, on your own turn, and firing it
+   does not spend the turn: choose one of your stones (never a
+   fried one), tap anywhere inside the field, and the stone arcs
+   over everything — stones, grass blocks, rifts — and lands
+   there. The landing shockwave nudges every nearby stone (ally
+   and enemy, fried stones excepted) a couple of cells; an
+   ATフィールド spends itself to refuse it, and an HP heart
+   cracks exactly as on a direct hit. The same turn may fire it
+   again, and the normal flick still follows. Online the stone
+   and the landing spot travel, so flight and shockwave resolve
+   identically everywhere. */
+var LONG3P_R = 245;      // shockwave reach
+var LONG3P_MAX = 640;    // impulse at the centre, fading to the rim
+function long3pSound(land){
+  if (!soundOn) return;
+  var ac = audio(); if (!ac) return;
+  var t = ac.currentTime;
+  var o = ac.createOscillator(), g = ac.createGain();
+  o.type = "sine";
+  if (land){
+    o.frequency.setValueAtTime(320, t);
+    o.frequency.exponentialRampToValueAtTime(70, t + 0.22);
+    g.gain.setValueAtTime(0.3, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+  } else {
+    o.frequency.setValueAtTime(520, t);
+    o.frequency.exponentialRampToValueAtTime(1420, t + 0.32);
+    o.frequency.exponentialRampToValueAtTime(760, t + 0.62);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.13, t + 0.1);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.7);
+  }
+  o.connect(g); g.connect(masterGain);
+  o.start(t); o.stop(t + (land ? 0.34 : 0.75));
+}
+function activateLong3p(color, stone, x, y, send){
+  if (phase !== "aim" || turn !== color || renseiState) return false;
+  if (kakiSealed[color]) return false; // sealed: no shot leaves
+  if (skillUsesLeft(color, "long3p") <= 0) return false;
+  if (!stone || !stone.alive || stone.color !== color ||
+      stone.kaki || stone.asleep || isChipiDancer(stone)) return false;
+  if (typeof x !== "number" || typeof y !== "number" ||
+      !isFinite(x) || !isFinite(y)) return false;
+  if (!fieldContains(x, y, 12)) return false; // inside the field only
+  skillUses[color].long3p++;
+  skillSelect = null; aiming = null;
+  var dist = Math.hypot(x - stone.x, y - stone.y);
+  var dur = reducedMotion ? 0.35
+    : Math.max(0.55, Math.min(1.15, dist / 950));
+  long3pFlight = {color:color, stoneId:stone.id,
+                  x0:stone.x, y0:stone.y, x1:x, y1:y,
+                  t:0, dur:dur, trail:[{x:stone.x, y:stone.y}]};
+  stone.vx = 0; stone.vy = 0;
+  stone.airT = dur; stone.airDur = dur; // arcs up toward the viewer
+  phase = "long3p";
+  long3pSound(false);
+  if (send && isOnline() && conn && conn.open)
+    conn.send({type:"long3p", round:roundNum,
+               shots:shotsTaken[color], stoneId:stone.id, x:x, y:y});
+  updateStatus();
+  return true;
+}
+function updateLong3p(dt){
+  if (!long3pFlight){
+    if (phase === "long3p"){ phase = "aim"; updateStatus(); }
+    return;
+  }
+  var f = long3pFlight;
+  var stone = stoneById(f.stoneId);
+  if (!stone || !stone.alive){
+    long3pFlight = null;
+    phase = "aim";
+    updateStatus();
+    return;
+  }
+  f.t += dt;
+  var p = Math.min(1, f.t / f.dur);
+  var e = p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+  stone.x = f.x0 + (f.x1 - f.x0) * e;
+  stone.y = f.y0 + (f.y1 - f.y0) * e;
+  stone.airT = Math.max(0, f.dur * (1 - p));
+  stone.angle = (stone.angle || 0) + dt * 7; // backspin
+  f.trail.push({x:stone.x, y:stone.y});
+  if (f.trail.length > 42) f.trail.shift();
+  if (p >= 1) landLong3p();
+}
+function landLong3p(){
+  var f = long3pFlight;
+  long3pFlight = null;
+  var stone = f ? stoneById(f.stoneId) : null;
+  if (!stone){ phase = "aim"; updateStatus(); return; }
+  stone.x = f.x1; stone.y = f.y1;
+  stone.vx = 0; stone.vy = 0; stone.airT = 0;
+  checkPromotion(stone); // landing in the zone promotes, as any arrival
+  long3pFx.push({x:f.x1, y:f.y1, t0:performance.now()});
+  if (long3pFx.length > 4) long3pFx.shift();
+  long3pSound(true);
+  if (!reducedMotion)
+    shakeFx = {t0:performance.now(), mag:0.8,
+               seed:Math.random() * 6.283};
+  if (mode === "local" || f.color === myColor){
+    try{ if (navigator.vibrate) navigator.vibrate(40); }catch(e){}
+  }
+  /* the shockwave: everyone nearby, ally and enemy alike, fried
+     stones excepted — a couple of cells, no more */
+  stones.forEach(function(s){
+    if (!s.alive || s === stone || s.kaki || s.driving ||
+        s.airT > 0 || isChipiDancer(s)) return;
+    var dx = s.x - f.x1, dy = s.y - f.y1;
+    var d = Math.hypot(dx, dy);
+    if (d > LONG3P_R) return;
+    if (s.atfield){ triggerAtField(s); return; } // refused, once
+    var ux, uy;
+    if (d < 1){
+      var cx = f.x1 - BOARD_W / 2, cy = f.y1 - BOARD_H / 2;
+      var cl = Math.hypot(cx, cy);
+      if (cl < 1){ ux = 1; uy = 0; } else { ux = cx / cl; uy = cy / cl; }
+    } else { ux = dx / d; uy = dy / d; }
+    var imp = abekobeImpulse(s, f.color,
+                160 + (LONG3P_MAX - 160) *
+                  Math.pow(1 - d / LONG3P_R, 1.1)) *
+              (s.slowed && s.color !== f.color ? 0.5 : 1) *
+              busouFactor(s, f.color);
+    busouPop(s, f.color, imp);
+    hpHit(stone, s); // a heart cracks as on a direct hit
+    if (!s.alive) return; // vanished: no flight of its own
+    s.vx += ux * imp;
+    s.vy += uy * imp;
+    var sp = Math.hypot(s.vx, s.vy);
+    if (sp > 1480){ s.vx *= 1480 / sp; s.vy *= 1480 / sp; }
+  });
+  /* the blown stones slide and settle, then the same turn goes on */
+  phase = "long3pSettle";
+  movingT = 0;
+  updateStatus();
+}
+function finishLong3pSettle(){
+  stones.forEach(function(s){ s.vx = 0; s.vy = 0; });
+  if (aliveCount("black") === 0 || aliveCount("white") === 0){
+    /* the shockwave decided the round: judge it like a settled
+       shot (あきらめたら… has already had its say in physics) */
+    phase = "moving";
+    onSettled();
+    return;
+  }
+  phase = "aim"; // the turn was never spent: flick as normal
+  processPendingRemoteActions();
+  if (phase === "aim") firePendingShot();
+  if (mode === "cpu" && turn === "white" && phase === "aim" &&
+      !gungnirAutoPending){
+    clearTimeout(cpuTimer);
+    cpuTimer = setTimeout(cpuShot, 700);
+  }
+  updateStatus();
+}
+function drawLong3pFx(t){
+  /* choosing the landing spot: the arc preview follows the finger */
+  if (skillSelect && skillSelect.skillId === "long3p" &&
+      skillSelect.stage && skillSelect.point){
+    var sel = stoneById(skillSelect.firstId);
+    var pt = skillSelect.point;
+    if (sel){
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(sel.x, sel.y);
+      ctx.quadraticCurveTo((sel.x + pt.x) / 2,
+        Math.min(sel.y, pt.y) - 260 - Math.hypot(pt.x - sel.x,
+                                                 pt.y - sel.y) * 0.18,
+        pt.x, pt.y);
+      ctx.strokeStyle = "rgba(224,123,42,.85)";
+      ctx.lineWidth = 5; ctx.setLineDash([12, 10]);
+      ctx.lineDashOffset = reducedMotion ? 0 : -t / 28;
+      ctx.stroke(); ctx.setLineDash([]);
+      var ok = fieldContains(pt.x, pt.y, 12);
+      ctx.beginPath(); ctx.arc(pt.x, pt.y, 34, 0, 6.29);
+      ctx.strokeStyle = ok ? "#e07b2a" : "#d9534a";
+      ctx.lineWidth = 5; ctx.stroke();
+      ctx.beginPath(); ctx.arc(pt.x, pt.y, LONG3P_R, 0, 6.29);
+      ctx.strokeStyle = "rgba(224,123,42,.35)";
+      ctx.lineWidth = 3; ctx.setLineDash([8, 12]); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
+  }
+  /* the flight: a dotted arc trail and the landing target */
+  if (long3pFlight){
+    var f = long3pFlight;
+    ctx.save();
+    ctx.beginPath(); ctx.arc(f.x1, f.y1, 36, 0, 6.29);
+    ctx.strokeStyle = "rgba(224,123,42,.9)"; ctx.lineWidth = 5;
+    ctx.stroke();
+    ctx.beginPath(); ctx.arc(f.x1, f.y1, LONG3P_R, 0, 6.29);
+    ctx.strokeStyle = "rgba(224,123,42,.30)"; ctx.lineWidth = 3;
+    ctx.setLineDash([8, 12]); ctx.stroke(); ctx.setLineDash([]);
+    f.trail.forEach(function(tp, i){
+      ctx.beginPath();
+      ctx.arc(tp.x, tp.y, 4 + i * 0.22, 0, 6.29);
+      ctx.fillStyle = "rgba(224,123,42," +
+        (0.12 + 0.5 * i / Math.max(1, f.trail.length)) + ")";
+      ctx.fill();
+    });
+    ctx.restore();
+  }
+  /* the landing: expanding rings and the 3P call */
+  long3pFx = long3pFx.filter(function(fx){ return t - fx.t0 < 900; });
+  long3pFx.forEach(function(fx){
+    var prog = Math.min(1, (t - fx.t0) / 900);
+    ctx.save();
+    ctx.globalAlpha = (1 - prog) * 0.95;
+    [0, 0.35].forEach(function(off){
+      var q = Math.max(0, Math.min(1, prog * 1.4 - off));
+      if (!q) return;
+      ctx.beginPath();
+      ctx.arc(fx.x, fx.y, 30 + q * (LONG3P_R - 30), 0, 6.29);
+      ctx.strokeStyle = off ? "#f6c945" : "#e07b2a";
+      ctx.lineWidth = 8 - q * 5;
+      ctx.stroke();
+    });
+    var pop = reducedMotion ? 1 : 0.6 + Math.min(1, prog * 3) * 0.55;
+    ctx.translate(fx.x, fx.y - viewSign() * (86 + prog * 34));
+    if (viewFlipped()) ctx.rotate(Math.PI);
+    ctx.scale(pop, pop);
+    ctx.font = "900 64px 'M PLUS Rounded 1c',sans-serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.lineWidth = 11; ctx.strokeStyle = "rgba(255,246,224,.95)";
+    ctx.strokeText("3P！", 0, 0);
+    ctx.fillStyle = "#c2571b";
+    ctx.fillText("3P！", 0, 0);
+    ctx.restore();
+  });
 }
 /* 100禁の術: once per round, the instant one of the holder's stones
    falls, a 35% roll decides whether it trades places with a random
@@ -9411,6 +10061,8 @@ function checkPromotion(s){
     promoteStone(s);
 }
 function resetStones(){
+  clearCopiedSkills(); // restores any copied counter before the reset
+  long3pFlight = null; long3pFx = [];
   stones = [];
   /* two staggered ranks on the square board: a front line of three with
      gaps to snipe through, two reserves behind, open flanks either side.
@@ -11381,6 +12033,7 @@ function drawStone(s, t){
     !(skillSelect.skillId === "naru" && (s.naruCandidate || s.promoted)) &&
     !(skillSelect.skillId === "odm" && ropeConnected(s)) &&
     !(skillSelect.skillId === "fusion" && s.fusion != null) &&
+    !(skillSelect.skillId === "long3p" && skillSelect.stage === 1) &&
     !(skillSelect.skillId === "wild" && skillSelect.stage === 1);
   if ((phase === "aim" && myTurn() && s.color === turn && s.alive && !aiming &&
        !skillSelect && !(burstArmed && s.kaki) && !(gungnirArmed && s.kaki) &&
@@ -14966,6 +15619,8 @@ function render(t){
   drawSenpaiFx(t);
   drawChipiFx(t);
   drawAnzaiFx(t);
+  drawCopyFx(t);
+  drawLong3pFx(t);
   drawNonomuraFx(t);
   drawDeathOver(t);
   drawSukunaOver(t);
@@ -16127,7 +16782,8 @@ function loop(t){
      included — can never freeze waiting for stones to stop. */
   if (phase === "moving" || phase === "sync" ||
       phase === "shrine" || phase === "goemon" ||
-      phase === "rift" || phase === "love")
+      phase === "rift" || phase === "love" ||
+      phase === "long3pSettle")
     movingT += dt;
   else if (phase === "aim" || phase === "draft" ||
            phase === "menu" || phase === "over")
@@ -16189,12 +16845,26 @@ function loop(t){
   if (chipi && phase !== "moving" && phase !== "sync" &&
       phase !== "shrine" && phase !== "goemon" && phase !== "rift" &&
       phase !== "love" && phase !== "drive" && phase !== "ctrlz" &&
+      phase !== "long3pSettle" &&
       phase !== "over" && phase !== "menu" && phase !== "draft")
     updateChipi(dt);
   if (chipi && phase !== "over" && phase !== "menu" &&
       t >= (chipi.nextNoteAt || 0)){
     chipi.nextNoteAt = t + 3400;
     chipiMelodySound();
+  }
+  if (phase === "long3p") updateLong3p(dt);
+  if (phase === "long3pSettle"){
+    acc += dt;
+    var l3h = 1 / 240;
+    while (acc >= l3h && phase === "long3pSettle"){
+      stepPhysics(l3h); acc -= l3h;
+    }
+    if (phase === "long3pSettle" &&
+        ((allStopped() && !batSwings.length && !odm &&
+          !ryokoShot && !sengiriShot) || movingT > 10)){
+      finishLong3pSettle();
+    }
   }
   if (phase === "conan") updateConan(dt);
   if (phase === "boogie") updateBoogie(dt);
@@ -16643,6 +17313,11 @@ function buildStateMsg(extra){
        so the guest and any spectator can rewind along */
     undo:sanitizedUndoSnap(undoSnap[other(turn)]),
     skillUses:skillUses, kinFalls:kinFalls, renseiState:renseiState,
+    /* パーフェクトコピー: whose copy is live (a deferred copied
+       グングニル outlives the declaration state), its saved
+       counter and onset extras, so guest and spectators expire
+       it in step with the host */
+    copied:copiedStateMsg(),
     gungnirNotice:gungnirNotice,
     /* which stone is charging is public; direction/power are not */
     gungnirStone:{
@@ -16706,7 +17381,8 @@ function buildStateMsg(extra){
     }),
     ropes:ropes.map(function(r){
       return {axisId:r.axisId, partnerId:r.partnerId,
-              active:r.active, length:r.length};
+              active:r.active, length:r.length,
+              color:r.color, copy:!!r.copy};
     }),
     stones:stones.map(function(s){ return {id:s.id, x:s.x, y:s.y, alive:s.alive,
       color:s.color, kaki:!!s.kaki, kakiPower:!!s.kakiPower,
@@ -16721,6 +17397,7 @@ function buildStateMsg(extra){
       ryokoRest:s.ryokoRest || 0,
       wetLevel:s.wetLevel || 0,
       anzaiPower:!!s.anzaiPower,
+      child:!!s.child, copyChild:!!s.copyChild,
       batPower:s.batPower || 0}; })};
   if (extra) for (var k in extra) msg[k] = extra[k];
   return msg;
@@ -16780,6 +17457,7 @@ function resolveTenhou(color){
   if (!scoreCounted)
     tenhouScoreSnapshot = {score:{black:score.black, white:score.white},
                            streak:streak, lastWinner:lastWinner};
+  clearCopiedSkills();
   winner = color; judgeReason = "tenhou"; phase = "over";
   countWin(); showResult(); updateStatus();
   return true;
@@ -16813,6 +17491,7 @@ function resolveDoubleTenhou(){
     tenhouScoreSnapshot = null;
   }
   scoreCounted = false;
+  clearCopiedSkills();
   winner = "draw"; judgeReason = "tenhou"; phase = "over";
   countWin(); showResult(); updateStatus();
   return true;
@@ -16855,6 +17534,20 @@ function finishTurn(){
     (function(){ var a = stoneById(renseiState.stoneId);
                  return a && a.alive &&
                         a.color === renseiState.color; })();
+  /* パーフェクトコピー: the copy lives for this turn only. It
+     vanishes here — before the counts are judged, so a copied
+     隠し子 child does not hold the round open — except inside
+     人体錬成's double action, which is still the same turn. A
+     copied オールマイト still carries its defeat rule into the
+     turn-limit judgement below. The opponent's deferred copied
+     グングニル (declared, waiting to fly) is untouched. */
+  var copiedMashi = copiedSkill[turn] === "mashi";
+  if (!renseiExtra && expireCopiedSkill(turn)){
+    b = aliveCount("black"); w = aliveCount("white");
+    if ((b === 0 || w === 0) && anzaiCheckRevives()){
+      b = aliveCount("black"); w = aliveCount("white");
+    }
+  }
   if (!renseiExtra){
     maybeLiftTobari(turn);
     /* 名探偵コナン: one of the two sleeping turns is spent as the
@@ -16867,6 +17560,7 @@ function finishTurn(){
     });
   }
   if (b === 0 || w === 0){
+    clearCopiedSkills();
     endChipi(true); // the dance stops, the stone stands back home
     renseiState = null; hammer = null; skillSelect = null; drive = null;
     donPower = null; daiskeState = {black:null, white:null};
@@ -16910,6 +17604,7 @@ function finishTurn(){
         !gungnirAutoPending)
       cpuTimer = setTimeout(cpuShot, 900);
   } else if (totalShots() >= TURN_LIMIT){
+    clearCopiedSkills();
     endChipi(true); // judged from where the dancer started
     renseiState = null;
     donPower = null; daiskeState = {black:null, white:null};
@@ -16920,8 +17615,10 @@ function finishTurn(){
     clearTimeout(gungnirAutoTimer);
     // the shared 14 turns are used up. All Might first: its holder
     // loses unless every enemy stone is gone, whatever the count says.
-    var blackFailed = hasSkill("black", "mashi") && w > 0;
-    var whiteFailed = hasSkill("white", "mashi") && b > 0;
+    var blackFailed = (hasSkill("black", "mashi") ||
+                       (turn === "black" && copiedMashi)) && w > 0;
+    var whiteFailed = (hasSkill("white", "mashi") ||
+                       (turn === "white" && copiedMashi)) && b > 0;
     if (blackFailed || whiteFailed){
       winner = (blackFailed && whiteFailed) ? "draw"
         : (blackFailed ? "white" : "black");
@@ -17007,8 +17704,22 @@ function finishTurn(){
 
 function applyState(msg){
   clearTimeout(syncTimer);
+  /* a copied 隠し子 child exists only on terminals that saw the
+     copy land; create it here, and prune one the host no longer
+     lists (the copy expired on their side) */
+  var msgStoneIds = {};
+  msg.stones.forEach(function(ms){ msgStoneIds[ms.id] = 1; });
+  stones = stones.filter(function(st){
+    return !st.copyChild || msgStoneIds[st.id];
+  });
   msg.stones.forEach(function(ms){
     var s = stones.filter(function(x){ return x.id === ms.id; })[0];
+    if (!s && ms.copyChild &&
+        (ms.color === "black" || ms.color === "white")){
+      s = makeStone(ms.id, ms.color, ms.x, ms.y, true);
+      s.copyChild = true;
+      stones.push(s);
+    }
     if (!s) return;
     s.x = ms.x; s.y = ms.y; s.vx = 0; s.vy = 0;
     s.alive = ms.alive; s.falling = false;
@@ -17078,6 +17789,7 @@ function applyState(msg){
     s.anzaiPower = !!ms.anzaiPower;
   });
   hammer = null; skillSelect = null; drive = null; comboShot = null;
+  long3pFlight = null;
   hpPairs = {};
   gungnirArmed = null; spear = null; dotonShot = null;
   loveShot = null; loveReturn = null; odmArmed = null; odm = null;
@@ -17155,7 +17867,7 @@ function applyState(msg){
     ["black", "white"].forEach(function(c){
       var mu = msg.skillUses[c];
       if (!mu || typeof mu !== "object") return;
-      ["hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "kin", "odm", "chain", "slowbeam", "boogie", "deme", "kaguya", "ben", "tobari", "deathgame", "sukuna", "godhand", "grass", "goemon", "kenbunshoku",  "conan", "ctrlz", "fusion", "donchan", "daiske", "reborn", "sengiri", "ryoko", "showtime", "chipi", "nonomura", "anzai"].forEach(function(id){
+      ["hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "kin", "odm", "chain", "slowbeam", "boogie", "deme", "kaguya", "ben", "tobari", "deathgame", "sukuna", "godhand", "grass", "goemon", "kenbunshoku",  "conan", "ctrlz", "fusion", "donchan", "daiske", "reborn", "sengiri", "ryoko", "showtime", "chipi", "nonomura", "anzai", "perfectcopy", "long3p"].forEach(function(id){
         if (typeof mu[id] === "number" && isFinite(mu[id]))
           skillUses[c][id] = Math.max(0, Math.min(9, mu[id] | 0));
       });
@@ -17167,6 +17879,9 @@ function applyState(msg){
         kinFalls[c] = Math.max(0, Math.min(99, msg.kinFalls[c] | 0));
     });
   }
+  /* パーフェクトコピー: the host's live copy (or its absence)
+     is authoritative, expiring a local copy in step */
+  if (msg.copied) applyCopiedState(msg.copied);
   /* グングニル予告: the host's notice flags overwrite the guest's,
      so both icons pulse (and expire) together */
   if (msg.gungnirNotice && typeof msg.gungnirNotice === "object"){
@@ -17332,7 +18047,20 @@ function applyState(msg){
     });
     cleanChains();
   }
-  if (Array.isArray(msg.ropes))
+  if (Array.isArray(msg.ropes)){
+    /* a copied 100均の紐 rope rides at the end of the list: grow
+       placeholders for a terminal that never saw it tied, drop
+       copy ropes the host no longer lists */
+    while (ropes.length < msg.ropes.length){
+      var mr0 = msg.ropes[ropes.length] || {};
+      ropes.push({color:(mr0.color === "white" ? "white" : "black"),
+                  axisId:null, partnerId:null, length:0,
+                  active:false, chosen:false, dragging:false,
+                  copy:!!mr0.copy});
+    }
+    while (ropes.length > msg.ropes.length &&
+           ropes[ropes.length - 1].copy)
+      ropes.pop();
     ropes.forEach(function(r, i){
       var mr = msg.ropes[i];
       if (typeof mr === "boolean"){ r.active = mr; return; }
@@ -17347,7 +18075,9 @@ function applyState(msg){
       }
       if (typeof mr.active === "boolean") r.active = mr.active;
       if (!r.active) r.dragging = false;
+      if (typeof mr.copy === "boolean") r.copy = mr.copy;
     });
+  }
   if (msg.undo){
     var cleanedUndo = cleanUndoSnap(msg.undo);
     if (cleanedUndo && cleanedUndo.round === roundNum)
@@ -17409,7 +18139,12 @@ function startGame(newMode, color, firstTurn, opts){
   startTurn = firstTurn || "black";
   turn = startTurn;
   if (!opts.keepScore) skills = trialSkill
-    ? {black:[trialSkill], white:[]}   // trial: only you carry the one skill
+    ? (trialSkill === "perfectcopy"
+        /* the copy trial needs something to copy: an active, a
+           passive, and the two uncopyable ones to see them left
+           out of the choice list */
+        ? {black:[trialSkill], white:["hammer", "jet", "matsuri", "anzai"]}
+        : {black:[trialSkill], white:[]}) // trial: only you carry the one skill
     : {black:[], white:[]};            // rematch: skills keep stacking
   newlyPicked = {black:trialSkill, white:null};
   stopDraftSync();
@@ -18336,7 +19071,7 @@ function showResult(){
    100均の紐. Online, the choice is sent to the opponent and both
    terminals apply the same thing; the host's settled state then
    confirms skill uses, fried stones and the double action. */
-var ACTIVE_SKILLS = ["hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "odm", "chain", "slowbeam", "boogie", "deme", "kaguya", "ben", "tobari", "deathgame", "sukuna", "godhand", "grass", "goemon", "conan", "fusion", "donchan", "daiske", "reborn", "sengiri", "ryoko", "showtime", "chipi", "nonomura", "ctrlz"]; // 狩りの祭典 is a one-round passive, never a button // あべこべ is a switch, not a once-per-round activation // バット / 龍の舞 / 酔拳 / HP / 土遁・土流壁 / 先輩 / あきらめたら… are passive; 伸縮自在の愛 is a switch like あべこべ
+var ACTIVE_SKILLS = ["hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "odm", "chain", "slowbeam", "boogie", "deme", "kaguya", "ben", "tobari", "deathgame", "sukuna", "godhand", "grass", "goemon", "conan", "fusion", "donchan", "daiske", "reborn", "sengiri", "ryoko", "showtime", "chipi", "nonomura", "perfectcopy", "long3p", "ctrlz"]; // 狩りの祭典 is a one-round passive, never a button // あべこべ is a switch, not a once-per-round activation // バット / 龍の舞 / 酔拳 / HP / 土遁・土流壁 / 先輩 / あきらめたら… are passive; 伸縮自在の愛 is a switch like あべこべ
 var skillBarSig = "";
 function ownSelectable(color){
   var mine = stones.filter(function(s){
@@ -18430,6 +19165,11 @@ function declareGungnirNotice(color, send, charge){
       msg.telepathyCharge = gungnirCharge[color];
     conn.send(msg);
   }
+  /* パーフェクトコピー: declaring ends the turn, so a copy of
+     anything else vanishes now; a copied グングニル stays until
+     its flight turn ends, or it could never fly at all */
+  if (copiedSkill[color] && copiedSkill[color] !== "gungnir")
+    expireCopiedSkill(color);
   /* the declaration spends the turn: it counts toward the shared
      14, no stone is flicked, and play passes to the opponent */
   shotsTaken[color]++;
@@ -18654,6 +19394,16 @@ function availableActiveSkills(color){
       /* arm it, then flick: the wailing stone soaks its path;
          a sealed side cannot wail */
       return !kakiSealed[color] && ownSelectable(color).length >= 1;
+    if (id === "perfectcopy")
+      /* copy one of the opponent's visible held skills for this
+         turn; a sealed side cannot, and with nothing copyable
+         held across the board there is nothing to mirror */
+      return !kakiSealed[color] && !copiedSkill[color] &&
+             copyableSkills(color).length >= 1;
+    if (id === "long3p")
+      /* arc one ally anywhere inside the field; a sealed side
+         cannot shoot */
+      return !kakiSealed[color] && ownSelectable(color).length >= 1;
     if (id === "ctrlz")
       /* rewind the opponent's last turn; a sealed side cannot
          press the keys, and before the opponent has acted at
@@ -18741,6 +19491,8 @@ function guidanceText(){
   if (phase === "kaguya")
     return "大筒木カグヤ：" + FIELD_NAMES[fieldShape] + "に変形！";
   if (phase === "ben") return "ベんっ";
+  if (phase === "long3p") return "超長距離3Pシュート！全てを飛び越えて着地する";
+  if (phase === "long3pSettle") return "着地の衝撃波！そのまま通常通り弾ける";
   if (phase === "ctrlz") return "Ctrl+Z：相手のターンをなかったことに！";
   if (phase === "goemon") return "石川五右衛門：つまらぬ物を切ってしまった…。";
   if (phase === "rift") return "裂け目に落ちる！";
@@ -18811,6 +19563,10 @@ function guidanceText(){
       return who + "金の手を出すコマをタップ";
     if (skillSelect.skillId === "chipi")
       return who + "揺れて踊るコマをタップ（3個分の範囲で揺れる）";
+    if (skillSelect.skillId === "long3p")
+      return who + (skillSelect.stage
+        ? "着地する場所をタップ（盤の中だけ・着地で衝撃波）"
+        : "飛ばすコマをタップ（残り" + skillUsesLeft(turn, "long3p") + "回）");
     if (skillSelect.skillId === "boogie")
       return who + (skillSelect.stage
         ? "入れ替える相手のコマをタップ（自分のコマで選び直し）"
@@ -18853,6 +19609,9 @@ function guidanceText(){
         : "グングニル予告中！次の番に勝手に飛ぶ");
     }
   }
+  if (phase === "aim" && copiedSkill[turn] && !aiming)
+    return "パーフェクトコピー：" + SKILL_MAP[copiedSkill[turn]].name +
+      "をコピー中（このターンだけ使える）";
   if (phase === "aim" && sukunaFingers.some(function(f){
         return f.owner === turn && !f.taken;
       }))
@@ -19009,6 +19768,12 @@ function updateSkillBar(){
   var showDimReborn = show && !skillSelect && !burstArmed && !odmArmed && !chainArmed && !slowArmed && !deathArmed && !conanArmed && !sengiriArmed && !ryokoArmed && !showtimeArmed && !nonomuraArmed && !gungnirCharging &&
     hasSkill(turn, "reborn") && skillUsesLeft(turn, "reborn") > 0 &&
     avail.indexOf("reborn") < 0;
+  /* パーフェクトコピー's slot stays visible but dim while the
+     opponent holds nothing copyable (or the side is sealed) */
+  var showDimCopy = show && !skillSelect && !burstArmed && !odmArmed && !chainArmed && !slowArmed && !deathArmed && !conanArmed && !sengiriArmed && !ryokoArmed && !showtimeArmed && !nonomuraArmed && !gungnirCharging &&
+    hasSkill(turn, "perfectcopy") &&
+    skillUsesLeft(turn, "perfectcopy") > 0 &&
+    avail.indexOf("perfectcopy") < 0;
   var sig = [show, skillSelect ? skillSelect.skillId : "",
              skillSelect && skillSelect.skillId === "grass"
                ? (skillSelect.cells || []).length : "",
@@ -19030,6 +19795,8 @@ function updateSkillBar(){
              avail.join(","),
              avail.map(function(id){ return skillUsesLeft(turn, id); }).join(","),
              noticeState, showNoticeBtn, showDimBurst, showDimCtrlZ,
+             showDimCopy, copiedSkill[turn] || "",
+             copyableSkills(turn).join("."),
              kakiSealed[turn] ? "sealed" : "", canCtrlZ(turn),
              remainingTurns(),
              aliveCount("black"), aliveCount("white"),
@@ -19042,7 +19809,8 @@ function updateSkillBar(){
   if (!show || (!skillSelect && !burstArmed && !odmArmed &&
                 !chainArmed && !slowArmed && !deathArmed && !conanArmed && !sengiriArmed && !ryokoArmed && !showtimeArmed && !nonomuraArmed && !gungnirCharging &&
                 !avail.length && !showNoticeBtn && !showDimBurst &&
-                !showDimCtrlZ && !showDimReborn && !showSwitch)){
+                !showDimCtrlZ && !showDimReborn && !showDimCopy &&
+                !showSwitch)){
     bar.style.display = "none";
     return;
   }
@@ -19216,6 +19984,16 @@ function updateSkillBar(){
           ? "死者蘇生はカキフライで封印されているので使えない"
           : "死者蘇生は自分のコマが4体以下の時だけ使える");
         bar.appendChild(rb);
+      } else if (id === "perfectcopy" && showDimCopy){
+        var pb = document.createElement("button");
+        pb.type = "button";
+        pb.className = "legend dimmed";
+        pb.textContent = SKILL_MAP.perfectcopy.name;
+        pb.disabled = true;
+        pb.setAttribute("aria-label", kakiSealed[turn]
+          ? "パーフェクトコピーはカキフライで封印されているので使えない"
+          : "パーフェクトコピーは相手がコピーできるスキルを持っていないので使えない");
+        bar.appendChild(pb);
       } else if (id === "burst" && showDimBurst){
         var db = document.createElement("button");
         db.type = "button";
@@ -19233,7 +20011,8 @@ function updateSkillBar(){
     var b = document.createElement("button");
     b.type = "button";
     b.className = skill.rarity + (id === "burst" ? " burstBtn" : "");
-    b.textContent = skill.name + (left > 1 ? " ×" + left : "");
+    b.textContent = skill.name +
+      (left > 1 || id === "long3p" ? " ×" + left : "");
     b.setAttribute("aria-label", skill.name + "を使う" +
       (skill.desc ? "。効果：" + skill.desc : ""));
     b.addEventListener("click", function(){
@@ -19276,6 +20055,10 @@ function updateSkillBar(){
         showtimeArmed = {color:turn};
       } else if (id === "nonomura"){
         nonomuraArmed = {color:turn};
+      } else if (id === "perfectcopy"){
+        /* the opponent's held skills open as mirrored cards */
+        openCopyPick(turn);
+        return;
       } else if (id === "sukuna"){
         /* no choice at all: the fingers scatter, then the
            normal flick turn, unspent */
@@ -19295,6 +20078,25 @@ function updateSkillBar(){
 }
 function handleSkillTap(p){
   if (!skillSelect || phase !== "aim") return;
+  if (skillSelect.skillId === "long3p" && skillSelect.stage){
+    /* the landing spot: anywhere inside the field, never out */
+    if (!fieldContains(p.x, p.y, 12)){
+      skillSelect.hint = "盤の中を選んでね（盤外には着地できない）";
+      tick(1, 620);
+      updateStatus();
+      return;
+    }
+    var flyStone = stoneById(skillSelect.firstId);
+    if (!flyStone || !flyStone.alive || flyStone.kaki){
+      skillSelect = null; updateStatus(); return;
+    }
+    if (!activateLong3p(turn, flyStone, p.x, p.y, true)){
+      skillSelect.hint = "今は使えないよ";
+      tick(1, 620);
+      updateStatus();
+    }
+    return;
+  }
   if (skillSelect.skillId === "boogie"){
     var bBest = null, bBd = 1e9;
     stones.forEach(function(s){
@@ -19371,6 +20173,15 @@ function handleSkillTap(p){
     return;
   }
   var id = skillSelect.skillId;
+  if (id === "long3p"){
+    skillSelect.firstId = best.id;
+    skillSelect.stage = 1;
+    skillSelect.point = {x:best.x, y:best.y};
+    skillSelect.hint = "";
+    clack(0.85);
+    updateStatus();
+    return;
+  }
   if (id === "chipi"){
     activateChipi(turn, best, true);
     return;
@@ -26121,9 +26932,14 @@ function captureUndoState(){
               ryokoRest:s.ryokoRest || 0,
               wetLevel:s.wetLevel || 0,
               anzaiPower:!!s.anzaiPower,
+              child:!!s.child, copyChild:!!s.copyChild,
               batPower:s.batPower || 0};
     }),
     skillUses:undoDeep(skillUses),
+    /* パーフェクトコピー / 超長距離3Pシュート rewind with the
+       board: the live copy, its saved counter and extras, and
+       (inside skillUses) both skills' spent counts come back */
+    copied:copiedStateMsg(),
     kinFalls:{black:kinFalls.black, white:kinFalls.white},
     kakiSealed:{black:!!kakiSealed.black, white:!!kakiSealed.white},
     fieldShape:fieldShape,
@@ -26244,6 +27060,7 @@ function cleanUndoSnap(raw){
             wetLevel:Math.max(0, Math.min(NONOMURA_MAX_LEVEL,
                                           ms.wetLevel | 0)),
             anzaiPower:!!ms.anzaiPower,
+            child:!!ms.child, copyChild:!!ms.copyChild,
             batPower:num(ms.batPower, 0, 1, 0)};
   });
   if (!snap.stones.length) return null;
@@ -26393,6 +27210,12 @@ function cleanUndoSnap(raw){
       if (ds && typeof ds === "object" && (ds.extra || ds.rest))
         snap.daiskeState[c] = {extra:!!ds.extra, rest:!!ds.rest};
     });
+  snap.copied = (raw.copied && typeof raw.copied === "object" &&
+                 raw.copied.skill)
+    ? undoDeep(raw.copied)
+    : {skill:{black:null, white:null},
+       saved:{black:null, white:null},
+       extra:{black:null, white:null}};
   snap.lastShooter = (raw.lastShooter === "black" ||
                       raw.lastShooter === "white")
     ? raw.lastShooter : null;
@@ -26491,9 +27314,21 @@ function restoreUndoBoard(snap){
   nonomuraTrails.forEach(function(tr){
     if (tr.id > nonomuraTrailSeq) nonomuraTrailSeq = tr.id;
   });
+  var snapCopyRope = snap.copied && snap.copied.extra &&
+    ((snap.copied.extra.black && snap.copied.extra.black.rope) ||
+     (snap.copied.extra.white && snap.copied.extra.white.rope));
+  if (!snapCopyRope)
+    ropes = ropes.filter(function(r){ return !r.copy; });
 }
 function applyUndoSnapshot(snap, color){
   restoreUndoBoard(snap);
+  long3pFlight = null;
+  /* a copied 隠し子 child from the undone turn leaves with it */
+  var snapIds = {};
+  snap.stones.forEach(function(ms){ snapIds[ms.id] = 1; });
+  stones = stones.filter(function(st){
+    return !st.copyChild || snapIds[st.id];
+  });
   snap.stones.forEach(function(ms){
     var s = stoneById(ms.id);
     if (!s) return;
@@ -26528,10 +27363,18 @@ function applyUndoSnapshot(snap, color){
     delete s.ctrlzAlpha;
     refreshStoneBody(s);
   });
+  var perfectcopySpent = skillUses[color].perfectcopy || 0;
   skillUses = undoDeep(snap.skillUses);
   /* everything spent in the undone turn comes back — except
-     Ctrl+Z itself, which stays spent */
+     Ctrl+Z itself, which stays spent. A copied Ctrl+Z was
+     counted fresh, so expiring the copy below restores the
+     holder's own Ctrl+Z counter instead of spending it. */
   skillUses[color].ctrlz = (skillUses[color].ctrlz || 0) + 1;
+  /* a パーフェクトコピー spent to copy this Ctrl+Z stays spent
+     too, or the pair could rewind every turn forever */
+  if (snap.copied) applyCopiedState(snap.copied);
+  if (perfectcopySpent > (skillUses[color].perfectcopy || 0))
+    skillUses[color].perfectcopy = perfectcopySpent;
   kinFalls = {black:snap.kinFalls.black, white:snap.kinFalls.white};
   sukunaPendingShrine = snap.sukunaPendingShrine
     ? {color:snap.sukunaPendingShrine.color,
@@ -27673,6 +28516,19 @@ function applyRemoteSkillAction(msg, sender){
                    {stoneId:msg.stoneId, x:msg.x, y:msg.y});
     return true;
   }
+  if (msg.type === "perfectcopy"){
+    if (phase !== "aim" || turn !== sender) return false;
+    activatePerfectCopy(sender, msg.skill, false,
+                        {child:msg.child, rope:msg.rope});
+    return true;
+  }
+  if (msg.type === "long3p"){
+    if (phase !== "aim" || turn !== sender) return false;
+    var flyStone = stoneById(msg.stoneId);
+    if (flyStone)
+      activateLong3p(sender, flyStone, msg.x, msg.y, false);
+    return true;
+  }
   if (msg.type === "gungnirFizzle"){
     if (phase !== "aim" || turn !== sender) return false;
     gungnirNotice[sender] = -1;
@@ -27706,7 +28562,8 @@ function processPendingRemoteActions(){
         phase === "kaguya" || phase === "ben" ||
         phase === "ctrlz" ||
         phase === "fusion" || phase === "daiske" ||
-        phase === "reborn" ||
+        phase === "reborn" || phase === "long3p" ||
+        phase === "long3pSettle" ||
         phase === "goemon" || phase === "rift") break;
   }
   processPendingRemoteActions._busy = false;
@@ -28088,7 +28945,8 @@ var CPU_SKILL_VALUE = {
   deathgame:91, abekobe:85, sukuna:89, godhand:87, grass:86, goemon:90,
   busoshoku:64, haoshoku:88, kenbunshoku:60, conan:86, ctrlz:88,
   fusion:87, matsuri:91, donchan:86, daiske:84, reborn:88,
-  sengiri:92, ryoko:90, showtime:94, senpai:96, chipi:78, nonomura:85, anzai:94
+  sengiri:92, ryoko:90, showtime:94, senpai:96, chipi:78, nonomura:85, anzai:94,
+  perfectcopy:93, long3p:86
 };
 function cpuSkillValue(id){
   var v = CPU_SKILL_VALUE[id] || 50;
@@ -29195,6 +30053,103 @@ function cpuResumeAfterAnimation(){
   clearTimeout(cpuTimer);
   cpuTimer = setTimeout(cpuShot, 650);
 }
+/* パーフェクトコピー: the CPU mirrors the strongest skill the
+   player is holding, judged by the same values it drafts by and
+   discounted when this turn cannot actually spend it (a バースト
+   from ahead, a 死者蘇生 with five stones standing, passives
+   whose moment is the opponent's turn). After the mirror lands
+   cpuShot runs again, so a copied active is planned and fired
+   by the usual paths and a copied passive shapes the flick. */
+function cpuCopyChoice(veilUp){
+  var best = null;
+  copyableSkills("white").forEach(function(id){
+    var v = cpuSkillValue(id);
+    if (id === "burst" &&
+        aliveCount("white") >= aliveCount("black")) v *= 0.25;
+    if (id === "reborn" && physicalCount("white") > 4) v *= 0.25;
+    if (id === "gungnir" && remainingTurns() < 3) v *= 0.2;
+    if (id === "hammer" && !hammerPairExists("white")) v *= 0.3;
+    if (id === "fusion" &&
+        ownSelectable("white").filter(function(st){
+          return st.fusion == null;
+        }).length < 2) v *= 0.3;
+    if (id === "daiske" && remainingTurns() < 4) v *= 0.4;
+    if (id === "ctrlz" && !canCtrlZ("white")) v *= 0.3;
+    /* these pay out on the opponent's turn, after the copy has
+       vanished: worth little for one turn */
+    if (id === "telepathy" || id === "abekobe" ||
+        id === "kenbunshoku" || id === "busoshoku") v *= 0.35;
+    if (id === "lifeline" || id === "hidden") v *= 0.85;
+    if (veilUp && ["hammer", "wild", "burst", "odm", "chain",
+                   "slowbeam", "boogie", "deme", "deathgame",
+                   "sukuna", "grass", "goemon", "conan",
+                   "sengiri", "ryoko", "showtime", "chipi",
+                   "nonomura"].indexOf(id) >= 0) v *= 0.35;
+    v += Math.random() * 5;
+    if (!best || v > best.score) best = {id:id, score:v};
+  });
+  return best;
+}
+/* 超長距離3Pシュート: rescue a stone teetering at the edge to a
+   safe spot, or drop in beside an edge-side foe so the landing
+   shockwave shoves it out. The turn is not spent, so cpuShot
+   simply runs again after the settle. */
+function cpuLong3pPlan(veilUp){
+  var mine = ownSelectable("white");
+  if (!mine.length) return null;
+  var best = null;
+  function consider(plan){
+    if (plan && (!best || plan.score > best.score)) best = plan;
+  }
+  /* rescue */
+  mine.forEach(function(m){
+    var edge = fieldEdgeDist(m.x, m.y);
+    if (edge >= 165) return;
+    var spots = [[700, 700], [520, 640], [880, 640],
+                 [640, 500], [760, 500], [700, 860]];
+    spots.forEach(function(sp){
+      if (!fieldContains(sp[0], sp[1], 40)) return;
+      var clear = stones.every(function(st){
+        return !st.alive || st === m ||
+          Math.hypot(st.x - sp[0], st.y - sp[1]) > 120;
+      });
+      if (!clear) return;
+      consider({stone:m, x:sp[0], y:sp[1], kind:"rescue",
+                score:(190 - edge) / 55 +
+                      fieldEdgeDist(sp[0], sp[1]) / 900});
+    });
+  });
+  /* attack: land on the centre side of an edge-side foe */
+  if (!veilUp){
+    var foes = stones.filter(function(st){
+      return st.color === "black" && st.alive && !st.kaki;
+    });
+    foes.forEach(function(f){
+      var edge = fieldEdgeDist(f.x, f.y);
+      if (edge >= 430) return;
+      var n = fieldNormalAt(f.x, f.y);
+      var lx = f.x - n.x * 105, ly = f.y - n.y * 105;
+      if (!fieldContains(lx, ly, 25)) return;
+      var foeHits = 0, ownHits = 0, score = (430 - edge) / 170;
+      stones.forEach(function(st){
+        if (!st.alive || st.kaki) return;
+        if (Math.hypot(st.x - lx, st.y - ly) > LONG3P_R) return;
+        if (st.color === "black"){ foeHits++; score += 0.65; }
+        else ownHits++;
+      });
+      score -= ownHits * 0.55;
+      if (!foeHits || score < 1.7) return;
+      /* send the stone that gains most from moving: the one
+         closest to an edge of its own */
+      var mover = mine.slice().sort(function(a, b){
+        return fieldEdgeDist(a.x, a.y) - fieldEdgeDist(b.x, b.y);
+      })[0];
+      consider({stone:mover, x:lx, y:ly, kind:"attack",
+                score:score});
+    });
+  }
+  return best;
+}
 function cpuShot(){
   if (mode !== "cpu" || phase !== "aim" || turn !== "white") return;
   if (aiming && aiming.cpu) return; // a telegraph is already running
@@ -29284,9 +30239,30 @@ function cpuShot(){
       avail = avail.filter(function(id){
         return ["kaguya", "ben", "tobari", "atfield", "naru",
                 "kaki", "godhand", "ctrlz",
-                "fusion", "donchan", "daiske", "reborn"]
+                "fusion", "donchan", "daiske", "reborn",
+                "perfectcopy", "long3p"]
                .indexOf(id) >= 0;
       });
+    if (avail.indexOf("perfectcopy") >= 0){
+      var copyChoice = cpuCopyChoice(veilUp);
+      if (copyChoice &&
+          (copyChoice.score >= 70 ||
+           (remainingTurns() <= 3 && copyChoice.score >= 58)) &&
+          Math.random() < 0.92 &&
+          activatePerfectCopy("white", copyChoice.id, false)){
+        /* let the mirror land, then plan the turn again with
+           the copied skill in hand */
+        cpuTimer = setTimeout(cpuShot, 950);
+        return;
+      }
+    }
+    if (avail.indexOf("long3p") >= 0){
+      var long3pPlan = cpuLong3pPlan(veilUp);
+      if (long3pPlan && Math.random() < 0.92 &&
+          activateLong3p("white", long3pPlan.stone,
+                         long3pPlan.x, long3pPlan.y, false))
+        return; // the settle reschedules cpuShot
+    }
     if (avail.indexOf("ctrlz") >= 0){
       var ctrlzPlan = cpuCtrlZPlan();
       if (ctrlzPlan &&
@@ -29889,6 +30865,11 @@ canvas.addEventListener("pointerdown", function(e){
   e.preventDefault();
 });
 canvas.addEventListener("pointermove", function(e){
+  if (skillSelect && skillSelect.skillId === "long3p" &&
+      skillSelect.stage){
+    skillSelect.point = toBoard(e);
+    return;
+  }
   if (skillSelect && skillSelect.skillId === "grass" &&
       (!skillSelect.dragging ||
        e.pointerId === skillSelect.pointerId)){
@@ -30191,14 +31172,19 @@ function renderHeldSkills(color){
   });
   function spent(id){
     /* 100禁の術 is passive but still once per round, so its icon dims
-       once the swap has fired, like the active skills */
+       once the swap has fired, like the active skills;
+       超長距離3Pシュート dims only when all three are spent */
+    if (id === "long3p") return (skillUses[color][id] || 0) >= 3;
     return (ACTIVE_SKILLS.indexOf(id) >= 0 || id === "kin" ||
             id === "kenbunshoku" || id === "anzai") &&
            (skillUses[color][id] || 0) > 0;
   }
   /* judged on the visible ids, so a secret draft pick cannot leak
-     the combo before the reveal */
-  var combo = comboActiveIds(visibleSkillIds(color));
+     the combo before the reveal; a live copy counts too */
+  var comboIds = visibleSkillIds(color);
+  if (copiedSkill[color]) comboIds.push(copiedSkill[color]);
+  var combo = comboActiveIds(comboIds);
+  var copied = copiedSkill[color];
   function noticed(id){
     return id === "gungnir" && !spent(id) &&
            gungnirNoticeState(color) !== "none";
@@ -30224,6 +31210,8 @@ function renderHeldSkills(color){
         }).length : "";
   }
   var sig = displayName(color) + "|" + (combo ? "combo|" : "") +
+    (copied ? "copy:" + copied + ":" +
+              (skillUses[color][copied] || 0) + "|" : "") +
     order.map(function(id){
       return id + "x" + counts[id] + (spent(id) ? ":used" : "") +
              (noticed(id) ? ":notice" : "") +
@@ -30232,7 +31220,7 @@ function renderHeldSkills(color){
   if (sig === heldSkillsSig[color]) return;
   heldSkillsSig[color] = sig;
   el.setAttribute("aria-label", displayName(color) + "のスキル：" +
-    (order.length ? order.map(function(id){
+    ((order.length || copied) ? order.map(function(id){
       return SKILL_MAP[id].name +
         (counts[id] > 1 ? "×" + counts[id] : "") +
         (spent(id) ? "（使用済み）" : noticed(id) ? "（予告中）" :
@@ -30241,8 +31229,11 @@ function renderHeldSkills(color){
          id === "bungee" && bungeeStateVisible(color)
            ? (bungeeOn[color] ? "（オン）" : "（オフ）") :
          id === "sukuna" ? "（指" + sukunaCollected[color] + "/3）" : "");
-    }).join("、") + (combo ? "。断捨離コンボ発動中" : "") : "なし"));
-  el.innerHTML = order.length ? order.map(function(id){
+    }).join("、") +
+      (copied ? (order.length ? "、" : "") +
+        SKILL_MAP[copied].name + "（コピー中・このターンだけ）" : "") +
+      (combo ? "。断捨離コンボ発動中" : "") : "なし"));
+  el.innerHTML = (order.length || copied) ? order.map(function(id){
     var skill = SKILL_MAP[id];
     return '<span class="heldSkill ' + skill.rarity +
       (spent(id) ? " used" : "") +
@@ -30270,7 +31261,14 @@ function renderHeldSkills(color){
       (counts[id] > 1
         ? '<span class="heldCount">×' + counts[id] + "</span>" : "") +
       "</span>";
-  }).join("") + (combo
+  }).join("") + (copied
+    ? '<span class="heldSkill copiedMirror ' +
+      SKILL_MAP[copied].rarity +
+      (spent(copied) ? " used" : "") +
+      '" data-skill-id="' + esc(copied) +
+      '" data-skill-name="' + esc(SKILL_MAP[copied].name +
+        "（コピー中）") + '">' + skillArt(copied) + "</span>"
+    : "") + (combo
     ? '<span class="comboBadge" title="断捨離コンボ発動中">断捨離コンボ</span>'
     : "") : '<span class="heldEmpty">スキルなし</span>';
   /* the icons were just rebuilt: keep a visible name bubble pinned
@@ -30508,6 +31506,8 @@ function updateStatus(){
     else if (phase === "kaguya") tt = "大筒木カグヤ";
     else if (phase === "ben") tt = "ベんっ";
     else if (phase === "ctrlz") tt = "Ctrl+Z";
+    else if (phase === "long3p" || phase === "long3pSettle")
+      tt = "超長距離3Pシュート";
     else if (phase === "goemon" || phase === "rift")
       tt = "石川五右衛門";
     else if (phase === "burstCharge")
@@ -30865,6 +31865,7 @@ function handleGameMessage(msg, fromSeat, fromName){
            msg.type === "reborn" ||
            msg.type === "gungnirNotice" ||
            msg.type === "gungnirFizzle" ||
+           msg.type === "perfectcopy" || msg.type === "long3p" ||
            msg.type === "wildDrive"){
     if (senderColor) queueOrApplyRemoteAction(msg, senderColor);
   }
@@ -30885,7 +31886,8 @@ function handleGameMessage(msg, fromSeat, fromName){
                 phase === "kaguya" || phase === "ben" ||
                 phase === "ctrlz" ||
                 phase === "fusion" || phase === "daiske" ||
-                phase === "reborn" ||
+                phase === "reborn" || phase === "long3p" ||
+                phase === "long3pSettle" ||
                 phase === "goemon" || phase === "rift")){
       pendingShot = msg; // flicked the instant their animation ended; fire when ours does
     } else if (s && s.color === senderColor && turn === senderColor && phase === "aim"){
