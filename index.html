@@ -2593,6 +2593,9 @@ var SKILLS = [
   {id:"godhand", name:"ゴットハンド", rarity:"rare", weight:6,
    tag:"自分の番に発動｜1ラウンド1回",
    desc:"コマの前方に金の手を出す。この手に当たってもコマは微動だにしない。サッカーやろうぜ。"},
+  {id:"grass", name:"草ブロック", rarity:"rare", weight:6,
+   tag:"自分の番に発動｜1ラウンド1回",
+   desc:"草ブロックを1ブロック盤面の格子にし合わせて配置できる。マインしてクラフトしよう。"},
   {id:"goemon", name:"石川五右衛門", rarity:"epic", weight:3.5,
    tag:"自分の番に発動｜1試合1回",
    desc:"盤面を5マスまで切り裂き、切ったところを裂け目にする。場所を長押しで選択する。直線でしか切れない。切れ目の上にいた相手のコマは穴の近くへ押し出され、穴に落ちたら壁と同じように死ぬ。『つまらぬ物を切ってしまった…。』"},
@@ -3201,6 +3204,24 @@ function skillArt(id){
       '<circle cx="112" cy="72" r="13" fill="#ffffff" stroke="' + ink + '" stroke-width="3"/>' +
       '<path d="M112 64 l5 4 l-2 6 h-6 l-2 -6 Z" fill="' + ink + '"/>' +
       '<path d="M112 64 V60 M117 68 l5 -2 M115 74 l4 4 M109 74 l-4 4 M107 68 l-5 -2" stroke="' + ink + '" stroke-width="2.2"/>',
+    /* 草ブロック: one Minecraft-style cube on the grid — green
+       top, dirt sides with a green fringe — and the foe's shot
+       bouncing off it */
+    grass:
+      '<path d="M14 78 H118" stroke="rgba(96,58,20,.55)" stroke-width="3" stroke-dasharray="7 6"/>' +
+      foe(18, 34, 11) + arrow(30, 40, 44, 48, "#d9534a", 4) +
+      '<g stroke="' + ink + '" stroke-width="3.2" stroke-linejoin="round">' +
+      '<path d="M46 40 L76 24 L106 40 L76 56 Z" fill="#5cb531"/>' +
+      '<path d="M46 40 L76 56 L76 86 L46 70 Z" fill="#8a5a33"/>' +
+      '<path d="M106 40 L76 56 L76 86 L106 70 Z" fill="#6e451f"/></g>' +
+      '<path d="M46 40 L76 56 L76 65 L68 60 L61 66 L54 59 L46 63 Z" fill="#4c9a28"/>' +
+      '<path d="M106 40 L76 56 L76 65 L84 60 L91 66 L98 59 L106 63 Z" fill="#3f8520"/>' +
+      '<g fill="#a9743f"><rect x="54" y="68" width="6" height="5"/><rect x="64" y="76" width="6" height="5"/><rect x="52" y="58" width="5" height="4"/></g>' +
+      '<g fill="#54340f"><rect x="86" y="70" width="6" height="5"/><rect x="95" y="60" width="5" height="4"/><rect x="82" y="80" width="5" height="4"/></g>' +
+      '<g fill="#7ed957"><rect x="62" y="34" width="7" height="5"/><rect x="82" y="30" width="7" height="5"/><rect x="72" y="42" width="7" height="5"/></g>' +
+      burst(44, 48, 9, "#a3e635") +
+      arrow(48, 34, 34, 20, "#17b26a", 4) +
+      me(116, 78, 10),
     /* 石川五右衛門: the Zantetsuken comes down from the corner and
        the board itself splits along a jagged black rift — the foe
        standing on the cut is shoved to its lip, not cut down */
@@ -3435,6 +3456,12 @@ var cpuAbekobeKey = "";  // CPU あべこべ decision already made for this turn
 var slowFx = [];         // ノロノロビーム: {x, y, ux, uy, len, hits, t0}
 var odmGasFx = [];       // gas puffs behind the flying stone {x, y, vx, vy, r, t0}
 var godHandFx = [];      // ゴットハンド: {x, y, t0, text} grant / save pops
+var grassBlocks = [];    // 草ブロック: {col, row, owner, seed, t0} — one grid cell each, solid for the round; stones bounce off
+var grassFx = [];        // 草ブロック: place / vanish pops {x, y, t0, seed, vanish}
+var cpuGrassPreview = null; // CPU's chosen cell, telegraphed before it lands {col, row}
+var GRID_LO = 110;       // the board grid: 13 lines from 110 to 1290
+var GRID_STEP = 1180 / 12; // one cell ≈ 98.3, the same cell 石川五右衛門 counts in
+var GRASS_REST = 0.72;   // how much speed a stone keeps bouncing off the block
 var rifts = [];          // 石川五右衛門: straight rifts (≤5 cells) cut into the board {x1, y1, x2, y2, owner, seed} — they stay for the round; a foe on the cut is shoved to the lip, and a stone whose centre enters one afterwards falls in and dies, ally or enemy
 var goemonFx = null;     // the slash itself {color, x1, y1, x2, y2, t, dur, riftIndex}
 var cpuGoemonPreview = null; // CPU's chosen cut line, telegraphed before it lands {x1, y1, x2, y2}
@@ -3461,8 +3488,8 @@ var revealTimer = null;
 var pendingShot = null;
 
 function freshSkillUses(){
-  return {black:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, goemon:0, kenbunshoku:0, conan:0, ctrlz:0},
-          white:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, goemon:0, kenbunshoku:0, conan:0, ctrlz:0}};
+  return {black:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, grass:0, goemon:0, kenbunshoku:0, conan:0, ctrlz:0},
+          white:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, grass:0, goemon:0, kenbunshoku:0, conan:0, ctrlz:0}};
 }
 function skillUsesLeft(color, id){
   /* once per round, however many stacks are held — except chain
@@ -5175,6 +5202,22 @@ function updateOdm(dt){
     stone.x = oc.x; stone.y = oc.y;
     reflected = true;
   }
+  /* 草ブロック: the cube is a wall to the flight too */
+  var grassHit = grassCircleHit(stone);
+  if (grassHit){
+    stone.x += grassHit.nx * (grassHit.pen + 1);
+    stone.y += grassHit.ny * (grassHit.pen + 1);
+    var gvn = odm.ux * grassHit.nx + odm.uy * grassHit.ny;
+    if (gvn < 0){
+      odm.ux -= 2 * gvn * grassHit.nx;
+      odm.uy -= 2 * gvn * grassHit.ny;
+      var gl2 = Math.hypot(odm.ux, odm.uy) || 1;
+      odm.ux /= gl2; odm.uy /= gl2;
+      reflected = true;
+    }
+    var gc = clampToField(stone.x, stone.y, 0);
+    stone.x = gc.x; stone.y = gc.y;
+  }
   if (reflected){
     odm.reflections++;
     /* a fresh hook sticks in the rim where it turned */
@@ -5436,6 +5479,14 @@ function drawOdmGuide(s, ux, uy, t){
   var dist = rayEdgeDist(s.x, s.y, ux, uy);
   var rx = s.x + ux * dist, ry = s.y + uy * dist;
   var gn = fieldNormalAt(rx, ry);
+  /* 草ブロック stands in the flight path: the first turn is
+     off the cube's face, not the fall line */
+  var odmGrass = grassRayHit(s.x, s.y, ux, uy, s.r || R, dist);
+  if (odmGrass){
+    dist = odmGrass.dist;
+    rx = s.x + ux * dist; ry = s.y + uy * dist;
+    gn = {x:odmGrass.nx, y:odmGrass.ny};
+  }
   var gvn = ux * gn.x + uy * gn.y;
   var rux = ux - 2 * gvn * gn.x, ruy = uy - 2 * gvn * gn.y;
   var gl = Math.hypot(rux, ruy) || 1;
@@ -8921,6 +8972,7 @@ function resetStones(){
   skillUses.black.goemon = goemonSpent.black;
   skillUses.white.goemon = goemonSpent.white;
   rifts = []; goemonFx = null; cpuGoemonPreview = null;
+  grassBlocks = []; grassFx = []; cpuGrassPreview = null;
   riftSettle = null; // the rift belonged to the round that ended
   skillSelect = null; hammer = null; renseiState = null;
   magicFx = []; kakiFx = [];
@@ -11397,6 +11449,12 @@ function drawHammerOver(t){
   var hit = predictHit(spinner, tx, ty, guideDist);
   var falls = !hit && stopDist > edgeDist;
   var endDist = hit ? hit.dist : guideDist;
+  var hammerGrass = grassRayHit(spinner.x, spinner.y, tx, ty,
+                                spinner.r || R, endDist);
+  if (hammerGrass){
+    endDist = hammerGrass.dist;
+    hit = null; falls = false;
+  }
   var good = hit && hit.stone.color !== spinner.color;
   var col = good ? "rgba(46,160,90,.97)"
     : (hit || falls) ? "rgba(217,53,44,.97)" : "rgba(42,157,143,.97)";
@@ -11422,6 +11480,26 @@ function drawHammerOver(t){
   ctx.moveTo(ex + tx * 16, ey + ty * 16);
   ctx.lineTo(ex - Math.cos(bang + 0.46) * 34, ey - Math.sin(bang + 0.46) * 34);
   ctx.strokeStyle = col; ctx.lineWidth = 9; ctx.lineCap = "round"; ctx.stroke();
+  if (hammerGrass){
+    /* the reflected leg off the cube's face */
+    var hArrive = Math.sqrt(Math.max(0,
+      speed * speed - 2 * decel * hammerGrass.dist));
+    var hVn = hArrive * (tx * hammerGrass.nx + ty * hammerGrass.ny);
+    var hrvx = tx * hArrive - (1 + GRASS_REST) * hVn * hammerGrass.nx;
+    var hrvy = ty * hArrive - (1 + GRASS_REST) * hVn * hammerGrass.ny;
+    var hrSpd = Math.hypot(hrvx, hrvy);
+    if (hrSpd > 40){
+      var hrLen = Math.min(560, hrSpd * hrSpd / (2 * decel));
+      ctx.beginPath();
+      ctx.moveTo(ex, ey);
+      ctx.lineTo(ex + hrvx / hrSpd * hrLen,
+                 ey + hrvy / hrSpd * hrLen);
+      ctx.strokeStyle = "rgba(63,133,32,.9)"; ctx.lineWidth = 6;
+      ctx.lineCap = "round"; ctx.stroke();
+    }
+    drawStoneBadge({x:ex, y:ey, r:spinner.r || R},
+                   "跳ね返る！", "#2f6b16");
+  }
   if (hit){
     var o = hit.stone;
     // ghost of the spinner at the moment of contact
@@ -12644,9 +12722,18 @@ function drawAim(t){
     guideDist = Math.min(guideDist, gSkewerAlong +
       gSpeedAfterSkewer * gSpeedAfterSkewer / (2 * decel * 1.1));
   }
-  var dotEnd = hit && !gungnirReady ? hit.dist : guideDist;
+  /* 草ブロック: the guide meets the cube before any stone
+     behind it, and the reflected leg is promised below. The
+     spear pierces straight through, so its guide ignores it. */
+  var grassGuide = (!gungnirReady && len >= MIN_PULL)
+    ? grassRayHit(ox, oy, ux, uy, s.r || R, guideDist) : null;
+  if (grassGuide && hit && hit.dist <= grassGuide.dist)
+    grassGuide = null; // a stone is met first, as usual
+  if (grassGuide) hit = null;
+  var dotEnd = grassGuide ? grassGuide.dist
+             : hit && !gungnirReady ? hit.dist : guideDist;
   var dotonCross = null;
-  if (dotonReady && !gungnirReady && !hit &&
+  if (dotonReady && !gungnirReady && !hit && !grassGuide &&
       !(ryuGeo && ryuGeo.falls)){
     dotonCross = dotonPreviewCross(ox, oy, ux * launchSpd,
                                    uy * launchSpd, decel);
@@ -12685,6 +12772,49 @@ function drawAim(t){
     ctx.arc(ox + ux * d, oy + uy * d, 9.5 - 3.6 * (d / Math.max(1, guideDist)), 0, 6.29);
     ctx.fillStyle = "rgba(255,250,235," + a + ")"; ctx.fill();
     ctx.strokeStyle = "rgba(90,58,20," + a * .85 + ")"; ctx.lineWidth = 2.2; ctx.stroke();
+  }
+  if (grassGuide){
+    /* the bounce off the cube: ghost at the face, then the
+       reflected slide at the speed the bounce leaves */
+    var ghx = ox + ux * grassGuide.dist;
+    var ghy = oy + uy * grassGuide.dist;
+    ctx.beginPath(); ctx.arc(ghx, ghy, s.r || R, 0, 6.29);
+    ctx.strokeStyle = "rgba(255,250,235,.9)"; ctx.lineWidth = 3.4;
+    ctx.setLineDash([7, 7]); ctx.stroke(); ctx.setLineDash([]);
+    var gArrive = Math.sqrt(Math.max(0,
+      launchSpd * launchSpd - 2 * decel * grassGuide.dist));
+    var gVn = gArrive * (ux * grassGuide.nx + uy * grassGuide.ny);
+    var grvx = ux * gArrive - (1 + GRASS_REST) * gVn * grassGuide.nx;
+    var grvy = uy * gArrive - (1 + GRASS_REST) * gVn * grassGuide.ny;
+    var grSpd = Math.hypot(grvx, grvy);
+    if (grSpd > 40){
+      var grLen = Math.min(620, grSpd * grSpd / (2 * decel));
+      var grUx = grvx / grSpd, grUy = grvy / grSpd;
+      ctx.beginPath();
+      ctx.moveTo(ghx, ghy);
+      ctx.lineTo(ghx + grUx * grLen, ghy + grUy * grLen);
+      ctx.strokeStyle = "rgba(255,250,235,.55)"; ctx.lineWidth = 9;
+      ctx.lineCap = "round"; ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(ghx, ghy);
+      ctx.lineTo(ghx + grUx * grLen, ghy + grUy * grLen);
+      ctx.strokeStyle = "rgba(63,133,32,.85)"; ctx.lineWidth = 4;
+      ctx.stroke();
+      for (var gd = 34; gd < grLen; gd += 38){
+        ctx.beginPath();
+        ctx.arc(ghx + grUx * gd, ghy + grUy * gd, 8, 0, 6.29);
+        ctx.fillStyle = "rgba(163,230,53,.9)"; ctx.fill();
+        ctx.strokeStyle = "rgba(47,107,22,.85)"; ctx.lineWidth = 2.2;
+        ctx.stroke();
+      }
+      ctx.beginPath();
+      ctx.arc(ghx + grUx * grLen, ghy + grUy * grLen,
+              s.r || R, 0, 6.29);
+      ctx.strokeStyle = "rgba(63,133,32,.75)"; ctx.lineWidth = 3;
+      ctx.setLineDash([6, 8]); ctx.stroke(); ctx.setLineDash([]);
+    }
+    drawStoneBadge({x:ghx, y:ghy, r:s.r || R},
+                   "跳ね返る！", "#2f6b16");
   }
   if (hit){
     var o = hit.stone;
@@ -12805,7 +12935,7 @@ function drawAim(t){
         }
       }
     }
-  } else if (len >= MIN_PULL && launchStop <= guideDist + 1 && launchStop > (s.r || R) + 30){
+  } else if (!grassGuide && len >= MIN_PULL && launchStop <= guideDist + 1 && launchStop > (s.r || R) + 30){
     // no contact: ghost of where the stone would come to rest
     ctx.beginPath();
     ctx.arc(ox + ux * launchStop, oy + uy * launchStop, s.r || R, 0, 6.29);
@@ -14064,6 +14194,7 @@ function render(t){
   // falling stones under, then alive
   stones.forEach(function(s){ if (s.falling) drawStone(s, t); });
   stones.forEach(function(s){ if (!s.falling) drawStone(s, t); });
+  drawGrassBlocks(t); // the cube stands over the board, solid
   drawTobariBarrier(t);
   drawRopeMarks(t);
   drawChainCollars(t);
@@ -14101,6 +14232,8 @@ function render(t){
   drawDemeSelect(t);
   drawGoemonSelect(t);
   drawGoemonFx(t);
+  drawGrassSelect(t);
+  drawGrassFx(t);
   drawKaguyaFx(t);
   drawBenFx(t);
   drawTobariFx(t);
@@ -14616,6 +14749,7 @@ function stepPhysics(dt){
       }
     });
   });
+  collideGrassBlocks(); // 草ブロック: a wall standing on the grid
   tryKenbunDodge(); // 見聞色: slip sideways before the hit lands
   // collisions
   for (var i = 0; i < stones.length; i++){
@@ -15504,6 +15638,9 @@ function buildStateMsg(){
       return {x1:r.x1, y1:r.y1, x2:r.x2, y2:r.y2,
               owner:r.owner, seed:r.seed};
     }),
+    grassBlocks:grassBlocks.map(function(b){
+      return {col:b.col, row:b.row, owner:b.owner, seed:b.seed};
+    }),
     ropes:ropes.map(function(r){
       return {axisId:r.axisId, partnerId:r.partnerId,
               active:r.active, length:r.length};
@@ -15811,6 +15948,32 @@ function applyState(msg){
                 ? (mr.seed >>> 0) : 0};
     }).filter(function(r){ return !!r; });
   }
+  if (Array.isArray(msg.grassBlocks)){
+    /* the host's cubes are authoritative: same cells, same
+       owners; a cube already standing keeps its landing pop */
+    var oldGrass = grassBlocks;
+    grassBlocks = msg.grassBlocks.slice(0, 6)
+      .map(cleanGrassBlock)
+      .filter(function(b){ return !!b; })
+      .filter(function(b, i, arr){
+        return arr.findIndex(function(o){
+          return o.col === b.col && o.row === b.row; }) === i;
+      });
+    grassBlocks.forEach(function(b){
+      var old = oldGrass.filter(function(o){
+        return o.col === b.col && o.row === b.row &&
+               o.owner === b.owner; })[0];
+      b.t0 = old ? old.t0 : performance.now();
+      if (!old){
+        var c = grassCellCenter(b.col, b.row);
+        grassFx.push({x:c.x, y:c.y, t0:performance.now(),
+                      seed:b.seed, vanish:false});
+      }
+    });
+    if (grassFx.length > 6)
+      grassFx.splice(0, grassFx.length - 6);
+    cpuGrassPreview = null;
+  }
   var tobariMsg = (typeof msg.tobari === "string")
     ? {color:msg.tobari, turnsLeft:1} : msg.tobari;
   tobari = (tobariMsg && (tobariMsg.color === "black" ||
@@ -15831,7 +15994,7 @@ function applyState(msg){
     ["black", "white"].forEach(function(c){
       var mu = msg.skillUses[c];
       if (!mu || typeof mu !== "object") return;
-      ["hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "kin", "odm", "chain", "slowbeam", "boogie", "deme", "kaguya", "ben", "tobari", "deathgame", "sukuna", "godhand", "goemon", "kenbunshoku", "conan", "ctrlz"].forEach(function(id){
+      ["hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "kin", "odm", "chain", "slowbeam", "boogie", "deme", "kaguya", "ben", "tobari", "deathgame", "sukuna", "godhand", "grass", "goemon", "kenbunshoku", "conan", "ctrlz"].forEach(function(id){
         if (typeof mu[id] === "number" && isFinite(mu[id]))
           skillUses[c][id] = Math.max(0, Math.min(9, mu[id] | 0));
       });
@@ -16942,7 +17105,7 @@ function showResult(){
    100均の紐. Online, the choice is sent to the opponent and both
    terminals apply the same thing; the host's settled state then
    confirms skill uses, fried stones and the double action. */
-var ACTIVE_SKILLS = ["hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "odm", "chain", "slowbeam", "boogie", "deme", "kaguya", "ben", "tobari", "deathgame", "sukuna", "godhand", "goemon", "conan", "ctrlz"]; // あべこべ is a switch, not a once-per-round activation // バット / 龍の舞 / 酔拳 / HP / 土遁・土流壁 / 伸縮自在の愛 are passive: always on
+var ACTIVE_SKILLS = ["hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "odm", "chain", "slowbeam", "boogie", "deme", "kaguya", "ben", "tobari", "deathgame", "sukuna", "godhand", "grass", "goemon", "conan", "ctrlz"]; // あべこべ is a switch, not a once-per-round activation // バット / 龍の舞 / 酔拳 / HP / 土遁・土流壁 / 伸縮自在の愛 are passive: always on
 var skillBarSig = "";
 function ownSelectable(color){
   return stones.filter(function(s){
@@ -17192,6 +17355,11 @@ function availableActiveSkills(color){
          side cannot call it */
       return !kakiSealed[color] &&
              ownSelectable(color).some(function(s){ return !s.godHand; });
+    if (id === "grass")
+      /* set one grass block on a grid cell, then flick as normal;
+         a sealed side cannot craft, and there must be a cell
+         free of stones, rifts and fingers to set it on */
+      return !kakiSealed[color] && grassAnyCell();
     if (id === "goemon")
       /* cut one straight rift into the board, once per match;
          a sealed side cannot draw the blade */
@@ -17328,6 +17496,8 @@ function guidanceText(){
         : "入れ替える自分のコマをタップ");
     if (skillSelect.skillId === "deme")
       return who + "相手を集める場所をタップ（ドラッグで調整、離すと吸引）";
+    if (skillSelect.skillId === "grass")
+      return who + "草ブロックを置くマスをタップ（ドラッグで調整、離すと置く）";
     if (skillSelect.skillId === "goemon")
       return who + (skillSelect.longPressed
         ? "指を動かして直線に切ってね（5マスまで・離すと斬る）"
@@ -18768,6 +18938,516 @@ function drawGoemonFx(t){
   ctx.restore();
 }
 
+
+/* ---- 草ブロック ----
+   Rare, once per round, on your own turn: set one grass block
+   on a single grid cell of the board (the 12x12 cells between
+   the grid lines), then flick as normal — placing it does not
+   spend the turn. The block stands for the rest of the round
+   as a plain obstacle: any stone that runs into it, ally or
+   enemy, bounces off like a wall, and the aim guide shows the
+   reflection. It cannot be set off the field, on a stone, on
+   a rift, or on one of 宿儺's fingers; if 大筒木カグヤ turns
+   the world and the cell ends up outside the new field, the
+   block goes with the old world. Scripted flights keep their
+   own rules through it — the gum's ride home, 死亡遊戯's hunt,
+   the spear, the car, the dance and a home-run flight pass
+   over or through — while 立体機動装置 reflects off it like
+   any other wall. Online the cell travels with the action and
+   the host's settled state carries the blocks, so both players
+   and every spectator see the same cube. */
+function grassCellRect(col, row){
+  return {x:GRID_LO + col * GRID_STEP, y:GRID_LO + row * GRID_STEP,
+          w:GRID_STEP, h:GRID_STEP};
+}
+function grassCellCenter(col, row){
+  return {x:GRID_LO + (col + 0.5) * GRID_STEP,
+          y:GRID_LO + (row + 0.5) * GRID_STEP};
+}
+function grassCellAtPoint(x, y){
+  return {col:Math.floor((x - GRID_LO) / GRID_STEP),
+          row:Math.floor((y - GRID_LO) / GRID_STEP)};
+}
+function grassCellInsideField(col, row, shape){
+  var r = grassCellRect(col, row);
+  return fieldContains(r.x, r.y, 0, shape) &&
+         fieldContains(r.x + r.w, r.y, 0, shape) &&
+         fieldContains(r.x, r.y + r.h, 0, shape) &&
+         fieldContains(r.x + r.w, r.y + r.h, 0, shape);
+}
+function pointRectDist(x, y, r){
+  var dx = Math.max(r.x - x, 0, x - (r.x + r.w));
+  var dy = Math.max(r.y - y, 0, y - (r.y + r.h));
+  return Math.hypot(dx, dy);
+}
+function segsCross(a, b, c, d){
+  function cross(o, p, q){
+    return (p.x - o.x) * (q.y - o.y) - (p.y - o.y) * (q.x - o.x);
+  }
+  var d1 = cross(c, d, a), d2 = cross(c, d, b);
+  var d3 = cross(a, b, c), d4 = cross(a, b, d);
+  return ((d1 > 0) !== (d2 > 0)) && ((d3 > 0) !== (d4 > 0));
+}
+function segRectDist(x1, y1, x2, y2, r){
+  var a = {x:x1, y:y1}, b = {x:x2, y:y2};
+  var corners = [{x:r.x, y:r.y}, {x:r.x + r.w, y:r.y},
+                 {x:r.x + r.w, y:r.y + r.h}, {x:r.x, y:r.y + r.h}];
+  if (pointRectDist(x1, y1, r) === 0 ||
+      pointRectDist(x2, y2, r) === 0) return 0;
+  var best = Math.min(pointRectDist(x1, y1, r),
+                      pointRectDist(x2, y2, r));
+  for (var i = 0; i < 4; i++){
+    var c = corners[i], d = corners[(i + 1) % 4];
+    if (segsCross(a, b, c, d)) return 0;
+    best = Math.min(best,
+      segDist(c.x, c.y, a, b).d,
+      segDist(a.x, a.y, c, d).d,
+      segDist(b.x, b.y, c, d).d);
+  }
+  return best;
+}
+/* why a cell cannot take the block, or null when it can */
+function grassCellProblem(col, row){
+  if (typeof col !== "number" || typeof row !== "number" ||
+      col !== Math.floor(col) || row !== Math.floor(row) ||
+      col < 0 || col > 11 || row < 0 || row > 11)
+    return "盤外には置けないよ";
+  if (!grassCellInsideField(col, row))
+    return "フィールドの外には置けないよ";
+  var i, r = grassCellRect(col, row);
+  for (i = 0; i < grassBlocks.length; i++)
+    if (grassBlocks[i].col === col && grassBlocks[i].row === row)
+      return "もうブロックがあるよ";
+  for (i = 0; i < stones.length; i++){
+    var st = stones[i];
+    if (st.alive &&
+        pointRectDist(st.x, st.y, r) < (st.r || R) - 2)
+      return "コマと重なってるよ";
+  }
+  for (i = 0; i < rifts.length; i++)
+    if (segRectDist(rifts[i].x1, rifts[i].y1,
+                    rifts[i].x2, rifts[i].y2, r) <= RIFT_HALF)
+      return "裂け目と重なってるよ";
+  for (i = 0; i < sukunaFingers.length; i++){
+    var f = sukunaFingers[i];
+    if (!f.taken && pointRectDist(f.x, f.y, r) < 24)
+      return "宿儺の指と重なってるよ";
+  }
+  return null;
+}
+function grassCellOk(col, row){ return !grassCellProblem(col, row); }
+function grassAnyCell(){
+  for (var row = 0; row < 12; row++)
+    for (var col = 0; col < 12; col++)
+      if (grassCellOk(col, row)) return true;
+  return false;
+}
+function cleanGrassBlock(raw){
+  if (!raw || typeof raw !== "object") return null;
+  var col = raw.col, row = raw.row;
+  if (typeof col !== "number" || typeof row !== "number" ||
+      !isFinite(col) || !isFinite(row)) return null;
+  col = Math.floor(col); row = Math.floor(row);
+  if (col < 0 || col > 11 || row < 0 || row > 11) return null;
+  if (raw.owner !== "black" && raw.owner !== "white") return null;
+  return {col:col, row:row, owner:raw.owner,
+          seed:(typeof raw.seed === "number" && isFinite(raw.seed))
+            ? (raw.seed >>> 0) : 0,
+          t0:0};
+}
+function grassSound(){ // ポンッ: a soft thud with a wooden knock on top
+  if (!soundOn) return;
+  var ac = audio(); if (!ac) return;
+  var t = ac.currentTime;
+  var o = ac.createOscillator(), g = ac.createGain();
+  o.type = "sine";
+  o.frequency.setValueAtTime(540, t);
+  o.frequency.exponentialRampToValueAtTime(170, t + 0.13);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.3, t + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+  o.connect(g); g.connect(masterGain);
+  o.start(t); o.stop(t + 0.22);
+  var o2 = ac.createOscillator(), g2 = ac.createGain();
+  o2.type = "triangle";
+  o2.frequency.setValueAtTime(1180, t);
+  o2.frequency.exponentialRampToValueAtTime(760, t + 0.06);
+  g2.gain.setValueAtTime(0.12, t);
+  g2.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+  o2.connect(g2); g2.connect(masterGain);
+  o2.start(t); o2.stop(t + 0.1);
+  var len = Math.floor(ac.sampleRate * 0.07);
+  var buf = ac.createBuffer(1, len, ac.sampleRate);
+  var d = buf.getChannelData(0);
+  for (var i = 0; i < len; i++)
+    d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.6);
+  var src = ac.createBufferSource(); src.buffer = buf;
+  var f = ac.createBiquadFilter(); f.type = "lowpass";
+  f.frequency.value = 900;
+  var g3 = ac.createGain(); g3.gain.value = 0.16;
+  src.connect(f); f.connect(g3); g3.connect(masterGain);
+  src.start(t); src.stop(t + 0.09);
+}
+function activateGrass(color, col, row, send, trusted, seedOpt){
+  if (phase !== "aim" || turn !== color || renseiState) return false;
+  if (kakiSealed[color]) return false;
+  if (skillUsesLeft(color, "grass") <= 0) return false;
+  if (!trusted && !grassCellOk(col, row)) return false;
+  if (trusted){
+    /* the sender already judged the cell on their board; here
+       only the hard bounds are re-checked so a hair of drift
+       cannot make the block exist on one terminal only */
+    var clean = cleanGrassBlock({col:col, row:row, owner:color});
+    if (!clean || !grassCellInsideField(clean.col, clean.row))
+      return false;
+    col = clean.col; row = clean.row;
+    if (grassBlocks.some(function(b){
+          return b.col === col && b.row === row; }))
+      return false;
+  }
+  skillUses[color].grass++;
+  skillSelect = null; aiming = null; cpuGrassPreview = null;
+  var block = {col:col, row:row, owner:color,
+               seed:(typeof seedOpt === "number" && isFinite(seedOpt))
+                 ? (seedOpt >>> 0)
+                 : Math.floor(Math.random() * 4294967296) >>> 0,
+               t0:performance.now()};
+  grassBlocks.push(block);
+  var c = grassCellCenter(col, row);
+  grassFx.push({x:c.x, y:c.y, t0:performance.now(),
+                seed:block.seed, vanish:false});
+  if (grassFx.length > 6) grassFx.shift();
+  resolveGrassOverlaps(); // a drifted stone steps off the cube
+  if (send && isOnline() && conn && conn.open)
+    conn.send({type:"grass", round:roundNum,
+               shots:shotsTaken[color],
+               col:col, row:row, seed:block.seed});
+  grassSound();
+  if (mode === "local" || color === myColor){
+    try{ if (navigator.vibrate) navigator.vibrate(24); }
+    catch(e){}
+  }
+  updateStatus(); // the flick turn continues, unspent
+  return true;
+}
+/* the cube itself: green top face, dirt sides with the green
+   fringe hanging over the top edge, pixel speckles throughout */
+function drawGrassCube(cx, cy, size, seed, alpha, scale){
+  var w = size * 0.94 * (scale || 1);
+  ctx.save();
+  ctx.globalAlpha = alpha == null ? 1 : alpha;
+  ctx.translate(cx, cy);
+  /* soft shadow the cube sits in */
+  ctx.beginPath();
+  ctx.ellipse(0, w * 0.44, w * 0.52, w * 0.13, 0, 0, 6.29);
+  ctx.fillStyle = "rgba(40,26,10,.28)"; ctx.fill();
+  var faces = [
+    {pts:[[-.5,-.26],[0,-.5],[.5,-.26],[0,-.02]], fill:"#5cb531",
+     dots:["#7ed957", "#4c9a28", "#69c93e"]},
+    {pts:[[-.5,-.26],[0,-.02],[0,.46],[-.5,.22]], fill:"#8a5a33",
+     dots:["#a9743f", "#6e451f", "#96683a"]},
+    {pts:[[.5,-.26],[0,-.02],[0,.46],[.5,.22]], fill:"#6e451f",
+     dots:["#8a5a33", "#54340f", "#7a4e28"]}
+  ];
+  faces.forEach(function(face, fi){
+    ctx.beginPath();
+    face.pts.forEach(function(pt, i){
+      if (i === 0) ctx.moveTo(pt[0] * w, pt[1] * w);
+      else ctx.lineTo(pt[0] * w, pt[1] * w);
+    });
+    ctx.closePath();
+    ctx.fillStyle = face.fill; ctx.fill();
+    ctx.save(); ctx.clip();
+    /* pixel speckles, seeded so the cube never shimmers */
+    var o = face.pts[0],
+        e1 = [face.pts[1][0] - o[0], face.pts[1][1] - o[1]],
+        e2 = [face.pts[3][0] - o[0], face.pts[3][1] - o[1]];
+    for (var i = 0; i < 30; i++){
+      var u = riftRand(seed, fi * 97 + i * 2);
+      var v = riftRand(seed, fi * 97 + i * 2 + 1);
+      var px = (o[0] + e1[0] * u + e2[0] * v) * w;
+      var py = (o[1] + e1[1] * u + e2[1] * v) * w;
+      ctx.fillStyle = face.dots[i % 3];
+      ctx.fillRect(px, py, w * 0.075, w * 0.075);
+    }
+    ctx.restore();
+    ctx.strokeStyle = "rgba(37,48,74,.9)"; ctx.lineWidth = 3.4;
+    ctx.lineJoin = "round"; ctx.stroke();
+  });
+  /* the green fringe hanging over both dirt faces */
+  [[-1, "#4c9a28"], [1, "#3f8520"]].forEach(function(side){
+    var sx = side[0];
+    ctx.beginPath();
+    ctx.moveTo(sx * .5 * w, -.26 * w);
+    ctx.lineTo(0, -.02 * w);
+    var teeth = 5;
+    for (var i = teeth; i >= 0; i--){
+      var q = i / teeth;
+      var ex = sx * .5 * w * q;
+      var ey = (-.02 - .24 * q) * w;
+      var depth = (0.09 + riftRand(seed, 400 + (sx > 0 ? 20 : 0) + i) * 0.09) * w;
+      ctx.lineTo(ex, ey + depth);
+      if (i > 0){
+        var q2 = (i - 0.5) / teeth;
+        ctx.lineTo(sx * .5 * w * q2,
+                   (-.02 - .24 * q2) * w + depth * 0.45);
+      }
+    }
+    ctx.closePath();
+    ctx.fillStyle = side[1]; ctx.fill();
+  });
+  ctx.restore();
+}
+function drawGrassBlocks(t){
+  grassBlocks.forEach(function(b){
+    var c = grassCellCenter(b.col, b.row);
+    var age = b.t0 ? (t - b.t0) / 300 : 1;
+    var scale = 1;
+    if (age < 1 && !reducedMotion){
+      /* ポンッ: drops in a touch oversized, then settles */
+      var q = Math.max(0, age);
+      scale = 0.55 + 0.55 * (1 - Math.pow(1 - q, 3)) -
+              0.1 * Math.sin(q * Math.PI);
+    }
+    drawGrassCube(c.x, c.y, GRID_STEP, b.seed, 1, scale);
+  });
+}
+/* choosing the cell: every cell the block could stand on is
+   washed green, and the cell under the finger shows the cube
+   itself — or a red wash and a cross where it cannot go */
+function drawGrassSelect(t){
+  var cell = null, pink = false;
+  if (skillSelect && skillSelect.skillId === "grass" &&
+      phase === "aim" && skillSelect.point)
+    cell = grassCellAtPoint(skillSelect.point.x,
+                            skillSelect.point.y);
+  else if (cpuGrassPreview){
+    cell = {col:cpuGrassPreview.col, row:cpuGrassPreview.row};
+    pink = true;
+  }
+  if (skillSelect && skillSelect.skillId === "grass" &&
+      phase === "aim"){
+    ctx.save();
+    for (var row = 0; row < 12; row++)
+      for (var col = 0; col < 12; col++){
+        if (!grassCellOk(col, row)) continue;
+        var r = grassCellRect(col, row);
+        ctx.fillStyle = "rgba(92,181,49,.16)";
+        ctx.fillRect(r.x + 2, r.y + 2, r.w - 4, r.h - 4);
+        ctx.strokeStyle = "rgba(63,133,32,.45)";
+        ctx.lineWidth = 2.4;
+        ctx.strokeRect(r.x + 2, r.y + 2, r.w - 4, r.h - 4);
+      }
+    ctx.restore();
+  }
+  if (!cell) return;
+  var problem = grassCellProblem(cell.col, cell.row);
+  var rect = grassCellRect(
+    Math.max(0, Math.min(11, cell.col)),
+    Math.max(0, Math.min(11, cell.row)));
+  var c = {x:rect.x + rect.w / 2, y:rect.y + rect.h / 2};
+  ctx.save();
+  if (problem){
+    ctx.fillStyle = "rgba(217,53,44,.30)";
+    ctx.fillRect(rect.x + 2, rect.y + 2, rect.w - 4, rect.h - 4);
+    ctx.strokeStyle = "rgba(217,53,44,.95)"; ctx.lineWidth = 5;
+    ctx.strokeRect(rect.x + 2, rect.y + 2, rect.w - 4, rect.h - 4);
+    ctx.beginPath();
+    ctx.moveTo(rect.x + 22, rect.y + 22);
+    ctx.lineTo(rect.x + rect.w - 22, rect.y + rect.h - 22);
+    ctx.moveTo(rect.x + rect.w - 22, rect.y + 22);
+    ctx.lineTo(rect.x + 22, rect.y + rect.h - 22);
+    ctx.strokeStyle = "rgba(255,244,214,.95)"; ctx.lineWidth = 7;
+    ctx.lineCap = "round"; ctx.stroke();
+  } else {
+    var pulse = reducedMotion ? 1
+      : 1 + Math.sin(t / 150) * 0.035;
+    drawGrassCube(c.x, c.y, GRID_STEP, 1234567,
+                  pink ? 0.8 : 0.88, pulse);
+    ctx.strokeStyle = pink ? "rgba(217,70,239,.95)"
+                           : "rgba(255,250,235,.95)";
+    ctx.lineWidth = 4.5;
+    ctx.setLineDash([14, 10]);
+    ctx.lineDashOffset = reducedMotion ? 0 : -t / 22;
+    ctx.strokeRect(rect.x + 2, rect.y + 2, rect.w - 4, rect.h - 4);
+    ctx.setLineDash([]);
+  }
+  ctx.restore();
+  if (pink)
+    drawStoneBadge({x:c.x, y:c.y, r:52}, "草ブロック", "#86198f", 44);
+  else if (!problem)
+    drawStoneBadge({x:c.x, y:c.y, r:52}, "ここに置く！", "#2f6b16", 44);
+}
+function drawGrassFx(t){
+  grassFx = grassFx.filter(function(fx){ return t - fx.t0 < 650; });
+  grassFx.forEach(function(fx){
+    var prog = Math.min(1, (t - fx.t0) / 650);
+    ctx.save();
+    if (!fx.vanish){
+      ctx.beginPath();
+      ctx.arc(fx.x, fx.y, 30 + prog * 74, 0, 6.29);
+      ctx.strokeStyle = "rgba(92,181,49," + 0.8 * (1 - prog) + ")";
+      ctx.lineWidth = 6 - prog * 3.4; ctx.stroke();
+    }
+    /* little square crumbs, green and dirt, kicked up on
+       landing or crumbling away with the old world */
+    if (!reducedMotion){
+      for (var i = 0; i < 16; i++){
+        var ang = riftRand(fx.seed, 700 + i) * 6.283;
+        var dist = prog * (54 + riftRand(fx.seed, 760 + i) * 74);
+        var px = fx.x + Math.cos(ang) * dist;
+        var py = fx.y + Math.sin(ang) * dist * 0.7 -
+                 (fx.vanish ? -prog * prog * 66
+                            : Math.sin(prog * Math.PI) * 34);
+        var sz = 9 * (1 - prog * 0.55);
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(ang + prog * 2.4);
+        ctx.globalAlpha = 0.95 * (1 - prog);
+        ctx.fillStyle = i % 3 === 0 ? "#5cb531"
+                      : i % 3 === 1 ? "#8a5a33" : "#a9743f";
+        ctx.fillRect(-sz / 2, -sz / 2, sz, sz);
+        ctx.restore();
+      }
+    }
+    ctx.restore();
+  });
+}
+/* circle against the cube: the push-out normal and depth, or
+   null when the stone is clear of every block */
+function grassCircleHit(s){
+  var best = null, r = s.r || R;
+  grassBlocks.forEach(function(b){
+    var rect = grassCellRect(b.col, b.row);
+    var cx = Math.max(rect.x, Math.min(rect.x + rect.w, s.x));
+    var cy = Math.max(rect.y, Math.min(rect.y + rect.h, s.y));
+    var dx = s.x - cx, dy = s.y - cy;
+    var d2 = dx * dx + dy * dy;
+    if (d2 > 0){
+      if (d2 >= r * r) return;
+      var d = Math.sqrt(d2);
+      var hit = {nx:dx / d, ny:dy / d, pen:r - d, block:b};
+      if (!best || hit.pen > best.pen) best = hit;
+      return;
+    }
+    /* centre inside the cube: out through the nearest face */
+    var exits = [
+      {nx:-1, ny:0, pen:s.x - rect.x + r},
+      {nx:1, ny:0, pen:rect.x + rect.w - s.x + r},
+      {nx:0, ny:-1, pen:s.y - rect.y + r},
+      {nx:0, ny:1, pen:rect.y + rect.h - s.y + r}
+    ];
+    exits.sort(function(a, b2){ return a.pen - b2.pen; });
+    var inside = {nx:exits[0].nx, ny:exits[0].ny,
+                  pen:exits[0].pen, block:b};
+    if (!best || inside.pen > best.pen) best = inside;
+  });
+  return best;
+}
+function grassScriptedFlight(s){
+  /* flights with their own script pass over or through the
+     cube; everything else in ordinary physics bounces */
+  return s.driving || s.airT > 0 || isOdmStone(s) ||
+         isRyuOrbiting(s) || isLoveReturning(s) ||
+         isSpearMember(s) ||
+         !!(deathShot && s.id === deathShot.stoneId &&
+            !deathShot.hitDone);
+}
+function collideGrassBlocks(){
+  if (!grassBlocks.length) return;
+  stones.forEach(function(s){
+    if (!s.alive || s.falling || grassScriptedFlight(s)) return;
+    var hit = grassCircleHit(s);
+    if (!hit) return;
+    s.x += hit.nx * (hit.pen + 0.5);
+    s.y += hit.ny * (hit.pen + 0.5);
+    var vn = s.vx * hit.nx + s.vy * hit.ny;
+    if (vn < 0){
+      /* a real hit bounces; a gentle press (a taut rope, the
+         覇王色 aura) just rests against the cube, so the turn
+         can still settle with a stone leaning on it */
+      var rest = vn < -90 ? GRASS_REST : 0;
+      s.vx -= (1 + rest) * vn * hit.nx;
+      s.vy -= (1 + rest) * vn * hit.ny;
+      var tx = -hit.ny, ty = hit.nx;
+      var vt = s.vx * tx + s.vy * ty;
+      s.spin = (s.spin || 0) + vt * 0.004;
+      s.batLaunch = null; // the cube stops a home run cold
+      if (vn < -170){
+        clack(Math.min(1, -vn / 950), 0.65);
+        impactFx.push({x:s.x - hit.nx * (s.r || R),
+                       y:s.y - hit.ny * (s.r || R),
+                       t0:performance.now(),
+                       mag:Math.min(1, -vn / 1100)});
+        if (impactFx.length > 8) impactFx.shift();
+      }
+    }
+  });
+}
+/* stones teleported onto the cube (デメちゃん's gather, a
+   drifted online board) step off it to the nearest face */
+function resolveGrassOverlaps(){
+  if (!grassBlocks.length) return;
+  stones.forEach(function(s){
+    if (!s.alive || s.falling || grassScriptedFlight(s)) return;
+    var hit = grassCircleHit(s);
+    if (hit){
+      s.x += hit.nx * (hit.pen + 0.5);
+      s.y += hit.ny * (hit.pen + 0.5);
+    }
+  });
+}
+/* ray against the cube grown by the stone's radius: where the
+   centre would meet it, and the face it meets, for the guide */
+function grassRayHit(x, y, ux, uy, r, maxDist){
+  var best = null;
+  grassBlocks.forEach(function(b){
+    var rect = grassCellRect(b.col, b.row);
+    var minX = rect.x - r, maxX = rect.x + rect.w + r;
+    var minY = rect.y - r, maxY = rect.y + rect.h + r;
+    var t0 = 0, t1 = maxDist, nx = 0, ny = 0;
+    if (Math.abs(ux) < 1e-9){
+      if (x < minX || x > maxX) return;
+    } else {
+      var ta = (minX - x) / ux, tb = (maxX - x) / ux;
+      var faceNx = ux > 0 ? -1 : 1;
+      if (ta > tb){ var tmp = ta; ta = tb; tb = tmp; }
+      if (ta > t0){ t0 = ta; nx = faceNx; ny = 0; }
+      t1 = Math.min(t1, tb);
+      if (t0 > t1) return;
+    }
+    if (Math.abs(uy) < 1e-9){
+      if (y < minY || y > maxY) return;
+    } else {
+      var tc = (minY - y) / uy, td = (maxY - y) / uy;
+      var faceNy = uy > 0 ? -1 : 1;
+      if (tc > td){ var tmp2 = tc; tc = td; td = tmp2; }
+      if (tc > t0){ t0 = tc; nx = 0; ny = faceNy; }
+      t1 = Math.min(t1, td);
+      if (t0 > t1) return;
+    }
+    if (t0 <= 0 || t0 > maxDist) return;
+    if (!best || t0 < best.dist)
+      best = {dist:t0, nx:nx, ny:ny, block:b};
+  });
+  return best;
+}
+/* 大筒木カグヤ turned the world: a block whose cell is no
+   longer wholly on the field crumbles away with the old one */
+function pruneGrassBlocks(){
+  if (!grassBlocks.length) return;
+  var kept = [];
+  grassBlocks.forEach(function(b){
+    if (grassCellInsideField(b.col, b.row)){ kept.push(b); return; }
+    var c = grassCellCenter(b.col, b.row);
+    grassFx.push({x:c.x, y:c.y, t0:performance.now(),
+                  seed:b.seed, vanish:true});
+  });
+  if (grassFx.length > 6)
+    grassFx.splice(0, grassFx.length - 6);
+  grassBlocks = kept;
+}
+
 /* ---- 成る ----
    Designate one ally as the promotion candidate. The moment it
    enters the opponent's three ranks it flips into a shogi piece
@@ -18918,6 +19598,7 @@ function updateBoogie(dt){
     solveChains(); // links end exactly taut, never stretched
     stones.forEach(function(st){ st.vx = 0; st.vy = 0; });
     boogieFx = null;
+    resolveGrassOverlaps();
     /* swapped into a rift: they fall before the flick */
     if (!maybeRiftSettle()){
       phase = "aim"; // the normal flick turn, unspent
@@ -19271,6 +19952,7 @@ function updateDeme(dt){
       checkPromotion(s); // gathered into the zone: it flips
     });
     demeFx = null;
+    resolveGrassOverlaps(); // gathered onto the cube: step off it
     /* gathered into a rift: they fall before the flick */
     if (!maybeRiftSettle()){
       phase = "aim"; // the normal flick turn, unspent
@@ -19535,6 +20217,7 @@ function activateKaguya(color, send, shapeOpt){
   skillUses[color].kaguya++;
   skillSelect = null; aiming = null;
   fieldShape = shape;
+  pruneGrassBlocks(); // 草ブロック outside the new world is gone
   kaguyaFx = {color:color, shape:shape, t:0,
               dur:reducedMotion ? 0.6 : 1.25};
   phase = "kaguya";
@@ -20164,6 +20847,9 @@ function captureUndoState(){
               chosen:!!r.chosen};
     }),
     rifts:undoDeep(rifts),
+    grassBlocks:grassBlocks.map(function(b){
+      return {col:b.col, row:b.row, owner:b.owner, seed:b.seed};
+    }),
     sukunaFingers:undoDeep(sukunaFingers),
     sukunaCollected:{black:sukunaCollected.black,
                      white:sukunaCollected.white},
@@ -20322,6 +21008,18 @@ function cleanUndoSnap(raw){
               seed:(typeof mr.seed === "number" && isFinite(mr.seed))
                 ? (mr.seed >>> 0) : 0};
     }).filter(function(r){ return !!r; });
+  snap.grassBlocks = [];
+  if (Array.isArray(raw.grassBlocks))
+    snap.grassBlocks = raw.grassBlocks.slice(0, 6)
+      .map(cleanGrassBlock)
+      .filter(function(b){
+        return !!b &&
+          grassCellInsideField(b.col, b.row, snap.fieldShape);
+      })
+      .filter(function(b, i, arr){
+        return arr.findIndex(function(o){
+          return o.col === b.col && o.row === b.row; }) === i;
+      });
   snap.sukunaFingers = [];
   if (Array.isArray(raw.sukunaFingers))
     snap.sukunaFingers = raw.sukunaFingers.slice(0, 6)
@@ -20399,6 +21097,11 @@ function canCtrlZ(color){
 function restoreUndoBoard(snap){
   fieldShape = snap.fieldShape;
   rifts = undoDeep(snap.rifts);
+  /* the cube rewinds with the rest of the furniture: placed in
+     the undone turn it is gone, standing before it it is back */
+  grassBlocks = undoDeep(snap.grassBlocks || []);
+  grassBlocks.forEach(function(b){ b.t0 = 0; });
+  cpuGrassPreview = null;
   chains = undoDeep(snap.chains);
   ropes.forEach(function(r, i){
     var mr = snap.ropes[i];
@@ -21461,6 +22164,13 @@ function applyRemoteSkillAction(msg, sender){
     activateSukuna(sender, false, msg.fingers, msg.seed);
     return true;
   }
+  if (msg.type === "grass"){
+    if (phase !== "aim" || turn !== sender) return false;
+    /* the cell travels with the action, so the cube lands on
+       the same square on both terminals and for spectators */
+    activateGrass(sender, msg.col, msg.row, false, true, msg.seed);
+    return true;
+  }
   if (msg.type === "goemon"){
     if (phase !== "aim" || turn !== sender) return false;
     /* the cut's endpoints, seed and shove landing spots travel,
@@ -21542,7 +22252,7 @@ var CPU_SKILL_VALUE = {
   tenhou:1000, hidden:96, burst:92, gungnir:90, jet:88, wild:84, lifeline:80,
   rensei:78, atfield:76, naru:74, hammer:72, ryu:74, bat:82, suiken:80, hp:72, doton:86, bungee:90, odm:89, mashi:66, kaki:56,
   brake:44, danshari:18, kin:76, chain:88, telepathy:76, slowbeam:87, boogie:88, deme:90, kaguya:88, ben:84, tobari:86,
-  deathgame:91, abekobe:85, sukuna:89, godhand:87, goemon:90,
+  deathgame:91, abekobe:85, sukuna:89, godhand:87, grass:72, goemon:90,
   busoshoku:64, haoshoku:88, kenbunshoku:60, conan:86, ctrlz:88
 };
 function cpuSkillValue(id){
@@ -22065,6 +22775,85 @@ function cpuGoemon(plan){
       if (epoch !== roundEpoch) return;
       if (phase === "aim" && turn === "white") cpuShot();
     }, (reducedMotion ? 900 : 1750));
+  }, telepathyActive("black") ? 900 : 620);
+  return true;
+}
+/* 草ブロック: the CPU sets the cube as a backstop behind its
+   own edge-side stone, where a knock toward the fall line
+   bounces back in; failing that, as a plug on the line between
+   a foe and its stones, or holding the middle. A cell sitting
+   on its own shooting lines is worth less, not more. */
+function cpuGrassPlan(){
+  var mine = stones.filter(function(st){
+    return st.alive && st.color === "white";
+  });
+  var foes = stones.filter(function(st){
+    return st.alive && st.color === "black" && !st.kaki;
+  });
+  if (!mine.length) return null;
+  var best = null;
+  for (var row = 0; row < 12; row++)
+    for (var col = 0; col < 12; col++){
+      if (!grassCellOk(col, row)) continue;
+      var c = grassCellCenter(col, row);
+      var score = Math.random() * 0.08;
+      mine.forEach(function(m){
+        var ed = fieldEdgeDist(m.x, m.y);
+        if (ed < 430){
+          /* the backstop spot: just past the stone, toward the
+             fall line it would be knocked over */
+          var n = fieldNormalAt(m.x, m.y);
+          var bx = m.x + n.x * 125, by = m.y + n.y * 125;
+          var d = Math.hypot(c.x - bx, c.y - by);
+          score += Math.max(0, 270 - d) / 270 *
+                   (430 - ed) / 430 * 3.2;
+        }
+        /* a plug between this stone and the nearest foe */
+        foes.forEach(function(f){
+          var sd = segDist(c.x, c.y, m, f).d;
+          var md = Math.hypot(f.x - m.x, f.y - m.y);
+          if (md > 240 && md < 760 && sd < 85)
+            score += 0.55 * (1 - sd / 85);
+        });
+      });
+      /* holding the middle still counts for the judgement */
+      var cd = Math.hypot(c.x - BOARD_W / 2, c.y - BOARD_H / 2);
+      if (cd < 320) score += 0.35 * (1 - cd / 320);
+      /* never plug its own best shooting lines */
+      mine.forEach(function(m){
+        foes.forEach(function(f){
+          var dx = f.x - m.x, dy = f.y - m.y;
+          var dist = Math.hypot(dx, dy) || 1;
+          var t = ((c.x - m.x) * dx + (c.y - m.y) * dy) /
+                  (dist * dist);
+          if (t > 0.12 && t < 0.88 &&
+              segDist(c.x, c.y, m, f).d < 80)
+            score -= 1.1;
+        });
+      });
+      if (!best || score > best.score)
+        best = {col:col, row:row, score:score};
+    }
+  return best;
+}
+function cpuGrass(plan){
+  if (!plan) return false;
+  /* the chosen cell is telegraphed briefly, then the cube
+     lands and the CPU flicks as normal */
+  cpuGrassPreview = {col:plan.col, row:plan.row};
+  updateStatus();
+  var epoch = roundEpoch;
+  setTimeout(function(){
+    if (epoch !== roundEpoch) return;
+    cpuGrassPreview = null;
+    if (mode !== "cpu" || phase !== "aim" || turn !== "white"){
+      updateStatus(); return;
+    }
+    activateGrass("white", plan.col, plan.row, false);
+    cpuTimer = setTimeout(function(){
+      if (epoch !== roundEpoch) return;
+      if (phase === "aim" && turn === "white") cpuShot();
+    }, 620);
   }, telepathyActive("black") ? 900 : 620);
   return true;
 }
@@ -22597,6 +23386,14 @@ function cpuShot(){
       var collectPlan = cpuSukunaCollectPlan();
       if (collectPlan && cpuSukunaCollect(collectPlan)) return;
     }
+    if (avail.indexOf("grass") >= 0){
+      var grassPlan = cpuGrassPlan();
+      if (grassPlan &&
+          (grassPlan.score >= 1.15 ||
+           (remainingTurns() <= 4 && grassPlan.score >= 0.62) ||
+           (remainingTurns() <= 2 && grassPlan.score >= 0.3)) &&
+          Math.random() < 0.92 && cpuGrass(grassPlan)) return;
+    }
     if (avail.indexOf("rensei") >= 0 &&
         aliveCount("white") >= 4 &&
         aliveCount("black") <= 2 && remainingTurns() > 1 &&
@@ -22722,6 +23519,12 @@ function cpuShot(){
           if (Math.hypot(s.x - qx, s.y - qy) < (s.r || R) + (m.r || R) + 9) block += 260;
         }
       });
+      /* 草ブロック on the line: the shot bounces off the cube
+         long before it reaches the foe */
+      if (grassBlocks.length &&
+          grassRayHit(m.x, m.y, dx / dist, dy / dist,
+                      m.r || R, dist))
+        block += 460;
       var edgeDist = Math.max(0, fieldEdgeDist(f.x, f.y));
       var loveReady = hasSkill("white", "bungee") && !m.kaki;
       var score = cpuComboTrade && !m.kaki
@@ -22944,7 +23747,17 @@ canvas.addEventListener("pointerdown", function(e){
     return;
   }
   if (skillSelect && myTurn()){
-    if (skillSelect.skillId === "deme"){
+    if (skillSelect.skillId === "grass"){
+      /* tap sets the cell, drag adjusts it, release places the
+         block; the preview follows the finger cell by cell */
+      skillSelect.point = toBoard(e);
+      skillSelect.dragging = true;
+      skillSelect.pointerId = e.pointerId;
+      skillSelect.hint = "";
+      tick(1, 980);
+      updateStatus();
+      try{ canvas.setPointerCapture(e.pointerId); }catch(err){}
+    } else if (skillSelect.skillId === "deme"){
       /* tap sets the gather spot, drag adjusts it, release sucks;
          the spot is clamped inside the board, never off the edge */
       skillSelect.point = demeClampPoint(toBoard(e).x, toBoard(e).y);
@@ -23041,6 +23854,15 @@ canvas.addEventListener("pointerdown", function(e){
   e.preventDefault();
 });
 canvas.addEventListener("pointermove", function(e){
+  if (skillSelect && skillSelect.skillId === "grass" &&
+      (!skillSelect.dragging ||
+       e.pointerId === skillSelect.pointerId)){
+    /* the ghost cube follows the finger (or the mouse, before
+       the press) from cell to cell */
+    skillSelect.point = toBoard(e);
+    if (skillSelect.dragging) e.preventDefault();
+    return;
+  }
   if (skillSelect && skillSelect.skillId === "deme" &&
       skillSelect.dragging && e.pointerId === skillSelect.pointerId){
     var dp = toBoard(e);
@@ -23136,6 +23958,33 @@ function endAim(e, fireIt){
         death:!!(deathArmed && deathArmed.color === stone.color &&
                  deathArmed.stoneId === stone.id)});
 }
+function finishGrassPlace(e, fireIt){
+  if (!skillSelect || skillSelect.skillId !== "grass" ||
+      !skillSelect.dragging) return false;
+  if (e && e.pointerId !== undefined &&
+      e.pointerId !== skillSelect.pointerId) return true;
+  var pt = skillSelect.point;
+  skillSelect.dragging = false;
+  skillSelect.pointerId = null;
+  if (!fireIt || !pt){
+    updateStatus();
+    return true;
+  }
+  var cell = grassCellAtPoint(pt.x, pt.y);
+  var problem = grassCellProblem(cell.col, cell.row);
+  if (problem){
+    skillSelect.hint = problem;
+    tick(1, 620);
+    updateStatus();
+    return true;
+  }
+  if (!activateGrass(turn, cell.col, cell.row, true)){
+    skillSelect.hint = "今は使えないよ";
+    tick(1, 620);
+    updateStatus();
+  }
+  return true;
+}
 function finishDemePoint(e, fireIt){
   if (!skillSelect || skillSelect.skillId !== "deme" ||
       !skillSelect.dragging) return false;
@@ -23194,6 +24043,7 @@ function finishGoemonCut(e, fireIt){
   return true;
 }
 canvas.addEventListener("pointerup", function(e){
+  if (finishGrassPlace(e, true)) return;
   if (finishDemePoint(e, true)) return;
   if (finishGoemonCut(e, true)) return;
   if (skillSelect && skillSelect.skillId === "wild" && skillSelect.drawing){
@@ -23203,6 +24053,7 @@ canvas.addEventListener("pointerup", function(e){
   endAim(e, true);
 });
 canvas.addEventListener("pointercancel", function(e){
+  if (finishGrassPlace(e, false)) return;
   if (finishDemePoint(e, false)) return;
   if (finishGoemonCut(e, false)) return;
   if (skillSelect && skillSelect.skillId === "wild" && skillSelect.drawing){
@@ -23212,6 +24063,7 @@ canvas.addEventListener("pointercancel", function(e){
   endAim(e, false);
 });
 window.addEventListener("pointerup", function(e){
+  if (finishGrassPlace(e, true)) return;
   if (finishDemePoint(e, true)) return;
   if (finishGoemonCut(e, true)) return;
   if (skillSelect && skillSelect.skillId === "wild" && skillSelect.drawing){
@@ -23221,6 +24073,7 @@ window.addEventListener("pointerup", function(e){
   endAim(e, true);
 });
 window.addEventListener("pointercancel", function(e){
+  if (finishGrassPlace(e, false)) return;
   if (finishDemePoint(e, false)) return;
   if (finishGoemonCut(e, false)) return;
   if (skillSelect && skillSelect.skillId === "wild" && skillSelect.drawing){
@@ -23916,6 +24769,7 @@ function handleGameMessage(msg, fromSeat, fromName){
            msg.type === "tobari" || msg.type === "abekobe" ||
            msg.type === "ctrlz" ||
            msg.type === "sukuna" || msg.type === "goemon" ||
+           msg.type === "grass" ||
            msg.type === "odm" ||
            msg.type === "gungnirNotice" ||
            msg.type === "gungnirFizzle" ||
