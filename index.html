@@ -2637,7 +2637,7 @@ var SKILLS = [
    desc:"味方2個が合体して大きく重いコマになって、攻撃力は強くなる。耐久性は普通。"},
   {id:"matsuri", name:"狩りの祭典", rarity:"epic", weight:3.5,
    tag:"選択したラウンドのみ｜1回きり",
-   desc:"自分のコマの威力が15%上昇、相手のコマの威力が15%減少"},
+   desc:"自分のコマの威力が45%上昇、相手のコマの威力が30%減少"},
   {id:"donchan", name:"ドンちゃん騒ぎ", rarity:"epic", weight:3.5,
    tag:"自分の番に発動｜1ラウンド1回",
    desc:"画面上にリズムゲームが登場。赤い顔を青い顔に合わせてドンボタンを押す。10ドン貯めると虹色に光パワーが上がる。フルボッコだドン。"},
@@ -2651,7 +2651,7 @@ var SKILLS = [
    tag:"自分の番に発動｜1ラウンド1回",
    desc:"自分の通った道に闇の斬撃の演出、通った道の両方向にいる駒を吹き飛ばす。グングニルより強めで。"},
   {id:"showtime", name:"SHOW TIME", rarity:"legend", weight:1.75,
-   tag:"常時",
+   tag:"自分の番に発動｜1ラウンド1回",
    desc:"伝説の野球選手になる。自身の駒の弾くスピードは165kmになり、相手の駒が弾かれ自身に触れた際200kmのスピードで打ち返す。二刀流。愛犬の名はデコピン。"},
   {id:"senpai", name:"先輩", rarity:"epic", weight:3.5,
    tag:"常時",
@@ -3635,7 +3635,7 @@ var fusionFx = null;     // 融合 summon in progress: {color, aId, bId, kind, x
 var cpuFusionPreview = null; // CPU's chosen materials, shown to a テレパシー holder
 var matsuriFx = null;    // 狩りの祭典 round-start festival: {t0} bunting + confetti + shout
 var donchan = null;      // ドンちゃん騒ぎ rhythm game in progress (local player only)
-var donPower = null;     // ドンちゃん騒ぎ result: {color, count, rainbow, mul} for this turn
+var donPower = null;     // ドンちゃん騒ぎ result: {color, count, rainbow, mul, turnsLeft} for two of the owner's turns
 var donchanFx = null;    // ドンちゃん騒ぎ banner/result: {color, count, rainbow, mul, waiting, t0}
 var daiskeState = {black:null, white:null}; // Daiske Holi: {extra, rest} per colour
 var daiskeFx = null;     // Daiske Holi micro-sleep in progress: {color, t}
@@ -3643,13 +3643,16 @@ var daiskeRestFx = null; // Daiske Holi ボロが出た banner: {color, t0}
 var daiskeExtraFx = null; // Daiske Holi もう1ターン banner: {color, t0}
 var rebornFx = null;     // 死者蘇生 summon in progress: {color, stoneId, x, y, t, revived}
 var sengiriArmed = null; // 神千斬り: {color} armed, next flick slashes
-var sengiriShot = null;  // 神千斬り live shot: {stoneId, color, hitIds, dirX, dirY}
-var sengiriTrail = [];   // 神千斬り dark slash trail points {x, y, t0}
-var sengiriFx = [];      // 神千斬り side-blast pops {x, y, t0, side, dirX, dirY, blocked}
+var sengiriShot = null;  // 神千斬り live dash: {stoneId, color, t, dur, x0, y0, ux, uy, len, victims, lines, bannerAt, bannerDone}
+var sengiriTrail = [];   // 神千斬り afterimages {x, y, t0}
+var sengiriFx = [];      // 神千斬り slash pops {x, y, t0, side, dirX, dirY, blocked, text}
+var sengiriBanner = null; // 神千斬り shout + sheath: {t0, x, y}
 var ryokoArmed = null;   // Ryoko Hirosue: {color} armed, next flick goes 165
 var ryokoShot = null;    // Ryoko Hirosue live run: {stoneId, color, ux, uy, speed, reflections, age, hitAt}
 var ryokoTrail = [];     // Ryoko Hirosue speed-line trail points {x, y, t0}
 var ryokoFx = [];        // Ryoko Hirosue hit pops {x, y, t0, blocked}
+var showtimeArmed = null; // SHOW TIME: {color} armed, next flick goes 165
+var showtimeGuard = null; // SHOW TIME: {color} bat waiting for the next opponent turn
 var cpuBoogiePreview = null; // CPU's chosen swap pair, shown to a テレパシー holder
 var demeFx = null;       // デメちゃん suction in progress: {color, x, y, t, dur, targets:[{id, fromX, fromY, toX, toY, delay}]}
 var cpuDemePreview = null; // CPU's chosen gather point, shown to a テレパシー holder {x, y}
@@ -3710,8 +3713,8 @@ var revealTimer = null;
 var pendingShot = null;
 
 function freshSkillUses(){
-  return {black:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, grass:0, goemon:0, kenbunshoku:0, conan:0, ctrlz:0, fusion:0, donchan:0, daiske:0, reborn:0, sengiri:0, ryoko:0},
-          white:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, grass:0, goemon:0, kenbunshoku:0, conan:0, ctrlz:0, fusion:0, donchan:0, daiske:0, reborn:0, sengiri:0, ryoko:0}};
+  return {black:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, grass:0, goemon:0, kenbunshoku:0, conan:0, ctrlz:0, fusion:0, donchan:0, daiske:0, reborn:0, sengiri:0, ryoko:0, showtime:0},
+          white:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, grass:0, goemon:0, kenbunshoku:0, conan:0, ctrlz:0, fusion:0, donchan:0, daiske:0, reborn:0, sengiri:0, ryoko:0, showtime:0}};
 }
 function skillUsesLeft(color, id){
   /* once per round, however many stacks are held — except chain
@@ -3855,18 +3858,19 @@ function powerMul(color, stone){
         Math.pow(1.12, skillCount(color, "danshari"));
     /* 融合: the fused monster hits harder than either material */
     if (stone && stone.fusion != null) m *= FUSION_POWER_MUL;
-    /* 狩りの祭典: the holder's flicks land 15% harder this round,
-       unless カキフライ has sealed the festival away */
-    if (hasSkill(color, "matsuri") && !kakiSealed[color]) m *= 1.15;
-    /* ドンちゃん騒ぎ: the rhythm result rides on this turn's
-       flicks (guide included), rainbow or not */
+    /* 狩りの祭典: the holder's flicks land 45% harder this round
+       (guide included, via pullSpeed), unless カキフライ has
+       sealed the festival away */
+    if (hasSkill(color, "matsuri") && !kakiSealed[color]) m *= 1.45;
+    /* ドンちゃん騒ぎ: the rhythm result rides on the owner's
+       flicks (guide included) for two of their turns */
     if (donPower && donPower.color === color) m *= donPower.mul;
   }
-  /* 狩りの祭典: the other side's flicks land 15% softer — even a
+  /* 狩りの祭典: the other side's flicks land 30% softer — even a
      fried stone feels the festival across the board; sealing the
      holder is the only way out */
   if (hasSkill(other(color), "matsuri") && !kakiSealed[other(color)])
-    m *= 0.85;
+    m *= 0.70;
   return m;
 }
 /* 酔拳: jet-level power, paid for with a random angle deviation
@@ -5819,6 +5823,11 @@ function markKakiSealed(color){
   if (color === "black" || color === "white"){
     kakiSealed[color] = true;
     abekobeOn[color] = false; // sealed: the switch dies with the benefits
+    /* SHOW TIME: sealing kills the arming and the waiting bat */
+    if (showtimeArmed && showtimeArmed.color === color)
+      showtimeArmed = null;
+    if (showtimeGuard && showtimeGuard.color === color)
+      showtimeGuard = null;
   }
 }
 /* テレパシー: always on for its holder, unless カキフライ has
@@ -9316,10 +9325,11 @@ function resetStones(){
   daiskeFx = null; daiskeRestFx = null; daiskeExtraFx = null;
   rebornFx = null;
   sengiriArmed = null; sengiriShot = null;
-  sengiriTrail = []; sengiriFx = [];
+  sengiriTrail = []; sengiriFx = []; sengiriBanner = null;
   ryokoArmed = null; ryokoShot = null;
   ryokoTrail = []; ryokoFx = [];
   shotStone = null; showtimeFx = []; showtimeTrail = [];
+  showtimeArmed = null; showtimeGuard = null;
   senpaiLinks = []; senpaiFx = [];
   demeFx = null; cpuDemePreview = null;
   kaguyaFx = null; benFx = null; fieldShape = "square";
@@ -11013,6 +11023,7 @@ function drawStone(s, t){
       (s.id === fusionFx.aId || s.id === fusionFx.bId)) return;
   var scale = 1, alpha = 1;
   if (tobariFaint(s)) alpha = 0.42;
+  if (isSengiriDashing(s)) alpha *= 0.22; // 神千斬り: gone in a blink
   if (typeof s.ctrlzAlpha === "number"){
     alpha *= Math.max(0, Math.min(1, s.ctrlzAlpha));
     scale *= 0.55 + 0.45 * Math.max(0, Math.min(1, s.ctrlzAlpha));
@@ -11473,6 +11484,18 @@ function drawSkillMarks(t){
       ctx.beginPath(); ctx.arc(s.x, s.y, dr2 + 8, 0, 6.29);
       ctx.strokeStyle = "hsl(" + ((hue + 140) % 360) + ",95%,62%)";
       ctx.lineWidth = 3.4; ctx.stroke();
+    }
+    if (showtimeGuard && s.color === showtimeGuard.color && !s.kaki &&
+        turn === other(showtimeGuard.color)){
+      /* SHOW TIME: the bat is waiting on every ally stone */
+      var sgr = (s.r || R) + 10 +
+                (reducedMotion ? 0 : Math.sin(t / 220) * 2.5);
+      ctx.beginPath(); ctx.arc(s.x, s.y, sgr, 0, 6.29);
+      ctx.strokeStyle = "rgba(29,78,216,.92)"; ctx.lineWidth = 4.5;
+      ctx.setLineDash([10, 7]);
+      ctx.lineDashOffset = reducedMotion ? 0 : -t / 30;
+      ctx.stroke(); ctx.setLineDash([]);
+      drawStoneBadge(s, "打ち返す", "#1d4ed8", 30);
     }
     if (s.ryokoRest === 1 && !s.kaki){
       /* Ryoko Hirosue: 免許返納 — this stone sits the turn out */
@@ -12996,24 +13019,43 @@ function drawAim(t){
       else drawStoneBadge(o, "ノロノロ", "#be185d", 44);
     });
   }
-  /* 神千斬り: the dark slash band along the flick line — every
-     stone standing in it, ally or enemy, will be blown sideways */
+  /* 神千斬り: the wide dark band the dash will cut — every stone
+     standing in it, ally or enemy, will be cut down a beat
+     after the lines cross it; the stone itself stops at the
+     band's far end, just short of the edge */
   if (sengiriArmed && sengiriArmed.color === s.color && !s.kaki &&
       len >= MIN_PULL){
     var sgSpd = pullSpeed(eff, s.color, s);
-    var sgLen = Math.min(rayEdgeDist(s.x, s.y, ux, uy) + 30,
-      sgSpd * sgSpd / (2 * FRICTION_DECEL * frictionMul(s.color, s)));
+    var sgLen = sengiriDashLen(s, ux, uy, sgSpd);
     ctx.save();
     ctx.translate(s.x, s.y);
     ctx.rotate(Math.atan2(uy, ux));
     ctx.fillStyle = "rgba(88,28,135,.20)";
     ctx.fillRect(0, -SENGIRI_HALF, sgLen, SENGIRI_HALF * 2);
-    ctx.strokeStyle = "rgba(168,85,247,.85)";
+    /* slash hatching across the band */
+    ctx.beginPath();
+    ctx.rect(0, -SENGIRI_HALF, sgLen, SENGIRI_HALF * 2);
+    ctx.clip();
+    ctx.strokeStyle = "rgba(168,85,247,.4)";
+    ctx.lineWidth = 3;
+    for (var hx = -SENGIRI_HALF; hx < sgLen + SENGIRI_HALF; hx += 74){
+      ctx.beginPath();
+      ctx.moveTo(hx, SENGIRI_HALF);
+      ctx.lineTo(hx + SENGIRI_HALF * 0.9, -SENGIRI_HALF);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = "rgba(168,85,247,.9)";
     ctx.lineWidth = 3.4;
     ctx.setLineDash([16, 11]);
     ctx.lineDashOffset = reducedMotion ? 0 : -(t || 0) / 26;
     ctx.strokeRect(0, -SENGIRI_HALF, sgLen, SENGIRI_HALF * 2);
     ctx.setLineDash([]);
+    /* where the stone comes to rest */
+    ctx.beginPath();
+    ctx.arc(sgLen, 0, (s.r || R) + 8, 0, 6.29);
+    ctx.strokeStyle = "rgba(233,213,255,.95)";
+    ctx.lineWidth = 4;
+    ctx.stroke();
     ctx.restore();
     stones.forEach(function(o){
       if (o === s || !o.alive || o.kaki || tobariHidden(o)) return;
@@ -14989,6 +15031,7 @@ function stepPhysics(dt){
     if (!s.alive && !s.falling) return;
     if (s.driving) return; // the car follows its route, set by updateDrive
     if (isOdmStone(s)) return; // the flight is set by updateOdm
+    if (isSengiriDashing(s)) return; // vanished: updateSengiri moves it, no falling
     if (isRyokoStone(s)) return; // the run is set by updateRyoko: no falling
     if (isLoveReturning(s)) return; // the gum sets its path and speed:
                                     // no friction, no falling, no rift
@@ -15272,6 +15315,7 @@ function stepPhysics(dt){
       if (!a.alive) break; // HP vanish mid-loop
       var b = stones[j]; if (!b.alive) continue;
       if (isOdmStone(a) || isOdmStone(b)) continue; // slashes, not collisions
+      if (isSengiriDashing(a) || isSengiriDashing(b)) continue; // too fast to touch
       if (isRyokoStone(a) || isRyokoStone(b)) continue; // 165km/h hits, not collisions
       var dx = b.x - a.x, dy = b.y - a.y;
       var d2 = dx * dx + dy * dy, min = (a.r || R) + (b.r || R);
@@ -15784,7 +15828,7 @@ function loop(t){
     while (acc >= h){ stepPhysics(h); acc -= h; }
     if (phase === "shrine") updateShrine(dt);
     if (phase !== "shrine" && !batSwings.length && !odm &&
-        !ryokoShot && allStopped()){
+        !ryokoShot && !sengiriShot && allStopped()){
       /* バット: the shot is over without a swing — before the turn
          passes, the stone that was shot swings at any enemy still
          nearby (the fallback for a shot that never connected) */
@@ -15892,10 +15936,13 @@ function fire(stone, vx, vy, fromRemote, opts){
     Math.hypot(vx, vy) > 0);
   chainArmed = null; slowArmed = null; deathArmed = null;
   conanArmed = null;
-  /* 神千斬り: armed before the flick, spent by it — the dark
-     slash rides the shot and blows everyone beside the path
-     away. A fried stone cannot carry it, a sealed side cannot
-     draw it, and the arming lapses with the turn either way. */
+  /* 神千斬り: armed before the flick, spent by it — the stone
+     vanishes in a blink, carves a wide band of slashes through
+     the board, and everyone standing in it is cut down a beat
+     later. The dash itself starts below, once 酔拳's deviation
+     has settled the line, so both terminals cut the same band.
+     A fried stone cannot carry it, a sealed side cannot draw
+     it, and the arming lapses with the turn either way. */
   var sengiriFired = !!((opts.sengiri ||
       (sengiriArmed && sengiriArmed.color === stone.color)) &&
     !stone.kaki && !kakiSealed[stone.color] &&
@@ -15903,14 +15950,8 @@ function fire(stone, vx, vy, fromRemote, opts){
     skillUsesLeft(stone.color, "sengiri") > 0 &&
     Math.hypot(vx, vy) > 0);
   sengiriArmed = null;
-  if (sengiriFired){
-    skillUses[stone.color].sengiri++;
-    var sgSpd0 = Math.hypot(vx, vy);
-    sengiriShot = {stoneId:stone.id, color:stone.color, hitIds:{},
-                   dirX:vx / sgSpd0, dirY:vy / sgSpd0};
-    sengiriTrail = [{x:stone.x, y:stone.y, t0:performance.now()}];
-    sengiriSound();
-  } else sengiriShot = null;
+  if (sengiriFired) skillUses[stone.color].sengiri++;
+  else sengiriShot = null;
   /* Ryoko Hirosue: armed before the flick, spent by it — the
      stone launches at 165km/h whatever the pull, reflecting off
      the edges and never falling during the run. Afterwards its
@@ -15935,6 +15976,23 @@ function fire(stone, vx, vy, fromRemote, opts){
     ryokoFx.push({x:stone.x, y:stone.y, t0:performance.now(),
                   text:"165km/h！", big:true});
     if (ryokoFx.length > 5) ryokoFx.shift();
+  }
+  /* SHOW TIME: armed before the flick, spent by it — once per
+     round. The flick leaves at 165km/h (below) and the bat then
+     waits through the next opponent turn for one 200km/h return,
+     whether or not anything ever touches it. A fried stone
+     cannot carry it, a sealed side cannot call it, and the
+     arming lapses with the turn either way. */
+  var showtimeFired = !!((opts.showtime ||
+      (showtimeArmed && showtimeArmed.color === stone.color)) &&
+    !stone.kaki && !kakiSealed[stone.color] &&
+    hasSkill(stone.color, "showtime") &&
+    skillUsesLeft(stone.color, "showtime") > 0 &&
+    Math.hypot(vx, vy) > 0);
+  showtimeArmed = null;
+  if (showtimeFired){
+    skillUses[stone.color].showtime++;
+    showtimeGuard = {color:stone.color};
   }
   abekobePairs = {}; // a new shot: fresh contact episodes
   deathShot = null; spearGuard = null;
@@ -15964,6 +16022,8 @@ function fire(stone, vx, vy, fromRemote, opts){
      The final (post-酔拳) velocity is what travels online, so
      both terminals face the hand the same way. */
   setGodHandDir(stone, vx, vy);
+  if (sengiriFired && Math.hypot(vx, vy) > 0)
+    startSengiriDash(stone, vx, vy);
   if (slowFired && Math.hypot(vx, vy) > 0){
     var slowSpd = Math.hypot(vx, vy);
     fireSlowBeam(stone, vx / slowSpd, vy / slowSpd);
@@ -15999,10 +16059,11 @@ function fire(stone, vx, vy, fromRemote, opts){
   }
   lastShooter = stone.color;
   shotStone = {id:stone.id, color:stone.color};
-  /* SHOW TIME, throwing side: the flick leaves at 165km/h
-     whatever the pull — unless a special flight (spear, dance,
-     hunt, hammer spin, the 165km/h run itself) owns the speed */
-  if (showtimeThrowSpeed(stone) > 0 && Math.hypot(vx, vy) > 0 &&
+  /* SHOW TIME, throwing side: the activated flick leaves at
+     165km/h whatever the pull — unless a special flight (spear,
+     dance, hunt, hammer spin, the 165km/h run itself) owns the
+     speed. An unactivated flick is an ordinary one. */
+  if (showtimeFired && Math.hypot(vx, vy) > 0 &&
       !ryokoFired && !deathShot && !opts.noRyu &&
       !(burstArmed && burstArmed.color === stone.color) &&
       !(gungnirArmed && gungnirArmed.color === stone.color) &&
@@ -16113,7 +16174,7 @@ function fire(stone, vx, vy, fromRemote, opts){
      the gungnir flag travels with the shot, so the same flight
      happens on both sides. */
   if (!(opts && opts.noRyu) && !stone.kaki && spd > 0 &&
-      hasSkill(stone.color, "ryu")){
+      !sengiriFired && hasSkill(stone.color, "ryu")){
     comboShot = null;
     startRyuOrbit(stone, vx / spd, vy / spd, spd,
                   {spearPending:gungnirFired});
@@ -16155,6 +16216,7 @@ function fire(stone, vx, vy, fromRemote, opts){
                burst:burstFired, gungnir:gungnirFired,
                chain:chainFired, slow:slowFired,
                sengiri:sengiriFired, ryoko:ryokoFired,
+               showtime:showtimeFired,
                death:deathShot ? deathShot.targetId : null,
                love:loveShot ? {x:loveShot.x, y:loveShot.y} : null});
   }
@@ -16243,7 +16305,11 @@ function buildStateMsg(extra){
        are public and host-confirmed */
     donPower:donPower ? {color:donPower.color, count:donPower.count,
                          rainbow:!!donPower.rainbow,
-                         mul:donPower.mul} : null,
+                         mul:donPower.mul,
+                         turnsLeft:donPower.turnsLeft || 1} : null,
+    /* SHOW TIME: whose bat is waiting out this opponent turn */
+    showtimeGuard:showtimeGuard
+      ? {color:showtimeGuard.color} : null,
     daiskeState:{
       black:daiskeState.black
         ? {extra:!!daiskeState.black.extra,
@@ -16375,8 +16441,9 @@ function finishTurn(){
   haouClock = 0;
   stones.forEach(function(s){ s.kenbunGhost = false; });
   burstArmed = null; // arming only lasts for the turn it was pressed on
-  sengiriArmed = null; ryokoArmed = null;
+  sengiriArmed = null; ryokoArmed = null; showtimeArmed = null;
   sengiriShot = null; // the slash is spent; its trail fades on its own
+  sengiriBanner = null;
   shotStone = null; // SHOW TIME's bat only answers this turn's flick
   gungnirArmed = null;
   odmArmed = null; odm = null;
@@ -16416,6 +16483,7 @@ function finishTurn(){
   if (b === 0 || w === 0){
     renseiState = null; hammer = null; skillSelect = null; drive = null;
     donPower = null; daiskeState = {black:null, white:null};
+    showtimeGuard = null;
     gungnirNotice = {black:-1, white:-1};
     gungnirCharge = {black:null, white:null};
     gungnirCharging = null; gungnirAutoPending = null;
@@ -16439,10 +16507,11 @@ function finishTurn(){
              totalShots() < TURN_LIMIT){
     /* Daiske Holi: the micro-sleep pays out — the same player
        acts again straight away, and the rest is owed after.
-       The rhythm power does not carry into the extra turn. */
+       The rhythm power carries into the extra turn: that is
+       its second turn, spent when the extra turn ends. */
     daiskeState[turn].extra = false;
     daiskeState[turn].rest = true;
-    donPower = null;
+    spendDonPowerTurn(turn);
     endRyokoRest(turn);
     daiskeExtraFx = {color:turn, t0:performance.now()};
     phase = "aim";
@@ -16455,6 +16524,7 @@ function finishTurn(){
   } else if (totalShots() >= TURN_LIMIT){
     renseiState = null;
     donPower = null; daiskeState = {black:null, white:null};
+    showtimeGuard = null;
     gungnirNotice = {black:-1, white:-1};
     gungnirCharge = {black:null, white:null};
     gungnirCharging = null; gungnirAutoPending = null;
@@ -16481,7 +16551,9 @@ function finishTurn(){
     showResult();
   } else {
     renseiState = null; // double action spent, or the actor fell
-    donPower = null; // the rhythm power belonged to that turn
+    spendDonPowerTurn(turn); // one of its two turns is spent
+    if (showtimeGuard && other(showtimeGuard.color) === turn)
+      showtimeGuard = null; // the waited-for opponent turn is over
     endRyokoRest(turn);
     turn = other(turn);
     /* Daiske Holi: the bill comes due — a resting side skips
@@ -16490,6 +16562,8 @@ function finishTurn(){
     var restGuard = 0;
     while (daiskeState[turn] && daiskeState[turn].rest &&
            restGuard++ < 2){
+      if (showtimeGuard && other(showtimeGuard.color) === turn)
+        showtimeGuard = null; // their turn passed, bat unswung
       daiskeState[turn] = null;
       daiskeRestFx = {color:turn, t0:performance.now()};
       daiskeRestSound();
@@ -16608,8 +16682,9 @@ function applyState(msg){
   fusionFx = null; cpuFusionPreview = null;
   donchan = null; hideDonchanUI();
   daiskeFx = null; rebornFx = null;
-  sengiriArmed = null; sengiriShot = null;
+  sengiriArmed = null; sengiriShot = null; sengiriBanner = null;
   ryokoArmed = null; ryokoShot = null;
+  showtimeArmed = null;
   shotStone = null;
   demeFx = null; cpuDemePreview = null;
   kaguyaFx = null; benFx = null;
@@ -16674,7 +16749,7 @@ function applyState(msg){
     ["black", "white"].forEach(function(c){
       var mu = msg.skillUses[c];
       if (!mu || typeof mu !== "object") return;
-      ["hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "kin", "odm", "chain", "slowbeam", "boogie", "deme", "kaguya", "ben", "tobari", "deathgame", "sukuna", "godhand", "grass", "goemon", "kenbunshoku",  "conan", "ctrlz", "fusion", "donchan", "daiske", "reborn", "sengiri", "ryoko"].forEach(function(id){
+      ["hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "kin", "odm", "chain", "slowbeam", "boogie", "deme", "kaguya", "ben", "tobari", "deathgame", "sukuna", "godhand", "grass", "goemon", "kenbunshoku",  "conan", "ctrlz", "fusion", "donchan", "daiske", "reborn", "sengiri", "ryoko", "showtime"].forEach(function(id){
         if (typeof mu[id] === "number" && isFinite(mu[id]))
           skillUses[c][id] = Math.max(0, Math.min(9, mu[id] | 0));
       });
@@ -16728,10 +16803,20 @@ function applyState(msg){
                     dpCount >= DON_RAINBOW_AT;
     donPower = {color:msg.donPower.color, count:dpCount,
                 rainbow:dpRainbow,
-                mul:donchanMul(dpCount, dpRainbow)};
+                mul:donchanMul(dpCount, dpRainbow),
+                turnsLeft:Math.max(1, Math.min(2,
+                  msg.donPower.turnsLeft | 0 || 1))};
   } else if (msg.donPower === null || msg.donPower === undefined){
     donPower = null;
   }
+  if (msg.showtimeGuard && typeof msg.showtimeGuard === "object" &&
+      (msg.showtimeGuard.color === "black" ||
+       msg.showtimeGuard.color === "white") &&
+      hasSkill(msg.showtimeGuard.color, "showtime"))
+    showtimeGuard = {color:msg.showtimeGuard.color};
+  else if (msg.showtimeGuard === null ||
+           msg.showtimeGuard === undefined)
+    showtimeGuard = null;
   if (msg.daiskeState && typeof msg.daiskeState === "object"){
     ["black", "white"].forEach(function(c){
       var ds = msg.daiskeState[c];
@@ -17829,7 +17914,7 @@ function showResult(){
    100均の紐. Online, the choice is sent to the opponent and both
    terminals apply the same thing; the host's settled state then
    confirms skill uses, fried stones and the double action. */
-var ACTIVE_SKILLS = ["hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "odm", "chain", "slowbeam", "boogie", "deme", "kaguya", "ben", "tobari", "deathgame", "sukuna", "godhand", "grass", "goemon", "conan", "fusion", "donchan", "daiske", "reborn", "sengiri", "ryoko", "ctrlz"]; // 狩りの祭典 is a one-round passive, never a button // あべこべ is a switch, not a once-per-round activation // バット / 龍の舞 / 酔拳 / HP / 土遁・土流壁 / 伸縮自在の愛 are passive: always on
+var ACTIVE_SKILLS = ["hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "odm", "chain", "slowbeam", "boogie", "deme", "kaguya", "ben", "tobari", "deathgame", "sukuna", "godhand", "grass", "goemon", "conan", "fusion", "donchan", "daiske", "reborn", "sengiri", "ryoko", "showtime", "ctrlz"]; // 狩りの祭典 is a one-round passive, never a button // あべこべ is a switch, not a once-per-round activation // バット / 龍の舞 / 酔拳 / HP / 土遁・土流壁 / 伸縮自在の愛 are passive: always on
 var skillBarSig = "";
 function ownSelectable(color){
   var mine = stones.filter(function(s){
@@ -17924,6 +18009,11 @@ function declareGungnirNotice(color, send, charge){
      14, no stone is flicked, and play passes to the opponent */
   shotsTaken[color]++;
   lastShooter = color;
+  spendDonPowerTurn(color);
+  if (showtimeGuard && other(showtimeGuard.color) === color)
+    showtimeGuard = null; // no flick came: the bat's wait is over
+  if (showtimeArmed && showtimeArmed.color === color)
+    showtimeArmed = null;
   maybeLiftTobari(color); // the declaration spends this turn
   aiming = null; skillSelect = null;
   burstArmed = null; gungnirArmed = null;
@@ -18125,6 +18215,10 @@ function availableActiveSkills(color){
       /* arm it, then flick any way: 165km/h, reflecting off the
          edges; a sealed side keeps its licence */
       return !kakiSealed[color] && ownSelectable(color).length >= 1;
+    if (id === "showtime")
+      /* arm it, then flick: 165km/h this turn, and the bat waits
+         through the next opponent turn; a sealed side sits out */
+      return !kakiSealed[color] && ownSelectable(color).length >= 1;
     if (id === "ctrlz")
       /* rewind the opponent's last turn; a sealed side cannot
          press the keys, and before the opponent has acted at
@@ -18162,11 +18256,15 @@ function guidanceText(){
     return displayName(gungnirAutoPending) + "：グングニル発動！";
   if (sengiriArmed){
     var sgWho = mode === "local" ? displayName(sengiriArmed.color) + "：" : "";
-    return sgWho + "神千斬り：弾いた道の両側を闇の斬撃で吹き飛ばす！味方も巻き込む";
+    return sgWho + "神千斬り：斬り抜けて帯の中を全員吹き飛ばす！味方も巻き込む・自分は端手前で止まる";
   }
   if (ryokoArmed){
     var ryWho = mode === "local" ? displayName(ryokoArmed.color) + "：" : "";
     return ryWho + "Ryoko Hirosue：引いた強さに関係なく165km/hで駆け巡る！";
+  }
+  if (showtimeArmed){
+    var stWho = mode === "local" ? displayName(showtimeArmed.color) + "：" : "";
+    return stWho + "SHOW TIME：弾くと165km/h！次の相手の番、触れたコマは200km/hで打ち返す";
   }
   if (burstArmed){
     var bWho = mode === "local" ? displayName(burstArmed.color) + "：" : "";
@@ -18316,17 +18414,19 @@ function guidanceText(){
         return s.color === other(turn) && godHandActive(s);
       }))
     return "ゴットハンド：手のある正面から当たっても跳ね返される（横・後ろは通常通り）";
-  if (phase === "aim" && showtimeActive(turn) && !aiming)
-    return "SHOW TIME：弾くと165km/h！相手の弾いたコマは200km/hで打ち返す";
+  if (phase === "aim" && showtimeGuard &&
+      other(showtimeGuard.color) === turn && !aiming)
+    return "SHOW TIME待機中：弾いたコマが相手のコマに触れたら200km/hで打ち返される";
   if (phase === "aim" && hasSkill(turn, "senpai") &&
       !kakiSealed[turn] && !aiming)
     return "先輩：触れたコマと永遠にくっつく。やりますねぇ";
   if (phase === "aim" && donPower && donPower.color === turn)
-    return donPower.rainbow
+    return (donPower.rainbow
       ? "ドンちゃん騒ぎ：" + donPower.count + "ドン！虹色に光って威力×" +
         donPower.mul.toFixed(2) + "！"
       : "ドンちゃん騒ぎ：" + donPower.count + "ドン 威力×" +
-        donPower.mul.toFixed(2);
+        donPower.mul.toFixed(2)) +
+      "（残り" + (donPower.turnsLeft || 1) + "ターン）";
   if (phase === "aim" && stones.some(function(s){
         return s.color === turn && s.alive && s.ryokoRest === 1;
       }) && physicalCount(turn) > 1)
@@ -18336,9 +18436,9 @@ function guidanceText(){
     var mMine = hasSkill(turn, "matsuri") && !kakiSealed[turn];
     var mFoe = hasSkill(other(turn), "matsuri") &&
                !kakiSealed[other(turn)];
-    if (mMine && mFoe) return "狩りの祭典：両者とも威力±15%（このラウンドのみ）";
-    if (mMine) return "狩りの祭典：威力15%アップ！（このラウンドのみ）";
-    if (mFoe) return "狩りの祭典：相手の祭典で威力15%ダウン…（このラウンドのみ）";
+    if (mMine && mFoe) return "狩りの祭典：両者とも威力+45%・相手-30%（このラウンドのみ）";
+    if (mMine) return "狩りの祭典：威力45%アップ！相手は30%ダウン（このラウンドのみ）";
+    if (mFoe) return "狩りの祭典：相手の祭典で威力30%ダウン…（このラウンドのみ）";
     return "狩りの祭典はカキフライで封印されている";
   }
   if (phase === "aim" && hasSkill(turn, "ryu"))
@@ -18403,17 +18503,17 @@ function updateSkillBar(){
      nothing is activatable right now. (show already excludes
      人体錬成's double action, where noticing is not allowed.) */
   var noticeState = gungnirNoticeState(turn);
-  var showNoticeBtn = show && !skillSelect && !burstArmed && !odmArmed && !chainArmed && !slowArmed && !deathArmed && !conanArmed && !sengiriArmed && !ryokoArmed && !gungnirCharging &&
+  var showNoticeBtn = show && !skillSelect && !burstArmed && !odmArmed && !chainArmed && !slowArmed && !deathArmed && !conanArmed && !sengiriArmed && !ryokoArmed && !showtimeArmed && !gungnirCharging &&
     hasSkill(turn, "gungnir") && skillUsesLeft(turn, "gungnir") > 0;
-  var showDimBurst = show && !skillSelect && !burstArmed && !odmArmed && !chainArmed && !slowArmed && !deathArmed && !conanArmed && !sengiriArmed && !ryokoArmed && !gungnirCharging &&
+  var showDimBurst = show && !skillSelect && !burstArmed && !odmArmed && !chainArmed && !slowArmed && !deathArmed && !conanArmed && !sengiriArmed && !ryokoArmed && !showtimeArmed && !gungnirCharging &&
     hasSkill(turn, "burst") && skillUsesLeft(turn, "burst") > 0 &&
     avail.indexOf("burst") < 0;
-  var showDimCtrlZ = show && !skillSelect && !burstArmed && !odmArmed && !chainArmed && !slowArmed && !deathArmed && !conanArmed && !sengiriArmed && !ryokoArmed && !gungnirCharging &&
+  var showDimCtrlZ = show && !skillSelect && !burstArmed && !odmArmed && !chainArmed && !slowArmed && !deathArmed && !conanArmed && !sengiriArmed && !ryokoArmed && !showtimeArmed && !gungnirCharging &&
     hasSkill(turn, "ctrlz") && skillUsesLeft(turn, "ctrlz") > 0 &&
     avail.indexOf("ctrlz") < 0;
   /* 死者蘇生's slot stays visible but dim while five or more
      stones stand (or the side is sealed), like バースト's */
-  var showDimReborn = show && !skillSelect && !burstArmed && !odmArmed && !chainArmed && !slowArmed && !deathArmed && !conanArmed && !sengiriArmed && !ryokoArmed && !gungnirCharging &&
+  var showDimReborn = show && !skillSelect && !burstArmed && !odmArmed && !chainArmed && !slowArmed && !deathArmed && !conanArmed && !sengiriArmed && !ryokoArmed && !showtimeArmed && !gungnirCharging &&
     hasSkill(turn, "reborn") && skillUsesLeft(turn, "reborn") > 0 &&
     avail.indexOf("reborn") < 0;
   var sig = [show, skillSelect ? skillSelect.skillId : "",
@@ -18427,6 +18527,7 @@ function updateSkillBar(){
              conanArmed ? conanArmed.color + conanArmed.stoneId : "",
              sengiriArmed ? sengiriArmed.color : "",
              ryokoArmed ? ryokoArmed.color : "",
+             showtimeArmed ? showtimeArmed.color : "",
              showDimReborn, physicalCount(turn),
              showSwitch ? "abekobe:" + (abekobeOn[turn] ? "on" : "off") +
                           (kakiSealed[turn] ? ":sealed" : "") : "",
@@ -18444,7 +18545,7 @@ function updateSkillBar(){
     !!(skillSelect && skillSelect.skillId === "grass"));
   bar.innerHTML = "";
   if (!show || (!skillSelect && !burstArmed && !odmArmed &&
-                !chainArmed && !slowArmed && !deathArmed && !conanArmed && !sengiriArmed && !ryokoArmed && !gungnirCharging &&
+                !chainArmed && !slowArmed && !deathArmed && !conanArmed && !sengiriArmed && !ryokoArmed && !showtimeArmed && !gungnirCharging &&
                 !avail.length && !showNoticeBtn && !showDimBurst &&
                 !showDimCtrlZ && !showDimReborn && !showSwitch)){
     bar.style.display = "none";
@@ -18466,15 +18567,17 @@ function updateSkillBar(){
     appendAbekobeSwitch(bar);
     return;
   }
-  if (burstArmed || sengiriArmed || ryokoArmed){
+  if (burstArmed || sengiriArmed || ryokoArmed || showtimeArmed){
     var disarm = document.createElement("button");
     disarm.type = "button";
     disarm.className = "cancel";
     disarm.textContent = (burstArmed ? "バースト"
-      : sengiriArmed ? "神千斬り" : "Ryoko Hirosue") + "をやめる";
+      : sengiriArmed ? "神千斬り"
+      : showtimeArmed ? "SHOW TIME" : "Ryoko Hirosue") + "をやめる";
     disarm.addEventListener("click", function(){
       audio();
       burstArmed = null; sengiriArmed = null; ryokoArmed = null;
+      showtimeArmed = null;
       tick(1, 900);
       updateStatus();
     });
@@ -18673,6 +18776,8 @@ function updateSkillBar(){
         sengiriArmed = {color:turn};
       } else if (id === "ryoko"){
         ryokoArmed = {color:turn};
+      } else if (id === "showtime"){
+        showtimeArmed = {color:turn};
       } else if (id === "sukuna"){
         /* no choice at all: the fingers scatter, then the
            normal flick turn, unspent */
@@ -21289,8 +21394,8 @@ function drawMatsuriFx(t){
   var both = hasSkill("black", "matsuri") &&
              hasSkill("white", "matsuri");
   var holder = hasSkill("black", "matsuri") ? "black" : "white";
-  var sub = both ? "両者とも威力±15%（このラウンドのみ）"
-    : displayName(holder) + " 威力+15%・相手-15%（このラウンドのみ）";
+  var sub = both ? "両者とも威力+45%・相手-30%（このラウンドのみ）"
+    : displayName(holder) + " 威力+45%・相手-30%（このラウンドのみ）";
   ctx.font = "900 40px 'M PLUS Rounded 1c',sans-serif";
   var sw = ctx.measureText(sub).width + 54;
   ctx.beginPath();
@@ -21345,11 +21450,14 @@ function drawMatsuriFx(t){
    Once per round on your own turn the board becomes a rhythm
    game: red taiko faces stream right to left and you thump the
    big ドン button (tap, click or Space) as each one crosses the
-   blue judge face. Sixteen notes, each a little faster; 良 and
-   可 both count as a don. Reach ten don and the game stops on
-   the spot: every ally stone glows rainbow and this turn's
-   flicks land about 1.9x harder. Fall short and each don still
-   adds about +3%. The flick after it is the ordinary one — the
+   blue judge face. Sixteen notes, each a little faster, the
+   gaps between them shuffled early and late so mashing on the
+   beat alone will not carry you; the 良 / 可 windows are tight,
+   and both count as a don. Reach ten don and the game stops on
+   the spot: every ally stone glows rainbow and the flicks land
+   about 1.9x harder — this turn and your next one. Fall short
+   and each don still adds about +3% for the same two turns.
+   The flick after it is the ordinary one — the
    rhythm game itself spends no turn. Online only the shout and
    the result travel; the drumming is yours alone, and the
    multiplier is confirmed by the host state. The CPU drums a
@@ -21359,8 +21467,20 @@ var DON_NOTES = 16;
 var DON_RAINBOW_AT = 10;
 var DON_RAINBOW_MUL = 1.9;
 var DON_PER_MUL = 0.03;
+var DON_GOOD = 0.055; // 良 window, seconds either side of the note
+var DON_OK = 0.115;   // 可 window; past it the note is 不可
 function donchanMul(count, rainbow){
   return rainbow ? DON_RAINBOW_MUL : 1 + DON_PER_MUL * count;
+}
+/* the earned power rides two of the owner's turns: the turn it
+   was drummed up on and their next one. Each of those turns
+   ending spends one; the opponent's turns in between, a rest
+   skip, and a 人体錬成 extra shot spend none. */
+function spendDonPowerTurn(color){
+  if (donPower && donPower.color === color){
+    donPower.turnsLeft = (donPower.turnsLeft || 1) - 1;
+    if (donPower.turnsLeft <= 0) donPower = null;
+  }
 }
 function startDonchan(color, send){
   if (phase !== "aim" || turn !== color || renseiState) return false;
@@ -21369,11 +21489,15 @@ function startDonchan(color, send){
   if (ownSelectable(color).length < 1) return false;
   skillUses[color].donchan++;
   skillSelect = null; aiming = null;
-  var notes = [], at = 0.95;
+  var notes = [], at = 0.9;
   for (var i = 0; i < DON_NOTES; i++){
     notes.push({hit:at, judged:null,
-                speed:600 + i * 42});
-    at += Math.max(0.46, 0.94 - i * 0.034);
+                speed:680 + i * 48});
+    /* the gap breathes: a note may come a breath early or late,
+       so holding a steady beat and mashing will drift off */
+    var gap = Math.max(0.4, 0.86 - i * 0.032) *
+              (0.76 + Math.random() * 0.48);
+    at += Math.max(0.3, gap);
   }
   donchan = {color:color, t:0, notes:notes, count:0,
              judgeText:"", judgeKind:"", judgeT:-9,
@@ -21417,7 +21541,7 @@ function donHit(){
     var dt = Math.abs(now - n.hit);
     if (dt < bestDt){ bestDt = dt; best = n; }
   });
-  if (!best || bestDt > 0.17){
+  if (!best || bestDt > DON_OK){
     /* an empty thump: the drum sounds, nothing is spent */
     donchan.judgeText = "からぶり";
     donchan.judgeKind = "empty";
@@ -21426,7 +21550,7 @@ function donHit(){
     updateDonchanUI();
     return;
   }
-  best.judged = bestDt <= 0.085 ? "良" : "可";
+  best.judged = bestDt <= DON_GOOD ? "良" : "可";
   donchan.count++;
   donchan.judgeText = best.judged;
   donchan.judgeKind = best.judged === "良" ? "good" : "ok";
@@ -21447,7 +21571,7 @@ function updateDonchan(dt){
   var allJudged = true;
   donchan.notes.forEach(function(n){
     if (n.judged) return;
-    if (donchan.t > n.hit + 0.17){
+    if (donchan.t > n.hit + DON_OK){
       n.judged = "不可";
       donchan.judgeText = "不可";
       donchan.judgeKind = "miss";
@@ -21472,7 +21596,8 @@ function applyDonchanResult(color, count, rainbow, send){
   count = Math.max(0, Math.min(DON_NOTES, count | 0));
   rainbow = !!rainbow && count >= DON_RAINBOW_AT;
   var mul = donchanMul(count, rainbow);
-  donPower = {color:color, count:count, rainbow:rainbow, mul:mul};
+  donPower = {color:color, count:count, rainbow:rainbow, mul:mul,
+              turnsLeft:2};
   donchanFx = {color:color, count:count, rainbow:rainbow, mul:mul,
                waiting:false, t0:performance.now()};
   if (rainbow) donchanRainbowSound();
@@ -21622,7 +21747,7 @@ function drawDonchan(t){
     if (nx > BOARD_W - 40) return;
     if (n.judged === "不可"){
       if (now - n.hit > 0.55) return;
-      ctx.globalAlpha = Math.max(0, 1 - (now - n.hit - 0.17) / 0.38);
+      ctx.globalAlpha = Math.max(0, 1 - (now - n.hit - DON_OK) / 0.38);
       drawTaikoFace(nx, DON_LANE_Y + (now - n.hit) * 130, 52,
                     "#9aa3b2", "#e5e9f0", "miss");
       ctx.globalAlpha = 1;
@@ -21639,13 +21764,13 @@ function drawDonchan(t){
       ctx.globalAlpha = 1;
       return;
     }
-    var near = Math.abs(n.hit - now) <= 0.17;
+    var near = Math.abs(n.hit - now) <= DON_OK;
     drawTaikoFace(nx, DON_LANE_Y, near ? 60 : 54,
                   "#d93a2e", "#fff6e0", near ? "good" : "");
   });
   /* the blue judge face, pulsing on the beat window */
   var judgePulse = donchan.notes.some(function(n){
-    return !n.judged && Math.abs(n.hit - now) <= 0.17;
+    return !n.judged && Math.abs(n.hit - now) <= DON_OK;
   });
   ctx.beginPath();
   ctx.arc(DON_JUDGE_X, DON_LANE_Y, judgePulse ? 74 : 68, 0, 6.29);
@@ -21713,7 +21838,7 @@ function drawDonchanFx(t){
     ? displayName(donchanFx.color) + " がドンを叩いている…"
     : donchanFx.count + "ドン" +
       (donchanFx.rainbow ? "・虹色" : "") +
-      " 威力×" + donchanFx.mul.toFixed(2);
+      " 威力×" + donchanFx.mul.toFixed(2) + "・2ターン";
   ctx.font = "900 42px 'M PLUS Rounded 1c',sans-serif";
   var sw = ctx.measureText(sub).width + 56;
   ctx.beginPath();
@@ -22287,80 +22412,207 @@ function drawRebornFx(t){
 }
 
 /* ---- 神千斬り ----
-   Once per round: arm it, then flick as usual. A dark slash
-   trail is carved along the path the stone travels, and every
-   stone standing beside that path — ally or enemy, fried stones
-   excepted — is blown hard away from it, perpendicular, the
-   closer the harder: stronger than グングニル's wind, enough to
-   drop a stone near the edge. The flicked stone itself is never
-   blown by its own slash (flick too hard and it still falls as
-   usual). Hearts crack as on a direct hit; an ATフィールド is
-   spent to refuse the blast. A sealed side cannot draw it. */
-var SENGIRI_HALF = 175;
-function sengiriImpulse(perpAbs, speed, mass){
-  var closeness = Math.max(0,
-    1 - perpAbs / (SENGIRI_HALF + 60));
-  var speedF = Math.max(0.4, Math.min(1.2, speed / 850));
-  return Math.min(1280,
-    (330 + 840 * Math.pow(closeness, 1.35)) * speedF /
-    Math.sqrt(Math.max(0.35, mass || 1)));
+   A legend, once per round: arm it, then flick. The screen
+   darkens, the stone vanishes in a blink — afterimages only —
+   and carves straight through the board at impossible speed,
+   stopping just short of the far edge; it never falls this
+   turn. Countless black-violet slash lines cross the wide band
+   it cut, a demonic vortex turning over the path, and only
+   when the lines have run their course do the stones standing
+   in the band — ally or enemy, fried stones excepted — come
+   apart: cut after cut blows them away from the path and
+   onward, staged and harder the closer they stood, enough to
+   drop a stone from the middle of the board. Clearer and
+   stronger than グングニル's wind, as a legend should be.
+   Hearts crack once, as on a direct hit, however many cuts
+   land; an ATフィールド is spent to refuse the whole thing.
+   Then the shout, and the sound of the blade going home.
+   A sealed side cannot draw it. Online the flick carries the
+   flag and both terminals cut the same band from the same
+   line; the host's settled state has the final word. */
+var SENGIRI_HALF = 265;      // half-width of the cut band
+var SENGIRI_DASH_SPEED = 3000;
+var SENGIRI_STAGE_AT = [0.4, 0.55, 0.7];   // delay after the slash passes
+var SENGIRI_STAGE_FRAC = [0.36, 0.33, 0.31];
+function isSengiriDashing(s){
+  return !!(sengiriShot && s && s.id === sengiriShot.stoneId &&
+            sengiriShot.t < sengiriShot.dur);
 }
-function updateSengiri(dt){
-  if (!sengiriShot) return;
-  var shooter = stoneById(sengiriShot.stoneId);
-  if (!shooter || !shooter.alive){ sengiriShot = null; return; }
-  var speed = Math.hypot(shooter.vx, shooter.vy);
-  if (speed > 60){
-    sengiriShot.dirX = shooter.vx / speed;
-    sengiriShot.dirY = shooter.vy / speed;
-  }
-  var last = sengiriTrail[sengiriTrail.length - 1];
-  if (!last || Math.hypot(shooter.x - last.x,
-                          shooter.y - last.y) > 24){
-    sengiriTrail.push({x:shooter.x, y:shooter.y,
-                       t0:performance.now()});
-    if (sengiriTrail.length > 110) sengiriTrail.shift();
-  }
-  if (speed < 40) return;
-  var ux = sengiriShot.dirX, uy = sengiriShot.dirY;
+/* how far the dash carries: a hard flick cuts to just short of
+   the far edge, a soft one still crosses half the board */
+function sengiriDashLen(s, ux, uy, spd){
+  var edge = rayEdgeDist(s.x, s.y, ux, uy) - ((s.r || R) + 30);
+  var pullStop = spd * spd /
+    (2 * FRICTION_DECEL * frictionMul(s.color, s));
+  return Math.max(120, Math.min(edge,
+    Math.max(560, pullStop * 1.2)));
+}
+function sengiriImpulse(perpAbs, mass){
+  var closeness = Math.max(0, 1 - perpAbs / SENGIRI_HALF);
+  return (900 + 1500 * Math.pow(closeness, 1.25)) /
+    Math.sqrt(Math.max(0.35, mass || 1));
+}
+function startSengiriDash(stone, vx, vy){
+  var spd = Math.hypot(vx, vy);
+  var ux = vx / spd, uy = vy / spd;
+  var len = sengiriDashLen(stone, ux, uy, spd);
+  /* never come to rest inside a rift: pull the stop point back
+     until the ground under it is whole */
+  while (len > 160 &&
+         riftAt(stone.x + ux * len, stone.y + uy * len))
+    len -= 40;
+  var victims = [];
   stones.forEach(function(o){
-    if (o === shooter || !o.alive || o.kaki) return;
-    if (sengiriShot.hitIds[o.id]) return;
+    if (o === stone || !o.alive || o.kaki) return;
     if (o.driving || o.airT > 0) return;
     if (isOdmStone(o) || isRyokoStone(o) || isRyuOrbiting(o) ||
         isSpearMember(o) || isLoveReturning(o)) return;
     if (deathShot && o.id === deathShot.stoneId) return;
-    var dx = o.x - shooter.x, dy = o.y - shooter.y;
+    var dx = o.x - stone.x, dy = o.y - stone.y;
     var along = dx * ux + dy * uy;
     var perp = dx * -uy + dy * ux;
-    if (along < -56 || along > 76) return;
+    if (along < -40 || along > len + 40) return;
     if (Math.abs(perp) > SENGIRI_HALF) return;
-    sengiriShot.hitIds[o.id] = true;
     var side = perp >= 0 ? 1 : -1;
-    if (o.atfield){
-      /* the barrier is spent and the slash breaks on it */
-      triggerAtField(o);
-      sengiriFx.push({x:o.x, y:o.y, t0:performance.now(),
-                      side:side, dirX:ux, dirY:uy, blocked:true});
-      if (sengiriFx.length > 8) sengiriFx.shift();
-      return;
-    }
-    var imp = sengiriImpulse(Math.abs(perp), speed, o.mass);
-    imp = abekobeImpulse(o, shooter.color, imp);
-    if (o.slowed && o.color !== shooter.color) imp *= 0.5;
-    imp *= busouFactor(o, shooter.color);
-    o.vx += -uy * side * imp;
-    o.vy += ux * side * imp;
-    o.spin = (o.spin || 0) + side * 5;
-    o.batLaunch = null;
-    /* hearts crack exactly as on a direct hit, ally or enemy */
-    hpHit(shooter, o);
-    sengiriFx.push({x:o.x, y:o.y, t0:performance.now(),
-                    side:side, dirX:ux, dirY:uy, blocked:false});
-    if (sengiriFx.length > 8) sengiriFx.shift();
-    sengiriHitSound();
-    updateStatus();
+    var imp = sengiriImpulse(Math.abs(perp), o.mass);
+    imp = abekobeImpulse(o, stone.color, imp);
+    if (o.slowed && o.color !== stone.color) imp *= 0.5;
+    imp *= busouFactor(o, stone.color);
+    victims.push({
+      id:o.id, side:side, blocked:!!o.atfield,
+      passAt:Math.max(0, along) / SENGIRI_DASH_SPEED,
+      stage:0, hpDone:false,
+      /* away from the path, and onward with the cut */
+      vx:(-uy * side + ux * 0.5) * imp,
+      vy:(ux * side + uy * 0.5) * imp});
   });
+  /* the slash lines that will cross the band: mostly diagonal,
+     some level, some upright, each arriving as the dash passes */
+  var lines = [];
+  var lineCount = reducedMotion ? 16 : 54;
+  var baseAng = Math.atan2(uy, ux);
+  for (var i = 0; i < lineCount; i++){
+    var alongL = Math.random() * len;
+    var perpL = (Math.random() * 2 - 1) * SENGIRI_HALF;
+    var tilt = [-1.25, -0.75, -0.35, 0, 0.35, 0.75, 1.25,
+                Math.PI / 2, -Math.PI / 2]
+      [Math.floor(Math.random() * 9)];
+    lines.push({
+      x:stone.x + ux * alongL - uy * perpL,
+      y:stone.y + uy * alongL + ux * perpL,
+      ang:baseAng + tilt + (Math.random() - 0.5) * 0.22,
+      len:200 + Math.random() * 340,
+      at:alongL / SENGIRI_DASH_SPEED + Math.random() * 0.24,
+      seed:Math.random() * 6.283});
+  }
+  var lastStage = 0;
+  victims.forEach(function(v){
+    lastStage = Math.max(lastStage,
+      v.passAt + SENGIRI_STAGE_AT[SENGIRI_STAGE_AT.length - 1]);
+  });
+  sengiriShot = {stoneId:stone.id, color:stone.color,
+                 t:0, dur:len / SENGIRI_DASH_SPEED,
+                 x0:stone.x, y0:stone.y, ux:ux, uy:uy, len:len,
+                 victims:victims, lines:lines,
+                 bannerAt:Math.max(len / SENGIRI_DASH_SPEED + 0.3,
+                                   lastStage + 0.12),
+                 bannerDone:false};
+  sengiriTrail = [{x:stone.x, y:stone.y, t0:performance.now()}];
+  sengiriBanner = null;
+  stone.vx = ux * SENGIRI_DASH_SPEED;
+  stone.vy = uy * SENGIRI_DASH_SPEED;
+  sengiriSound();
+  if (!reducedMotion)
+    shakeFx = {t0:performance.now(), mag:0.55,
+               seed:Math.random() * 6.283};
+  updateStatus();
+}
+function updateSengiri(dt){
+  if (!sengiriShot) return;
+  var shot = sengiriShot;
+  var shooter = stoneById(shot.stoneId);
+  if (!shooter){
+    sengiriShot = null;
+    return;
+  }
+  shot.t += dt;
+  /* the dash: kinematic, ghosted, ending just short of the edge */
+  if (shot.t < shot.dur){
+    var p = shot.t / shot.dur;
+    var ease = 1 - Math.pow(1 - p, 2.2); // bursts out, settles in
+    shooter.x = shot.x0 + shot.ux * shot.len * ease;
+    shooter.y = shot.y0 + shot.uy * shot.len * ease;
+    shooter.vx = shot.ux * SENGIRI_DASH_SPEED * (1 - p);
+    shooter.vy = shot.uy * SENGIRI_DASH_SPEED * (1 - p);
+    var last = sengiriTrail[sengiriTrail.length - 1];
+    if (!last || Math.hypot(shooter.x - last.x,
+                            shooter.y - last.y) > 30){
+      sengiriTrail.push({x:shooter.x, y:shooter.y,
+                         t0:performance.now()});
+      if (sengiriTrail.length > 40) sengiriTrail.shift();
+    }
+  } else if (!shot.landed){
+    shot.landed = true;
+    shooter.x = shot.x0 + shot.ux * shot.len;
+    shooter.y = shot.y0 + shot.uy * shot.len;
+    shooter.vx = 0; shooter.vy = 0;
+    shooter.batLaunch = null;
+    dustFx.push({x:shooter.x, y:shooter.y,
+                 t0:performance.now(), r:20});
+    if (dustFx.length > 40) dustFx.shift();
+  }
+  /* the delayed cuts: each victim is blown apart in stages,
+     after the lines have already crossed it */
+  var pending = false;
+  shot.victims.forEach(function(v){
+    while (v.stage < SENGIRI_STAGE_AT.length &&
+           shot.t >= v.passAt + SENGIRI_STAGE_AT[v.stage]){
+      var o = stoneById(v.id);
+      var first = v.stage === 0;
+      v.stage++;
+      if (!o || !o.alive || o.kaki) continue;
+      if (v.blocked){
+        if (first){
+          /* the barrier is spent and the cuts break on it */
+          triggerAtField(o);
+          sengiriFx.push({x:o.x, y:o.y, t0:performance.now(),
+                          side:v.side, dirX:shot.ux, dirY:shot.uy,
+                          blocked:true, text:true});
+          if (sengiriFx.length > 14) sengiriFx.shift();
+        }
+        continue;
+      }
+      var frac = SENGIRI_STAGE_FRAC[v.stage - 1];
+      o.vx += v.vx * frac;
+      o.vy += v.vy * frac;
+      o.spin = (o.spin || 0) + v.side * 4;
+      o.batLaunch = null;
+      if (first && !v.hpDone){
+        v.hpDone = true;
+        hpHit(shooter, o); // one heart, however many cuts land
+      }
+      sengiriFx.push({x:o.x, y:o.y, t0:performance.now(),
+                      side:v.side, dirX:shot.ux, dirY:shot.uy,
+                      blocked:false, text:first});
+      if (sengiriFx.length > 14) sengiriFx.shift();
+      sengiriHitSound();
+      updateStatus();
+    }
+    if (v.stage < SENGIRI_STAGE_AT.length) pending = true;
+  });
+  if (!shot.bannerDone && shot.t >= shot.bannerAt){
+    shot.bannerDone = true;
+    sengiriBanner = {t0:performance.now(),
+                     x:shot.x0 + shot.ux * shot.len,
+                     y:shot.y0 + shot.uy * shot.len};
+    sengiriSheathSound();
+    if (mode === "local" || shot.color === myColor){
+      try{ if (navigator.vibrate) navigator.vibrate(35); }
+      catch(e){}
+    }
+  }
+  if (!pending && shot.bannerDone && shot.t >= shot.bannerAt + 0.1)
+    sengiriShot = null; // the band is cut; physics settles the rest
 }
 function sengiriSound(){
   if (!soundOn) return;
@@ -22390,6 +22642,19 @@ function sengiriSound(){
   g2.gain.exponentialRampToValueAtTime(0.001, t + 0.46);
   o.connect(f2); f2.connect(g2); g2.connect(masterGain);
   o.start(t); o.stop(t + 0.5);
+  /* the lines crossing: a flurry of thin whistles after the dash */
+  for (var k = 0; k < 5; k++){
+    var at = t + 0.12 + k * 0.09 + Math.random() * 0.05;
+    var o2 = ac.createOscillator(), g3 = ac.createGain();
+    o2.type = "sine";
+    o2.frequency.setValueAtTime(2600 + Math.random() * 1400, at);
+    o2.frequency.exponentialRampToValueAtTime(900, at + 0.11);
+    g3.gain.setValueAtTime(0.0001, at);
+    g3.gain.exponentialRampToValueAtTime(0.05, at + 0.02);
+    g3.gain.exponentialRampToValueAtTime(0.001, at + 0.13);
+    o2.connect(g3); g3.connect(masterGain);
+    o2.start(at); o2.stop(at + 0.15);
+  }
 }
 function sengiriHitSound(){
   if (!soundOn) return;
@@ -22404,59 +22669,166 @@ function sengiriHitSound(){
   o.connect(g); g.connect(masterGain);
   o.start(t); o.stop(t + 0.22);
 }
+function sengiriSheathSound(){ // 納刀: the blade clicks home
+  if (!soundOn) return;
+  var ac = audio(); if (!ac) return;
+  var t = ac.currentTime;
+  var o = ac.createOscillator(), g = ac.createGain();
+  o.type = "sine";
+  o.frequency.setValueAtTime(3400, t);
+  o.frequency.exponentialRampToValueAtTime(1700, t + 0.16);
+  g.gain.setValueAtTime(0.14, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+  o.connect(g); g.connect(masterGain);
+  o.start(t); o.stop(t + 0.22);
+  var len = Math.floor(ac.sampleRate * 0.05);
+  var buf = ac.createBuffer(1, len, ac.sampleRate);
+  var d = buf.getChannelData(0);
+  for (var i = 0; i < len; i++)
+    d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+  var src = ac.createBufferSource(); src.buffer = buf;
+  var f = ac.createBiquadFilter(); f.type = "highpass";
+  f.frequency.value = 2800;
+  var g2 = ac.createGain(); g2.gain.value = 0.22;
+  src.connect(f); f.connect(g2); g2.connect(masterGain);
+  src.start(t + 0.1);
+  var o2 = ac.createOscillator(), g3 = ac.createGain();
+  o2.type = "triangle";
+  o2.frequency.setValueAtTime(880, t + 0.1);
+  o2.frequency.exponentialRampToValueAtTime(440, t + 0.3);
+  g3.gain.setValueAtTime(0.1, t + 0.1);
+  g3.gain.exponentialRampToValueAtTime(0.001, t + 0.34);
+  o2.connect(g3); g3.connect(masterGain);
+  o2.start(t + 0.1); o2.stop(t + 0.36);
+}
 function drawSengiriTrail(t){
   if (!sengiriTrail.length) return;
   sengiriTrail = sengiriTrail.filter(function(pt){
-    return t - pt.t0 < 1500;
+    return t - pt.t0 < 900;
   });
-  if (sengiriTrail.length < 2) return;
+  if (!sengiriTrail.length) return;
   ctx.save();
-  ctx.lineCap = "round"; ctx.lineJoin = "round";
   /* the dark ribbon carved along the path */
-  for (var pass = 0; pass < 3; pass++){
-    ctx.beginPath();
-    sengiriTrail.forEach(function(pt, i){
-      if (i === 0) ctx.moveTo(pt.x, pt.y);
-      else ctx.lineTo(pt.x, pt.y);
-    });
-    var newest = sengiriTrail[sengiriTrail.length - 1];
-    var age = Math.min(1, (t - newest.t0) / 1500);
-    if (pass === 0){
-      ctx.strokeStyle = "rgba(18,8,36," + (0.5 * (1 - age)) + ")";
-      ctx.lineWidth = 64;
-    } else if (pass === 1){
-      ctx.strokeStyle = "rgba(88,28,135," + (0.55 * (1 - age)) + ")";
-      ctx.lineWidth = 34;
-    } else {
-      ctx.strokeStyle = "rgba(192,132,252," + (0.8 * (1 - age)) + ")";
-      ctx.lineWidth = 9;
+  if (sengiriTrail.length > 1){
+    ctx.lineCap = "round"; ctx.lineJoin = "round";
+    for (var pass = 0; pass < 3; pass++){
+      ctx.beginPath();
+      sengiriTrail.forEach(function(pt, i){
+        if (i === 0) ctx.moveTo(pt.x, pt.y);
+        else ctx.lineTo(pt.x, pt.y);
+      });
+      var newest = sengiriTrail[sengiriTrail.length - 1];
+      var age = Math.min(1, (t - newest.t0) / 900);
+      if (pass === 0){
+        ctx.strokeStyle = "rgba(18,8,36," + (0.42 * (1 - age)) + ")";
+        ctx.lineWidth = 92;
+      } else if (pass === 1){
+        ctx.strokeStyle = "rgba(88,28,135," + (0.4 * (1 - age)) + ")";
+        ctx.lineWidth = 48;
+      } else {
+        ctx.strokeStyle = "rgba(192,132,252," + (0.75 * (1 - age)) + ")";
+        ctx.lineWidth = 10;
+      }
+      ctx.stroke();
     }
-    ctx.stroke();
   }
-  /* crescent slashes alternating across the ribbon */
-  for (var i = 2; i < sengiriTrail.length; i += 3){
-    var pt = sengiriTrail[i], prev = sengiriTrail[i - 2];
-    var ang = Math.atan2(pt.y - prev.y, pt.x - prev.x);
-    var ptAge = (t - pt.t0) / 1500;
-    if (ptAge > 1) continue;
-    ctx.save();
-    ctx.translate(pt.x, pt.y);
-    ctx.rotate(ang + (i % 2 === 0 ? 0.9 : -0.9));
-    ctx.globalAlpha = (1 - ptAge) * 0.9;
+  /* afterimages: the stone that was there a blink ago */
+  sengiriTrail.forEach(function(pt){
+    var a = 1 - (t - pt.t0) / 900;
+    if (a <= 0) return;
     ctx.beginPath();
-    ctx.moveTo(-52, 0);
-    ctx.quadraticCurveTo(0, -30, 56, -4);
-    ctx.quadraticCurveTo(2, 12, -52, 0);
-    ctx.closePath();
-    ctx.fillStyle = "#2a1052"; ctx.fill();
-    ctx.strokeStyle = "rgba(216,180,254,.95)";
-    ctx.lineWidth = 3.4; ctx.stroke();
+    ctx.arc(pt.x, pt.y, R * (0.7 + 0.3 * a), 0, 6.29);
+    ctx.fillStyle = "rgba(42,16,82," + (0.4 * a) + ")";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(216,180,254," + (0.75 * a) + ")";
+    ctx.lineWidth = 3.4;
+    ctx.stroke();
+  });
+  ctx.restore();
+}
+function drawSengiriVortex(x, y, r, t, alpha){
+  /* the demonic mark: a black spiral turning over the path */
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(reducedMotion ? 0.6 : t / 260);
+  ctx.globalAlpha = alpha;
+  for (var arm = 0; arm < 3; arm++){
+    ctx.save();
+    ctx.rotate(arm * 2.094);
+    ctx.beginPath();
+    for (var i = 0; i <= 22; i++){
+      var p = i / 22;
+      var ang = p * 3.6;
+      var rad = r * (0.16 + 0.84 * p);
+      var px = Math.cos(ang) * rad, py = Math.sin(ang) * rad;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.strokeStyle = "rgba(16,6,32,.92)";
+    ctx.lineWidth = 13;
+    ctx.lineCap = "round";
+    ctx.stroke();
+    ctx.strokeStyle = "rgba(147,51,234,.85)";
+    ctx.lineWidth = 5;
+    ctx.stroke();
     ctx.restore();
   }
+  ctx.beginPath();
+  ctx.arc(0, 0, r * 0.17, 0, 6.29);
+  ctx.fillStyle = "#12061f";
+  ctx.fill();
+  ctx.strokeStyle = "rgba(192,132,252,.9)";
+  ctx.lineWidth = 3.4;
+  ctx.stroke();
   ctx.restore();
 }
 function drawSengiriFx(t){
-  if (!sengiriFx.length) return;
+  var shot = sengiriShot;
+  if (shot){
+    /* the screen darkens while the blade is out */
+    var darkIn = Math.min(1, shot.t / 0.09);
+    var darkOut = shot.bannerDone
+      ? Math.max(0, 1 - (shot.t - shot.bannerAt) / 0.45) : 1;
+    ctx.save();
+    ctx.fillStyle = "rgba(10,4,24," +
+      (0.34 * darkIn * darkOut) + ")";
+    ctx.fillRect(0, 0, BOARD_W, BOARD_H);
+    ctx.restore();
+    /* countless slash lines crossing the band */
+    ctx.save();
+    ctx.lineCap = "round";
+    shot.lines.forEach(function(ln){
+      var age = shot.t - ln.at;
+      if (age < 0 || age > 0.34) return;
+      var p = age / 0.34;
+      var grow = Math.min(1, age / 0.07);
+      var a = (1 - p) * 0.95;
+      var hx = Math.cos(ln.ang) * ln.len * 0.5 * grow;
+      var hy = Math.sin(ln.ang) * ln.len * 0.5 * grow;
+      ctx.beginPath();
+      ctx.moveTo(ln.x - hx, ln.y - hy);
+      ctx.lineTo(ln.x + hx, ln.y + hy);
+      ctx.strokeStyle = "rgba(24,8,48," + a + ")";
+      ctx.lineWidth = 9 * (1 - p) + 2;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(ln.x - hx, ln.y - hy);
+      ctx.lineTo(ln.x + hx, ln.y + hy);
+      ctx.strokeStyle = "rgba(196,141,255," + (a * 0.9) + ")";
+      ctx.lineWidth = 3.2 * (1 - p) + 0.8;
+      ctx.stroke();
+    });
+    ctx.restore();
+    /* vortices over the middle of the band and the stop point */
+    var vAlpha = 0.75 * darkIn * darkOut;
+    drawSengiriVortex(shot.x0 + shot.ux * shot.len * 0.5,
+                      shot.y0 + shot.uy * shot.len * 0.5,
+                      150, t, vAlpha);
+    drawSengiriVortex(shot.x0 + shot.ux * shot.len,
+                      shot.y0 + shot.uy * shot.len,
+                      104, -t, vAlpha);
+  }
+  if (!sengiriFx.length && !sengiriBanner) return;
   sengiriFx = sengiriFx.filter(function(fx){
     return t - fx.t0 < 720;
   });
@@ -22469,15 +22841,16 @@ function drawSengiriFx(t){
     var sc = reducedMotion ? 1 : 0.6 + Math.min(1, p * 3) * 0.7;
     ctx.scale(sc, sc);
     ctx.beginPath();
-    ctx.moveTo(-78, 0);
-    ctx.quadraticCurveTo(0, -52, 86, -8);
-    ctx.quadraticCurveTo(4, 22, -78, 0);
+    ctx.moveTo(-92, 0);
+    ctx.quadraticCurveTo(0, -60, 100, -8);
+    ctx.quadraticCurveTo(4, 26, -92, 0);
     ctx.closePath();
     ctx.fillStyle = fx.blocked ? "rgba(200,90,16,.92)" : "#1c1030";
     ctx.fill();
     ctx.strokeStyle = fx.blocked ? "#ffd9a8" : "#c084fc";
     ctx.lineWidth = 5; ctx.stroke();
     ctx.restore();
+    if (!fx.text) return;
     ctx.save();
     ctx.globalAlpha = Math.max(0, 1 - p);
     ctx.translate(Math.max(90, Math.min(BOARD_W - 90, fx.x)),
@@ -22493,6 +22866,26 @@ function drawSengiriFx(t){
     ctx.fillText(text, 0, 0);
     ctx.restore();
   });
+  /* the shout, as the blade goes home */
+  if (sengiriBanner){
+    var bAge = (t - sengiriBanner.t0) / 1000;
+    if (bAge > 1.25){ sengiriBanner = null; return; }
+    var bIn = Math.min(1, bAge / 0.14);
+    var bOut = bAge > 0.85 ? Math.max(0, 1 - (bAge - 0.85) / 0.4) : 1;
+    ctx.save();
+    ctx.globalAlpha = bIn * bOut;
+    ctx.translate(BOARD_W / 2, BOARD_H / 2 - viewSign() * 60);
+    if (viewFlipped()) ctx.rotate(Math.PI);
+    var pop = reducedMotion ? 1 : 0.72 + bIn * 0.38;
+    ctx.scale(pop, pop);
+    ctx.font = "900 118px 'M PLUS Rounded 1c',sans-serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.lineWidth = 22; ctx.strokeStyle = "rgba(12,4,28,.96)";
+    ctx.strokeText("神千斬り", 0, 0);
+    ctx.fillStyle = "#e9d5ff";
+    ctx.fillText("神千斬り", 0, 0);
+    ctx.restore();
+  }
 }
 
 /* ---- Ryoko Hirosue ----
@@ -22756,29 +23149,40 @@ function drawRyokoFx(t){
 
 
 /* ---- SHOW TIME ----
-   A legend, always on, two-way: the throw and the bat. Throwing:
-   your flicks leave at 165km/h whatever the pull (the guide
-   shows that speed and distance, and yes, you can launch
-   yourself off the board). Batting: when the opponent's flicked
-   stone itself touches one of yours, yours barely budges and
-   theirs is smashed straight back the way it came at 200km/h,
-   bat crack and all — off the board, if the line is clear.
-   Only that direct touch counts: a stone knocked into yours by
-   a chain, or contact on your own turn, is an ordinary hit,
-   and fried stones are never returned. Hearts process as usual;
-   an ATフィールド on the incoming stone is spent to refuse the
-   return. A sealed side is just a player again. 愛犬の名は
-   デコピン。 */
+   A legend, once per round, two-way: the throw and the bat.
+   Press it on your own turn (the press spends no turn; the
+   flick after it spends the use): that flick leaves at 165km/h
+   whatever the pull — the guide shows that speed and distance,
+   and yes, you can launch yourself off the board. Then the bat
+   waits through the next opponent turn only: when the
+   opponent's flicked stone itself touches one of yours, yours
+   barely budges and theirs is smashed straight back the way it
+   came at 200km/h, bat crack and all — off the board, if the
+   line is clear. One return, then the bat is done; if nothing
+   ever touches, the use is still spent. Unactivated turns are
+   ordinary: no fixed speed, no return. Only that direct touch
+   counts: a stone knocked into yours by a chain, or contact on
+   your own turn, is an ordinary hit, and fried stones are
+   never returned. Hearts process as usual; an ATフィールド on
+   the incoming stone is spent to refuse the return (and the
+   bat's one swing with it). Sealing kills the arming and the
+   waiting bat alike. 愛犬の名はデコピン。 */
 var SHOW_THROW_SPEED = 1650;
 var SHOW_RETURN_SPEED = 2050;
 var shotStone = null;   // the stone flicked this turn {id, color}
 var showtimeFx = [];    // {x, y, t0, text, kind} speed pops + bat swing
 var showtimeTrail = []; // returned stone's trail {x, y, t0, stoneId}
-function showtimeActive(color){
-  return hasSkill(color, "showtime") && !kakiSealed[color];
+function showtimeGuardActive(color){
+  return !!(showtimeGuard && showtimeGuard.color === color &&
+            hasSkill(color, "showtime") && !kakiSealed[color]);
 }
 function showtimeThrowSpeed(s){
-  if (!s || s.kaki || !showtimeActive(s.color)) return 0;
+  /* the fixed 165 only on the activated flick (guide included) */
+  if (!s || s.kaki || !showtimeArmed ||
+      showtimeArmed.color !== s.color ||
+      kakiSealed[s.color] ||
+      !hasSkill(s.color, "showtime") ||
+      skillUsesLeft(s.color, "showtime") <= 0) return 0;
   return SHOW_THROW_SPEED;
 }
 function tryShowtimeReturn(a, b, aApproach, bApproach,
@@ -22791,14 +23195,16 @@ function tryShowtimeReturn(a, b, aApproach, bApproach,
   var holder = atk === a ? b : a;
   if (!holder.alive || holder.kaki) return false;
   if (holder.color === atk.color) return false; // own turn: ordinary
-  if (!showtimeActive(holder.color)) return false;
+  if (!showtimeGuardActive(holder.color)) return false;
   var atkApproach = atk === a ? aApproach : bApproach;
   if (atkApproach < 60) return false; // a graze is not a pitch
   if (atk.comboDoomed || holder.comboDoomed) return false;
   var holderWall = atk === a ? bWall : aWall;
   if (holderWall) return false; // the barrier already answered
   if (atk.atfield){
-    /* the incoming stone's barrier is spent to refuse the bat */
+    /* the incoming stone's barrier is spent to refuse the bat,
+       and the bat's one swing is spent with it */
+    showtimeGuard = null;
     triggerAtField(atk);
     showtimeFx.push({x:atk.x, y:atk.y, t0:performance.now(),
                      text:"防いだ！", kind:"block"});
@@ -22809,7 +23215,8 @@ function tryShowtimeReturn(a, b, aApproach, bApproach,
   var ivy = atk === a ? aVy0 : bVy0;
   var ispd = Math.hypot(ivx, ivy);
   if (ispd < 60) return false;
-  /* straight back the way it came, at 200km/h */
+  /* straight back the way it came, at 200km/h — the one swing */
+  showtimeGuard = null;
   atk.vx = -ivx / ispd * SHOW_RETURN_SPEED;
   atk.vy = -ivy / ispd * SHOW_RETURN_SPEED;
   atk.spin = (atk.spin || 0) + 9;
@@ -23347,6 +23754,7 @@ function firePendingShot(){
   fire(s, ps.vx, ps.vy, true,
        {loveOrigin:ps.love, chain:!!ps.chain, slow:!!ps.slow,
         sengiri:!!ps.sengiri, ryoko:!!ps.ryoko,
+        showtime:!!ps.showtime,
         death:!!ps.death, deathTargetId:ps.death});
   return true;
 }
@@ -24308,7 +24716,10 @@ function captureUndoState(){
     donPower:donPower ? {color:donPower.color,
                          count:donPower.count,
                          rainbow:!!donPower.rainbow,
-                         mul:donPower.mul} : null,
+                         mul:donPower.mul,
+                         turnsLeft:donPower.turnsLeft || 1} : null,
+    showtimeGuard:showtimeGuard
+      ? {color:showtimeGuard.color} : null,
     daiskeState:undoDeep(daiskeState),
     senpaiLinks:undoDeep(senpaiLinks),
     shotsTaken:{black:shotsTaken.black, white:shotsTaken.white},
@@ -24499,8 +24910,15 @@ function cleanUndoSnap(raw){
                     udCount >= DON_RAINBOW_AT;
     snap.donPower = {color:raw.donPower.color, count:udCount,
                      rainbow:udRainbow,
-                     mul:donchanMul(udCount, udRainbow)};
+                     mul:donchanMul(udCount, udRainbow),
+                     turnsLeft:Math.max(1, Math.min(2,
+                       raw.donPower.turnsLeft | 0 || 1))};
   }
+  snap.showtimeGuard = (raw.showtimeGuard &&
+      (raw.showtimeGuard.color === "black" ||
+       raw.showtimeGuard.color === "white") &&
+      hasSkill(raw.showtimeGuard.color, "showtime"))
+    ? {color:raw.showtimeGuard.color} : null;
   snap.daiskeState = {black:null, white:null};
   if (raw.daiskeState && typeof raw.daiskeState === "object")
     ["black", "white"].forEach(function(c){
@@ -24663,8 +25081,13 @@ function applyUndoSnapshot(snap, color){
     ? snap.lastShooter : null;
   donPower = snap.donPower
     ? {color:snap.donPower.color, count:snap.donPower.count,
-       rainbow:!!snap.donPower.rainbow, mul:snap.donPower.mul}
+       rainbow:!!snap.donPower.rainbow, mul:snap.donPower.mul,
+       turnsLeft:Math.max(1, Math.min(2,
+         snap.donPower.turnsLeft | 0 || 1))}
     : null;
+  showtimeGuard = snap.showtimeGuard
+    ? {color:snap.showtimeGuard.color} : null;
+  showtimeArmed = null;
   daiskeState = snap.daiskeState
     ? undoDeep(snap.daiskeState) : {black:null, white:null};
   senpaiLinks = snap.senpaiLinks ? undoDeep(snap.senpaiLinks) : [];
@@ -24689,7 +25112,7 @@ function applyUndoSnapshot(snap, color){
   daiskeFx = null; daiskeRestFx = null; daiskeExtraFx = null;
   rebornFx = null;
   sengiriArmed = null; sengiriShot = null;
-  sengiriTrail = []; sengiriFx = [];
+  sengiriTrail = []; sengiriFx = []; sengiriBanner = null;
   ryokoArmed = null; ryokoShot = null;
   ryokoTrail = []; ryokoFx = [];
   shotStone = null; showtimeFx = []; showtimeTrail = [];
@@ -25989,6 +26412,77 @@ function cpuRyoko(plan){
   return true;
 }
 
+function cpuShowtimePlan(){
+  var mine = ownSelectable("white");
+  if (!mine.length) return null;
+  var foes = stones.filter(function(s){
+    return s.color === "black" && s.alive;
+  });
+  var best = null;
+  mine.forEach(function(m){
+    var angles = [];
+    foes.forEach(function(f){
+      var base = Math.atan2(f.y - m.y, f.x - m.x);
+      [-0.18, 0, 0.18].forEach(function(off){
+        angles.push(base + off);
+      });
+    });
+    for (var k = 0; k < 12; k++) angles.push(k * Math.PI / 6);
+    angles.forEach(function(ang){
+      var ux = Math.cos(ang), uy = Math.sin(ang);
+      var score = 0;
+      stones.forEach(function(o){
+        if (o === m || !o.alive || o.kaki) return;
+        var dx = o.x - m.x, dy = o.y - m.y;
+        var along = dx * ux + dy * uy;
+        var perp = Math.abs(dx * -uy + dy * ux);
+        if (along < 40 || perp > 115) return;
+        if (o.color === "black") score += o.atfield ? 0.4 : 1.5;
+        else score -= 1.3;
+      });
+      /* the shooter flies at 165 whatever the pull: a short run
+         to the edge behind the target is a likely self-drop */
+      if (rayEdgeDist(m.x, m.y, ux, uy) < 430) score -= 1.1;
+      if (!best || score > best.score)
+        best = {stone:m, angle:ang, score:score};
+    });
+  });
+  /* the waiting bat is worth something on its own when the
+     player's stones stand close enough to swing at ours */
+  if (best && remainingTurns() >= 2){
+    var threatened = stones.some(function(f){
+      return f.color === "black" && f.alive && !f.kaki &&
+        mine.some(function(m){
+          return Math.hypot(f.x - m.x, f.y - m.y) < 620;
+        });
+    });
+    if (threatened) best.score += 0.9;
+  }
+  return best;
+}
+function cpuShowtime(plan){
+  if (!plan) return false;
+  showtimeArmed = {color:"white"};
+  var speed = MAX_SPEED * powerMul("white", plan.stone) * 0.6;
+  aiming = {stone:plan.stone, sx:plan.stone.x, sy:plan.stone.y,
+    cx:plan.stone.x - Math.cos(plan.angle) * MAX_PULL * 0.6,
+    cy:plan.stone.y - Math.sin(plan.angle) * MAX_PULL * 0.6,
+    cpu:true};
+  updateStatus();
+  var epoch = roundEpoch;
+  setTimeout(function(){
+    if (epoch !== roundEpoch) return;
+    if (mode !== "cpu" || phase !== "aim" || turn !== "white"){
+      aiming = null; showtimeArmed = null;
+      return;
+    }
+    aiming = null;
+    fire(plan.stone, Math.cos(plan.angle) * speed,
+         Math.sin(plan.angle) * speed, false);
+  }, cpuAimDelay());
+  return true;
+}
+
 /* ================= CPU ================= */
 /* how much the CPU wants each skill, roughly by how much it swings
    a round in the CPU's hands: a free extra stone and the beam top
@@ -26002,7 +26496,7 @@ var CPU_SKILL_VALUE = {
   brake:44, danshari:18, kin:76, chain:88, telepathy:76, slowbeam:87, boogie:88, deme:90, kaguya:88, ben:84, tobari:86,
   deathgame:91, abekobe:85, sukuna:89, godhand:87, grass:86, goemon:90,
   busoshoku:64, haoshoku:88, kenbunshoku:60, conan:86, ctrlz:88,
-  fusion:87, matsuri:85, donchan:86, daiske:84, reborn:88,
+  fusion:87, matsuri:91, donchan:86, daiske:84, reborn:88,
   sengiri:92, ryoko:90, showtime:94, senpai:86
 };
 function cpuSkillValue(id){
@@ -27281,6 +27775,13 @@ function cpuShot(){
           (ryokoPlan.score >= 2.4 ||
            (remainingTurns() <= 3 && ryokoPlan.score >= 1.2)) &&
           Math.random() < 0.88 && cpuRyoko(ryokoPlan)) return;
+    }
+    if (avail.indexOf("showtime") >= 0 && !veilUp){
+      var showtimePlan = cpuShowtimePlan();
+      if (showtimePlan &&
+          (showtimePlan.score >= 2.2 ||
+           (remainingTurns() <= 3 && showtimePlan.score >= 1.4)) &&
+          Math.random() < 0.9 && cpuShowtime(showtimePlan)) return;
     }
     if (avail.indexOf("hammer") >= 0){
       var foeNearEdge = foes.some(function(f){
@@ -28670,6 +29171,7 @@ function handleGameMessage(msg, fromSeat, fromName){
       fire(s, msg.vx, msg.vy, true,
            {loveOrigin:msg.love, chain:!!msg.chain, slow:!!msg.slow,
             sengiri:!!msg.sengiri, ryoko:!!msg.ryoko,
+            showtime:!!msg.showtime,
             death:!!msg.death, deathTargetId:msg.death});
     }
   }
