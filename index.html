@@ -110,14 +110,19 @@
      only — dim and grey while off, teal-lit with an ON sash
      while live. The opponent's icon stays plain: holding the
      skill is public, the switch state is not. */
-  .heldSkill.abekobeOff{opacity:.45; filter:grayscale(.75);}
+  .heldSkill.abekobeOff,.heldSkill.bungeeOff{opacity:.45; filter:grayscale(.75);}
   .heldSkill.abekobeOn{border-color:#0d9488;
     box-shadow:0 0 0 1.5px #5eead4, 0 0 10px rgba(20,184,166,.85);}
-  .heldSkill.abekobeOn::after,.heldSkill.abekobeOff::after{
+  /* 伸縮自在の愛: same owner-only ON/OFF sash, in gum pink */
+  .heldSkill.bungeeOn{border-color:#be185d;
+    box-shadow:0 0 0 1.5px #f9a8d4, 0 0 10px rgba(236,72,153,.85);}
+  .heldSkill.abekobeOn::after,.heldSkill.abekobeOff::after,
+  .heldSkill.bungeeOn::after,.heldSkill.bungeeOff::after{
     content:"ON"; position:absolute; left:0; right:0; bottom:0; z-index:1;
     text-align:center; background:#0f766e; color:#ecfdf5;
     font-size:8px; font-weight:900; line-height:1.35; letter-spacing:.14em;}
-  .heldSkill.abekobeOff::after{content:"OFF"; background:#475569;}
+  .heldSkill.bungeeOn::after{background:#be185d; color:#fdf2f8;}
+  .heldSkill.abekobeOff::after,.heldSkill.bungeeOff::after{content:"OFF"; background:#475569;}
   /* 宿儺の器: fingers collected so far, pinned to the icon */
   .heldSkill .sukunaCount{position:absolute; right:1px; bottom:1px; z-index:2;
     padding:0 4px; border-radius:999px; background:#7f1d1d; color:#fecaca;
@@ -281,18 +286,22 @@
   /* 草ブロック placement: やめる and 決定 stack in the corner so
      neither slides under the trial buttons on a phone */
   #skillBar.grassPlacing{flex-direction:column; align-items:flex-start;}
-  /* あべこべ switch: a real toggle pill, knob slides with the state */
-  #skillBar button.abekobeSwitch{display:inline-flex; align-items:center; gap:.5rem;}
-  #skillBar button.abekobeSwitch .swTrack{position:relative; flex:none;
+  /* あべこべ / 伸縮自在の愛 switches: real toggle pills, knob slides
+     with the state; teal for あべこべ, gum pink for the love */
+  #skillBar button.abekobeSwitch,#skillBar button.bungeeSwitch{display:inline-flex; align-items:center; gap:.5rem;}
+  #skillBar button.abekobeSwitch .swTrack,#skillBar button.bungeeSwitch .swTrack{position:relative; flex:none;
     width:2.5rem; height:1.35rem; border-radius:999px;
     background:rgba(255,244,214,.22); border:2px solid rgba(255,244,214,.55);
     transition:background .18s ease;}
-  #skillBar button.abekobeSwitch .swKnob{position:absolute; top:50%; left:2px;
+  #skillBar button.abekobeSwitch .swKnob,#skillBar button.bungeeSwitch .swKnob{position:absolute; top:50%; left:2px;
     width:.95rem; height:.95rem; border-radius:50%; background:#f7f1e3;
     transform:translateY(-50%); transition:left .18s ease, background .18s ease;}
   #skillBar button.abekobeSwitch.on{border-color:#0f766e; color:#0b5f56; background:#ccfbf1;}
   #skillBar button.abekobeSwitch.on .swTrack{background:#0f766e; border-color:#5eead4;}
   #skillBar button.abekobeSwitch.on .swKnob{left:calc(100% - .95rem - 2px); background:#ecfdf5;}
+  #skillBar button.bungeeSwitch.on{border-color:#be185d; color:#831843; background:#fce7f3;}
+  #skillBar button.bungeeSwitch.on .swTrack{background:#db2777; border-color:#f9a8d4;}
+  #skillBar button.bungeeSwitch.on .swKnob{left:calc(100% - .95rem - 2px); background:#fdf2f8;}
   #skillBar button.abekobeSwitch:disabled{opacity:.4; filter:grayscale(.7);}
   /* a skill whose condition is not met yet (バースト while not
      behind, グングニル already noticed): shown dim, not tappable */
@@ -2577,8 +2586,8 @@ var SKILLS = [
    tag:"常時・自動で発動｜自分の番だけ",
    desc:"自分の番に弾いたコマが落ちそうな時、一度だけ土の壁で反射する。相手の番には出ない。チャクラを練っておこう。"},
   {id:"bungee", name:"伸縮自在の愛", rarity:"epic", weight:3.5,
-   tag:"常時",
-   desc:"常時、自分が攻撃した後に打った位置に戻る。相手からの攻撃時には発動しない。興奮しちゃうじゃないか…"},
+   tag:"自分のターンにオンオフ切替",
+   desc:"オンにすると、自分が攻撃した後に打った位置に戻る。相手からの攻撃時には発動しない。興奮しちゃうじゃないか…"},
   {id:"odm", name:"立体機動装置", rarity:"legend", weight:1.75,
    tag:"自分の番に発動｜1ラウンド1回",
    desc:"フィールドを反射しながら飛び回る。スピードは10倍になる。弾く力は7分の1になる。駆逐してやる。"},
@@ -2654,11 +2663,14 @@ var SKILLS = [
    tag:"自分の番に発動｜1ラウンド1回",
    desc:"伝説の野球選手になる。自身の駒の弾くスピードは165kmになり、相手の駒が弾かれ自身に触れた際200kmのスピードで打ち返す。二刀流。愛犬の名はデコピン。"},
   {id:"senpai", name:"先輩", rarity:"legend", weight:1.75,
-   tag:"常時",
+   tag:"常時｜1ターン1回",
    desc:"あたったコマをこっちのコマにする。やりますねぇ。"},
+  {id:"anzai", name:"あきらめたらそこで試合終了ですよ", rarity:"legend", weight:1.75,
+   tag:"常時｜1試合1回",
+   desc:"自身のコマがなくなった瞬間、監督の助言により１つだけ駒を復活させる。復活した駒は威力が30%上昇"},
   {id:"chipi", name:"Chipi Chapa", rarity:"rare", weight:6,
    tag:"自分の番に発動｜1ラウンド1回",
-   desc:"自分の駒一つ選び駒三つ分の範囲で揺れ始める。元ネタの効果音も入れちゃおう"},
+   desc:"自分の駒一つ選び駒三つ分の範囲で揺れ始める。揺れているコマ自体も弾けて、止まった場所が新しい中心になる。元ネタの効果音も入れちゃおう"},
   {id:"nonomura", name:"野々村竜太郎", rarity:"epic", weight:3.5,
    tag:"自分の番に発動｜1ラウンド1回",
    desc:"泣き喚きながら進み、涙で軌跡を濡らしまくる。敵がそれに触れるとツルツル滑る（重複する）「この日本……世の中を変えたいッ！ その一心で、やっと議員になったんですぅ～。命懸けでぇ〜。」"},
@@ -3528,6 +3540,24 @@ function skillArt(id){
       '<path d="M44 48 Q38 66 42 80 M88 48 Q94 66 90 80" fill="none" stroke="#3d9be9" stroke-width="5" stroke-linecap="round"/>' +
       '<path d="M50 50 Q46 64 50 78 M82 50 Q86 64 82 78" fill="none" stroke="#7cc4f5" stroke-width="3.4" stroke-linecap="round"/>' +
       '<path d="M28 30 q-6 10 0 14 q6 -4 0 -14 M104 30 q-6 10 0 14 q6 -4 0 -14" fill="#56aaf0"/>',
+    /* あきらめたらそこで試合終了ですよ: a white-haired coach in
+       glasses, seen as a kind silhouette (no likeness), a
+       basketball under one arm and one revived stone glowing */
+    anzai:
+      '<rect x="5" y="5" width="122" height="82" rx="11" fill="#1e2a3d"/>' +
+      '<path d="M18 87 L24 58 Q26 46 44 42 L88 42 Q106 46 108 58 L114 87 Z" fill="#2f3e57" stroke="' + ink + '" stroke-width="3" stroke-linejoin="round"/>' +
+      '<path d="M56 44 L66 62 L76 44 L70 42 L66 50 L62 42 Z" fill="#f4f1e8"/>' +
+      '<path d="M63 50 L66 58 L69 50 L66 47 Z" fill="#8c2b2b"/>' +
+      '<circle cx="66" cy="30" r="17" fill="#e8c39a" stroke="' + ink + '" stroke-width="3"/>' +
+      '<path d="M49 28 Q48 10 66 9 Q84 10 83 28 Q80 17 72 15 Q66 20 58 15 Q51 18 49 28 Z" fill="#f7f7f2" stroke="' + ink + '" stroke-width="2.6" stroke-linejoin="round"/>' +
+      '<circle cx="58" cy="31" r="6.5" fill="rgba(255,255,255,.28)" stroke="#f7f7f2" stroke-width="2.6"/>' +
+      '<circle cx="74" cy="31" r="6.5" fill="rgba(255,255,255,.28)" stroke="#f7f7f2" stroke-width="2.6"/>' +
+      '<path d="M64.5 31 H67.5 M51.5 30 L47 27 M80.5 30 L85 27" stroke="#f7f7f2" stroke-width="2.4" stroke-linecap="round"/>' +
+      '<path d="M59 40 Q66 44 73 40" fill="none" stroke="' + ink + '" stroke-width="2.6" stroke-linecap="round"/>' +
+      '<circle cx="106" cy="68" r="16" fill="#e07b2a" stroke="' + ink + '" stroke-width="3"/>' +
+      '<path d="M90 68 H122 M106 52 V84 M95 56 Q106 68 95 80 M117 56 Q106 68 117 80" fill="none" stroke="#7c3f12" stroke-width="2.4"/>' +
+      burst(24, 24, 11, "#ffe89a") + me(24, 66, 11) +
+      '<circle cx="24" cy="66" r="16" fill="none" stroke="#ffd34d" stroke-width="3" stroke-dasharray="5 4"/>',
     /* 天鳳: a golden phoenix spreads its wings over the board and
        the round is decided before a single stone is flicked */
     tenhou:
@@ -3681,7 +3711,7 @@ var ryokoTrail = [];     // Ryoko Hirosue speed-line trail points {x, y, t0}
 var ryokoFx = [];        // Ryoko Hirosue hit pops {x, y, t0, blocked}
 var showtimeArmed = null; // SHOW TIME: {color} armed, next flick goes 165
 var showtimeGuard = null; // SHOW TIME: {color} bat waiting for the next opponent turn
-var chipi = null;       // Chipi Chapa: {color, stoneId, cx, cy, amp, t, nextNoteAt} the dancing stone
+var chipi = null;       // Chipi Chapa: {color, stoneId, cx, cy, amp, t, flying, follow, vx, vy, nextNoteAt}
 var chipiFx = [];       // Chipi Chapa note / blow pops {x, y, t0, text}
 var nonomuraArmed = null; // 野々村竜太郎: {color} armed, next flick wails
 var nonomuraShot = null;  // 野々村竜太郎 live wail: {stoneId, color, trailId}
@@ -3699,6 +3729,11 @@ var deathArmed = null;   // 死亡遊戯: {color, stoneId} chosen, awaiting the 
 var deathShot = null;    // the homing stone {stoneId, color, targetId, hitSpeed, travelSpeed, age, trail, hitDone} — kept until the turn ends, even after the hit lands
 var deathFx = [];        // 死亡遊戯 lock-on / hit pops {x, y, t0, text}
 var abekobeOn = {black:false, white:false}; // あべこべ switch, per colour, off at round start
+var bungeeOn = {black:true, white:true}; // 伸縮自在の愛 switch, per colour, ON at round start
+var cpuBungeeKey = "";  // CPU 伸縮自在の愛 decision already made for this turn
+var senpaiConverted = {black:false, white:false}; // 先輩: already converted this turn, per holder
+var anzaiFx = null;     // あきらめたら…: {color, stoneId, x, y, t0} coach overlay
+var movingT = 0;        // seconds the current shot has been resolving (settle watchdog)
 var abekobeFx = [];      // あべこべ toggle / inversion pops {x, y, t0, text}
 var hakiFx = [];         // 覇気: {x, y, x2, y2, t0, text, kind} 武装色 resist / 見聞色 dodge afterimage
 var abekobePairs = {};   // contact episodes already inverted {pairKey:{a:factor,b:factor}}
@@ -3748,13 +3783,13 @@ var revealTimer = null;
 var pendingShot = null;
 
 function freshSkillUses(){
-  return {black:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, grass:0, goemon:0, kenbunshoku:0, conan:0, ctrlz:0, fusion:0, donchan:0, daiske:0, reborn:0, sengiri:0, ryoko:0, showtime:0, chipi:0, nonomura:0},
-          white:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, grass:0, goemon:0, kenbunshoku:0, conan:0, ctrlz:0, fusion:0, donchan:0, daiske:0, reborn:0, sengiri:0, ryoko:0, showtime:0, chipi:0, nonomura:0}};
+  return {black:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, grass:0, goemon:0, kenbunshoku:0, conan:0, ctrlz:0, fusion:0, donchan:0, daiske:0, reborn:0, sengiri:0, ryoko:0, showtime:0, chipi:0, nonomura:0, anzai:0},
+          white:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, grass:0, goemon:0, kenbunshoku:0, conan:0, ctrlz:0, fusion:0, donchan:0, daiske:0, reborn:0, sengiri:0, ryoko:0, showtime:0, chipi:0, nonomura:0, anzai:0}};
 }
 function skillUsesLeft(color, id){
-  /* once per round, however many stacks are held — except chain
-     and goemon, whose counts are kept across rounds, so once
-     per match */
+  /* once per round, however many stacks are held — except chain,
+     goemon and anzai, whose counts are kept across rounds, so
+     once per match */
   return skillCount(color, id) > 0 && !(skillUses[color][id] || 0) ? 1 : 0;
 }
 function skillCount(color, id){
@@ -3893,6 +3928,9 @@ function powerMul(color, stone){
         Math.pow(1.12, skillCount(color, "danshari"));
     /* 融合: the fused monster hits harder than either material */
     if (stone && stone.fusion != null) m *= FUSION_POWER_MUL;
+    /* あきらめたらそこで試合終了ですよ: the revived stone flicks
+       30% harder (the aim guide reads it through pullSpeed too) */
+    if (stone && stone.anzaiPower) m *= 1.3;
     /* 狩りの祭典: the holder's flicks land 45% harder this round
        (guide included, via pullSpeed), unless カキフライ has
        sealed the festival away */
@@ -4829,8 +4867,9 @@ function drawDotonPreview(cross, decel, stoneR, color){
                   r:stoneR || R}, "土流壁！", "#6e4514", 40);
 }
 
-/* 伸縮自在の愛: always on, but only for the stone its holder
-   attacks with on their own turn — a normal flick, each 人体錬成
+/* 伸縮自在の愛: switched ON/OFF by its holder on their own turn
+   (ON at every round start, secret from the opponent), and only
+   for the stone its holder attacks with on their own turn — a normal flick, each 人体錬成
    flick, the ハンマー投げ spinner (its origin is where it stood
    before the spin), a バースト flick, the グングニル auto-flight
    and a 立体機動装置 flight. The pink gum ties that stone to the
@@ -4856,7 +4895,9 @@ function drawDotonPreview(cross, decel, stoneR, color){
    by HP vanishing, or by being fried into カキフライ — but only
    before it starts: once the gum is contracting, none of those
    can take the returning stone. Online the origin travels with
-   the shot; the guest and every spectator simulate the same
+   the shot — or an explicit null when switched OFF, which is
+   all the other terminals learn; the switch state itself is
+   never sent. The guest and every spectator simulate the same
    return charge on their own board, and the host's settled
    state (sent only after the return and everything it knocked
    loose have settled) confirms the final spots, so every
@@ -4872,7 +4913,15 @@ function cleanLoveOrigin(raw, stone){
   return {x:stone.x, y:stone.y};
 }
 function armLoveShot(stone, origin){
-  if (!stone || stone.kaki || !hasSkill(stone.color, "bungee")){
+  /* origin === null: the sender already decided there is no gum
+     (switched OFF / sealed) — never re-arm from the stone's spot.
+     origin === undefined: a local decision point, so the local
+     switch decides. An origin object: the sender tied the gum;
+     this terminal's copy of the opponent's secret switch must
+     not second-guess it. */
+  if (!stone || stone.kaki || !hasSkill(stone.color, "bungee") ||
+      kakiSealed[stone.color] || origin === null ||
+      (origin === undefined && !bungeeActive(stone.color))){
     loveShot = null;
     return null;
   }
@@ -4882,9 +4931,13 @@ function armLoveShot(stone, origin){
   return loveShot;
 }
 function loveActiveFor(s){
+  /* an armed loveShot is authoritative for that attack (the
+     opponent's switch is secret), but sealing the holder stops
+     the hold and the return even while switched ON */
   return !!(loveShot && s && loveShot.stoneId === s.id &&
             loveShot.color === s.color && !loveShot.cancelled &&
             s.alive && !s.kaki && !s.comboDoomed &&
+            !kakiSealed[s.color] &&
             hasSkill(s.color, "bungee"));
 }
 function cancelLoveFor(s){
@@ -5217,6 +5270,7 @@ function drawLoveOver(t){
 function drawLoveFx(t){
   loveFx = loveFx.filter(function(fx){ return t - fx.t0 < 900; });
   loveFx.forEach(function(fx){
+    if (fx.secret && !bungeeStateVisible(fx.color)) return;
     var prog = Math.min(1, (t - fx.t0) / 900);
     ctx.save();
     ctx.globalAlpha = prog < .7 ? 1 : 1 - (prog - .7) / .3;
@@ -5253,7 +5307,11 @@ function drawLoveFx(t){
 /* aim guide: one small pink heart on the attacking stone — it
    will come back here. Nothing more, so the guide stays quiet. */
 function drawLoveAimMarker(s, t){
-  if (!s || s.kaki || !hasSkill(s.color, "bungee")) return;
+  /* the heart marker would leak the secret switch (the CPU's aim
+     telegraph included), so it shows only to the holder, only
+     while the gum would actually work */
+  if (!s || s.kaki || !bungeeActive(s.color) ||
+      !bungeeStateVisible(s.color)) return;
   var r = s.r || R;
   var hx = Math.max(30, Math.min(BOARD_W - 30,
     s.x + viewSign() * r * 0.78));
@@ -5287,7 +5345,8 @@ function drawLoveAimMarker(s, t){
    costing no heart). A rope-tied or fried stone cannot launch.
    It is its own attack: no 龍の舞 loop, no バット swing, no
    断捨離コンボ — but 土遁・土流壁 still guards the final slide,
-   and 伸縮自在の愛 still pulls it home once everything stops.
+   and 伸縮自在の愛 (while ON and unsealed) still pulls it home
+   once everything stops.
    Online the exact launch vector and decay travel with the
    action, so reflections and slashes match on both terminals,
    and the host's settled state confirms the final spots. */
@@ -5422,7 +5481,8 @@ function launchOdm(color, stone, ux, uy, pull, opts){
          trail:[{x:stone.x, y:stone.y, t0:performance.now()}],
          gasClock:0, lastReflectSound:0};
   stone.vx = ux * speed; stone.vy = uy * speed;
-  phase = "moving";
+  phase = "moving"; movingT = 0;
+  startChipiFlight(stone, stone.vx, stone.vy);
   aiming = null; skillSelect = null; odmArmed = null;
   chainArmed = null; slowArmed = null; chainShot = null;
   /* both wire hooks shoot out to the frame as it launches */
@@ -7034,12 +7094,69 @@ function abekobeActive(color){
    CPU the player is black and the CPU's state stays hidden; on
    one shared screen the state shows only during the holder's
    own turn, and vanishes for the opponent's. */
-function abekobeStateVisible(color){
+function switchStateVisible(color){
+  /* owner-only switch state (あべこべ / 伸縮自在の愛): on one
+     shared device only the holder's own turn shows it, against
+     the CPU only the player's, online only your own colour, and
+     spectators never see either side's switch */
   if (!color) return false;
   if (mode === "local") return turn === color;
   if (mode === "cpu") return color === "black";
   if (isOnline()) return color === myColor;
   return false;
+}
+function abekobeStateVisible(color){ return switchStateVisible(color); }
+function bungeeStateVisible(color){ return switchStateVisible(color); }
+function bungeeActive(color){
+  /* the gum works only while switched ON and unsealed; the switch
+     itself may be flipped freely on the holder's own turn and
+     starts ON every round */
+  return !!(hasSkill(color, "bungee") && bungeeOn[color] &&
+            !kakiSealed[color]);
+}
+function bungeeSound(on){ // soft two-note elastic toggle, owner only
+  if (!soundOn) return;
+  var ac = audio(); if (!ac) return;
+  var t = ac.currentTime;
+  [on ? 660 : 520, on ? 990 : 330].forEach(function(f, i){
+    var o = ac.createOscillator(), g = ac.createGain();
+    o.type = "sine";
+    o.frequency.setValueAtTime(f, t + i * 0.09);
+    g.gain.setValueAtTime(0.0001, t + i * 0.09);
+    g.gain.exponentialRampToValueAtTime(0.12, t + i * 0.09 + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.09 + 0.2);
+    o.connect(g); g.connect(masterGain);
+    o.start(t + i * 0.09); o.stop(t + i * 0.09 + 0.22);
+  });
+}
+function setBungee(color, on){
+  /* flipping the love switch never consumes the turn and may be
+     done any number of times on the holder's own turn. The state
+     is secret: nothing is sent online — each attack simply
+     carries its gum origin (ON) or an explicit null (OFF), so
+     every terminal agrees on the result without learning the
+     switch. Sealing does not lock the switch; it only stops the
+     return while sealed. */
+  if (!hasSkill(color, "bungee")) return false;
+  on = !!on;
+  if (bungeeOn[color] === on) return true;
+  bungeeOn[color] = on;
+  if (bungeeStateVisible(color)){
+    bungeeSound(on);
+    var mine = stones.filter(function(st){
+      return st.alive && st.color === color;
+    });
+    if (mine.length){
+      var cx = 0, cy = 0;
+      mine.forEach(function(st){ cx += st.x; cy += st.y; });
+      loveFx.push({x:cx / mine.length, y:cy / mine.length,
+                   t0:performance.now(), color:color, secret:true,
+                   text:on ? "伸縮自在の愛 ON" : "伸縮自在の愛 OFF"});
+      if (loveFx.length > 3) loveFx.shift();
+    }
+  }
+  updateStatus();
+  return true;
 }
 function abekobeInvertSpeed(inSpeed){
   var v = Math.max(30, inSpeed || 0);
@@ -9211,6 +9328,7 @@ function makeStone(id, color, x, y, isChild){
           fusion:null, fusedAway:false, // 融合: monster kind 0..2 / swallowed material
           ryokoRest:0, // Ryoko Hirosue: 2 = just ran, 1 = 免許返納 next own turn
           wetLevel:0, wetInside:null, // 野々村竜太郎: tear-soak level 0..5
+          anzaiPower:false, // あきらめたら…: revived stone, flicks 30% harder
           carStyle:null, carAngle:0, driving:false,
           r:stoneRadius(color), mass:stoneMass(color)};
   if (isChild) st.r = Math.max(16, st.r * 0.62); // only the child is small;
@@ -9332,7 +9450,8 @@ function resetStones(){
   hpPairs = {};
   kinSwapFx = [];
   kinFalls = {black:0, white:0};
-  /* 律する小指の鎖 and 石川五右衛門 are once per match, not per
+  /* 律する小指の鎖, 石川五右衛門 and あきらめたらそこで試合終了
+     ですよ are once per match, not per
      round: carry their spent counts over the round reset
      (startGame clears them for a new match or a fresh trial).
      Every other skill refreshes each round. The top-bar icons
@@ -9342,11 +9461,15 @@ function resetStones(){
                     white:(skillUses.white.chain || 0)};
   var goemonSpent = {black:(skillUses.black.goemon || 0),
                      white:(skillUses.white.goemon || 0)};
+  var anzaiSpent = {black:(skillUses.black.anzai || 0),
+                    white:(skillUses.white.anzai || 0)};
   skillUses = freshSkillUses();
   skillUses.black.chain = chainSpent.black;
   skillUses.white.chain = chainSpent.white;
   skillUses.black.goemon = goemonSpent.black;
   skillUses.white.goemon = goemonSpent.white;
+  skillUses.black.anzai = anzaiSpent.black;
+  skillUses.white.anzai = anzaiSpent.white;
   rifts = []; goemonFx = null; cpuGoemonPreview = null;
   grassBlocks = []; grassFx = []; cpuGrassPreview = null;
   riftSettle = null; // the rift belonged to the round that ended
@@ -9391,6 +9514,10 @@ function resetStones(){
   deathArmed = null; deathShot = null; spearGuard = null; deathFx = [];
   conanArmed = null; conanNeedle = null; conanFx = [];
   abekobeOn = {black:false, white:false}; // あべこべ starts off every round
+  bungeeOn = {black:true, white:true}; // 伸縮自在の愛 starts ON every round
+  cpuBungeeKey = "";
+  senpaiConverted = {black:false, white:false};
+  anzaiFx = null; movingT = 0;
   abekobeFx = []; abekobePairs = {}; hakiFx = []; haouClock = 0;
   sukunaFingers = []; sukunaCollected = {black:0, white:0};
   sukunaSeed = {black:0, white:0};
@@ -11473,6 +11600,23 @@ function drawSkillMarks(t){
     if (!s.alive || tobariHidden(s)) return;
     if (s.wetLevel && !s.kaki)
       drawStoneBadge(s, "💧ツルツル Lv" + s.wetLevel, "#1d6fb8", 58);
+    if (s.anzaiPower && !s.kaki){
+      /* the revived stone glows so its +30% is readable */
+      var ar = (s.r || R) + 10 +
+               (reducedMotion ? 0 : Math.sin(t / 240) * 3);
+      var aglow = ctx.createRadialGradient(s.x, s.y, (s.r || R) * 0.4,
+                                           s.x, s.y, ar + 22);
+      aglow.addColorStop(0, "rgba(255,211,77,.42)");
+      aglow.addColorStop(1, "rgba(255,211,77,0)");
+      ctx.beginPath(); ctx.arc(s.x, s.y, ar + 22, 0, 6.29);
+      ctx.fillStyle = aglow; ctx.fill();
+      ctx.beginPath(); ctx.arc(s.x, s.y, ar, 0, 6.29);
+      ctx.strokeStyle = "rgba(217,164,32,.95)"; ctx.lineWidth = 4.5;
+      ctx.setLineDash([9, 7]);
+      ctx.lineDashOffset = reducedMotion ? 0 : -t / 34;
+      ctx.stroke(); ctx.setLineDash([]);
+      drawStoneBadge(s, "威力+30%", "#92600a", 52);
+    }
     if ((phase === "aim" || phase === "moving" || phase === "sync") &&
         comboActiveForStone(s)){
       /* 断捨離コンボ: every stone of the holder wears a red dashed
@@ -14821,6 +14965,7 @@ function render(t){
   drawShowtimeFx(t);
   drawSenpaiFx(t);
   drawChipiFx(t);
+  drawAnzaiFx(t);
   drawNonomuraFx(t);
   drawDeathOver(t);
   drawSukunaOver(t);
@@ -14989,7 +15134,7 @@ function updateDeathShot(dt){
 function stepPhysics(dt){
   if (phase === "over") return; // 先輩 froze the round mid-slide
   physicsStep++;
-  updateChipi(dt); // the dance clock runs with the physics
+  updateChipi(dt, true); // the dance clock and centre run with the physics
   /* グングニル: the spiral drill flies dead straight and its one
      skewered stone is locked to the shaft. The charge holds at
      least GUNGNIR_MIN_SPEED however weak the flick was, so the
@@ -15930,13 +16075,18 @@ function stepPhysics(dt){
   // バット: swing a beat after enemy contact; advance live swings
   updateBats(dt);
   solveChains();
+  /* あきらめたらそこで試合終了ですよ: the instant a side hits
+     zero stones, mid-slide included, one stone revives before
+     the round can be lost */
+  anzaiCheckRevives();
 }
 function allStopped(){
   /* a 龍の舞 stone is still dancing until its loop ends and it
      launches (or falls), so the dance holds the settle */
   return !ryuOrbit && stones.every(function(s){
-    return !s.alive || isChipiDancer(s) ||
-      (Math.hypot(s.vx, s.vy) < 8 && !(s.airT > 0));
+    return !s.alive ||
+      (isChipiDancer(s) ? chipiSettled()
+                        : (Math.hypot(s.vx, s.vy) < 8 && !(s.airT > 0)));
   }) && !stones.some(function(s){ return s.falling; });
 }
 
@@ -15969,6 +16119,28 @@ var lastT = performance.now(), acc = 0;
 function loop(t){
   requestAnimationFrame(loop);
   var dt = Math.min(0.05, (t - lastT) / 1000); lastT = t;
+  /* settle watchdog: no legitimate shot resolves for anywhere
+     near this long (the longest scripted flights end inside
+     ~8s). If a blow cycle ever keeps the board moving, the
+     dance stops re-energising victims at 9s (chipiBlow) and at
+     14s the shot is settled by force, so a turn — the CPU's
+     included — can never freeze waiting for stones to stop. */
+  if (phase === "moving" || phase === "sync" ||
+      phase === "shrine" || phase === "goemon" ||
+      phase === "rift" || phase === "love")
+    movingT += dt;
+  else if (phase === "aim" || phase === "draft" ||
+           phase === "menu" || phase === "over")
+    movingT = 0;
+  if (movingT > 14 && (phase === "moving" || phase === "sync")){
+    movingT = 0;
+    stones.forEach(function(s){ s.vx = 0; s.vy = 0; s.airT = 0; });
+    batPending = null; batSwings = [];
+    ryuOrbit = null; odm = null; ryokoShot = null;
+    sengiriShot = null; deathShot = null; spear = null;
+    if (chipi && chipi.flying) landChipi();
+    onSettled();
+  }
   if (phase === "moving" || phase === "sync" || phase === "shrine"){
     acc += dt;
     var h = 1 / 240;
@@ -16069,16 +16241,19 @@ function centerDistSum(c){
 }
 
 function fire(stone, vx, vy, fromRemote, opts){
-  if (phase !== "aim" || !stone.alive) return;
-  if (isChipiDancer(stone)) return; // the dancer is never flicked
+  opts = opts || {};
+  if (phase !== "aim" || !stone || !stone.alive) return false;
+  if (!isFinite(vx) || !isFinite(vy)) return false;
   /* Chipi Chapa online: the shooter's dance clock rides with
-     the shot, so the sway meets the same stones on both sides */
+     the shot, so the sway meets the same stones on both sides.
+     The dancer itself flicks like any other stone: it flies
+     still swaying and its stopping place is the new centre. */
   if (chipi && typeof opts.chipiT === "number" && isFinite(opts.chipiT)){
     chipi.t = Math.max(0, opts.chipiT);
     syncChipiStone();
   }
   haouClock = 0; // a fresh shot resolution, the aura presses anew
-  opts = opts || {};
+  movingT = 0;
   odmArmed = null; // a normal flick spends the turn, not the gear
   /* 律する小指の鎖 / ノロノロビーム: armed on the chosen stone,
      spent by this flick whether it connects or not. A fried
@@ -16271,6 +16446,7 @@ function fire(stone, vx, vy, fromRemote, opts){
   hpPairs = {}; // a new shot: touching stones can land a fresh hit
   stone.vx = vx; stone.vy = vy;
   phase = "moving"; aiming = null; skillSelect = null;
+  if (Math.hypot(vx, vy) > 0) startChipiFlight(stone, vx, vy);
   thock();
   var spd = Math.hypot(vx, vy);
   if (!stone.kaki && hasSkill(stone.color, "jet") && spd > 0){
@@ -16406,8 +16582,13 @@ function fire(stone, vx, vy, fromRemote, opts){
        flick velocity is restored at the release */
     stone.vx = 0; stone.vy = 0;
     phase = "burstCharge";
+    if (isChipiDancer(stone)){
+      chipi.follow = true; // centre waits with the held dancer
+      syncChipiStone();
+    }
   }
   updateStatus();
+  return true;
 }
 
 function onSettled(){
@@ -16496,7 +16677,14 @@ function buildStateMsg(extra){
        public and host-confirmed, wet levels ride on the stones */
     chipi:chipi ? {color:chipi.color, stoneId:chipi.stoneId,
                    cx:chipi.cx, cy:chipi.cy, amp:chipi.amp,
-                   t:chipi.t} : null,
+                   t:chipi.t, flying:!!chipi.flying,
+                   follow:!!chipi.follow,
+                   vx:chipi.vx || 0, vy:chipi.vy || 0} : null,
+    /* 先輩's once-per-turn flags are public (the conversion
+       itself is); 伸縮自在の愛's switch is secret and is never
+       sent — each shot carries only its gum origin or null */
+    senpaiConverted:{black:!!senpaiConverted.black,
+                     white:!!senpaiConverted.white},
     nonomuraTrails:nonomuraTrails.map(function(tr){
       return {id:tr.id, color:tr.color,
               pts:tr.pts.map(function(pt){
@@ -16532,6 +16720,7 @@ function buildStateMsg(extra){
       fusedAway:!!s.fusedAway,
       ryokoRest:s.ryokoRest || 0,
       wetLevel:s.wetLevel || 0,
+      anzaiPower:!!s.anzaiPower,
       batPower:s.batPower || 0}; })};
   if (extra) for (var k in extra) msg[k] = extra[k];
   return msg;
@@ -16630,7 +16819,8 @@ function resolveDoubleTenhou(){
 }
 function finishTurn(){
   if (phase === "over") return; // decided by 先輩 mid-slide
-  haouClock = 0;
+  haouClock = 0; movingT = 0;
+  if (chipi && chipi.flying) landChipi(); // settled: centre is final
   stones.forEach(function(s){ s.kenbunGhost = false; });
   burstArmed = null; // arming only lasts for the turn it was pressed on
   sengiriArmed = null; ryokoArmed = null; showtimeArmed = null;
@@ -16657,6 +16847,9 @@ function finishTurn(){
     s.comboDoomed = false; // a stone the rope or the fry saved is safe again
   });
   var b = aliveCount("black"), w = aliveCount("white");
+  if ((b === 0 || w === 0) && anzaiCheckRevives()){
+    b = aliveCount("black"); w = aliveCount("white");
+  }
   var renseiExtra = renseiState && renseiState.shotsLeft === 1 &&
     renseiState.color === turn && b > 0 && w > 0 &&
     (function(){ var a = stoneById(renseiState.stoneId);
@@ -16708,6 +16901,7 @@ function finishTurn(){
     spendDonPowerTurn(turn);
     endRyokoRest(turn);
     daiskeExtraFx = {color:turn, t0:performance.now()};
+    senpaiConverted = {black:false, white:false}; // a new turn
     phase = "aim";
     recordUndoSnapshot(turn); // the extra turn begins here
     processPendingRemoteActions();
@@ -16770,6 +16964,7 @@ function finishTurn(){
       endRyokoRest(turn);
       turn = other(turn);
     }
+    senpaiConverted = {black:false, white:false}; // a new turn
     phase = "aim";
     recordUndoSnapshot(turn); // Ctrl+Z: this turn begins here
     processPendingRemoteActions();
@@ -16880,6 +17075,7 @@ function applyState(msg){
       s.fusedAway = ms.fusedAway;
     if (typeof ms.ryokoRest === "number" && isFinite(ms.ryokoRest))
       s.ryokoRest = Math.max(0, Math.min(2, ms.ryokoRest | 0));
+    s.anzaiPower = !!ms.anzaiPower;
   });
   hammer = null; skillSelect = null; drive = null; comboShot = null;
   hpPairs = {};
@@ -16959,7 +17155,7 @@ function applyState(msg){
     ["black", "white"].forEach(function(c){
       var mu = msg.skillUses[c];
       if (!mu || typeof mu !== "object") return;
-      ["hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "kin", "odm", "chain", "slowbeam", "boogie", "deme", "kaguya", "ben", "tobari", "deathgame", "sukuna", "godhand", "grass", "goemon", "kenbunshoku",  "conan", "ctrlz", "fusion", "donchan", "daiske", "reborn", "sengiri", "ryoko", "showtime"].forEach(function(id){
+      ["hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "kin", "odm", "chain", "slowbeam", "boogie", "deme", "kaguya", "ben", "tobari", "deathgame", "sukuna", "godhand", "grass", "goemon", "kenbunshoku",  "conan", "ctrlz", "fusion", "donchan", "daiske", "reborn", "sengiri", "ryoko", "showtime", "chipi", "nonomura", "anzai"].forEach(function(id){
         if (typeof mu[id] === "number" && isFinite(mu[id]))
           skillUses[c][id] = Math.max(0, Math.min(9, mu[id] | 0));
       });
@@ -17031,6 +17227,10 @@ function applyState(msg){
      levels are the settled truth for guest and spectator */
   chipi = cleanChipi(msg.chipi);
   if (chipi) syncChipiStone();
+  if (msg.senpaiConverted &&
+      typeof msg.senpaiConverted === "object")
+    senpaiConverted = {black:!!msg.senpaiConverted.black,
+                       white:!!msg.senpaiConverted.white};
   nonomuraTrails = cleanNonomuraTrails(msg.nonomuraTrails);
   nonomuraTrails.forEach(function(tr){
     if (tr.id > nonomuraTrailSeq) nonomuraTrailSeq = tr.id;
@@ -17229,14 +17429,16 @@ function startGame(newMode, color, firstTurn, opts){
   clearTimeout(syncTimer);
   clearSpin();
   resetStones();
-  /* a new match (or a fresh / reset trial) restores 律する小指の鎖
-     and 石川五右衛門; advancing to the next round (keepScore)
-     keeps them spent */
+  /* a new match (or a fresh / reset trial) restores 律する小指の鎖,
+     石川五右衛門 and あきらめたらそこで試合終了ですよ; advancing
+     to the next round (keepScore) keeps them spent */
   if (!opts.keepScore){
     skillUses.black.chain = 0;
     skillUses.white.chain = 0;
     skillUses.black.goemon = 0;
     skillUses.white.goemon = 0;
+    skillUses.black.anzai = 0;
+    skillUses.white.anzai = 0;
   }
   phase = "draft";
   hideAllOverlays();
@@ -18134,12 +18336,12 @@ function showResult(){
    100均の紐. Online, the choice is sent to the opponent and both
    terminals apply the same thing; the host's settled state then
    confirms skill uses, fried stones and the double action. */
-var ACTIVE_SKILLS = ["hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "odm", "chain", "slowbeam", "boogie", "deme", "kaguya", "ben", "tobari", "deathgame", "sukuna", "godhand", "grass", "goemon", "conan", "fusion", "donchan", "daiske", "reborn", "sengiri", "ryoko", "showtime", "chipi", "nonomura", "ctrlz"]; // 狩りの祭典 is a one-round passive, never a button // あべこべ is a switch, not a once-per-round activation // バット / 龍の舞 / 酔拳 / HP / 土遁・土流壁 / 伸縮自在の愛 are passive: always on
+var ACTIVE_SKILLS = ["hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "odm", "chain", "slowbeam", "boogie", "deme", "kaguya", "ben", "tobari", "deathgame", "sukuna", "godhand", "grass", "goemon", "conan", "fusion", "donchan", "daiske", "reborn", "sengiri", "ryoko", "showtime", "chipi", "nonomura", "ctrlz"]; // 狩りの祭典 is a one-round passive, never a button // あべこべ is a switch, not a once-per-round activation // バット / 龍の舞 / 酔拳 / HP / 土遁・土流壁 / 先輩 / あきらめたら… are passive; 伸縮自在の愛 is a switch like あべこべ
 var skillBarSig = "";
 function ownSelectable(color){
   var mine = stones.filter(function(s){
     return s.alive && s.color === color && !s.kaki && !s.asleep &&
-           !isChipiDancer(s); // the dancer cannot be chosen or flicked
+           !isChipiDancer(s); // skill selections cannot choose the dancer (a normal flick can)
   });
   /* Ryoko Hirosue: the 免許返納 stone cannot be chosen on its
      owner's next turn — unless it is the only stone left */
@@ -18241,6 +18443,7 @@ function declareGungnirNotice(color, send, charge){
   aiming = null; skillSelect = null;
   burstArmed = null; gungnirArmed = null;
   turn = other(color);
+  senpaiConverted = {black:false, white:false}; // a new turn
   phase = "aim";
   recordUndoSnapshot(turn); // Ctrl+Z: this turn begins here
   processPendingRemoteActions();
@@ -18443,10 +18646,10 @@ function availableActiveSkills(color){
          through the next opponent turn; a sealed side sits out */
       return !kakiSealed[color] && ownSelectable(color).length >= 1;
     if (id === "chipi")
-      /* choose a dancer; another stone must remain to flick,
-         and a sealed side hears no chant */
+      /* choose a dancer — it can flick itself afterwards, so one
+         stone is enough; a sealed side hears no chant */
       return !kakiSealed[color] && !chipi &&
-             ownSelectable(color).length >= 2;
+             ownSelectable(color).length >= 1;
     if (id === "nonomura")
       /* arm it, then flick: the wailing stone soaks its path;
          a sealed side cannot wail */
@@ -18504,8 +18707,10 @@ function guidanceText(){
   }
   if (nonomuraShot && phase === "moving")
     return "「この日本……世の中を変えたいッ！」";
+  if (anzaiFx && performance.now() - anzaiFx.t0 < 2100)
+    return "あきらめたらそこで試合終了ですよ";
   if (chipi && phase === "aim" && turn === chipi.color && !skillSelect)
-    return "Chipi Chapa♪ 揺れてるコマは選べないよ。他のコマを弾いてね";
+    return "Chipi Chapa♪ 揺れてるコマ自体も弾けるよ。止まった場所が新しい中心になる";
   if (chipi && phase === "aim" && turn !== chipi.color)
     return "Chipi Chapa♪ 揺れてるコマにぶつかると吹き飛ぶよ";
   if (burstArmed){
@@ -18663,7 +18868,12 @@ function guidanceText(){
     return "SHOW TIME待機中：弾いたコマが相手のコマに触れたら200km/hで打ち返される";
   if (phase === "aim" && hasSkill(turn, "senpai") &&
       !kakiSealed[turn] && !aiming)
-    return "先輩：あたったコマをこっちのコマにする（なったコマからは連鎖しない）。やりますねぇ";
+    return senpaiConverted[turn]
+      ? "先輩：このターンはもう変換済み。やりますねぇ"
+      : "先輩：あたったコマをこっちのコマにする（1ターン1回・なったコマからは連鎖しない）。やりますねぇ";
+  if (phase === "aim" && hasSkill(turn, "anzai") &&
+      skillUsesLeft(turn, "anzai") > 0 && !kakiSealed[turn] && !aiming)
+    return "あきらめたらそこで試合終了ですよ：コマが0個になっても1回だけ復活する";
   if (phase === "aim" && donPower && donPower.color === turn)
     return (donPower.rainbow
       ? "ドンちゃん騒ぎ：" + donPower.count + "ドン！虹色に光って威力×" +
@@ -18699,8 +18909,13 @@ function guidanceText(){
   if (phase === "aim" && telepathyActive(other(turn)) &&
       (mode === "local" || mode === "cpu"))
     return "テレパシー：相手の補助線が見えている";
-  if (phase === "aim" && hasSkill(turn, "bungee"))
-    return "伸縮自在の愛：攻撃したコマは元の位置へ戻る";
+  if (phase === "aim" && hasSkill(turn, "bungee") &&
+      bungeeStateVisible(turn))
+    return kakiSealed[turn]
+      ? "伸縮自在の愛：封印中はオンでも戻らない"
+      : bungeeOn[turn]
+        ? "伸縮自在の愛ON：攻撃したコマは元の位置へ戻る"
+        : "伸縮自在の愛OFF：攻撃しても元の位置へ戻らない";
   if (phase === "aim" && comboActive(turn))
     return "断捨離コンボ：70%以上で当てると相打ち";
   return "";
@@ -18732,6 +18947,39 @@ function appendAbekobeSwitch(bar){
   });
   bar.appendChild(b);
 }
+function appendBungeeSwitch(bar){
+  /* 伸縮自在の愛: the same free toggle pill in gum pink. It only
+     ever renders on the holder's own turn (the skill bar itself
+     is owner-only), flipping it costs no turn, and sealing does
+     not lock it — sealed ON simply does not return. */
+  if (!hasSkill(turn, "bungee")) return;
+  var on = !!bungeeOn[turn];
+  var b = document.createElement("button");
+  b.type = "button";
+  b.className = "epic bungeeSwitch" + (on ? " on" : "");
+  b.setAttribute("role", "switch");
+  b.setAttribute("aria-checked", on ? "true" : "false");
+  b.setAttribute("aria-label", "伸縮自在の愛は" + (on ? "オン" : "オフ") +
+    (kakiSealed[turn]
+      ? "。カキフライで封印されているのでオンでも戻らない"
+      : on ? "。攻撃したコマが元の位置に戻る"
+           : "。攻撃しても元の位置に戻らない") +
+    "。タップで切り替え、ターンは消費しない。相手には見えない");
+  b.innerHTML = "<span>伸縮自在の愛 " + (on ? "ON" : "OFF") + "</span>" +
+    '<span class="swTrack" aria-hidden="true">' +
+    '<span class="swKnob"></span></span>';
+  b.addEventListener("click", function(){
+    audio();
+    if (phase !== "aim" || !myTurn() || aiming) return;
+    setBungee(turn, !bungeeOn[turn]);
+    updateStatus();
+  });
+  bar.appendChild(b);
+}
+function appendSwitches(bar){
+  appendAbekobeSwitch(bar);
+  appendBungeeSwitch(bar);
+}
 function updateSkillBar(){
   var bar = $("skillBar");
   if (!bar) return;
@@ -18740,7 +18988,8 @@ function updateSkillBar(){
   var avail = show && !skillSelect && !burstArmed && !odmArmed && !chainArmed && !slowArmed && !deathArmed && !conanArmed &&
               !gungnirCharging
     ? availableActiveSkills(turn) : [];
-  var showSwitch = show && hasSkill(turn, "abekobe");
+  var showSwitch = show && (hasSkill(turn, "abekobe") ||
+                            hasSkill(turn, "bungee"));
   /* グングニル's slot holds the 予告 button (press it, then secretly
      charge a stone); バースト's slot stays visible but dim while
      its holder is not behind. Both keep the bar up even when
@@ -18775,6 +19024,7 @@ function updateSkillBar(){
              nonomuraArmed ? nonomuraArmed.color : "",
              showDimReborn, physicalCount(turn),
              showSwitch ? "abekobe:" + (abekobeOn[turn] ? "on" : "off") +
+                          ":bungee:" + (bungeeOn[turn] ? "on" : "off") +
                           (kakiSealed[turn] ? ":sealed" : "") : "",
              gungnirCharging || "", gungnirAutoPending || "",
              avail.join(","),
@@ -18809,7 +19059,7 @@ function updateSkillBar(){
       updateStatus();
     });
     bar.appendChild(uncharge);
-    appendAbekobeSwitch(bar);
+    appendSwitches(bar);
     return;
   }
   if (burstArmed || sengiriArmed || ryokoArmed || showtimeArmed || nonomuraArmed){
@@ -18828,7 +19078,7 @@ function updateSkillBar(){
       updateStatus();
     });
     bar.appendChild(disarm);
-    appendAbekobeSwitch(bar);
+    appendSwitches(bar);
     return;
   }
   if (odmArmed){
@@ -18843,7 +19093,7 @@ function updateSkillBar(){
       updateStatus();
     });
     bar.appendChild(disarmOdm);
-    appendAbekobeSwitch(bar);
+    appendSwitches(bar);
     return;
   }
   if (chainArmed || slowArmed || deathArmed || conanArmed){
@@ -18861,7 +19111,7 @@ function updateSkillBar(){
       updateStatus();
     });
     bar.appendChild(disarmCS);
-    appendAbekobeSwitch(bar);
+    appendSwitches(bar);
     return;
   }
   if (skillSelect){
@@ -18910,7 +19160,7 @@ function updateSkillBar(){
       });
       bar.appendChild(confirm);
     }
-    appendAbekobeSwitch(bar);
+    appendSwitches(bar);
     return;
   }
   ACTIVE_SKILLS.forEach(function(id){
@@ -19041,7 +19291,7 @@ function updateSkillBar(){
     });
     bar.appendChild(b);
   });
-  appendAbekobeSwitch(bar);
+  appendSwitches(bar);
 }
 function handleSkillTap(p){
   if (!skillSelect || phase !== "aim") return;
@@ -19310,8 +19560,14 @@ function startHammer(color, axis, spinner, controller, opts){
   if (!(radius >= 90 && radius <= 460)) return false;
   comboShot = null; // the combo only arms on a flick, never a swing
   /* 伸縮自在の愛: the spinner's origin is where it stood before
-     the spin starts, and the gum is already tied while it circles */
-  var loveOrigin = cleanLoveOrigin(opts.loveOrigin, spinner);
+     the spin starts, and the gum is already tied while it circles
+     — but only while switched ON and unsealed; OFF travels as an
+     explicit null so no terminal re-arms it */
+  var loveOrigin = opts.loveOrigin === null ? null
+    : opts.loveOrigin === undefined
+      ? (bungeeActive(color) && !spinner.kaki
+          ? {x:spinner.x, y:spinner.y} : null)
+      : cleanLoveOrigin(opts.loveOrigin, spinner);
   skillUses[color].hammer++;
   hammer = {
     color:color, axisId:axis.id, spinnerId:spinner.id,
@@ -20913,6 +21169,7 @@ function updateBoogie(dt){
       phase = "aim"; // the normal flick turn, unspent
       processPendingRemoteActions();
       firePendingShot();
+      cpuResumeAfterAnimation();
     }
     updateStatus();
   }
@@ -21174,6 +21431,7 @@ function updateFusion(dt){
       phase = "aim"; // the normal flick turn, unspent
       processPendingRemoteActions();
       firePendingShot();
+      cpuResumeAfterAnimation();
     }
     if (mode === "cpu" && turn === "white" && phase === "aim" &&
         !gungnirAutoPending){
@@ -22521,6 +22779,7 @@ function updateReborn(dt){
       phase = "aim"; // the normal flick turn, unspent
       processPendingRemoteActions();
       firePendingShot();
+      cpuResumeAfterAnimation();
     }
     if (mode === "cpu" && turn === "white" && phase === "aim" &&
         !gungnirAutoPending){
@@ -23614,8 +23873,260 @@ function drawShowtimeFx(t){
   });
 }
 
+/* ---- あきらめたらそこで試合終了ですよ ----
+   Legend, always on, once per match: the instant the holder's
+   stones reach zero — all fallen or vanished, or all converted
+   away by 先輩 — the coach's advice revives exactly one stone
+   near the centre of the holder's own territory before the
+   round can be lost, and the round goes on. The revived stone
+   flicks 30% harder (powerMul, so the aim guide agrees) and
+   glows so both sides can see it. If it falls too, the round
+   is lost on the spot; later rounds get no second miracle.
+   While カキフライ seals the holder it does not fire and is
+   not spent, so it is still there next round. The check runs
+   at the end of every physics step (the very moment the count
+   hits zero, mid-slide included), in the 先輩 conversion win
+   check, at the end of the カグヤ world-change, and once more
+   in finishTurn for any path that reached settle another way.
+   Both terminals run the same physics, the revive spot search
+   is deterministic, and the host's settled state carries the
+   revived stone, its +30% flag and the spent count, so online
+   and spectators agree; Ctrl+Z snapshots carry all three. */
+function anzaiCanRevive(color){
+  return !!(hasSkill(color, "anzai") &&
+            skillUsesLeft(color, "anzai") > 0 &&
+            !kakiSealed[color] && aliveCount(color) === 0 &&
+            phase !== "over" && phase !== "menu" &&
+            phase !== "draft");
+}
+function anzaiReviveSpot(color, stone){
+  /* near the centre of the holder's own territory, or the
+     nearest clear spot beside it. Deterministic ring search,
+     so both online terminals pick the same spot. */
+  var base = clampToField(BOARD_W / 2,
+                          color === "black" ? BOARD_H - 350 : 350,
+                          (stone.r || R) + 10);
+  function clear(x, y){
+    if (!fieldContains(x, y, 4)) return false;
+    return stones.every(function(o){
+      if (o === stone || !o.alive) return true;
+      var min = (stone.r || R) + (o.r || R) + 3;
+      var dx = o.x - x, dy = o.y - y;
+      return dx * dx + dy * dy >= min * min;
+    });
+  }
+  if (clear(base.x, base.y)) return base;
+  var best = null, bestScore = Infinity;
+  for (var ring = 1; ring <= 40; ring++){
+    var rad = ring * 16;
+    var steps = 16 + ring * 2;
+    for (var i = 0; i < steps; i++){
+      var ang = i / steps * Math.PI * 2;
+      var c = clampToField(base.x + Math.cos(ang) * rad,
+                           base.y + Math.sin(ang) * rad,
+                           (stone.r || R) + 6);
+      if (!clear(c.x, c.y)) continue;
+      var score = Math.hypot(c.x - base.x, c.y - base.y);
+      if (score < bestScore){ bestScore = score; best = c; }
+    }
+    if (best) return best;
+  }
+  return base;
+}
+function anzaiTryRevive(color){
+  if (!anzaiCanRevive(color)) return false;
+  /* revive a fallen stone of the holder's own; only when every
+     one was converted away alive does a converted stone come
+     back instead */
+  var mine = stones.filter(function(st){
+    return senpaiHomeColor(st) === color;
+  });
+  var stone = mine.filter(function(st){ return !st.alive; })[0] ||
+              mine.filter(function(st){
+                return st.alive && st.color !== color;
+              })[0];
+  if (!stone) return false;
+  skillUses[color].anzai++;
+  var spot = anzaiReviveSpot(color, stone);
+  stone.color = color;
+  stone.alive = true; stone.falling = false; stone.fallT = 0;
+  stone.x = spot.x; stone.y = spot.y; stone.vx = 0; stone.vy = 0;
+  stone.airT = 0; stone.batLaunch = null;
+  stone.kaki = false; stone.kakiPower = false;
+  stone.kakiShield = false; stone.atfield = false;
+  stone.godHand = false; stone.godHandDx = 0; stone.godHandDy = 0;
+  stone.naruCandidate = false; stone.promoted = false;
+  stone.hp = hasSkill(color, "hp") ? HP_MAX : null;
+  stone.hpHurtT = 0;
+  stone.slowed = false; stone.slowTrail = [];
+  stone.asleep = false; stone.sleepTurns = 0;
+  stone.batPower = 0; stone.fusion = null; stone.fusedAway = false;
+  stone.ryokoRest = 0; stone.wetLevel = 0; stone.wetInside = null;
+  stone.comboDoomed = false; stone.kenbunGhost = false;
+  stone.chainDrag = null; stone.chainAnchorStep = 0;
+  stone.carStyle = null; stone.driving = false;
+  stone.anzaiPower = true; // 威力30%上昇, and it glows
+  if (chipi && chipi.stoneId === stone.id) chipi = null;
+  severChainsFor(stone);
+  ropes.forEach(function(rope){
+    if (rope.axisId === stone.id || rope.partnerId === stone.id){
+      rope.active = false; rope.dragging = false;
+    }
+  });
+  refreshStoneBody(stone);
+  anzaiFx = {color:color, stoneId:stone.id,
+             x:stone.x, y:stone.y, t0:performance.now()};
+  anzaiSound();
+  if (mode === "local" || color === myColor){
+    try{ if (navigator.vibrate) navigator.vibrate([40, 60, 40]); }catch(e){}
+  }
+  updateStatus();
+  return true;
+}
+function anzaiCheckRevives(){
+  if (phase === "over" || phase === "menu" || phase === "draft")
+    return false;
+  var did = false;
+  ["black", "white"].forEach(function(color){
+    if (aliveCount(color) === 0 && anzaiTryRevive(color)) did = true;
+  });
+  return did;
+}
+function anzaiSound(){ // a referee's whistle, then a warm chord
+  if (!soundOn) return;
+  var ac = audio(); if (!ac) return;
+  var t = ac.currentTime;
+  var o = ac.createOscillator(), g = ac.createGain();
+  o.type = "square";
+  o.frequency.setValueAtTime(2350, t);
+  var lfo = ac.createOscillator(), lg = ac.createGain();
+  lfo.frequency.value = 38; lg.gain.value = 260;
+  lfo.connect(lg); lg.connect(o.frequency);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.05, t + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.001, t + 0.34);
+  o.connect(g); g.connect(masterGain);
+  o.start(t); o.stop(t + 0.36); lfo.start(t); lfo.stop(t + 0.36);
+  [392, 494, 587, 784].forEach(function(freq, i){
+    var oo = ac.createOscillator(), gg = ac.createGain();
+    oo.type = "triangle";
+    oo.frequency.setValueAtTime(freq, t + 0.3 + i * 0.05);
+    gg.gain.setValueAtTime(0.0001, t + 0.3 + i * 0.05);
+    gg.gain.exponentialRampToValueAtTime(0.11, t + 0.36 + i * 0.05);
+    gg.gain.exponentialRampToValueAtTime(0.001, t + 1.25);
+    oo.connect(gg); gg.connect(masterGain);
+    oo.start(t + 0.3 + i * 0.05); oo.stop(t + 1.3);
+  });
+}
+function drawAnzaiFx(t){
+  if (!anzaiFx) return;
+  var age = (t - anzaiFx.t0) / 1000;
+  if (age > 2.1){ anzaiFx = null; return; }
+  var fade = age < 0.25 ? age / 0.25
+           : age > 1.65 ? Math.max(0, (2.1 - age) / 0.45) : 1;
+  var cx = BOARD_W / 2, cy = BOARD_H / 2;
+  ctx.save();
+  /* the gym lights dim for the coach's advice */
+  ctx.globalAlpha = 0.52 * fade;
+  ctx.fillStyle = "#0d1526";
+  ctx.fillRect(0, 0, BOARD_W, BOARD_H);
+  ctx.restore();
+  ctx.save();
+  ctx.globalAlpha = fade;
+  ctx.translate(cx, cy - viewSign() * 60);
+  if (viewFlipped()) ctx.rotate(Math.PI);
+  var rise = reducedMotion ? 0 : Math.max(0, 26 - age * 90);
+  ctx.translate(0, rise);
+  /* a kind white-haired coach in glasses, as a silhouette —
+     no likeness of anyone — with a basketball under one arm */
+  ctx.fillStyle = "#22314d";
+  ctx.strokeStyle = "rgba(255,244,214,.9)";
+  ctx.lineWidth = 5; ctx.lineJoin = "round";
+  ctx.beginPath(); // shoulders and suit
+  ctx.moveTo(-190, 250); ctx.lineTo(-168, 92);
+  ctx.quadraticCurveTo(-160, 44, -84, 30);
+  ctx.lineTo(84, 30);
+  ctx.quadraticCurveTo(160, 44, 168, 92);
+  ctx.lineTo(190, 250); ctx.closePath();
+  ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#f4f1e8"; // shirt front
+  ctx.beginPath();
+  ctx.moveTo(-34, 34); ctx.lineTo(0, 118); ctx.lineTo(34, 34);
+  ctx.lineTo(16, 28); ctx.lineTo(0, 62); ctx.lineTo(-16, 28);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "#8c2b2b"; // tie
+  ctx.beginPath();
+  ctx.moveTo(-9, 44); ctx.lineTo(0, 84); ctx.lineTo(9, 44);
+  ctx.lineTo(0, 34); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); // head
+  ctx.arc(0, -62, 86, 0, 6.29);
+  ctx.fillStyle = "#e8c39a"; ctx.fill(); ctx.stroke();
+  ctx.beginPath(); // white hair swept back
+  ctx.moveTo(-84, -70);
+  ctx.quadraticCurveTo(-88, -152, 0, -154);
+  ctx.quadraticCurveTo(88, -152, 84, -70);
+  ctx.quadraticCurveTo(66, -116, 30, -122);
+  ctx.quadraticCurveTo(0, -104, -30, -122);
+  ctx.quadraticCurveTo(-66, -116, -84, -70);
+  ctx.closePath();
+  ctx.fillStyle = "#f7f7f2"; ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = "#f7f7f2"; ctx.lineWidth = 6; // glasses
+  [-40, 40].forEach(function(gx){
+    ctx.beginPath(); ctx.arc(gx, -58, 31, 0, 6.29); ctx.stroke();
+  });
+  ctx.beginPath();
+  ctx.moveTo(-9, -58); ctx.lineTo(9, -58);
+  ctx.moveTo(-71, -62); ctx.lineTo(-86, -72);
+  ctx.moveTo(71, -62); ctx.lineTo(86, -72);
+  ctx.stroke();
+  ctx.strokeStyle = "#22314d"; ctx.lineWidth = 6;
+  ctx.lineCap = "round"; // a gentle, knowing smile
+  ctx.beginPath();
+  ctx.moveTo(-30, -8);
+  ctx.quadraticCurveTo(0, 10, 30, -8);
+  ctx.stroke();
+  /* basketball under the arm */
+  ctx.beginPath(); ctx.arc(196, 168, 72, 0, 6.29);
+  ctx.fillStyle = "#e07b2a"; ctx.fill();
+  ctx.strokeStyle = "rgba(255,244,214,.9)"; ctx.lineWidth = 5;
+  ctx.stroke();
+  ctx.strokeStyle = "#7c3f12"; ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(124, 168); ctx.lineTo(268, 168);
+  ctx.moveTo(196, 96); ctx.lineTo(196, 240);
+  ctx.moveTo(148, 112);
+  ctx.quadraticCurveTo(196, 168, 148, 224);
+  ctx.moveTo(244, 112);
+  ctx.quadraticCurveTo(196, 168, 244, 224);
+  ctx.stroke();
+  /* the words themselves */
+  ctx.font = "900 64px 'M PLUS Rounded 1c',sans-serif";
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.lineWidth = 13; ctx.strokeStyle = "rgba(13,21,38,.95)";
+  ctx.strokeText("あきらめたらそこで", 0, 330);
+  ctx.strokeText("試合終了ですよ", 0, 408);
+  ctx.fillStyle = "#fff7e0";
+  ctx.fillText("あきらめたらそこで", 0, 330);
+  ctx.fillText("試合終了ですよ", 0, 408);
+  ctx.restore();
+  /* light on the revived stone itself */
+  var s = stoneById(anzaiFx.stoneId);
+  if (s && s.alive){
+    ctx.save();
+    ctx.globalAlpha = 0.75 * fade;
+    var rr = (s.r || R) + 26 + (reducedMotion ? 0 : Math.sin(t / 160) * 6);
+    ctx.beginPath(); ctx.arc(s.x, s.y, rr, 0, 6.29);
+    ctx.strokeStyle = "#ffd34d"; ctx.lineWidth = 7; ctx.stroke();
+    ctx.beginPath(); ctx.arc(s.x, s.y, rr + 18, 0, 6.29);
+    ctx.strokeStyle = "rgba(255,211,77,.55)";
+    ctx.lineWidth = 4; ctx.stroke();
+    ctx.restore();
+  }
+}
+
 /* ---- 先輩 ----
-   Legend, always on: a foe stone that touches one of yours —
+   Legend, always on but once per turn per holder: a foe stone
+   that touches one of yours —
    yours flicked into it, or it flicked into yours — becomes
    your stone on the spot. It wears your colour and design,
    counts for your side in every count and judgement, and can
@@ -23630,8 +24141,13 @@ function drawShowtimeFx(t){
    chain and rope ties are all stripped — and next round it
    stands as its original owner's stone again, because
    resetStones rebuilds every stone under its home colour.
-   If a conversion leaves a side with no stones at all, the
-   round ends that instant. Both terminals run the same
+   Only the first touch of each turn converts; later touches
+   that turn convert nothing, and the next turn allows one
+   again (人体錬成's extra shot is the same turn; Daiske Holi's
+   extra turn is a new one). If a conversion leaves a side
+   with no stones at all, the round ends that instant — unless
+   あきらめたらそこで試合終了ですよ revives one first. Both
+   terminals run the same
    physics from the same shot, the host's settled state carries
    every stone's colour, and Ctrl+Z snapshots carry colours
    too, so online, spectators and rewinds all agree.
@@ -23648,11 +24164,13 @@ function senpaiHomeColor(s){
 function senpaiCanConvert(s){
   return !!(s && s.alive && !s.kaki &&
             s.color === senpaiHomeColor(s) &&
-            hasSkill(s.color, "senpai") && !kakiSealed[s.color]);
+            hasSkill(s.color, "senpai") && !kakiSealed[s.color] &&
+            !senpaiConverted[s.color]);
 }
 function senpaiConvertStone(victim, newColor){
   var oldColor = victim.color;
   if (oldColor === newColor) return false;
+  senpaiConverted[newColor] = true; // this turn's one conversion
   victim.color = newColor;
   /* plain again: everything it carried for its old owner goes */
   victim.kakiPower = false; victim.kakiShield = false;
@@ -23666,6 +24184,7 @@ function senpaiConvertStone(victim, newColor){
   victim.fusion = null; victim.fusedAway = false;
   victim.ryokoRest = 0;
   victim.wetLevel = 0; victim.wetInside = null;
+  victim.anzaiPower = false; // the +30% belonged to its old owner
   if (chipi && chipi.stoneId === victim.id) chipi = null;
   if (nonomuraShot && nonomuraShot.stoneId === victim.id)
     nonomuraShot = null;
@@ -23711,6 +24230,12 @@ function senpaiCheckConversionWin(){
   if (phase === "over") return false;
   var b = aliveCount("black"), w = aliveCount("white");
   if (b > 0 && w > 0) return false;
+  /* あきらめたらそこで試合終了ですよ: converted to zero still
+     revives one stone before the round can be lost */
+  if (anzaiCheckRevives()){
+    b = aliveCount("black"); w = aliveCount("white");
+    if (b > 0 && w > 0) return false;
+  }
   winner = b === 0 ? "white" : "black";
   judgeReason = "senpai";
   phase = "over";
@@ -23828,10 +24353,18 @@ function drawSenpaiFx(t){
    dancing through your flick and the opponent's whole next
    turn; any stone that bumps into it — ally or enemy, fried
    stones excepted — is blown away, and the dancer itself is
-   never blown and never falls. The dancer cannot be chosen or
-   flicked while it dances, so the activation needs another
-   stone to flick. When the opponent's turn ends the dance
-   stops and the stone stands back where it started. An
+   never blown and never falls. The dancer itself can be
+   flicked like any other stone — even on the activation turn,
+   even as the side's only stone: it flies still swaying, its
+   dance centre travelling with the flick's velocity under the
+   ordinary friction, and where the centre stops becomes the
+   new centre of the sway. A special flight (龍の舞, 神千斬り,
+   Ryoko, 死亡遊戯, グングニル, バースト charge, バット air
+   time, the gum ride home) carries the centre along instead,
+   and the sway resumes from where that flight ends. Skill
+   selections still cannot choose the dancer. When the
+   opponent's turn ends the dance stops and the stone stands
+   at its (possibly new) centre. An
    ATフィールド still refuses the blow, あべこべ inverts it,
    武装色 and ノロノロ soften it, and an enemy blown away takes
    the HP hit a direct strike would land. Online the chosen
@@ -23854,6 +24387,25 @@ function chipiAmpFor(stone){
   var room = fieldEdgeDist(stone.x, stone.y) - 6;
   return Math.max(0, Math.min(amp, room));
 }
+function chipiAmpEff(){
+  /* the sway never crosses the fall line, even while the centre
+     is travelling near the edge or the field changed shape */
+  if (!chipi) return 0;
+  var room = fieldEdgeDist(chipi.cx, chipi.cy) - 6;
+  return Math.max(0, Math.min(chipi.amp, room));
+}
+function chipiSpecialFlight(s){
+  /* a scripted flight owns the dancer's position; the dance
+     centre simply follows until ordinary sliding resumes */
+  return !!(s && (s.driving || s.airT > 0 || isOdmStone(s) ||
+    isRyokoStone(s) || isSengiriDashing(s) || isRyuOrbiting(s) ||
+    isSpearMember(s) || isLoveReturning(s) ||
+    (deathShot && deathShot.stoneId === s.id) ||
+    (spear && spear.stoneId === s.id) ||
+    phase === "burstCharge" ||
+    (phase === "hammer" && hammer &&
+     hammer.spinnerId === s.id)));
+}
 function syncChipiStone(){
   if (!chipi) return null;
   var s = stoneById(chipi.stoneId);
@@ -23861,19 +24413,61 @@ function syncChipiStone(){
     chipi = null;
     return null;
   }
+  if (chipi.follow){
+    /* the special flight sets the stone; the centre rides along */
+    chipi.cx = s.x; chipi.cy = s.y;
+    return s;
+  }
   var omega = Math.PI * 2 / CHIPI_PERIOD;
-  s.x = chipi.cx + chipi.amp * Math.sin(omega * chipi.t);
+  var amp = chipiAmpEff();
+  s.x = chipi.cx + amp * Math.sin(omega * chipi.t);
   s.y = chipi.cy;
-  s.vx = chipi.amp * omega * Math.cos(omega * chipi.t);
-  s.vy = 0;
+  s.vx = (chipi.flying ? chipi.vx : 0) +
+         amp * omega * Math.cos(omega * chipi.t);
+  s.vy = chipi.flying ? chipi.vy : 0;
   return s;
+}
+function startChipiFlight(stone, vx, vy){
+  /* the dancer was flicked: its centre takes the flick velocity
+     and travels under ordinary friction, still swaying, until
+     it stops — that stopping place is the new dance centre */
+  if (!isChipiDancer(stone)) return false;
+  chipi.flying = true;
+  chipi.follow = chipiSpecialFlight(stone);
+  chipi.vx = vx; chipi.vy = vy;
+  syncChipiStone();
+  return true;
+}
+function chipiSettled(){
+  /* an in-place dancer never holds the settle open; a flying
+     one does until its centre stops (or its scripted flight
+     ends and the slide after it stops) */
+  if (!chipi || !chipi.flying) return true;
+  var s = stoneById(chipi.stoneId);
+  if (!s || !s.alive) return true;
+  if (chipi.follow)
+    return !chipiSpecialFlight(s) && !(s.airT > 0) &&
+           Math.hypot(s.vx, s.vy) < 8;
+  return Math.hypot(chipi.vx, chipi.vy) < 8;
+}
+function landChipi(){
+  if (!chipi) return;
+  var s = stoneById(chipi.stoneId);
+  chipi.flying = false; chipi.follow = false;
+  chipi.vx = 0; chipi.vy = 0;
+  if (s){
+    var c = clampToField(chipi.cx, chipi.cy, 6);
+    chipi.cx = c.x; chipi.cy = c.y;
+    chipi.amp = Math.max(0, Math.min((s.r || R) * 3,
+                                     fieldEdgeDist(c.x, c.y) - 6));
+  }
+  syncChipiStone();
 }
 function activateChipi(color, stone, send, provided){
   if (!stone || !stone.alive || stone.color !== color) return false;
   if (stone.kaki || stone.asleep) return false;
   if (kakiSealed[color]) return false;
   if (chipi) return false; // one dance at a time
-  if (physicalCount(color) < 2) return false; // another stone must flick
   if (skillUsesLeft(color, "chipi") <= 0) return false;
   provided = provided || {};
   var cx = (typeof provided.cx === "number" && isFinite(provided.cx))
@@ -23885,7 +24479,8 @@ function activateChipi(color, stone, send, provided){
     : chipiAmpFor(stone);
   skillUses[color].chipi++;
   chipi = {color:color, stoneId:stone.id, cx:cx, cy:cy, amp:amp,
-           t:0, nextNoteAt:performance.now() + 3400};
+           t:0, flying:false, follow:false, vx:0, vy:0,
+           nextNoteAt:performance.now() + 3400};
   skillSelect = null;
   syncChipiStone();
   chipiFx.push({x:cx, y:cy, t0:performance.now(),
@@ -23906,16 +24501,77 @@ function endChipi(returnHome){
   if (!chipi) return false;
   var s = stoneById(chipi.stoneId);
   if (returnHome && s && s.alive){
-    s.x = chipi.cx; s.y = chipi.cy;
+    var c = clampToField(chipi.cx, chipi.cy, 6);
+    s.x = c.x; s.y = c.y;
     s.vx = 0; s.vy = 0;
   }
   chipi = null;
   updateStatus();
   return true;
 }
-function updateChipi(dt){
+function updateChipi(dt, inPhysics){
   if (!chipi) return;
+  var s = stoneById(chipi.stoneId);
+  if (!s || !s.alive || s.kaki || s.color !== chipi.color){
+    chipi = null;
+    return;
+  }
   chipi.t += dt;
+  if (!chipi.flying){
+    syncChipiStone();
+    return;
+  }
+  if (!inPhysics){
+    /* frame time outside the physics phases: the centre never
+       integrates on a variable dt (online determinism), it only
+       follows a scripted flight such as the バースト charge */
+    if (chipiSpecialFlight(s)){
+      chipi.follow = true;
+      syncChipiStone();
+    }
+    return;
+  }
+  if (chipiSpecialFlight(s)){
+    chipi.follow = true;
+    syncChipiStone();
+    return;
+  }
+  if (chipi.follow){
+    /* the scripted flight ended and ordinary sliding resumes:
+       the centre starts here, with the stone's velocity, and
+       the sway clock restarts so nothing jumps */
+    chipi.follow = false;
+    chipi.cx = s.x; chipi.cy = s.y;
+    chipi.vx = s.vx; chipi.vy = s.vy;
+    chipi.t = 0;
+  }
+  /* the travelling centre: ordinary stone friction, and the
+     fall line stops it — the dancer never falls */
+  var spd = Math.hypot(chipi.vx, chipi.vy);
+  if (spd > 0){
+    var decel = FRICTION_DECEL * frictionMul(chipi.color, s) +
+                DRAG * spd * spd;
+    var nspd = Math.max(0, spd - decel * dt);
+    chipi.vx *= nspd / spd;
+    chipi.vy *= nspd / spd;
+    chipi.cx += chipi.vx * dt;
+    chipi.cy += chipi.vy * dt;
+    if (!fieldContains(chipi.cx, chipi.cy, 6)){
+      var held = clampToField(chipi.cx, chipi.cy, 6);
+      chipi.cx = held.x; chipi.cy = held.y;
+      var n = fieldNormalAt(chipi.cx, chipi.cy);
+      var vn = chipi.vx * n.x + chipi.vy * n.y;
+      if (vn > 0){ chipi.vx -= vn * n.x; chipi.vy -= vn * n.y; }
+    }
+    if (Math.hypot(chipi.vx, chipi.vy) < 8){
+      chipi.vx = 0; chipi.vy = 0;
+      landChipi(); // stopped: this place is the new centre
+      return;
+    }
+  } else {
+    landChipi();
+    return;
+  }
   syncChipiStone();
 }
 function chipiMelodySound(){
@@ -23959,6 +24615,11 @@ function chipiBlowSound(){
 /* the bump itself: the victim flies straight away from the
    dancer, harder the faster the sway was moving */
 function chipiBlow(dancer, victim, nx, ny){
+  /* settle watchdog: after a very long resolution the dance
+     stops re-energising victims, so a stone bounced back into
+     the sway band by a rope, chain or cluster cannot keep the
+     turn from ever settling (the CPU-freeze guard) */
+  if (movingT > 9) return false;
   var enemy = victim.color !== dancer.color;
   var blast = 820 + Math.abs(dancer.vx) * 0.28;
   if (enemy){
@@ -23998,6 +24659,9 @@ function cleanChipi(raw){
           cy:Math.max(0, Math.min(BOARD_H, num(raw.cy, s.y))),
           amp:Math.max(0, Math.min((s.r || R) * 3, num(raw.amp, 0))),
           t:Math.max(0, num(raw.t, 0)),
+          flying:!!raw.flying, follow:!!raw.follow,
+          vx:Math.max(-2600, Math.min(2600, num(raw.vx, 0))),
+          vy:Math.max(-2600, Math.min(2600, num(raw.vy, 0))),
           nextNoteAt:performance.now() + 3400};
 }
 function drawChipiRange(t){
@@ -24007,12 +24671,13 @@ function drawChipiRange(t){
   var r = s.r || R;
   ctx.save();
   ctx.beginPath();
+  var amp = chipiAmpEff();
   if (ctx.roundRect)
-    ctx.roundRect(chipi.cx - chipi.amp - r, chipi.cy - r - 8,
-                  (chipi.amp + r) * 2, (r + 8) * 2, r + 8);
+    ctx.roundRect(chipi.cx - amp - r, chipi.cy - r - 8,
+                  (amp + r) * 2, (r + 8) * 2, r + 8);
   else
-    ctx.rect(chipi.cx - chipi.amp - r, chipi.cy - r - 8,
-             (chipi.amp + r) * 2, (r + 8) * 2);
+    ctx.rect(chipi.cx - amp - r, chipi.cy - r - 8,
+             (amp + r) * 2, (r + 8) * 2);
   ctx.fillStyle = "rgba(232,127,168,.16)";
   ctx.fill();
   ctx.strokeStyle = "rgba(232,127,168,.65)";
@@ -24568,6 +25233,7 @@ function updateDeme(dt){
       phase = "aim"; // the normal flick turn, unspent
       processPendingRemoteActions();
       firePendingShot();
+      cpuResumeAfterAnimation();
     }
     updateStatus();
   }
@@ -24896,12 +25562,14 @@ function updateKaguya(dt){
   updateFallingStones(dt);
   if (kaguyaFx.t >= kaguyaFx.dur){
     kaguyaFx = null;
+    anzaiCheckRevives(); // zero in the new world still revives one
     if (aliveCount("black") === 0 || aliveCount("white") === 0){
       onSettled(); // the world itself decided the round
     } else {
       phase = "aim"; // the normal flick turn, unspent
       processPendingRemoteActions();
       firePendingShot();
+      cpuResumeAfterAnimation();
     }
     updateStatus();
   }
@@ -25111,6 +25779,7 @@ function updateBen(dt){
       phase = "aim"; // the normal flick turn, unspent
       processPendingRemoteActions();
       firePendingShot();
+      cpuResumeAfterAnimation();
     }
     updateStatus();
   }
@@ -25451,6 +26120,7 @@ function captureUndoState(){
               fusedAway:!!s.fusedAway,
               ryokoRest:s.ryokoRest || 0,
               wetLevel:s.wetLevel || 0,
+              anzaiPower:!!s.anzaiPower,
               batPower:s.batPower || 0};
     }),
     skillUses:undoDeep(skillUses),
@@ -25478,6 +26148,9 @@ function captureUndoState(){
                      turnsLeft:tobari.turnsLeft,
                      memory:undoDeep(tobari.memory || {})} : null,
     abekobeOn:{black:!!abekobeOn.black, white:!!abekobeOn.white},
+    bungeeOn:{black:!!bungeeOn.black, white:!!bungeeOn.white},
+    senpaiConverted:{black:!!senpaiConverted.black,
+                     white:!!senpaiConverted.white},
     gungnirNotice:{black:gungnirNotice.black,
                    white:gungnirNotice.white},
     gungnirCharge:{black:undoDeep(gungnirCharge.black),
@@ -25495,7 +26168,9 @@ function captureUndoState(){
     /* Chipi Chapa and the tear trails rewind with the board */
     chipi:chipi ? {color:chipi.color, stoneId:chipi.stoneId,
                    cx:chipi.cx, cy:chipi.cy, amp:chipi.amp,
-                   t:chipi.t} : null,
+                   t:chipi.t, flying:!!chipi.flying,
+                   follow:!!chipi.follow,
+                   vx:chipi.vx || 0, vy:chipi.vy || 0} : null,
     nonomuraTrails:undoDeep(nonomuraTrails),
     daiskeState:undoDeep(daiskeState),
     shotsTaken:{black:shotsTaken.black, white:shotsTaken.white},
@@ -25509,7 +26184,8 @@ function recordUndoSnapshot(color){
 /* the copy that may travel in the host's state: every secret is
    stripped — the グングニル direction and power (only the
    charging stone's identity, already public, remains), the
-   あべこべ switch states (the holder's secret), and the 帳
+   あべこべ and 伸縮自在の愛 switch states (the holders'
+   secrets), and the 帳
    memory. Each terminal restores its own secrets from its
    local recording when the snapshot lands (preserveUndoCharge). */
 function sanitizedUndoSnap(snap){
@@ -25521,6 +26197,10 @@ function sanitizedUndoSnap(snap){
                                angle:null, power:null};
   });
   copy.abekobeOn = {black:false, white:false};
+  /* the love switch is the holder's secret too: the travelling
+     copy carries only the round-start default, which reveals
+     nothing; each terminal restores its own from local records */
+  copy.bungeeOn = {black:true, white:true};
   if (copy.tobari) copy.tobari.memory = {};
   return copy;
 }
@@ -25563,6 +26243,7 @@ function cleanUndoSnap(raw){
             ryokoRest:Math.max(0, Math.min(2, ms.ryokoRest | 0)),
             wetLevel:Math.max(0, Math.min(NONOMURA_MAX_LEVEL,
                                           ms.wetLevel | 0)),
+            anzaiPower:!!ms.anzaiPower,
             batPower:num(ms.batPower, 0, 1, 0)};
   });
   if (!snap.stones.length) return null;
@@ -25581,6 +26262,10 @@ function cleanUndoSnap(raw){
       ? Math.max(0, Math.min(99, raw.kinFalls[c] | 0)) : 0;
     snap.kakiSealed[c] = !!(raw.kakiSealed && raw.kakiSealed[c]);
     snap.abekobeOn[c] = !!(raw.abekobeOn && raw.abekobeOn[c]);
+    snap.bungeeOn[c] = raw.bungeeOn
+      ? !!raw.bungeeOn[c] : true; // older snapshots: round-start ON
+    snap.senpaiConverted[c] =
+      !!(raw.senpaiConverted && raw.senpaiConverted[c]);
     snap.gungnirNotice[c] = raw.gungnirNotice
       ? Math.max(-1, Math.min(TURN_LIMIT,
                               raw.gungnirNotice[c] | 0)) : -1;
@@ -25715,7 +26400,8 @@ function cleanUndoSnap(raw){
 }
 /* a secret-stripped snapshot must not erase what this terminal
    already knows locally: a full グングニル charge for the same
-   stone, the あべこべ switch states, and the 帳 memory, all
+   stone, the あべこべ / 伸縮自在の愛 switch states, and the
+   帳 memory, all
    taken from the local recording of the same moment when there
    is one */
 function preserveUndoCharge(snap, keyColor){
@@ -25724,12 +26410,17 @@ function preserveUndoCharge(snap, keyColor){
   if (existing){
     snap.abekobeOn = {black:!!existing.abekobeOn.black,
                       white:!!existing.abekobeOn.white};
+    if (existing.bungeeOn)
+      snap.bungeeOn = {black:!!existing.bungeeOn.black,
+                       white:!!existing.bungeeOn.white};
     if (snap.tobari && existing.tobari &&
         existing.tobari.color === snap.tobari.color)
       snap.tobari.memory = undoDeep(existing.tobari.memory || {});
   } else {
     snap.abekobeOn = {black:!!abekobeOn.black,
                       white:!!abekobeOn.white};
+    snap.bungeeOn = {black:!!bungeeOn.black,
+                     white:!!bungeeOn.white};
     if (snap.tobari && tobari && tobari.color === snap.tobari.color)
       snap.tobari.memory = undoDeep(tobari.memory || {});
   }
@@ -25789,6 +26480,11 @@ function restoreUndoBoard(snap){
                       hasSkill("black", "abekobe"),
                white:!!snap.abekobeOn.white &&
                       hasSkill("white", "abekobe")};
+  bungeeOn = {black:snap.bungeeOn ? !!snap.bungeeOn.black : true,
+              white:snap.bungeeOn ? !!snap.bungeeOn.white : true};
+  senpaiConverted = {
+    black:!!(snap.senpaiConverted && snap.senpaiConverted.black),
+    white:!!(snap.senpaiConverted && snap.senpaiConverted.white)};
   kakiSealed = {black:!!snap.kakiSealed.black,
                 white:!!snap.kakiSealed.white};
   nonomuraTrails = cleanNonomuraTrails(snap.nonomuraTrails);
@@ -25826,6 +26522,7 @@ function applyUndoSnapshot(snap, color){
                 ms.fusion === 2) ? ms.fusion : null;
     s.fusedAway = !!ms.fusedAway;
     s.ryokoRest = Math.max(0, Math.min(2, ms.ryokoRest | 0));
+    s.anzaiPower = !!ms.anzaiPower;
     s.comboDoomed = false; s.airT = 0; s.driving = false;
     s.carStyle = null; s.kenbunGhost = false;
     delete s.ctrlzAlpha;
@@ -25905,7 +26602,7 @@ function applyUndoSnapshot(snap, color){
   ryokoArmed = null; ryokoShot = null;
   ryokoTrail = []; ryokoFx = [];
   shotStone = null; showtimeFx = []; showtimeTrail = [];
-  senpaiFx = [];
+  senpaiFx = []; anzaiFx = null;
   cpuDemePreview = null; cpuGoemonPreview = null;
   endSpear();
   cleanChains();
@@ -27286,7 +27983,7 @@ function cpuShowtime(plan){
 
 function cpuChipiPlan(){
   var mine = ownSelectable("white");
-  if (mine.length < 2) return null;
+  if (mine.length < 1) return null; // the dancer can flick itself
   var best = null;
   mine.forEach(function(m){
     var amp = chipiAmpFor(m);
@@ -27311,9 +28008,10 @@ function cpuChipi(plan){
   if (!plan) return false;
   if (!activateChipi("white", plan.stone, false)) return false;
   var epoch = roundEpoch;
-  setTimeout(function(){
+  clearTimeout(cpuTimer);
+  cpuTimer = setTimeout(function(){
     if (epoch !== roundEpoch) return;
-    cpuShot(); // now flick another stone, dancer excluded
+    cpuShot(); // now flick — the dancer itself is a candidate
   }, 950);
   return true;
 }
@@ -27390,7 +28088,7 @@ var CPU_SKILL_VALUE = {
   deathgame:91, abekobe:85, sukuna:89, godhand:87, grass:86, goemon:90,
   busoshoku:64, haoshoku:88, kenbunshoku:60, conan:86, ctrlz:88,
   fusion:87, matsuri:91, donchan:86, daiske:84, reborn:88,
-  sengiri:92, ryoko:90, showtime:94, senpai:96, chipi:78, nonomura:85
+  sengiri:92, ryoko:90, showtime:94, senpai:96, chipi:78, nonomura:85, anzai:94
 };
 function cpuSkillValue(id){
   var v = CPU_SKILL_VALUE[id] || 50;
@@ -27645,7 +28343,7 @@ function cpuOdmPlan(){
       angles.forEach(function(ang){
         var ux = Math.cos(ang), uy = Math.sin(ang);
         var x = stone.x, y = stone.y, traveled = 0;
-        var score = hasSkill("white", "bungee") ? 1.2 : 0;
+        var score = bungeeActive("white") ? 1.2 : 0;
         var lastPass = {};
         var step = 42;
         var truncated = false;
@@ -28273,6 +28971,45 @@ function cpuMaybeAbekobe(){
   if (want === abekobeOn.white) return false;
   return setAbekobe("white", want, false);
 }
+/* 伸縮自在の愛 for the CPU: judged once per turn, silently (the
+   switch is secret, so no pop, no sound, no pause). Returning
+   home is a gift early — fall protection and free aggression —
+   but late in the round it can surrender the centre judgement
+   or a promoted stone's advanced spot, and then the CPU turns
+   it off and stays where the attack ends. */
+function cpuMaybeBungee(){
+  if (renseiState) return;
+  if (!hasSkill("white", "bungee") || kakiSealed.white) return;
+  var key = roundEpoch + ":" + roundNum + ":" + shotsTaken.white;
+  if (cpuBungeeKey === key) return;
+  cpuBungeeKey = key;
+  var mine = stones.filter(function(st){
+    return st.alive && st.color === "white" && !st.kaki;
+  });
+  if (!mine.length) return;
+  var score = 0; // positive: keep the gum ON
+  var left = remainingTurns();
+  var myCount = aliveCount("white"), foeCount = aliveCount("black");
+  if (left > 6) score += 2;       // early: free aggression
+  else if (left > 3) score += 1;
+  if (myCount < foeCount) score += 2;  // behind: cannot afford a fall
+  if (myCount === 1) score += 2;
+  if (myCount > foeCount) score += 1;  // ahead: protect the lead
+  var homeEdge = Math.min.apply(null, mine.map(function(st){
+    return fieldEdgeDist(st.x, st.y);
+  }));
+  if (homeEdge > 420) score += 1;      // home spots are safe
+  if (homeEdge < 200 && left <= 5) score -= 2; // home is the brink
+  if (mine.some(function(st){ return st.promoted; }) && left <= 6)
+    score -= 2; // do not surrender the promoted stone's ground
+  if (left <= 2 && myCount === foeCount &&
+      centerDistSum("white") >= centerDistSum("black"))
+    score -= 3; // the centre judgement needs advancing, not home
+  if (left === 1 && myCount === foeCount) score -= 1;
+  score += Math.random() * 1.2 - 0.6;
+  var want = score >= 1 ? true : score <= -1 ? false : bungeeOn.white;
+  if (want !== bungeeOn.white) setBungee("white", want);
+}
 /* 死亡遊戯: a guaranteed hit, aimed at the foe nearest an edge;
    against あべこべ the CPU pulls feebly on purpose, since the
    weak blow is the one that launches */
@@ -28446,6 +29183,18 @@ function cpuSukunaCollect(plan){
   }, cpuAimDelay());
   return true;
 }
+function cpuResumeAfterAnimation(){
+  /* an activation animation just ended and the flick turn is
+     still unspent: if it is the CPU's, make sure a cpuShot is
+     actually scheduled. The fixed-delay timers the CPU skills
+     set can fire mid-animation under a slow frame rate and be
+     dropped by cpuShot's phase check, which used to strand the
+     turn; replacing the pending timer here closes that path. */
+  if (mode !== "cpu" || turn !== "white" || phase !== "aim" ||
+      gungnirAutoPending) return;
+  clearTimeout(cpuTimer);
+  cpuTimer = setTimeout(cpuShot, 650);
+}
 function cpuShot(){
   if (mode !== "cpu" || phase !== "aim" || turn !== "white") return;
   if (aiming && aiming.cpu) return; // a telegraph is already running
@@ -28459,19 +29208,28 @@ function cpuShot(){
     return;
   }
   var mine = stones.filter(function(s){
-    return s.color === "white" && s.alive && !s.asleep &&
-           !isChipiDancer(s);
+    /* the Chipi Chapa dancer flicks like any other stone */
+    return s.color === "white" && s.alive && !s.asleep;
   });
   if (renseiState && renseiState.color === "white")
     mine = mine.filter(function(s){ return s.id === renseiState.stoneId; });
   var foes = stones.filter(function(s){ return s.color === "black" && s.alive; });
-  if (!mine.length || !foes.length) return;
+  if (!mine.length || !foes.length){
+    /* never strand the turn: if stones stand on both sides the
+       judgement paths own the ending, otherwise settle now */
+    if (aliveCount("white") > 0 && aliveCount("black") > 0 &&
+        !renseiState){
+      cpuTimer = setTimeout(cpuShot, 700);
+    }
+    return;
+  }
   /* あべこべ: judge the switch first, and let a flip land
      visibly before the CPU does anything else */
   if (cpuMaybeAbekobe()){
     cpuTimer = setTimeout(cpuShot, 760);
     return;
   }
+  cpuMaybeBungee(); // silent: planning below reads the switch
   /* 帳: the player's stones are invisible — aim at where they
      stood when the veil fell, and skip the targeted skills */
   var veilUp = !!(tobari && tobari.color === "black");
@@ -28488,7 +29246,7 @@ function cpuShot(){
   // last shot with the judgement already in hand: don't gamble it away,
   // roll the stone farthest from the centre back toward the middle
   if (remainingTurns() === 1 && !hasSkill("white", "mashi") &&
-      !hasSkill("white", "bungee") &&
+      !bungeeActive("white") &&
       (aliveCount("white") > aliveCount("black") ||
        (aliveCount("white") === aliveCount("black") &&
         centerDistSum("white") <= centerDistSum("black")))){
@@ -28511,7 +29269,10 @@ function cpuShot(){
       setTimeout(function(){
         if (epoch !== roundEpoch) return; // reset away mid-telegraph
         if (mode !== "cpu" || phase !== "aim") { aiming = null; return; }
-        fire(far, Math.cos(pAng) * pSpeed, Math.sin(pAng) * pSpeed, false);
+        aiming = null;
+        if (!fire(far, Math.cos(pAng) * pSpeed,
+                  Math.sin(pAng) * pSpeed, false))
+          cpuTimer = setTimeout(cpuShot, 700);
       }, cpuAimDelay());
       return;
     }
@@ -28696,7 +29457,7 @@ function cpuShot(){
         return fieldEdgeDist(f.x, f.y) < 250;
       });
       var hammerChance = (foeNearEdge ? 0.7 : 0.45) +
-        (hasSkill("white", "bungee") ? 0.2 : 0); // the spinner comes home
+        (bungeeActive("white") ? 0.2 : 0); // the spinner comes home
       if (Math.random() < hammerChance && cpuHammer()) return;
     }
     if (wildPlan && wildPlan.score >= 1.7 && Math.random() < 0.45 &&
@@ -28737,7 +29498,7 @@ function cpuShot(){
                       m.r || R, dist))
         block += 460;
       var edgeDist = Math.max(0, fieldEdgeDist(f.x, f.y));
-      var loveReady = hasSkill("white", "bungee") && !m.kaki;
+      var loveReady = bungeeActive("white") && !m.kaki;
       var score = cpuComboTrade && !m.kaki
         ? dist + block * 1.6 + Math.random() * 40
         : dist * (loveReady ? 0.72 : 1) + block -
@@ -28774,7 +29535,35 @@ function cpuShot(){
         best = {m:m, f:f, dx:dx / dist, dy:dy / dist, dist:dist, edgeDist:edgeDist, score:score};
     });
   });
-  if (!best) return;
+  if (!best || !isFinite(best.dx) || !isFinite(best.dy)){
+    /* planning found nothing usable (a dancer-only side, stones
+       exactly overlapping): flick the nearest foe plainly rather
+       than freezing the turn */
+    var fbStone = mine[0], fbFoe = foes[0], fbDist = Infinity;
+    mine.forEach(function(m){
+      foes.forEach(function(f){
+        var d = Math.hypot(f.x - m.x, f.y - m.y);
+        if (d < fbDist){ fbDist = d; fbStone = m; fbFoe = f; }
+      });
+    });
+    var fbAng = Math.atan2(fbFoe.y - fbStone.y, fbFoe.x - fbStone.x);
+    if (!isFinite(fbAng)) fbAng = Math.PI / 2;
+    var fbSpeed = Math.min(MAX_SPEED * powerMul("white", fbStone), 950);
+    aiming = {stone:fbStone, sx:fbStone.x, sy:fbStone.y,
+      cx:fbStone.x - Math.cos(fbAng) * MAX_PULL * 0.7,
+      cy:fbStone.y - Math.sin(fbAng) * MAX_PULL * 0.7, cpu:true};
+    var fbEpoch = roundEpoch;
+    setTimeout(function(){
+      if (fbEpoch !== roundEpoch) return;
+      aiming = null;
+      if (mode !== "cpu" || phase !== "aim" || turn !== "white") return;
+      if (!fire(fbStone, Math.cos(fbAng) * fbSpeed,
+                Math.sin(fbAng) * fbSpeed, false)){
+        cpuTimer = setTimeout(cpuShot, 700);
+      }
+    }, cpuAimDelay());
+    return;
+  }
   // speed: arrive fast enough that the foe still slides edgeDist
   // after impact, with the transfer worked out from the two masses
   // (a heavy オールマイト foe needs a harder hit, a light one less)
@@ -28849,7 +29638,7 @@ function cpuShot(){
     if (chargeBest &&
         declareGungnirNotice("white", false,
           {stoneId:chargeBest.m.id, angle:chargeBest.angle,
-           power:hasSkill("white", "bungee")
+           power:bungeeActive("white")
              ? 0.94 + Math.random() * 0.06
              : 0.82 + Math.random() * 0.16}))
       return; // the declaration was the CPU's turn
@@ -28927,9 +29716,9 @@ function cpuShot(){
      crossing, so it throws a little harder than the metered speed */
   if (hasSkill("white", "doton") && !best.m.kaki)
     speed = Math.min(MAX_SPEED * powerMul("white", best.m), speed * 1.09);
-  /* 伸縮自在の愛: the attacker cannot fall and ends back home,
-     so throw harder than the metered speed */
-  if (hasSkill("white", "bungee") && !best.m.kaki)
+  /* 伸縮自在の愛 ON: the attacker cannot fall and ends back
+     home, so throw harder than the metered speed */
+  if (bungeeActive("white") && !best.m.kaki)
     speed = Math.min(MAX_SPEED * powerMul("white", best.m), speed * 1.13);
   /* 龍の舞 is always on for the CPU too: the flick launches
      faster than flicked, so meter the flick down to land the
@@ -28948,7 +29737,10 @@ function cpuShot(){
   setTimeout(function(){
     if (epoch !== roundEpoch) return; // reset away mid-telegraph
     if (mode !== "cpu" || phase !== "aim") { aiming = null; return; }
-    fire(best.m, Math.cos(ang) * speed, Math.sin(ang) * speed, false);
+    aiming = null;
+    if (!fire(best.m, Math.cos(ang) * speed,
+              Math.sin(ang) * speed, false))
+      cpuTimer = setTimeout(cpuShot, 700);
   }, cpuAimDelay());
 }
 
@@ -29401,7 +30193,7 @@ function renderHeldSkills(color){
     /* 100禁の術 is passive but still once per round, so its icon dims
        once the swap has fired, like the active skills */
     return (ACTIVE_SKILLS.indexOf(id) >= 0 || id === "kin" ||
-            id === "kenbunshoku") &&
+            id === "kenbunshoku" || id === "anzai") &&
            (skillUses[color][id] || 0) > 0;
   }
   /* judged on the visible ids, so a secret draft pick cannot leak
@@ -29416,6 +30208,14 @@ function renderHeldSkills(color){
     if (!abekobeStateVisible(color)) return ":hidden";
     return abekobeActive(color) ? ":on" : ":off";
   }
+  function bungeeState(id){
+    /* the love switch shows only to its holder, like あべこべ;
+       sealed-but-ON still reads ON (the switch is on, the return
+       is what sealing stops) */
+    if (id !== "bungee") return "";
+    if (!bungeeStateVisible(color)) return ":hidden";
+    return bungeeOn[color] ? ":on" : ":off";
+  }
   function sukunaState(id){
     return id === "sukuna"
       ? ":" + sukunaCollected[color] + "/" +
@@ -29427,7 +30227,7 @@ function renderHeldSkills(color){
     order.map(function(id){
       return id + "x" + counts[id] + (spent(id) ? ":used" : "") +
              (noticed(id) ? ":notice" : "") +
-             abekobeState(id) + sukunaState(id);
+             abekobeState(id) + bungeeState(id) + sukunaState(id);
     }).join(",");
   if (sig === heldSkillsSig[color]) return;
   heldSkillsSig[color] = sig;
@@ -29438,6 +30238,8 @@ function renderHeldSkills(color){
         (spent(id) ? "（使用済み）" : noticed(id) ? "（予告中）" :
          id === "abekobe" && abekobeStateVisible(color)
            ? (abekobeActive(color) ? "（オン）" : "（オフ）") :
+         id === "bungee" && bungeeStateVisible(color)
+           ? (bungeeOn[color] ? "（オン）" : "（オフ）") :
          id === "sukuna" ? "（指" + sukunaCollected[color] + "/3）" : "");
     }).join("、") + (combo ? "。断捨離コンボ発動中" : "") : "なし"));
   el.innerHTML = order.length ? order.map(function(id){
@@ -29447,11 +30249,15 @@ function renderHeldSkills(color){
       (noticed(id) ? " noticePulse" : "") +
       (id === "abekobe" && abekobeStateVisible(color)
         ? (abekobeActive(color) ? " abekobeOn" : " abekobeOff") : "") +
+      (id === "bungee" && bungeeStateVisible(color)
+        ? (bungeeOn[color] ? " bungeeOn" : " bungeeOff") : "") +
       (combo && (id === "danshari" || id === "brake" || id === "kin")
         ? " comboPart" : "") + '" data-skill-id="' + esc(id) +
       '" data-skill-name="' + esc(skill.name +
         (id === "abekobe" && abekobeStateVisible(color)
           ? (abekobeActive(color) ? "（ON）" : "（OFF）")
+          : id === "bungee" && bungeeStateVisible(color)
+            ? (bungeeOn[color] ? "（ON）" : "（OFF）")
           : id === "sukuna"
             ? "（指" + sukunaCollected[color] + "/3）" : "")) + '">' +
       skillArt(id) +
