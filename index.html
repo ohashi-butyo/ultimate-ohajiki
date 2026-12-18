@@ -1599,7 +1599,7 @@ var myColor = null;        // black | white | null(local)
 var stones = [];
 var turn = "black";
 var startTurn = "black";
-var phase = "aim";         // draft | rope | aim | hammer | drive | moving | sync | over
+var phase = "aim";         // draft | rope | aim | hammer | drive | moving | love | sync | over
 var winner = null;
 var shotsTaken = {black:0, white:0};  // shots fired this round, per player;
                                       // their sum is the shared turn count
@@ -1746,6 +1746,12 @@ var SKILLS = [
   {id:"doton", name:"土遁・土流壁", rarity:"epic", weight:3.5,
    tag:"常時・自動で発動｜自分の番だけ",
    desc:"自分の番に弾いたコマが落ちそうな時、一度だけ土の壁で反射する。相手の番には出ない。チャクラを練っておこう。"},
+  {id:"bungee", name:"伸縮自在の愛", rarity:"epic", weight:3.5,
+   tag:"常時・自動で発動｜自分の番だけ",
+   desc:"常時、自分が攻撃した後に打った位置に戻る。相手からの攻撃時には発動しない。"},
+  {id:"odm", name:"立体機動装置", rarity:"epic", weight:3.5,
+   tag:"自分の番に発動｜1ラウンド1回",
+   desc:"ラウンドに1回、フィールドを反射しながら飛び回る。スピードは10倍になる。弾く力は7分の1になる。"},
   /* 天鳳 never comes from the weighted pool: drawOffers rolls it
      separately at exactly 0.001% for every single offer slot */
   {id:"tenhou", name:"天鳳", rarity:"legend", weight:0,
@@ -2066,6 +2072,43 @@ function skillArt(id){
       arrow(76, 56, 44, 68, "#17b26a", 4) +
       ally(30, 72, 11) + arrow(20, 80, 8, 86, "#d9534a", 3.4) +
       foe(34, 24, 11),
+    /* 伸縮自在の愛: a pink gum strand stretched thin from the
+       heart anchor at the starting spot to the attacking stone,
+       the foe knocked toward the edge, and a curved arrow showing
+       the stone snapping back to where it started */
+    bungee:
+      '<rect x="114" y="4" width="14" height="84" fill="#5a3d1e"/>' +
+      '<circle cx="28" cy="64" r="17" fill="none" stroke="#ec4899" stroke-width="3" stroke-dasharray="5 4"/>' +
+      '<path d="M28 56 Q52 44 76 34 L78 40 Q54 54 30 70 Z" fill="#f472b6" stroke="#be185d" stroke-width="2.6" stroke-linejoin="round"/>' +
+      '<path d="M31 60 Q53 49 74 39" fill="none" stroke="#fbcfe8" stroke-width="3" stroke-linecap="round"/>' +
+      '<circle cx="28" cy="64" r="11" fill="#f9a8d4" stroke="#be185d" stroke-width="2.8"/>' +
+      heart(28, 64, 7.5, "#ec4899", "#9d174d") +
+      me(86, 36, 14) +
+      '<circle cx="74" cy="42" r="5.5" fill="#f472b6" stroke="#be185d" stroke-width="2.2"/>' +
+      foe(106, 62, 11) + arrow(112, 70, 122, 80, "#17b26a", 3.6) +
+      burst(100, 48, 10, "#f6c945") +
+      '<path d="M78 54 Q58 82 38 76" fill="none" stroke="#db2777" stroke-width="4" stroke-dasharray="6 5" stroke-linecap="round"/>' +
+      arrow(48, 79, 36, 75, "#db2777", 4) +
+      heart(52, 22, 6, "#f9a8d4", "#be185d") +
+      heart(108, 18, 5, "#fbcfe8", "#db2777"),
+    /* 立体機動装置: wires from the flying stone to hooks stuck in
+       both top corners, twin swords out, gas behind, the dashed
+       path bouncing off the frame, and a foe being slashed */
+    odm:
+      '<path d="M14 72 L48 30 L82 68 L118 26" fill="none" stroke="#38bdf8" stroke-width="3.4" stroke-dasharray="7 6" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<path d="M48 42 L12 10 M56 40 L106 10" stroke="#475569" stroke-width="2.8" stroke-linecap="round"/>' +
+      '<path d="M7 5 L17 15 M17 5 L7 15 M101 5 L111 15 M111 5 L101 15" stroke="#25304a" stroke-width="3.4" stroke-linecap="round"/>' +
+      '<circle cx="24" cy="56" r="7" fill="rgba(203,213,225,.9)"/><circle cx="15" cy="64" r="5.5" fill="rgba(203,213,225,.75)"/><circle cx="30" cy="64" r="4.5" fill="rgba(226,232,240,.9)"/>' +
+      '<path d="M20 44 h16 M14 52 h14" stroke="#94a3b8" stroke-width="3.4" stroke-linecap="round"/>' +
+      me(52, 46, 14) +
+      '<path d="M40 34 L24 14 L31 12 L46 30 Z" fill="#e2e8f0" stroke="' + ink + '" stroke-width="2.4" stroke-linejoin="round"/>' +
+      '<path d="M64 34 L82 16 L88 20 L68 38 Z" fill="#e2e8f0" stroke="' + ink + '" stroke-width="2.4" stroke-linejoin="round"/>' +
+      '<rect x="38" y="36" width="10" height="5" rx="2" fill="#8a5a33" transform="rotate(-38 43 38)"/>' +
+      '<rect x="58" y="36" width="10" height="5" rx="2" fill="#8a5a33" transform="rotate(38 63 38)"/>' +
+      foe(102, 62, 12) +
+      '<path d="M84 46 Q104 40 116 56 Q102 52 88 58 Q82 52 84 46Z" fill="rgba(125,211,252,.85)" stroke="#0284c7" stroke-width="2.4" stroke-linejoin="round"/>' +
+      burst(102, 56, 15, "#f6c945") +
+      arrow(110, 72, 122, 82, "#17b26a", 3.6),
     /* 天鳳: a golden phoenix spreads its wings over the board and
        the round is decided before a single stone is flicked */
     tenhou:
@@ -2162,6 +2205,17 @@ var hpPairs = {};        // enemy pairs currently in contact: one hit per
                          // contact, however many physics steps it lasts
 var dotonShot = null;    // 土遁・土流壁: {stoneId, color, uses} for the stone flicked this turn only
 var dotonFx = [];        // 土遁・土流壁: {x, y, edge, t0, seed, power, length} earthen wall pops
+var loveShot = null;     // 伸縮自在の愛: {stoneId, color, x, y, cancelled, held}
+                         // for the stone its holder attacked with this turn
+var loveReturn = null;   // the gum pulling that stone home: {stoneId, color,
+                         //  fromX, fromY, toX, toY, t, dur}
+var loveFx = [];         // 伸縮自在の愛: {x, y, t0, text} hold / return pops
+var odmArmed = null;     // 立体機動装置: {color, stoneId} chosen, awaiting the flick
+var odm = null;          // the flight itself: {stoneId, color, ux, uy, speed,
+                         //  decay, endSpeed, pull, contacts, reflections, trail}
+var odmFx = [];          // 立体機動装置: slash arcs / launch pop {x, y, ux, uy, t0, text}
+var odmHookFx = [];      // wire hooks stuck in the frame {x, y, t0}
+var odmGasFx = [];       // gas puffs behind the flying stone {x, y, vx, vy, r, t0}
 var atFieldFx = [];      // ATフィールド: {x, y, t0, big} octagonal barrier
 var naruFx = [];         // 成る: {x, y, t0, color} flip burst where a stone promoted
 var comboShot = null;    // 断捨離コンボ: {stoneId, color} armed by a strong flick
@@ -2174,8 +2228,8 @@ var revealTimer = null;
 var pendingShot = null;
 
 function freshSkillUses(){
-  return {black:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0},
-          white:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0}};
+  return {black:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0},
+          white:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0}};
 }
 function skillUsesLeft(color, id){
   /* once per round, however many stacks are held */
@@ -2802,6 +2856,7 @@ function hpHit(src, dst){
 }
 function hpVanish(s){
   if (!s || !s.alive) return;
+  cancelLoveFor(s); // vanished by HP: the gum cannot bring it back
   s.alive = false; s.falling = false;
   s.vx = 0; s.vy = 0; s.airT = 0;
   detachFromSpear(s); // a vanished carrier releases its rider
@@ -3138,6 +3193,919 @@ function drawDotonPreview(cross, decel, stoneR, color){
                   r:stoneR || R}, "土流壁！", "#6e4514", 40);
 }
 
+/* 伸縮自在の愛: always on, but only for the stone its holder
+   attacks with on their own turn — a normal flick, each 人体錬成
+   flick, the ハンマー投げ spinner (its origin is where it stood
+   before the spin), a バースト flick, the グングニル auto-flight
+   and a 立体機動装置 flight. The pink gum ties that stone to the
+   spot it attacked from; allies blown away by jet exhaust, a
+   blast or wind, and stones moved by the opponent's attack, get
+   no gum and no return. The gum exerts no pull while the attack
+   plays out (バット swings included): once every stone has
+   stopped, it contracts and pulls the attacker home with a
+   little overshoot, passing through other stones without
+   touching them. If the attacker would leave the board, the gum
+   holds it at the edge instead of letting it fall — 土遁・土流壁
+   still reflects first when it can, and 100禁の術 never draws
+   for a gum-held stone. The return is cancelled outright by a
+   断捨離コンボ trade, by being dragged down with a rope axis,
+   by HP vanishing, or by being fried into カキフライ. Online
+   the origin travels with the shot, and the host's settled
+   state confirms the final spot, so both terminals agree. */
+function cleanLoveOrigin(raw, stone){
+  if (raw && typeof raw.x === "number" && isFinite(raw.x) &&
+      typeof raw.y === "number" && isFinite(raw.y))
+    return {x:Math.max(EDGE, Math.min(BOARD_W - EDGE, raw.x)),
+            y:Math.max(EDGE, Math.min(BOARD_H - EDGE, raw.y))};
+  return {x:stone.x, y:stone.y};
+}
+function armLoveShot(stone, origin){
+  if (!stone || stone.kaki || !hasSkill(stone.color, "bungee")){
+    loveShot = null;
+    return null;
+  }
+  var o = cleanLoveOrigin(origin, stone);
+  loveShot = {stoneId:stone.id, color:stone.color, x:o.x, y:o.y,
+              cancelled:false, held:false};
+  return loveShot;
+}
+function loveActiveFor(s){
+  return !!(loveShot && s && loveShot.stoneId === s.id &&
+            loveShot.color === s.color && !loveShot.cancelled &&
+            s.alive && !s.kaki && !s.comboDoomed &&
+            hasSkill(s.color, "bungee"));
+}
+function cancelLoveFor(s){
+  if (loveShot && s && loveShot.stoneId === s.id &&
+      !loveShot.cancelled){
+    loveShot.cancelled = true;
+    if (loveReturn && loveReturn.stoneId === s.id) loveReturn = null;
+  }
+}
+function loveSound(kind){ // elastic twang: hold, snap home, arrival pop
+  if (!soundOn) return;
+  var ac = audio(); if (!ac) return;
+  var t = ac.currentTime;
+  var o = ac.createOscillator(), g = ac.createGain();
+  o.type = "sine";
+  if (kind === "hold"){
+    o.frequency.setValueAtTime(240, t);
+    o.frequency.exponentialRampToValueAtTime(720, t + 0.13);
+    o.frequency.exponentialRampToValueAtTime(430, t + 0.24);
+  } else if (kind === "return"){
+    o.frequency.setValueAtTime(330, t);
+    o.frequency.exponentialRampToValueAtTime(980, t + 0.22);
+    o.frequency.exponentialRampToValueAtTime(560, t + 0.4);
+  } else {
+    o.frequency.setValueAtTime(760, t);
+    o.frequency.exponentialRampToValueAtTime(1180, t + 0.09);
+  }
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.15, t + 0.03);
+  g.gain.exponentialRampToValueAtTime(0.001, t + 0.42);
+  o.connect(g); g.connect(masterGain);
+  o.start(t); o.stop(t + 0.45);
+}
+/* the gum holds its stone at the fall line: clamped just inside,
+   outward speed killed, tangential slide kept. A 龍の舞 loop is
+   left to finish its dance outside the line — the gum simply
+   stretches — and the launch that follows is held like any
+   other flight. Returns true when the fall is prevented, so
+   100禁の術 is never even drawn for this stone. */
+function tryLoveHold(s){
+  if (!loveActiveFor(s)) return false;
+  if (phase !== "moving" && phase !== "sync") return false;
+  if (s.driving || s.airT > 0) return false;
+  if (isRyuOrbiting(s)) return true; // mid-dance: gum stretches, dance goes on
+  s.batLaunch = null; // held at the edge: no home-run credit
+  if (s.x < EDGE + 4){ s.x = EDGE + 4; if (s.vx < 0) s.vx = 0; }
+  if (s.x > BOARD_W - EDGE - 4){
+    s.x = BOARD_W - EDGE - 4; if (s.vx > 0) s.vx = 0;
+  }
+  if (s.y < EDGE + 4){ s.y = EDGE + 4; if (s.vy < 0) s.vy = 0; }
+  if (s.y > BOARD_H - EDGE - 4){
+    s.y = BOARD_H - EDGE - 4; if (s.vy > 0) s.vy = 0;
+  }
+  if (spear && spear.stoneId === s.id)
+    endSpear(); // the gum stops the spear; the rider drops where it rides
+  if (!loveShot.held){
+    loveShot.held = true;
+    loveFx.push({x:s.x, y:s.y, t0:performance.now(),
+                 text:"伸縮自在の愛！"});
+    if (loveFx.length > 3) loveFx.shift();
+    loveSound("hold");
+    if (mode === "local" || s.color === myColor){
+      try{ if (navigator.vibrate) navigator.vibrate(28); }catch(e){}
+    }
+    updateStatus();
+  }
+  return true;
+}
+/* where the gum pulls the stone home to: the origin itself, or
+   the nearest clear spot beside it when another stone is
+   standing there. Deterministic ring search, so both online
+   terminals pick the same spot from the same board. */
+function loveReturnSpot(stone){
+  var ox = loveShot.x, oy = loveShot.y;
+  function clear(x, y){
+    if (x < EDGE + 4 || x > BOARD_W - EDGE - 4 ||
+        y < EDGE + 4 || y > BOARD_H - EDGE - 4) return false;
+    return stones.every(function(o){
+      if (o === stone || !o.alive) return true;
+      var min = (stone.r || R) + (o.r || R) + 3;
+      var dx = o.x - x, dy = o.y - y;
+      return dx * dx + dy * dy >= min * min;
+    });
+  }
+  if (clear(ox, oy)) return {x:ox, y:oy};
+  var best = null, bestScore = Infinity;
+  for (var ring = 1; ring <= 30; ring++){
+    var rad = ring * 15;
+    var steps = 16 + ring * 2;
+    for (var i = 0; i < steps; i++){
+      var a = (i / steps) * Math.PI * 2 + ring * 0.37;
+      var x = ox + Math.cos(a) * rad, y = oy + Math.sin(a) * rad;
+      if (clear(x, y)) return {x:x, y:y};
+      /* crowded board fallback: least overlap, then nearest */
+      var overlap = 0;
+      stones.forEach(function(o){
+        if (o === stone || !o.alive) return;
+        var min = (stone.r || R) + (o.r || R) + 3;
+        var d = Math.hypot(o.x - x, o.y - y);
+        if (d < min) overlap += min - d;
+      });
+      var score = overlap * 4 + rad;
+      if (x >= EDGE + 4 && x <= BOARD_W - EDGE - 4 &&
+          y >= EDGE + 4 && y <= BOARD_H - EDGE - 4 &&
+          score < bestScore){
+        bestScore = score; best = {x:x, y:y};
+      }
+    }
+  }
+  return best || {x:ox, y:oy};
+}
+/* every stone has stopped and the bat has swung: contract the
+   gum. The return itself is a short animation in its own phase,
+   before the turn passes, so the host only sends its settled
+   state once the stone is home. */
+function startLoveReturn(){
+  if (!loveShot) return false;
+  var stone = stoneById(loveShot.stoneId);
+  if (!stone || !loveActiveFor(stone)){
+    loveShot = null; loveReturn = null;
+    return false;
+  }
+  var spot = loveReturnSpot(stone);
+  var dist = Math.hypot(spot.x - stone.x, spot.y - stone.y);
+  if (dist < 10){ // barely moved: already home
+    stone.x = spot.x; stone.y = spot.y;
+    stone.vx = 0; stone.vy = 0;
+    loveShot = null; loveReturn = null;
+    return false;
+  }
+  stones.forEach(function(s){ s.vx = 0; s.vy = 0; });
+  endSpear();
+  loveReturn = {stoneId:stone.id, color:stone.color,
+                fromX:stone.x, fromY:stone.y,
+                toX:spot.x, toY:spot.y, t:0,
+                dur:reducedMotion ? 0.2
+                  : Math.min(0.88, 0.42 + dist * 0.00042)};
+  phase = "love";
+  loveFx.push({x:spot.x, y:spot.y, t0:performance.now(),
+               text:"伸縮自在の愛！"});
+  if (loveFx.length > 3) loveFx.shift();
+  loveSound("return");
+  updateStatus();
+  return true;
+}
+function updateLoveReturn(dt){
+  if (!loveReturn){
+    if (phase === "love") onSettled();
+    return;
+  }
+  var stone = stoneById(loveReturn.stoneId);
+  if (!stone || !stone.alive){
+    loveShot = null; loveReturn = null;
+    onSettled();
+    return;
+  }
+  loveReturn.t += dt;
+  var p = Math.min(1, loveReturn.t / loveReturn.dur);
+  var fx = loveReturn.fromX, fy = loveReturn.fromY;
+  var tx = loveReturn.toX, ty = loveReturn.toY;
+  var dx = tx - fx, dy = ty - fy;
+  var dist = Math.hypot(dx, dy) || 1;
+  var ux = dx / dist, uy = dy / dist;
+  var over = reducedMotion ? 0 : Math.min(46, dist * 0.08);
+  var along;
+  if (p < 0.7){
+    var q = p / 0.7;
+    var e = 1 - Math.pow(1 - q, 3); // fast contraction, easing in
+    along = (dist + over) * e;
+  } else {
+    var q2 = (p - 0.7) / 0.3;
+    /* overshoot past home, then a small decaying wobble into place */
+    along = dist + over * Math.cos(q2 * Math.PI * 1.35) * (1 - q2);
+  }
+  var wob = reducedMotion ? 0
+    : Math.sin(p * Math.PI * 3) * (1 - p) * Math.min(16, dist * 0.03);
+  stone.x = Math.max(EDGE + 2, Math.min(BOARD_W - EDGE - 2,
+    fx + ux * along - uy * wob));
+  stone.y = Math.max(EDGE + 2, Math.min(BOARD_H - EDGE - 2,
+    fy + uy * along + ux * wob));
+  stone.vx = 0; stone.vy = 0;
+  if (!reducedMotion) stone.angle = (stone.angle || 0) + dt * 2.2;
+  if (p >= 1){
+    stone.x = tx; stone.y = ty;
+    stone.vx = 0; stone.vy = 0;
+    loveShot = null; loveReturn = null;
+    loveSound("arrive");
+    onSettled();
+  }
+}
+/* the gum strand, under the stones: a tapered pink ribbon from
+   the anchor at the origin to the attacking stone, thinner and
+   wobblier the further it stretches */
+function drawLoveGumUnder(t){
+  if (!loveShot || loveShot.cancelled) return;
+  if (phase !== "hammer" && phase !== "moving" &&
+      phase !== "sync" && phase !== "love") return;
+  var s = stoneById(loveShot.stoneId);
+  if (!s || !s.alive) return;
+  var ax = loveShot.x, ay = loveShot.y;
+  var dx = s.x - ax, dy = s.y - ay;
+  var dist = Math.hypot(dx, dy);
+  if (dist < 14) return;
+  var ux = dx / dist, uy = dy / dist;
+  var px = -uy, py = ux;
+  var wobAmp = reducedMotion ? 0 : Math.min(24, dist * 0.032);
+  var wob = Math.sin(t / 150) * wobAmp;
+  var cx = (ax + s.x) / 2 + px * wob, cy = (ay + s.y) / 2 + py * wob;
+  var wAnchor = Math.max(9, 36 - dist * 0.023);
+  var wStone = Math.max(5, wAnchor * 0.52);
+  var pts = [];
+  var N = 22;
+  for (var i = 0; i <= N; i++){
+    var q = i / N;
+    var bx = (1 - q) * (1 - q) * ax + 2 * (1 - q) * q * cx + q * q * s.x;
+    var by = (1 - q) * (1 - q) * ay + 2 * (1 - q) * q * cy + q * q * s.y;
+    var tx2 = 2 * (1 - q) * (cx - ax) + 2 * q * (s.x - cx);
+    var ty2 = 2 * (1 - q) * (cy - ay) + 2 * q * (s.y - cy);
+    var tl = Math.hypot(tx2, ty2) || 1;
+    var w = (wAnchor + (wStone - wAnchor) * q) / 2;
+    pts.push({x:bx, y:by, nx:-ty2 / tl, ny:tx2 / tl, w:w});
+  }
+  ctx.save();
+  ctx.beginPath();
+  pts.forEach(function(pt, i){
+    var x = pt.x + pt.nx * pt.w, y = pt.y + pt.ny * pt.w;
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  for (var j = N; j >= 0; j--)
+    ctx.lineTo(pts[j].x - pts[j].nx * pts[j].w,
+               pts[j].y - pts[j].ny * pts[j].w);
+  ctx.closePath();
+  ctx.fillStyle = "rgba(244,114,182,.92)";
+  ctx.fill();
+  ctx.strokeStyle = "rgba(190,24,93,.9)";
+  ctx.lineWidth = 3; ctx.lineJoin = "round"; ctx.stroke();
+  /* glossy highlight along the strand */
+  ctx.beginPath();
+  pts.forEach(function(pt, i){
+    var x = pt.x + pt.nx * pt.w * 0.34, y = pt.y + pt.ny * pt.w * 0.34;
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.strokeStyle = "rgba(251,207,232,.95)";
+  ctx.lineWidth = Math.max(2.4, wAnchor * 0.2);
+  ctx.lineCap = "round"; ctx.stroke();
+  ctx.restore();
+}
+/* the anchor blob and heart clasp at the origin, and the gum cap
+   where the strand meets the attacking stone — over the stones,
+   so the return spot stays visible even when occupied */
+function drawLoveOver(t){
+  if (!loveShot || loveShot.cancelled) return;
+  if (phase !== "hammer" && phase !== "moving" &&
+      phase !== "sync" && phase !== "love") return;
+  var s = stoneById(loveShot.stoneId);
+  if (!s || !s.alive) return;
+  var ax = loveShot.x, ay = loveShot.y;
+  var pulse = reducedMotion ? 0 : Math.sin(t / 220) * 2;
+  ctx.save();
+  ctx.beginPath(); ctx.arc(ax, ay, 27 + pulse, 0, 6.29);
+  ctx.fillStyle = "rgba(249,168,212,.88)"; ctx.fill();
+  ctx.strokeStyle = "rgba(190,24,93,.95)"; ctx.lineWidth = 3.6; ctx.stroke();
+  ctx.beginPath(); ctx.arc(ax - 19, ay + 13, 10, 0, 6.29);
+  ctx.arc(ax + 20, ay + 11, 8, 0, 6.29);
+  ctx.arc(ax + 13, ay - 18, 7, 0, 6.29);
+  ctx.fillStyle = "rgba(244,114,182,.9)"; ctx.fill();
+  ctx.save();
+  ctx.translate(ax, ay);
+  if (viewFlipped()) ctx.rotate(Math.PI);
+  heartPath(0, 0, 14 + pulse * 0.5);
+  ctx.fillStyle = "#ec4899"; ctx.fill();
+  ctx.strokeStyle = "rgba(255,250,235,.95)";
+  ctx.lineWidth = 3; ctx.lineJoin = "round"; ctx.stroke();
+  ctx.beginPath();
+  ctx.ellipse(-5, -5, 4.4, 2.6, -0.5, 0, 6.29);
+  ctx.fillStyle = "rgba(255,255,255,.65)"; ctx.fill();
+  ctx.restore();
+  /* gum cap on the stone, on the side facing home */
+  var dx = ax - s.x, dy = ay - s.y;
+  var dist = Math.hypot(dx, dy);
+  if (dist > 20){
+    var capX = s.x + dx / dist * ((s.r || R) * 0.82);
+    var capY = s.y + dy / dist * ((s.r || R) * 0.82);
+    ctx.beginPath(); ctx.arc(capX, capY, 13, 0, 6.29);
+    ctx.fillStyle = "#f472b6"; ctx.fill();
+    ctx.strokeStyle = "rgba(190,24,93,.95)";
+    ctx.lineWidth = 3; ctx.stroke();
+    ctx.beginPath(); ctx.arc(capX - 4, capY - 4, 4, 0, 6.29);
+    ctx.fillStyle = "rgba(251,207,232,.95)"; ctx.fill();
+  }
+  ctx.restore();
+}
+function drawLoveFx(t){
+  loveFx = loveFx.filter(function(fx){ return t - fx.t0 < 900; });
+  loveFx.forEach(function(fx){
+    var prog = Math.min(1, (t - fx.t0) / 900);
+    ctx.save();
+    ctx.globalAlpha = prog < .7 ? 1 : 1 - (prog - .7) / .3;
+    if (!reducedMotion){
+      for (var k = 0; k < 6; k++){
+        var a = k * 1.047 + prog * 0.7;
+        var d = 34 + prog * 74;
+        ctx.save();
+        ctx.translate(fx.x + Math.cos(a) * d,
+                      fx.y + Math.sin(a) * d - prog * 26);
+        if (viewFlipped()) ctx.rotate(Math.PI);
+        heartPath(0, 0, 11 - prog * 4);
+        ctx.fillStyle = k % 2 ? "#ec4899" : "#f9a8d4";
+        ctx.fill();
+        ctx.strokeStyle = "#be185d"; ctx.lineWidth = 2.2; ctx.stroke();
+        ctx.restore();
+      }
+    }
+    var pop = reducedMotion ? 1 : 0.62 + Math.min(1, prog * 3) * 0.5;
+    ctx.translate(Math.max(210, Math.min(BOARD_W - 210, fx.x)),
+                  Math.max(54, Math.min(BOARD_H - 54,
+                    fx.y - viewSign() * (86 + prog * 26))));
+    if (viewFlipped()) ctx.rotate(Math.PI);
+    ctx.scale(pop, pop);
+    ctx.font = "800 50px 'M PLUS Rounded 1c',sans-serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.lineWidth = 10; ctx.strokeStyle = "rgba(255,244,214,.95)";
+    ctx.strokeText(fx.text, 0, 0);
+    ctx.fillStyle = "#be185d";
+    ctx.fillText(fx.text, 0, 0);
+    ctx.restore();
+  });
+}
+/* aim guide: one small pink heart on the attacking stone — it
+   will come back here. Nothing more, so the guide stays quiet. */
+function drawLoveAimMarker(s, t){
+  if (!s || s.kaki || !hasSkill(s.color, "bungee")) return;
+  var r = s.r || R;
+  var hx = Math.max(30, Math.min(BOARD_W - 30,
+    s.x + viewSign() * r * 0.78));
+  var hy = Math.max(30, Math.min(BOARD_H - 30,
+    s.y - viewSign() * r * 0.78));
+  var pulse = reducedMotion ? 0 : Math.sin(t / 240) * 1.6;
+  ctx.save();
+  ctx.translate(hx, hy);
+  if (viewFlipped()) ctx.rotate(Math.PI);
+  heartPath(0, 0, 15 + pulse);
+  ctx.fillStyle = "#ec4899"; ctx.fill();
+  ctx.strokeStyle = "rgba(255,250,235,.95)";
+  ctx.lineWidth = 3.4; ctx.lineJoin = "round"; ctx.stroke();
+  ctx.beginPath();
+  ctx.ellipse(-5, -5, 4.4, 2.6, -0.5, 0, 6.29);
+  ctx.fillStyle = "rgba(255,255,255,.65)"; ctx.fill();
+  ctx.restore();
+}
+
+/* 立体機動装置: once per round, choose an ally and flick it as
+   usual. The flick itself is a seventh of its normal force, but
+   the gas drives the stone at ten times that weakened speed —
+   in board terms a fast, compressed flight (see odmLaunchSpeed)
+   that reflects off the fall line instead of dropping, decays
+   steadily, and ends after a few seconds: a full pull crosses
+   the board about six reflections' worth, a weak one two or
+   three. While flying it passes through allies and fried
+   stones, and every fresh pass through an enemy slashes it
+   away along the flight direction (one HP hit per pass; an
+   ATフィールド is spent instead and bounces the flyer off,
+   costing no heart). A rope-tied or fried stone cannot launch.
+   It is its own attack: no 龍の舞 loop, no バット swing, no
+   断捨離コンボ — but 土遁・土流壁 still guards the final slide,
+   and 伸縮自在の愛 still pulls it home once everything stops.
+   Online the exact launch vector and decay travel with the
+   action, so reflections and slashes match on both terminals,
+   and the host's settled state confirms the final spots. */
+var ODM_END_SPEED = 620;
+function ropeConnected(s){
+  return !!(s && ropes.some(function(rope){
+    return rope.active &&
+      (rope.axisId === s.id || rope.partnerId === s.id);
+  }));
+}
+function isOdmStone(s){
+  return !!(odm && s && odm.stoneId === s.id);
+}
+function odmLaunchSpeed(stone, pull){
+  /* the weakened flick (a seventh) driven tenfold by gas,
+     compressed into a flight the eye can still follow */
+  var base = pullSpeed(Math.max(0, Math.min(1, pull)) * MAX_PULL,
+                       stone.color, stone);
+  return Math.max(1750, Math.min(4400, 1500 + base * 2.3));
+}
+function odmDecay(stone, pull){
+  var brake = Math.max(0.55,
+    Math.pow(frictionMul(stone.color, stone), 0.2));
+  return (640 + 700 * Math.max(0, Math.min(1, pull))) * brake;
+}
+function odmPathLength(stone, pull){
+  var v0 = odmLaunchSpeed(stone, pull);
+  return (v0 * v0 - ODM_END_SPEED * ODM_END_SPEED) /
+         (2 * odmDecay(stone, pull));
+}
+function rayFramePoint(x, y, ux, uy){
+  var len = 4000;
+  if (ux > 0.0001) len = Math.min(len, (BOARD_W - 10 - x) / ux);
+  if (ux < -0.0001) len = Math.min(len, (10 - x) / ux);
+  if (uy > 0.0001) len = Math.min(len, (BOARD_H - 10 - y) / uy);
+  if (uy < -0.0001) len = Math.min(len, (10 - y) / uy);
+  len = Math.max(0, len);
+  return {x:x + ux * len, y:y + uy * len};
+}
+function odmSound(kind){ // gas hiss, wire zing, sword slash
+  if (!soundOn) return;
+  var ac = audio(); if (!ac) return;
+  var t = ac.currentTime;
+  if (kind === "launch" || kind === "slash"){
+    var dur = kind === "launch" ? 0.42 : 0.2;
+    var len = Math.floor(ac.sampleRate * dur);
+    var buf = ac.createBuffer(1, len, ac.sampleRate);
+    var d = buf.getChannelData(0);
+    for (var i = 0; i < len; i++)
+      d[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * i / len);
+    var src = ac.createBufferSource(); src.buffer = buf;
+    var f = ac.createBiquadFilter(); f.type = "bandpass";
+    f.frequency.setValueAtTime(kind === "launch" ? 900 : 2400, t);
+    f.frequency.exponentialRampToValueAtTime(
+      kind === "launch" ? 2600 : 700, t + dur);
+    f.Q.value = 1.1;
+    var g = ac.createGain();
+    g.gain.setValueAtTime(kind === "launch" ? 0.34 : 0.4, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    src.connect(f); f.connect(g); g.connect(masterGain); src.start(t);
+  }
+  var o = ac.createOscillator(), g2 = ac.createGain();
+  o.type = "triangle";
+  if (kind === "launch"){
+    o.frequency.setValueAtTime(520, t);
+    o.frequency.exponentialRampToValueAtTime(1560, t + 0.18);
+  } else if (kind === "reflect"){
+    o.frequency.setValueAtTime(1980, t);
+    o.frequency.exponentialRampToValueAtTime(1240, t + 0.09);
+  } else {
+    o.frequency.setValueAtTime(2630, t);
+    o.frequency.exponentialRampToValueAtTime(880, t + 0.14);
+  }
+  g2.gain.setValueAtTime(kind === "reflect" ? 0.07 : 0.12, t);
+  g2.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+  o.connect(g2); g2.connect(masterGain);
+  o.start(t); o.stop(t + 0.24);
+}
+function launchOdm(color, stone, ux, uy, pull, opts){
+  opts = opts || {};
+  if (phase !== "aim" || turn !== color) return false;
+  if (!stone || !stone.alive || stone.color !== color) return false;
+  if (stone.kaki || ropeConnected(stone)) return false;
+  if (!hasSkill(color, "odm") || skillUsesLeft(color, "odm") <= 0)
+    return false;
+  pull = Math.max(0.08, Math.min(1,
+    typeof pull === "number" && isFinite(pull) ? pull : 0.6));
+  var speed, decay;
+  if (typeof opts.vx === "number" && isFinite(opts.vx) &&
+      typeof opts.vy === "number" && isFinite(opts.vy) &&
+      Math.hypot(opts.vx, opts.vy) > 100){
+    /* online: the exact vector the launcher sent, 酔拳 wobble and all */
+    speed = Math.min(4600, Math.hypot(opts.vx, opts.vy));
+    ux = opts.vx / Math.hypot(opts.vx, opts.vy);
+    uy = opts.vy / Math.hypot(opts.vx, opts.vy);
+    decay = (typeof opts.decay === "number" && isFinite(opts.decay))
+      ? Math.max(240, Math.min(1800, opts.decay))
+      : odmDecay(stone, pull);
+  } else {
+    var dl = Math.hypot(ux, uy) || 1;
+    ux /= dl; uy /= dl;
+    var deviated = suikenDeviate(stone, ux, uy, remainingTurns());
+    var dl2 = Math.hypot(deviated.vx, deviated.vy) || 1;
+    ux = deviated.vx / dl2; uy = deviated.vy / dl2;
+    if (deviated.dev) suikenLaunchFx(stone, ux, uy, deviated.dev);
+    speed = odmLaunchSpeed(stone, pull);
+    decay = odmDecay(stone, pull);
+  }
+  skillUses[color].odm++;
+  shotsTaken[color]++;
+  lastShooter = color;
+  hpPairs = {};
+  comboShot = null;
+  batPending = null;
+  burstArmed = null;
+  /* 伸縮自在の愛 and 土遁・土流壁 both guard this attack: the gum
+     pulls it home after everything stops, the wall can still
+     catch the final slide once the gas runs out */
+  armLoveShot(stone, opts.loveOrigin);
+  dotonShot = (!stone.kaki && hasSkill(color, "doton"))
+    ? {stoneId:stone.id, color:color,
+       uses:skillCount(color, "doton")}
+    : null;
+  odm = {stoneId:stone.id, color:color, ux:ux, uy:uy,
+         speed:speed, decay:decay, endSpeed:ODM_END_SPEED,
+         pull:pull, contacts:{}, reflections:0,
+         trail:[{x:stone.x, y:stone.y, t0:performance.now()}],
+         gasClock:0, lastReflectSound:0};
+  stone.vx = ux * speed; stone.vy = uy * speed;
+  phase = "moving";
+  aiming = null; skillSelect = null; odmArmed = null;
+  /* both wire hooks shoot out to the frame as it launches */
+  [-0.66, 0.66].forEach(function(off){
+    var ca = Math.cos(off), sa = Math.sin(off);
+    var hook = rayFramePoint(stone.x, stone.y,
+                             ux * ca - uy * sa, ux * sa + uy * ca);
+    odmHookFx.push({x:hook.x, y:hook.y, t0:performance.now()});
+  });
+  if (odmHookFx.length > 6)
+    odmHookFx.splice(0, odmHookFx.length - 6);
+  odmFx.push({x:stone.x, y:stone.y, ux:ux, uy:uy,
+              t0:performance.now(), text:"立体機動装置！"});
+  if (odmFx.length > 5) odmFx.shift();
+  odmSound("launch");
+  if (mode === "local" || color === myColor){
+    try{ if (navigator.vibrate) navigator.vibrate(35); }catch(e){}
+  }
+  if (opts.send && isOnline() && conn && conn.open)
+    conn.send({type:"odm", round:roundNum,
+               shots:shotsTaken[color] - 1, stoneId:stone.id,
+               vx:ux * speed, vy:uy * speed, decay:decay, pull:pull,
+               love:loveShot ? {x:loveShot.x, y:loveShot.y} : null});
+  updateStatus();
+  return true;
+}
+function odmSlashFx(x, y, ux, uy){
+  odmFx.push({x:x, y:y, ux:ux, uy:uy, t0:performance.now(),
+              text:null, seed:Math.random() * 6.283});
+  if (odmFx.length > 6) odmFx.shift();
+}
+function updateOdm(dt){
+  if (!odm) return;
+  var stone = stoneById(odm.stoneId);
+  if (!stone || !stone.alive || stone.kaki){
+    odm = null;
+    return;
+  }
+  odm.speed = Math.max(odm.endSpeed, odm.speed - odm.decay * dt);
+  stone.x += odm.ux * odm.speed * dt;
+  stone.y += odm.uy * odm.speed * dt;
+  stone.angle = (stone.angle || 0) + dt * 3.2;
+  var now = performance.now();
+  var lastTrail = odm.trail[odm.trail.length - 1];
+  if (!lastTrail ||
+      Math.hypot(stone.x - lastTrail.x, stone.y - lastTrail.y) > 30){
+    odm.trail.push({x:stone.x, y:stone.y, t0:now});
+    if (odm.trail.length > 26) odm.trail.shift();
+  }
+  /* gas puffs streaming behind the stone */
+  odm.gasClock += dt;
+  while (odm.gasClock >= 0.018){
+    odm.gasClock -= 0.018;
+    if (!reducedMotion){
+      odmGasFx.push({
+        x:stone.x - odm.ux * ((stone.r || R) + 8) +
+          (Math.random() - 0.5) * 22,
+        y:stone.y - odm.uy * ((stone.r || R) + 8) +
+          (Math.random() - 0.5) * 22,
+        vx:-odm.ux * (180 + Math.random() * 160) +
+           (Math.random() - 0.5) * 90,
+        vy:-odm.uy * (180 + Math.random() * 160) +
+           (Math.random() - 0.5) * 90,
+        r:9 + Math.random() * 13, t0:now});
+      if (odmGasFx.length > 42) odmGasFx.shift();
+    }
+  }
+  /* reflect off the fall line: the flight never drops the stone */
+  var reflected = false;
+  if (stone.x < EDGE){
+    stone.x = EDGE; odm.ux = Math.abs(odm.ux); reflected = true;
+  } else if (stone.x > BOARD_W - EDGE){
+    stone.x = BOARD_W - EDGE; odm.ux = -Math.abs(odm.ux);
+    reflected = true;
+  }
+  if (stone.y < EDGE){
+    stone.y = EDGE; odm.uy = Math.abs(odm.uy); reflected = true;
+  } else if (stone.y > BOARD_H - EDGE){
+    stone.y = BOARD_H - EDGE; odm.uy = -Math.abs(odm.uy);
+    reflected = true;
+  }
+  if (reflected){
+    odm.reflections++;
+    /* a fresh hook sticks in the frame where it turned */
+    var hook = rayFramePoint(stone.x, stone.y,
+      stone.x <= EDGE + 1 ? -1 : stone.x >= BOARD_W - EDGE - 1 ? 1 : 0,
+      stone.y <= EDGE + 1 ? -1 : stone.y >= BOARD_H - EDGE - 1 ? 1 : 0);
+    odmHookFx.push({x:hook.x, y:hook.y, t0:now});
+    if (odmHookFx.length > 6)
+      odmHookFx.splice(0, odmHookFx.length - 6);
+    if (now - odm.lastReflectSound > 90){
+      odm.lastReflectSound = now;
+      odmSound("reflect");
+    }
+    updateStatus();
+  }
+  stone.vx = odm.ux * odm.speed;
+  stone.vy = odm.uy * odm.speed;
+  /* slashes: one per fresh pass through an enemy. Allies and
+     fried stones are passed through; ATフィールド is spent and
+     bounces the flyer away with no heart lost. */
+  for (var i = 0; i < stones.length; i++){
+    var o = stones[i];
+    if (o === stone || !o.alive || o.color === stone.color) continue;
+    var contactR = (stone.r || R) + (o.r || R) + 24;
+    var dx = o.x - stone.x, dy = o.y - stone.y;
+    var d = Math.hypot(dx, dy);
+    if (d > contactR + 38){ delete odm.contacts[o.id]; continue; }
+    if (d > contactR || odm.contacts[o.id]) continue;
+    if (o.airT > 0 || isRyuOrbiting(o)) continue;
+    odm.contacts[o.id] = true;
+    if (o.kaki) continue; // fried: the swords find nothing to cut
+    if (o.atfield){
+      triggerAtField(o);
+      var nx = -dx / (d || 1), ny = -dy / (d || 1); // enemy -> flyer
+      var dot = odm.ux * nx + odm.uy * ny;
+      odm.ux -= 2 * dot * nx;
+      odm.uy -= 2 * dot * ny;
+      var rl = Math.hypot(odm.ux, odm.uy) || 1;
+      odm.ux /= rl; odm.uy /= rl;
+      odm.speed = Math.max(odm.endSpeed, odm.speed * 0.94);
+      stone.x = o.x + nx * (contactR + 3);
+      stone.y = o.y + ny * (contactR + 3);
+      stone.x = Math.max(EDGE, Math.min(BOARD_W - EDGE, stone.x));
+      stone.y = Math.max(EDGE, Math.min(BOARD_H - EDGE, stone.y));
+      stone.vx = odm.ux * odm.speed;
+      stone.vy = odm.uy * odm.speed;
+      odmSlashFx(o.x, o.y, odm.ux, odm.uy);
+      odmSound("reflect");
+      updateStatus();
+      break; // new heading: judge the next pass from here
+    }
+    if (stone.kakiPower){
+      /* a blessed flyer fries the first enemy it slashes, exactly
+         as a blessed flick would; after that the swords pass
+         through the fried stone like any other */
+      stone.kakiPower = false;
+      o.kaki = true;
+      o.kakiShield = true;
+      o.kakiPower = false;
+      o.atfield = false;
+      o.hp = null;
+      o.naruCandidate = false;
+      o.promoted = false;
+      refreshStoneBody(o);
+      kakiFx.push({x:o.x, y:o.y, t0:now});
+      if (kakiFx.length > 6) kakiFx.shift();
+      tick(1.5, 660);
+    } else {
+      hpHit(stone, o); // one heart per pass, first pass attaches
+    }
+    if (o.alive){
+      var massF = Math.sqrt(Math.max(0.15, Math.min(2, o.mass || 1)));
+      var impulse = (430 + 430 * odm.pull) / massF;
+      o.vx += odm.ux * impulse;
+      o.vy += odm.uy * impulse;
+      var osp = Math.hypot(o.vx, o.vy);
+      if (osp > 1320){ o.vx *= 1320 / osp; o.vy *= 1320 / osp; }
+      o.batLaunch = null; // a slash is not a home run
+      o.spin = (o.spin || 0) + 5;
+    }
+    odmSlashFx(o.x, o.y, odm.ux, odm.uy);
+    odmSound("slash");
+    if (mode === "local" || odm.color === myColor){
+      try{ if (navigator.vibrate) navigator.vibrate(24); }catch(e){}
+    }
+    updateStatus();
+  }
+  if (odm.speed <= odm.endSpeed + 0.5){
+    /* gas spent: hand the stone back to ordinary physics at a
+       manageable slide, which may still knock stones, be caught
+       by 土流壁 or the gum, or drop if it ends heading out */
+    stone.vx = odm.ux * odm.endSpeed * 0.82;
+    stone.vy = odm.uy * odm.endSpeed * 0.82;
+    odm = null;
+    updateStatus();
+  }
+}
+/* wires, gas, trail and speed lines, under the stones */
+function drawOdmUnder(t){
+  odmGasFx = odmGasFx.filter(function(fx){ return t - fx.t0 < 460; });
+  odmGasFx.forEach(function(fx){
+    var age = (t - fx.t0) / 1000;
+    var prog = Math.min(1, (t - fx.t0) / 460);
+    ctx.beginPath();
+    ctx.arc(fx.x + fx.vx * age, fx.y + fx.vy * age,
+            fx.r * (1 + prog * 1.5), 0, 6.29);
+    ctx.fillStyle = "rgba(226,232,240," + ((1 - prog) * 0.5) + ")";
+    ctx.fill();
+  });
+  odmHookFx = odmHookFx.filter(function(fx){ return t - fx.t0 < 620; });
+  if (!odm) return;
+  var s = stoneById(odm.stoneId);
+  if (!s || !s.alive) return;
+  /* fading trail so the eye can follow the flight */
+  if (odm.trail.length > 1){
+    for (var i = 1; i < odm.trail.length; i++){
+      var a = odm.trail[i - 1], b = odm.trail[i];
+      var fade = 1 - Math.min(1, (t - b.t0) / 240);
+      if (fade <= 0) continue;
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
+      ctx.strokeStyle = "rgba(56,189,248," + (fade * 0.42) + ")";
+      ctx.lineWidth = 5 + fade * 13;
+      ctx.lineCap = "round"; ctx.stroke();
+    }
+  }
+  /* speed lines behind the stone */
+  if (!reducedMotion){
+    var lineLen = Math.min(230, odm.speed * 0.055);
+    ctx.strokeStyle = "rgba(255,250,235,.55)";
+    ctx.lineWidth = 4; ctx.lineCap = "round";
+    [-34, -17, 0, 17, 34].forEach(function(off, k){
+      var px = -odm.uy * off, py = odm.ux * off;
+      var back = (s.r || R) + 16 + (k % 2) * 26;
+      ctx.beginPath();
+      ctx.moveTo(s.x + px - odm.ux * back, s.y + py - odm.uy * back);
+      ctx.lineTo(s.x + px - odm.ux * (back + lineLen),
+                 s.y + py - odm.uy * (back + lineLen));
+      ctx.stroke();
+    });
+  }
+  /* wires to the hooks still stuck in the frame */
+  odmHookFx.forEach(function(fx){
+    var age = t - fx.t0;
+    if (age > 380) return;
+    ctx.beginPath();
+    ctx.moveTo(s.x, s.y); ctx.lineTo(fx.x, fx.y);
+    ctx.strokeStyle = "rgba(71,85,105," +
+      (0.85 * (1 - age / 380)) + ")";
+    ctx.lineWidth = 3.4; ctx.stroke();
+  });
+}
+/* twin swords swinging at the stone's sides, slash arcs, hooks */
+function drawOdmOver(t){
+  odmHookFx.forEach(function(fx){
+    var prog = Math.min(1, (t - fx.t0) / 620);
+    ctx.save();
+    ctx.globalAlpha = 1 - prog * 0.7;
+    ctx.strokeStyle = "#25304a"; ctx.lineWidth = 5;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(fx.x - 13, fx.y - 13); ctx.lineTo(fx.x + 13, fx.y + 13);
+    ctx.moveTo(fx.x + 13, fx.y - 13); ctx.lineTo(fx.x - 13, fx.y + 13);
+    ctx.stroke();
+    ctx.beginPath(); ctx.arc(fx.x, fx.y, 7, 0, 6.29);
+    ctx.fillStyle = "#e2e8f0"; ctx.fill();
+    ctx.restore();
+  });
+  odmFx = odmFx.filter(function(fx){ return t - fx.t0 < 760; });
+  odmFx.forEach(function(fx){
+    var prog = Math.min(1, (t - fx.t0) / 760);
+    if (fx.text){
+      ctx.save();
+      ctx.globalAlpha = prog < .7 ? 1 : 1 - (prog - .7) / .3;
+      var pop = reducedMotion ? 1 : 0.62 + Math.min(1, prog * 3) * 0.5;
+      ctx.translate(Math.max(230, Math.min(BOARD_W - 230, fx.x)),
+                    Math.max(54, Math.min(BOARD_H - 54,
+                      fx.y - viewSign() * (92 + prog * 26))));
+      if (viewFlipped()) ctx.rotate(Math.PI);
+      ctx.scale(pop, pop);
+      ctx.font = "800 50px 'M PLUS Rounded 1c',sans-serif";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.lineWidth = 10; ctx.strokeStyle = "rgba(255,244,214,.95)";
+      ctx.strokeText(fx.text, 0, 0);
+      ctx.fillStyle = "#0369a1";
+      ctx.fillText(fx.text, 0, 0);
+      ctx.restore();
+      return;
+    }
+    /* the slash: a bright crescent across the enemy, sparks out */
+    var sp = Math.min(1, (t - fx.t0) / 340);
+    ctx.save();
+    ctx.translate(fx.x, fx.y);
+    ctx.rotate(Math.atan2(fx.uy, fx.ux));
+    ctx.globalAlpha = 1 - sp;
+    ctx.beginPath();
+    ctx.arc(0, 0, 58 + sp * 44, -1.15 + sp * 0.7, 1.15 + sp * 0.7);
+    ctx.strokeStyle = "rgba(125,211,252,.95)";
+    ctx.lineWidth = 15 - sp * 8; ctx.lineCap = "round"; ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(0, 0, 50 + sp * 40, -1.0 + sp * 0.7, 1.0 + sp * 0.7);
+    ctx.strokeStyle = "rgba(255,255,255,.98)";
+    ctx.lineWidth = 6 - sp * 3; ctx.stroke();
+    if (!reducedMotion){
+      ctx.strokeStyle = "rgba(246,201,69,.95)";
+      ctx.lineWidth = 4;
+      for (var k = 0; k < 7; k++){
+        var a = (fx.seed || 0) + k * 0.9;
+        var d0 = 30 + sp * 46, d1 = d0 + 24 + (k % 3) * 10;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * d0, Math.sin(a) * d0);
+        ctx.lineTo(Math.cos(a) * d1, Math.sin(a) * d1);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  });
+  if (!odm) return;
+  var s = stoneById(odm.stoneId);
+  if (!s || !s.alive) return;
+  var baseAng = Math.atan2(odm.uy, odm.ux);
+  [-1, 1].forEach(function(side){
+    var hx = s.x - odm.uy * side * ((s.r || R) + 13);
+    var hy = s.y + odm.ux * side * ((s.r || R) + 13);
+    var swing = reducedMotion ? side * 0.35
+      : Math.sin(t / 52 + (side > 0 ? 0 : Math.PI)) * 0.62;
+    var ang = baseAng + side * 0.42 + swing;
+    var bx = Math.cos(ang), by = Math.sin(ang);
+    var tipX = hx + bx * 86, tipY = hy + by * 86;
+    var px = -by, py = bx;
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(hx + px * 6, hy + py * 6);
+    ctx.lineTo(tipX, tipY);
+    ctx.lineTo(hx - px * 6, hy - py * 6);
+    ctx.closePath();
+    ctx.fillStyle = "#e2e8f0"; ctx.fill();
+    ctx.strokeStyle = "#25304a"; ctx.lineWidth = 3;
+    ctx.lineJoin = "round"; ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(hx, hy);
+    ctx.lineTo(hx - bx * 22, hy - by * 22);
+    ctx.strokeStyle = "#8a5a33"; ctx.lineWidth = 8;
+    ctx.lineCap = "round"; ctx.stroke();
+    ctx.restore();
+  });
+}
+/* aim guide: the first leg, the hook where it reflects, and the
+   start of the second leg — nothing more */
+function drawOdmGuide(s, ux, uy, t){
+  var dist = rayEdgeDist(s.x, s.y, ux, uy);
+  var rx = s.x + ux * dist, ry = s.y + uy * dist;
+  var rux = ux, ruy = uy;
+  if (rx <= EDGE + 2 || rx >= BOARD_W - EDGE - 2) rux = -ux;
+  if (ry <= EDGE + 2 || ry >= BOARD_H - EDGE - 2) ruy = -uy;
+  var second = Math.min(520, rayEdgeDist(rx + rux * 3, ry + ruy * 3,
+                                         rux, ruy));
+  var ex = rx + rux * second, ey = ry + ruy * second;
+  ctx.save();
+  ctx.lineCap = "round"; ctx.lineJoin = "round";
+  [[s.x, s.y, rx, ry], [rx, ry, ex, ey]].forEach(function(seg, i){
+    ctx.beginPath();
+    ctx.moveTo(seg[0], seg[1]); ctx.lineTo(seg[2], seg[3]);
+    ctx.strokeStyle = "rgba(255,250,235,.65)";
+    ctx.lineWidth = 11; ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(seg[0], seg[1]); ctx.lineTo(seg[2], seg[3]);
+    ctx.strokeStyle = i ? "rgba(2,132,199,.75)" : "rgba(2,132,199,.95)";
+    ctx.lineWidth = 5.5;
+    ctx.setLineDash([16, 11]);
+    ctx.lineDashOffset = reducedMotion ? 0 : -(t || 0) / 24;
+    ctx.stroke(); ctx.setLineDash([]);
+  });
+  /* hook mark at the reflection point */
+  ctx.strokeStyle = "#25304a"; ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(rx - 14, ry - 14); ctx.lineTo(rx + 14, ry + 14);
+  ctx.moveTo(rx + 14, ry - 14); ctx.lineTo(rx - 14, ry + 14);
+  ctx.stroke();
+  ctx.beginPath(); ctx.arc(rx, ry, 8, 0, 6.29);
+  ctx.fillStyle = "#e2e8f0"; ctx.fill();
+  ctx.strokeStyle = "#0369a1"; ctx.lineWidth = 3.4; ctx.stroke();
+  /* arrow at the end of the second leg */
+  var ang = Math.atan2(ruy, rux);
+  ctx.beginPath();
+  ctx.moveTo(ex, ey);
+  ctx.lineTo(ex - Math.cos(ang - 0.46) * 24,
+             ey - Math.sin(ang - 0.46) * 24);
+  ctx.moveTo(ex, ey);
+  ctx.lineTo(ex - Math.cos(ang + 0.46) * 24,
+             ey - Math.sin(ang + 0.46) * 24);
+  ctx.strokeStyle = "rgba(2,132,199,.9)"; ctx.lineWidth = 5.5;
+  ctx.stroke();
+  ctx.restore();
+  drawStoneBadge({x:rx, y:ry, r:16}, "反射！", "#0369a1", 18);
+}
+
 /* hand-drawn art: a small PNG data URL carried inside the profile, so the
    online opponent receives it with the name / colour / shape */
 function validArt(a){
@@ -3398,6 +4366,8 @@ function resetStones(){
   ryuOrbit = null; ryuFx = []; ryuDrops = []; ryuRipples = [];
   batSwings = []; batPending = null; batFx = []; homeRunFx = null; suikenFx = [];
   dotonShot = null; dotonFx = [];
+  loveShot = null; loveReturn = null; loveFx = [];
+  odmArmed = null; odm = null; odmFx = []; odmHookFx = []; odmGasFx = [];
   comboShot = null; comboFx = [];
   winner = null; aiming = null; pendingState = null;
   shotsTaken = {black:0, white:0}; judgeReason = null; lastShooter = null;
@@ -4737,9 +5707,11 @@ function drawStone(s, t){
     !(skillSelect.skillId === "kaki" && s.kakiPower) &&
     !(skillSelect.skillId === "atfield" && s.atfield) &&
     !(skillSelect.skillId === "naru" && (s.naruCandidate || s.promoted)) &&
+    !(skillSelect.skillId === "odm" && ropeConnected(s)) &&
     !(skillSelect.skillId === "wild" && skillSelect.stage === 1);
   if ((phase === "aim" && myTurn() && s.color === turn && s.alive && !aiming &&
        !skillSelect && !(burstArmed && s.kaki) && !(gungnirArmed && s.kaki) &&
+       (!odmArmed || odmArmed.stoneId === s.id) &&
        (!renseiState || renseiState.stoneId === s.id)) ||
       ropeSelectable || skillSelectable){
     var pr = (s.r || R) + 9 + Math.sin(t / 340) * 3.5;
@@ -6149,6 +7121,8 @@ function drawAim(t){
     ctx.strokeStyle = "rgba(255,250,235,.65)"; ctx.lineWidth = 5;
     ctx.setLineDash([14, 12]); ctx.stroke(); ctx.setLineDash([]);
   }
+  /* 伸縮自在の愛: one small pink heart on the attacking stone */
+  drawLoveAimMarker(s, t || 0);
   if (aiming.charge){
     /* the secret charge: a short arrow and the power only — no
        trajectory corridor for anyone looking over a shoulder */
@@ -6177,6 +7151,13 @@ function drawAim(t){
       drawStoneBadge(s, "チャージ" + Math.round(power * 100) + "%", "#a83c0e");
     return;
   }
+  /* 立体機動装置: only the first leg and first reflection are
+     promised; the rest of the flight is up to the walls */
+  var odmGuide = !!(odmArmed && odmArmed.color === s.color &&
+                    odmArmed.stoneId === s.id && !s.kaki &&
+                    len >= MIN_PULL);
+  if (odmGuide) drawOdmGuide(s, ux, uy, t);
+  if (!odmGuide){
   // trajectory: predicted slide under wood friction, ending at the
   // first stone it would meet (or where it would stop)
   var spd = pullSpeed(eff, s.color, s);
@@ -6633,6 +7614,7 @@ function drawAim(t){
   }
   // jet: ring + arrow on every ally the exhaust would blast
   drawJetVictims({stone:s, ux:ux, uy:uy, len:len, eff:eff}, t || 0);
+  } // end of the ordinary trajectory guides (not 立体機動装置)
   // selected ring (trembles as the power builds) + power arc with
   // quarter ticks so the same power can be found again by eye
   var tremble = power > .8 && !reducedMotion ? Math.sin(performance.now() / 26) * 2.2 * power : 0;
@@ -7621,6 +8603,8 @@ function render(t){
                  fx.power * (1 + prog * 0.35), t, (1 - prog) * 0.95);
   });
   drawRopes(t);
+  drawLoveGumUnder(t);
+  drawOdmUnder(t);
   drawDotonUnder(t);
   drawDriveTrail(t);
   drawHammerUnder(t);
@@ -7634,6 +8618,8 @@ function render(t){
   drawMagicFx(t);
   drawWildPathPreview(t);
   drawSkillMarks(t);
+  drawLoveOver(t);
+  drawOdmOver(t);
   drawHpHearts(t);
   drawHammerOver(t);
   drawExplosionFx(t);
@@ -7650,6 +8636,7 @@ function render(t){
   drawComboFx(t);
   drawHpFx(t);
   drawDotonOver(t);
+  drawLoveFx(t);
   // 成る: ring burst and a popping 成 where a stone just flipped
   naruFx = naruFx.filter(function(fx){ return t - fx.t0 < 780; });
   naruFx.forEach(function(fx){
@@ -7736,6 +8723,7 @@ function dragRopePartners(axisStone){
       if (!partner || !partner.alive || seen[partner.id]) return;
       if (partner.kaki) return; // fried: no effect reaches it, not even the rope
       seen[partner.id] = true;
+      cancelLoveFor(partner); // dragged down with its axis: no return
       detachFromSpear(partner);
       partner.alive = false; partner.falling = true; partner.fallT = 0;
       var dx = ax.x - partner.x, dy = ax.y - partner.y;
@@ -7803,6 +8791,9 @@ function stepPhysics(dt){
       }
     }
   }
+  /* 立体機動装置: the flight moves and slashes here; the stone
+     is skipped by ordinary integration and collisions below */
+  updateOdm(dt);
   /* 龍の舞: advance the mandatory wide loop around the
      starting spot; the stone rides that path here and is only
      edge-checked below, so a loop off the board drops it
@@ -7818,6 +8809,7 @@ function stepPhysics(dt){
     }
     if (axis.kaki || partner.kaki) return; // fried: the rope no longer helps
     if (axis.driving || partner.driving) return;
+    if (isOdmStone(axis) || isOdmStone(partner)) return;
     if (isRyuOrbiting(axis) || isRyuOrbiting(partner)) return;
     if (axis.airT > 0 || partner.airT > 0) return; // flying over the rope
     if (isSkewered(partner)) return; // riding the spear: the shaft wins
@@ -7836,6 +8828,7 @@ function stepPhysics(dt){
   stones.forEach(function(s){
     if (!s.alive && !s.falling) return;
     if (s.driving) return; // the car follows its route, set by updateDrive
+    if (isOdmStone(s)) return; // the flight is set by updateOdm
     if (!isRyuOrbiting(s)){ s.x += s.vx * dt; s.y += s.vy * dt; }
     if (s.falling){
       s.fallT += dt / 0.42;
@@ -7919,6 +8912,9 @@ function stepPhysics(dt){
          its holder's own turn (dotonShot is set by fire() and
          cleared when the turn ends). */
       if (tryDotonWall(s)) return;
+      /* 伸縮自在の愛: the gum holds the attacking stone at the
+         edge — no fall, and no 100禁の術 draw for it either */
+      if (tryLoveHold(s)) return;
       /* 100禁の術: the forbidden swap. The draw happens at the very
          instant the stone crosses the edge; on a hit it trades
          places with a random enemy stone (see tryKinSwap), and the
@@ -7929,6 +8925,7 @@ function stepPhysics(dt){
         ? spear.victims.slice() : null;
       if (!spearRiders) removeFromSpear(s);
       if (isRyuOrbiting(s)) ryuOrbit = null; // fell mid-dance: no launch
+      cancelLoveFor(s); // a fall the gum could not hold: no return
       s.alive = false; s.falling = true; s.fallT = 0;
       clack(0.5);
       maybeHomeRun(s); // only a stone the bat itself launched counts
@@ -7954,6 +8951,7 @@ function stepPhysics(dt){
     for (var j = i + 1; j < stones.length; j++){
       if (!a.alive) break; // HP vanish mid-loop
       var b = stones[j]; if (!b.alive) continue;
+      if (isOdmStone(a) || isOdmStone(b)) continue; // slashes, not collisions
       var dx = b.x - a.x, dy = b.y - a.y;
       var d2 = dx * dx + dy * dy, min = (a.r || R) + (b.r || R);
       /* HP: one hit per contact episode. The pair is marked while
@@ -8096,6 +9094,7 @@ function stepPhysics(dt){
         else if (b.kakiPower && !bSpear && a.color !== b.color && !a.kaki && !aWall &&
             bApproach > 40){ kakiSrc = b; kakiDst = a; }
         if (kakiSrc){
+          cancelLoveFor(kakiDst); // fried: skill benefits gone, gum too
           kakiSrc.kakiPower = false;
           kakiDst.kaki = true;
           kakiDst.kakiShield = true;
@@ -8131,6 +9130,7 @@ function stepPhysics(dt){
                 kakiSrc !== atk && comboActiveForStone(atk)){
               atk.comboDoomed = true;
               def.comboDoomed = true;
+              cancelLoveFor(atk); // the trade is final: no gum return
               def.vx = cnx * 1860; def.vy = cny * 1860;
               atk.vx = cnx * 1730; atk.vy = cny * 1730;
               atk.spin = (atk.spin || 0) + 7;
@@ -8203,10 +9203,10 @@ function stepPhysics(dt){
   // along. A promoted 成る stone has the same pull on its allies.
   for (var mi = 0; mi < stones.length; mi++){
     var ma2 = stones[mi];
-    if (!ma2.alive || ma2.kaki || ma2.driving || ma2.airT > 0 || isSpearMember(ma2) || isRyuOrbiting(ma2)) continue;
+    if (!ma2.alive || ma2.kaki || ma2.driving || ma2.airT > 0 || isSpearMember(ma2) || isRyuOrbiting(ma2) || isOdmStone(ma2)) continue;
     for (var mj = mi + 1; mj < stones.length; mj++){
       var mb2 = stones[mj];
-      if (!mb2.alive || mb2.kaki || mb2.driving || mb2.airT > 0 || isSpearMember(mb2) || isRyuOrbiting(mb2) ||
+      if (!mb2.alive || mb2.kaki || mb2.driving || mb2.airT > 0 || isSpearMember(mb2) || isRyuOrbiting(mb2) || isOdmStone(mb2) ||
           mb2.color !== ma2.color) continue;
       if (!hasSkill(ma2.color, "mashi") && !ma2.promoted && !mb2.promoted)
         continue;
@@ -8269,16 +9269,20 @@ function loop(t){
     acc += dt;
     var h = 1 / 240;
     while (acc >= h){ stepPhysics(h); acc -= h; }
-    if (!batSwings.length && allStopped()){
+    if (!batSwings.length && !odm && allStopped()){
       /* バット: the shot is over without a swing — before the turn
          passes, the stone that was shot swings at any enemy still
          nearby (the fallback for a shot that never connected) */
       if (!batPending || !startPostShotBatSwing()){
-        stones.forEach(function(s){ s.vx = 0; s.vy = 0; });
-        onSettled();
+        /* 伸縮自在の愛: the gum contracts before the turn passes */
+        if (!startLoveReturn()){
+          stones.forEach(function(s){ s.vx = 0; s.vy = 0; });
+          onSettled();
+        }
       }
     }
   }
+  if (phase === "love") updateLoveReturn(dt);
   if (phase === "hammer") updateHammer(dt);
   if (phase === "drive") updateDrive(dt);
   updateAimCharge(dt);
@@ -8299,6 +9303,14 @@ function centerDistSum(c){
 
 function fire(stone, vx, vy, fromRemote, opts){
   if (phase !== "aim" || !stone.alive) return;
+  opts = opts || {};
+  odmArmed = null; // a normal flick spends the turn, not the gear
+  /* 伸縮自在の愛: record where this attack starts — for a hammer
+     release the origin from before the spin travels in opts, for
+     龍の舞 it is the spot before the loop, for グングニル the spot
+     the charged stone flies from. Only this stone can return. */
+  if (Math.hypot(vx, vy) > 0) armLoveShot(stone, opts.loveOrigin);
+  else loveShot = null;
   /* 酔拳: the shooter's terminal rolls the deviation and sends the
      deviated velocity, so online both sides agree on the line */
   if (!fromRemote){
@@ -8461,7 +9473,8 @@ function fire(stone, vx, vy, fromRemote, opts){
     : null;
   if (isOnline() && !fromRemote && conn && conn.open){
     conn.send({type:"shot", id:stone.id, vx:vx, vy:vy,
-               burst:burstFired, gungnir:gungnirFired});
+               burst:burstFired, gungnir:gungnirFired,
+               love:loveShot ? {x:loveShot.x, y:loveShot.y} : null});
   }
   updateStatus();
 }
@@ -8544,6 +9557,7 @@ function resolveTenhou(color){
   clearTimeout(gungnirAutoTimer);
   ryuOrbit = null; batSwings = []; batPending = null;
   dotonShot = null;
+  loveShot = null; loveReturn = null; odmArmed = null; odm = null;
   $("draftOverlay").hidden = true;
   if (!scoreCounted)
     tenhouScoreSnapshot = {score:{black:score.black, white:score.white},
@@ -8565,6 +9579,7 @@ function resolveDoubleTenhou(){
   clearTimeout(gungnirAutoTimer);
   ryuOrbit = null; batSwings = []; batPending = null;
   dotonShot = null;
+  loveShot = null; loveReturn = null; odmArmed = null; odm = null;
   $("draftOverlay").hidden = true;
   if (tenhouScoreSnapshot){
     score = {black:tenhouScoreSnapshot.score.black,
@@ -8581,6 +9596,8 @@ function resolveDoubleTenhou(){
 function finishTurn(){
   burstArmed = null; // arming only lasts for the turn it was pressed on
   gungnirArmed = null;
+  odmArmed = null; odm = null;
+  loveShot = null; loveReturn = null; // the gum belonged to that attack
   dotonShot = null; // the wall belongs to the shot that just ended
   endSpear(); // riders are released wherever the spear stopped
   ryuOrbit = null;
@@ -8688,13 +9705,14 @@ function applyState(msg){
   hammer = null; skillSelect = null; drive = null; comboShot = null;
   hpPairs = {};
   gungnirArmed = null; spear = null; dotonShot = null;
+  loveShot = null; loveReturn = null; odmArmed = null; odm = null;
   ryuOrbit = null; batSwings = []; batPending = null;
   stones.forEach(function(s){ s.driving = false; s.carStyle = null; s.airT = 0; s.batLaunch = null; });
   if (msg.skillUses && typeof msg.skillUses === "object"){
     ["black", "white"].forEach(function(c){
       var mu = msg.skillUses[c];
       if (!mu || typeof mu !== "object") return;
-      ["hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "kin"].forEach(function(id){
+      ["hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "kin", "odm"].forEach(function(id){
         if (typeof mu[id] === "number" && isFinite(mu[id]))
           skillUses[c][id] = Math.max(0, Math.min(9, mu[id] | 0));
       });
@@ -9285,7 +10303,7 @@ function startAimPhase(){
     if (s && s.color === turn){
       if (ps.burst) burstArmed = {color:turn};
       if (ps.gungnir) gungnirArmed = {color:turn};
-      fire(s, ps.vx, ps.vy, true);
+      fire(s, ps.vx, ps.vy, true, {loveOrigin:ps.love});
     }
   }
   if (phase === "aim") processPendingRemoteActions();
@@ -9683,7 +10701,7 @@ function showResult(){
    100均の紐. Online, the choice is sent to the opponent and both
    terminals apply the same thing; the host's settled state then
    confirms skill uses, fried stones and the double action. */
-var ACTIVE_SKILLS = ["hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru"]; // バット / 龍の舞 / 酔拳 / HP / 土遁・土流壁 are passive: always on
+var ACTIVE_SKILLS = ["hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "odm"]; // バット / 龍の舞 / 酔拳 / HP / 土遁・土流壁 / 伸縮自在の愛 are passive: always on
 var skillBarSig = "";
 function ownSelectable(color){
   return stones.filter(function(s){
@@ -9869,6 +10887,12 @@ function availableActiveSkills(color){
       return ownSelectable(color).some(function(s){
         return !s.naruCandidate && !s.promoted;
       });
+    if (id === "odm")
+      /* a rope-tied stone cannot launch; a fried one is already
+         excluded by ownSelectable */
+      return ownSelectable(color).some(function(s){
+        return !ropeConnected(s);
+      });
     return false;
   });
 }
@@ -9905,6 +10929,12 @@ function guidanceText(){
       return "龍の舞：大きく回ってからグングニル突進！";
     return "龍の舞：大きく回ってからまっすぐ飛ぶ！";
   }
+  if (odm) return "立体機動装置：反射しながら飛び回る！";
+  if (phase === "love") return "伸縮自在の愛：元の位置へ戻る！";
+  if (odmArmed){
+    var oWho = mode === "local" ? displayName(odmArmed.color) + "：" : "";
+    return oWho + "立体機動装置：引っ張って方向と強さを決めてね";
+  }
   if (batSwings.length) return "バットを振る！カキーンと飛ばせ！";
   if (phase === "drive" && drive)
     return carSpec(drive.style).name + "が走ってる！";
@@ -9921,6 +10951,8 @@ function guidanceText(){
       return who + "ATフィールドを張るコマをタップ";
     if (skillSelect.skillId === "naru")
       return who + "成らせるコマをタップ";
+    if (skillSelect.skillId === "odm")
+      return who + "飛び回るコマをタップ";
     if (skillSelect.skillId === "wild"){
       if (!skillSelect.stage) return who + "車にするコマをタップ";
       var carStone = stoneById(skillSelect.firstId);
@@ -9955,6 +10987,8 @@ function guidanceText(){
     return "HP：初めて当てると♥3つ付き、次から当たるたび♥-1";
   if (phase === "aim" && hasSkill(turn, "doton"))
     return "土遁・土流壁：落ちる所に一度だけ壁";
+  if (phase === "aim" && hasSkill(turn, "bungee"))
+    return "伸縮自在の愛：攻撃したコマは元の位置へ戻る";
   if (phase === "aim" && comboActive(turn))
     return "断捨離コンボ：70%以上で当てると相打ち";
   return "";
@@ -9964,7 +10998,8 @@ function updateSkillBar(){
   if (!bar) return;
   var show = mode !== "menu" && phase === "aim" && myTurn() &&
              !aiming && !renseiState && !gungnirAutoPending;
-  var avail = show && !skillSelect && !burstArmed && !gungnirCharging
+  var avail = show && !skillSelect && !burstArmed && !odmArmed &&
+              !gungnirCharging
     ? availableActiveSkills(turn) : [];
   /* グングニル's slot holds the 予告 button (press it, then secretly
      charge a stone); バースト's slot stays visible but dim while
@@ -9972,13 +11007,14 @@ function updateSkillBar(){
      nothing is activatable right now. (show already excludes
      人体錬成's double action, where noticing is not allowed.) */
   var noticeState = gungnirNoticeState(turn);
-  var showNoticeBtn = show && !skillSelect && !burstArmed && !gungnirCharging &&
+  var showNoticeBtn = show && !skillSelect && !burstArmed && !odmArmed && !gungnirCharging &&
     hasSkill(turn, "gungnir") && skillUsesLeft(turn, "gungnir") > 0;
-  var showDimBurst = show && !skillSelect && !burstArmed && !gungnirCharging &&
+  var showDimBurst = show && !skillSelect && !burstArmed && !odmArmed && !gungnirCharging &&
     hasSkill(turn, "burst") && skillUsesLeft(turn, "burst") > 0 &&
     avail.indexOf("burst") < 0;
   var sig = [show, skillSelect ? skillSelect.skillId : "",
              burstArmed ? burstArmed.color : "",
+             odmArmed ? odmArmed.color + odmArmed.stoneId : "",
              gungnirCharging || "", gungnirAutoPending || "",
              avail.join(","),
              avail.map(function(id){ return skillUsesLeft(turn, id); }).join(","),
@@ -9988,7 +11024,8 @@ function updateSkillBar(){
   if (sig === skillBarSig) return;
   skillBarSig = sig;
   bar.innerHTML = "";
-  if (!show || (!skillSelect && !burstArmed && !gungnirCharging &&
+  if (!show || (!skillSelect && !burstArmed && !odmArmed &&
+                !gungnirCharging &&
                 !avail.length && !showNoticeBtn && !showDimBurst)){
     bar.style.display = "none";
     return;
@@ -10020,6 +11057,20 @@ function updateSkillBar(){
       updateStatus();
     });
     bar.appendChild(disarm);
+    return;
+  }
+  if (odmArmed){
+    var disarmOdm = document.createElement("button");
+    disarmOdm.type = "button";
+    disarmOdm.className = "cancel";
+    disarmOdm.textContent = "立体機動装置をやめる";
+    disarmOdm.addEventListener("click", function(){
+      audio();
+      odmArmed = null;
+      tick(1, 900);
+      updateStatus();
+    });
+    bar.appendChild(disarmOdm);
     return;
   }
   if (skillSelect){
@@ -10171,6 +11222,19 @@ function handleSkillTap(p){
     grantNaru(turn, best, true);
     return;
   }
+  if (id === "odm"){
+    if (ropeConnected(best)){
+      skillSelect.hint = "紐でつながってるコマは飛べないよ";
+      tick(1, 620);
+      updateStatus();
+      return;
+    }
+    odmArmed = {color:turn, stoneId:best.id};
+    skillSelect = null;
+    clack(0.9);
+    updateStatus();
+    return;
+  }
   if (id === "rensei"){
     /* only the actor is chosen: the sacrifice is picked at random
        from the remaining allies (the chosen one is sent online, so
@@ -10261,6 +11325,9 @@ function startHammer(color, axis, spinner, controller, opts){
     : Math.hypot(spinner.x - cx, spinner.y - cy);
   if (!(radius >= 90 && radius <= 460)) return false;
   comboShot = null; // the combo only arms on a flick, never a swing
+  /* 伸縮自在の愛: the spinner's origin is where it stood before
+     the spin starts, and the gum is already tied while it circles */
+  var loveOrigin = cleanLoveOrigin(opts.loveOrigin, spinner);
   skillUses[color].hammer++;
   hammer = {
     color:color, axisId:axis.id, spinnerId:spinner.id,
@@ -10268,8 +11335,10 @@ function startHammer(color, axis, spinner, controller, opts){
     angle:typeof opts.angle === "number" ? opts.angle
       : Math.atan2(spinner.y - cy, spinner.x - cx),
     total:0, lastRot:0, controller:controller,
-    cpuTargetTotal:opts.cpuTargetTotal || null
+    cpuTargetTotal:opts.cpuTargetTotal || null,
+    loveOrigin:loveOrigin
   };
+  armLoveShot(spinner, loveOrigin);
   axis.vx = 0; axis.vy = 0;
   spinner.vx = 0; spinner.vy = 0;
   spinner.x = cx + Math.cos(hammer.angle) * radius;
@@ -10280,7 +11349,8 @@ function startHammer(color, axis, spinner, controller, opts){
   if (opts.send && isOnline() && conn && conn.open)
     conn.send({type:"hammerStart", round:roundNum, shots:shotsTaken[color],
                axisId:axis.id, spinnerId:spinner.id,
-               cx:cx, cy:cy, radius:radius, angle:hammer.angle});
+               cx:cx, cy:cy, radius:radius, angle:hammer.angle,
+               love:loveOrigin});
   clack(0.9);
   updateStatus();
   return true;
@@ -10291,6 +11361,7 @@ function updateHammer(dt){
   var spinner = stoneById(hammer.spinnerId);
   if (!spinner || !spinner.alive){
     hammer = null;
+    loveShot = null;
     phase = "aim";
     updateStatus();
     return;
@@ -10329,6 +11400,7 @@ function releaseHammer(remote){
   if (!hammer) return;
   var spinner = stoneById(hammer.spinnerId);
   var controller = hammer.controller;
+  var loveOrigin = hammer.loveOrigin;
   var x, y, vx, vy;
   if (remote && typeof remote.vx === "number" && typeof remote.vy === "number"){
     x = remote.x; y = remote.y; vx = remote.vx; vy = remote.vy;
@@ -10346,6 +11418,7 @@ function releaseHammer(remote){
   }
   hammer = null;
   if (!spinner || !spinner.alive){
+    loveShot = null;
     phase = "aim";
     updateStatus();
     return;
@@ -10355,9 +11428,10 @@ function releaseHammer(remote){
   if (controller === "me" && isOnline() && conn && conn.open)
     conn.send({type:"hammerRelease", round:roundNum,
                shots:shotsTaken[spinner.color], id:spinner.id,
-               x:x, y:y, vx:vx, vy:vy});
+               x:x, y:y, vx:vx, vy:vy, love:loveOrigin});
   if (Math.hypot(vx, vy) > 1120) boom();
-  fire(spinner, vx, vy, true, {noRyu:true}); // already spun by the hammer
+  fire(spinner, vx, vy, true,
+       {noRyu:true, loveOrigin:loveOrigin}); // already spun by the hammer
 }
 
 /* ---- 人体錬成 ----
@@ -10389,6 +11463,7 @@ function activateRensei(color, actor, sacrifice, send){
   magicFx.push({x:sacrifice.x, y:sacrifice.y, r:sacrifice.r || R,
                 prof:profiles[color], t0:performance.now()});
   if (magicFx.length > 4) magicFx.shift();
+  cancelLoveFor(sacrifice);
   sacrifice.alive = false;
   sacrifice.vx = 0; sacrifice.vy = 0;
   sacrifice.kakiPower = false;
@@ -10873,6 +11948,8 @@ function startDrive(color, stone, path, controller, opts){
     cum.push(cum[j - 1] + Math.hypot(pts[j].x - pts[j - 1].x,
                                      pts[j].y - pts[j - 1].y));
   comboShot = null; // nor on a drive
+  loveShot = null; // the car explodes and is lost: the gum cannot save it
+  odmArmed = null;
   dotonShot = null; // a drive is not a flick: no wall for the car
   skillUses[color].wild++;
   shotsTaken[color]++;
@@ -10998,6 +12075,7 @@ function explodeCar(){
   boom();
   try{ if (navigator.vibrate) navigator.vibrate(70); }catch(e){}
   if (stone){
+    cancelLoveFor(stone);
     stone.alive = false; // the car is lost in its own explosion
     stone.driving = false;
     stone.carStyle = null;
@@ -11047,7 +12125,8 @@ function applyRemoteSkillAction(msg, sender){
     var axis = stoneById(msg.axisId), spinner = stoneById(msg.spinnerId);
     if (axis && spinner)
       startHammer(sender, axis, spinner, "remote",
-                  {cx:msg.cx, cy:msg.cy, radius:msg.radius, angle:msg.angle});
+                  {cx:msg.cx, cy:msg.cy, radius:msg.radius,
+                   angle:msg.angle, loveOrigin:msg.love});
     return true;
   }
   if (msg.type === "hammerRelease"){
@@ -11060,7 +12139,8 @@ function applyRemoteSkillAction(msg, sender){
       if (s && s.alive && s.color === sender &&
           typeof msg.vx === "number" && typeof msg.vy === "number"){
         s.x = msg.x; s.y = msg.y;
-        fire(s, msg.vx, msg.vy, true);
+        fire(s, msg.vx, msg.vy, true,
+             {noRyu:true, loveOrigin:msg.love});
       }
       return true;
     }
@@ -11096,6 +12176,15 @@ function applyRemoteSkillAction(msg, sender){
     if (phase !== "aim" || turn !== sender) return false;
     var naruStone = stoneById(msg.stoneId);
     if (naruStone) grantNaru(sender, naruStone, false);
+    return true;
+  }
+  if (msg.type === "odm"){
+    if (phase !== "aim" || turn !== sender) return false;
+    var odmStone = stoneById(msg.stoneId);
+    if (odmStone)
+      launchOdm(sender, odmStone, 0, 0, msg.pull,
+                {vx:msg.vx, vy:msg.vy, decay:msg.decay,
+                 loveOrigin:msg.love});
     return true;
   }
   if (msg.type === "gungnirNotice"){
@@ -11137,7 +12226,7 @@ function processPendingRemoteActions(){
     var head = pendingRemoteActions[0];
     if (!applyRemoteSkillAction(head.msg, head.sender)) break;
     pendingRemoteActions.shift();
-    if (phase === "moving" || phase === "over") break;
+    if (phase === "moving" || phase === "love" || phase === "over") break;
   }
   processPendingRemoteActions._busy = false;
 }
@@ -11151,7 +12240,7 @@ function processPendingRemoteActions(){
    near-equal picks from being identical every match. */
 var CPU_SKILL_VALUE = {
   tenhou:1000, hidden:96, burst:92, gungnir:90, jet:88, wild:84, lifeline:80,
-  rensei:78, atfield:76, naru:74, hammer:72, ryu:74, bat:82, suiken:80, hp:72, doton:86, mashi:66, kaki:56,
+  rensei:78, atfield:76, naru:74, hammer:72, ryu:74, bat:82, suiken:80, hp:72, doton:86, bungee:90, odm:89, mashi:66, kaki:56,
   brake:44, danshari:18, kin:76
 };
 function cpuSkillValue(id){
@@ -11180,6 +12269,12 @@ function cpuSkillValue(id){
         (hasSkill("white", "brake") || hasSkill("white", "kin")))
       v += 52;
   }
+  if (id === "bungee" &&
+      (hasSkill("white", "odm") || hasSkill("white", "gungnir") ||
+       hasSkill("white", "hammer") || hasSkill("white", "ryu")))
+    v += 5; // the attacker comes home however hard it charges
+  if (id === "odm" && hasSkill("white", "bungee")) v += 6;
+  if (id === "odm" && hasSkill("white", "hp")) v += 4;
   if (hasSkill("white", id)) v *= 0.55; // a second copy adds less
   return v;
 }
@@ -11352,6 +12447,103 @@ function cpuWild(plan){
   return startDrive("white", plan.car, plan.path, "cpu",
                     {style:plan.car.carStyle});
 }
+/* 立体機動装置: simulate the reflected flight for a fan of
+   candidate angles and pulls, and keep the line that slashes
+   the most enemies — passes near an edge and one-heart targets
+   score extra, an ATフィールド in the way ruins the line */
+function cpuOdmPlan(){
+  var mine = ownSelectable("white").filter(function(s){
+    return !ropeConnected(s);
+  });
+  var foes = stones.filter(function(s){
+    return s.color === "black" && s.alive && !s.kaki;
+  });
+  if (!mine.length || !foes.length) return null;
+  var best = null;
+  mine.forEach(function(stone){
+    var angles = [];
+    foes.forEach(function(f){
+      var base = Math.atan2(f.y - stone.y, f.x - stone.x);
+      [-0.42, -0.21, 0, 0.21, 0.42].forEach(function(off){
+        angles.push(base + off);
+      });
+    });
+    for (var ci = 0; ci < 16; ci++) angles.push(ci * Math.PI / 8);
+    [0.68, 0.84, 1].forEach(function(pull){
+      var pathLen = odmPathLength(stone, pull);
+      angles.forEach(function(ang){
+        var ux = Math.cos(ang), uy = Math.sin(ang);
+        var x = stone.x, y = stone.y, traveled = 0;
+        var score = hasSkill("white", "bungee") ? 1.2 : 0;
+        var lastPass = {};
+        var step = 42;
+        var truncated = false;
+        while (traveled < pathLen && !truncated){
+          x += ux * step; y += uy * step; traveled += step;
+          if (x < EDGE){ x = EDGE + (EDGE - x); ux = Math.abs(ux); }
+          if (x > BOARD_W - EDGE){
+            x = BOARD_W - EDGE - (x - (BOARD_W - EDGE));
+            ux = -Math.abs(ux);
+          }
+          if (y < EDGE){ y = EDGE + (EDGE - y); uy = Math.abs(uy); }
+          if (y > BOARD_H - EDGE){
+            y = BOARD_H - EDGE - (y - (BOARD_H - EDGE));
+            uy = -Math.abs(uy);
+          }
+          for (var fi = 0; fi < foes.length; fi++){
+            var f = foes[fi];
+            var contactR = (stone.r || R) + (f.r || R) + 24;
+            if (Math.hypot(f.x - x, f.y - y) > contactR) continue;
+            if (lastPass[f.id] !== undefined &&
+                traveled - lastPass[f.id] < 320) continue;
+            lastPass[f.id] = traveled;
+            if (f.atfield){
+              score -= 3.5;
+              truncated = true; // the bounce ruins the planned line
+              break;
+            }
+            score += 3;
+            if (f.hp === 1) score += 2;
+            else if (f.hp == null && hasSkill("white", "hp"))
+              score += 0.7;
+            var edgeAlong = rayEdgeDist(f.x, f.y, ux, uy);
+            if (edgeAlong < 270) score += 1.6;
+            else if (edgeAlong < 540) score += 0.7;
+          }
+        }
+        score += Math.random() * 0.5;
+        if (!best || score > best.score)
+          best = {stone:stone, angle:ang, pull:pull, score:score};
+      });
+    });
+  });
+  return best;
+}
+function cpuOdm(plan){
+  if (!plan) return false;
+  var stone = plan.stone;
+  odmArmed = {color:"white", stoneId:stone.id};
+  aiming = {stone:stone, sx:stone.x, sy:stone.y,
+            cx:stone.x - Math.cos(plan.angle) * plan.pull * MAX_PULL,
+            cy:stone.y - Math.sin(plan.angle) * plan.pull * MAX_PULL,
+            cpu:true};
+  updateStatus();
+  setTimeout(function(){
+    aiming = null;
+    if (mode !== "cpu" || phase !== "aim" || turn !== "white" ||
+        !stone.alive){
+      odmArmed = null;
+      updateStatus();
+      return;
+    }
+    if (!launchOdm("white", stone, Math.cos(plan.angle),
+                   Math.sin(plan.angle), plan.pull, {})){
+      odmArmed = null;
+      cpuTimer = setTimeout(cpuShot, 500);
+    }
+  }, 680);
+  return true;
+}
 function cpuShot(){
   if (mode !== "cpu" || phase !== "aim" || turn !== "white") return;
   if (gungnirAutoPending) return; // the charged stone flies by itself
@@ -11371,6 +12563,7 @@ function cpuShot(){
   // last shot with the judgement already in hand: don't gamble it away,
   // roll the stone farthest from the centre back toward the middle
   if (remainingTurns() === 1 && !hasSkill("white", "mashi") &&
+      !hasSkill("white", "bungee") &&
       (aliveCount("white") > aliveCount("black") ||
        (aliveCount("white") === aliveCount("black") &&
         centerDistSum("white") <= centerDistSum("black")))){
@@ -11407,12 +12600,21 @@ function cpuShot(){
       ? cpuWildPlan() : null;
     if (wildPlan && wildPlan.score >= 2.3 && Math.random() < 0.8 &&
         cpuWild(wildPlan)) return;
+    if (avail.indexOf("odm") >= 0){
+      var odmPlan = cpuOdmPlan();
+      if (odmPlan &&
+          (odmPlan.score >= 6 ||
+           (remainingTurns() <= 4 && odmPlan.score >= 4.5)) &&
+          Math.random() < 0.88 && cpuOdm(odmPlan)) return;
+    }
     if (avail.indexOf("hammer") >= 0){
       var foeNearEdge = foes.some(function(f){
         return Math.min(f.x - EDGE, BOARD_W - EDGE - f.x,
                         f.y - EDGE, BOARD_H - EDGE - f.y) < 250;
       });
-      if (Math.random() < (foeNearEdge ? 0.7 : 0.45) && cpuHammer()) return;
+      var hammerChance = (foeNearEdge ? 0.7 : 0.45) +
+        (hasSkill("white", "bungee") ? 0.2 : 0); // the spinner comes home
+      if (Math.random() < hammerChance && cpuHammer()) return;
     }
     if (wildPlan && wildPlan.score >= 1.7 && Math.random() < 0.45 &&
         cpuWild(wildPlan)) return;
@@ -11447,9 +12649,11 @@ function cpuShot(){
         }
       });
       var edgeDist = Math.min(dxE, dyE);
+      var loveReady = hasSkill("white", "bungee") && !m.kaki;
       var score = cpuComboTrade && !m.kaki
         ? dist + block * 1.6 + Math.random() * 40
-        : dist + block - (420 - edgeDist) * 0.9 + Math.random() * 70;
+        : dist * (loveReady ? 0.72 : 1) + block -
+          (420 - edgeDist) * 0.9 + Math.random() * 70;
       /* HP: the first strike on a heartless target only attaches
          hearts; after that each hit cracks one — the shooter
          cracks nothing for charging in, so prefer a target
@@ -11513,7 +12717,8 @@ function cpuShot(){
         var target = gungnirSkewerTarget(m, ux, uy, 1600);
         if (!target || target.color !== "black" || target.atfield) return;
         var edgeAlong = rayEdgeDist(f.x, f.y, ux, uy);
-        if (edgeAlong > 640) return;
+        if (edgeAlong > (hasSkill("white", "bungee") ? 900 : 640))
+          return;
         var score = edgeAlong + d * 0.25 + Math.random() * 60;
         if (!chargeBest || score < chargeBest.score)
           chargeBest = {m:m, angle:Math.atan2(dy, dx) +
@@ -11523,7 +12728,9 @@ function cpuShot(){
     if (chargeBest &&
         declareGungnirNotice("white", false,
           {stoneId:chargeBest.m.id, angle:chargeBest.angle,
-           power:0.82 + Math.random() * 0.16}))
+           power:hasSkill("white", "bungee")
+             ? 0.94 + Math.random() * 0.06
+             : 0.82 + Math.random() * 0.16}))
       return; // the declaration was the CPU's turn
   }
   /* カキフライ: bless the shooter when the enemy's skills are worth
@@ -11585,6 +12792,10 @@ function cpuShot(){
      crossing, so it throws a little harder than the metered speed */
   if (hasSkill("white", "doton") && !best.m.kaki)
     speed = Math.min(MAX_SPEED * powerMul("white", best.m), speed * 1.09);
+  /* 伸縮自在の愛: the attacker cannot fall and ends back home,
+     so throw harder than the metered speed */
+  if (hasSkill("white", "bungee") && !best.m.kaki)
+    speed = Math.min(MAX_SPEED * powerMul("white", best.m), speed * 1.13);
   /* 龍の舞 is always on for the CPU too: the flick launches
      faster than flicked, so meter the flick down to land the
      intended launch speed, spear charge included. グングニル
@@ -11671,7 +12882,8 @@ canvas.addEventListener("pointerdown", function(e){
   var p = toBoard(e);
   var cands = stones.filter(function(s){
     return s.alive && s.color === turn &&
-      (!renseiState || s.id === renseiState.stoneId);
+      (!renseiState || s.id === renseiState.stoneId) &&
+      (!odmArmed || s.id === odmArmed.stoneId);
   });
   var best = null, bd = 1e9;
   cands.forEach(function(s){
@@ -11740,8 +12952,14 @@ function endAim(e, fireIt){
     return;
   }
   if (!fireIt || len < CANCEL_PULL || !myTurn()) return;
-  var speed = pullSpeed(eff, stone.color, stone);
   var ang = Math.atan2(dy, dx);
+  if (odmArmed && odmArmed.color === stone.color &&
+      odmArmed.stoneId === stone.id){
+    launchOdm(stone.color, stone, Math.cos(ang), Math.sin(ang),
+              eff / MAX_PULL, {send:true});
+    return;
+  }
+  var speed = pullSpeed(eff, stone.color, stone);
   fire(stone, Math.cos(ang) * speed, Math.sin(ang) * speed, false);
 }
 canvas.addEventListener("pointerup", function(e){
@@ -12069,6 +13287,8 @@ function updateStatus(){
     else if (phase === "rope") tt = "100均の紐";
     else if (phase === "hammer") tt = "ハンマー投げ";
     else if (phase === "drive") tt = "ワイルド・スピード";
+    else if (odm) tt = "立体機動装置";
+    else if (phase === "love") tt = "伸縮自在の愛";
     else if (gungnirCharging) tt = "グングニル予告";
     else if (gungnirAutoPending) tt = "グングニル発動中";
     else if (burstArmed)
@@ -12368,6 +13588,7 @@ function bindConn(c, asHost){
     else if (msg.type === "hammerStart" || msg.type === "hammerRelease" ||
              msg.type === "rensei" || msg.type === "kaki" ||
              msg.type === "atfield" || msg.type === "naru" ||
+             msg.type === "odm" ||
              msg.type === "gungnirNotice" ||
              msg.type === "gungnirFizzle" ||
              msg.type === "wildDrive"){
@@ -12382,7 +13603,7 @@ function bindConn(c, asHost){
       } else if (s && s.color === senderColor && turn === senderColor && phase === "aim"){
         if (msg.burst) burstArmed = {color:senderColor};
         if (msg.gungnir) gungnirArmed = {color:senderColor};
-        fire(s, msg.vx, msg.vy, true);
+        fire(s, msg.vx, msg.vy, true, {loveOrigin:msg.love});
       }
     }
     else if (msg.type === "state" && !asHost){
@@ -12401,7 +13622,8 @@ function bindConn(c, asHost){
         }
       } else if (phase !== "draft" &&
                  (fromRound !== null ? fromRound === roundNum
-                                     : phase === "moving" || phase === "sync")){
+                                     : phase === "moving" || phase === "love" ||
+                       phase === "sync")){
         /* our round has not quite ended here yet: remember it and
            follow as soon as it does, instead of dropping it */
         pendingRematch = {newMatch:!!msg.newMatch, startTurn:msg.startTurn};
