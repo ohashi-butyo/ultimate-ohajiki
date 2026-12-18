@@ -1424,7 +1424,7 @@
           </div>
           <p>効果を読んで、気になるスキルをタップしてね。そのスキルだけを装備してCPUと1ラウンド遊べるよ。CPUにスキルは付かない。</p>
           <div class="rarityLegend" aria-label="枠の色とレアリティ">
-            <span class="common">コモン</span><span class="rare">レア</span><span class="epic">エピック</span>
+            <span class="epic">エピック</span><span class="rare">レア</span><span class="common">コモン</span>
           </div>
           <div class="trialList" id="trialList"></div>
           <div class="col">
@@ -21427,9 +21427,18 @@ function startTrial(id){
   }).join("");
   var list = $("trialList");
   /* 天鳳 is not in the trial list: it only ever appears in the real
-     skill draft, at 0.001% per slot */
+     skill draft, at 0.001% per slot. The trial list is ordered by
+     rarity — epic, then rare, then common — keeping the original
+     SKILLS order within each rarity. */
+  var rarityOrder = {epic:0, rare:1, common:2};
   SKILLS.filter(function(skill){ return skill.id !== "tenhou"; })
-  .forEach(function(skill){
+  .map(function(skill, index){ return {skill:skill, index:index}; })
+  .sort(function(a, b){
+    return (rarityOrder[a.skill.rarity] - rarityOrder[b.skill.rarity]) ||
+      (a.index - b.index);
+  })
+  .forEach(function(entry){
+    var skill = entry.skill;
     var b = document.createElement("button");
     b.type = "button";
     b.className = "skillOpt trialOpt " + skill.rarity;
