@@ -169,13 +169,20 @@
     max-width:72%;}
   #stamps button{border-radius:999px; font-size:.8rem; padding:.35rem .75rem; min-height:2.2rem;
     background:rgba(22,16,10,.78); color:#f2eee3; border:1px solid rgba(255,226,170,.28);}
-  /* trial only: end the trial at any moment and go back to the list */
-  #btnTrialEnd{position:absolute; z-index:4; display:none;
+  /* trial only: reset the same trial to its opening state, or end
+     it and go back to the list. Above the result / celebration
+     layers (but below the pause menu) so both stay tappable while
+     stones move, a skill plays out, or the result is showing. */
+  #trialActions{position:absolute; z-index:8; display:none; gap:6px;
+    flex-wrap:wrap; justify-content:flex-end;
     right:calc(10px + env(safe-area-inset-right,0px));
     bottom:calc(10px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
-    border-radius:999px; font-size:.85rem; padding:.45rem 1rem; min-height:2.5rem;
+    max-width:calc(100% - 20px);}
+  body.trial #trialActions{display:flex;}
+  #trialActions button{border-radius:999px; font-size:.85rem; font-weight:900;
+    padding:.45rem .8rem; min-height:2.75rem;
     background:rgba(22,16,10,.82); color:#f2eee3; border:1px solid rgba(255,226,170,.4);}
-  body.trial #btnTrialEnd{display:block;}
+  #btnTrialReset{border-color:rgba(255,226,170,.78);}
   /* 100均の紐: one short instruction while tying the rope before a round */
   #ropeHint{position:absolute; z-index:4; pointer-events:none;
     left:50%; transform:translateX(-50%); max-width:94%;
@@ -933,7 +940,7 @@
   /* board + floating controls */
   #board{border:5px solid var(--ink); border-radius:16px;
     box-shadow:8px 8px 0 var(--ink); background:#f9d98c;}
-  #stamps button,#btnTrialEnd,#ropeHint,#hammerMeter,#skillBar button{
+  #stamps button,#trialActions button,#ropeHint,#hammerMeter,#skillBar button{
     background:#ffffff; color:var(--ink); border:3px solid var(--ink);
     border-radius:12px; box-shadow:0 4px 0 var(--ink);}
   #ropeHint{background:#ffd23f;}
@@ -1203,7 +1210,11 @@
       <div class="hmTrack"><div class="hmFill" id="hmFill"></div><div class="hmTicks"></div></div>
     </div>
     <div id="skillBar" aria-label="使えるスキル"></div>
-    <button id="btnTrialEnd" type="button">お試しを終える</button>
+    <div id="trialActions">
+      <button id="btnTrialReset" type="button"
+        aria-label="このスキルのお試しを最初からやり直す">リセット</button>
+      <button id="btnTrialEnd" type="button">お試しを終える</button>
+    </div>
     <div id="stamps">
       <button data-stamp="ナイス！">ナイス！</button>
       <button data-stamp="おしい！">おしい！</button>
@@ -1621,6 +1632,10 @@ var lastPass = "";       // passphrase as last typed, restored into the input
 var passHistory = [];    // passphrases actually used, newest first (max 5)
 var pendingState = null, syncTimer = null;
 var cpuTimer = null;
+var roundEpoch = 0;        // bumped at every fresh start (startGame /
+                           // showMenu): delayed CPU telegraphs capture
+                           // it and quietly die if the round they were
+                           // scheduled in has been reset away
 var soundOn = true;        // kept in sync with !soundMuted
 var soundVolume = 1;       // 0..1, effects volume from settings
 var soundMuted = false;
@@ -4372,7 +4387,7 @@ function resetStones(){
   winner = null; aiming = null; pendingState = null;
   shotsTaken = {black:0, white:0}; judgeReason = null; lastShooter = null;
   tenhouScoreSnapshot = null; tenhouSoundKey = null;
-  impactFx = []; shakeFx = null;
+  impactFx = []; jetFx = []; shakeFx = null;
 }
 resetStones();
 
@@ -9811,6 +9826,7 @@ var CPU_PERSONAS = [
 ];
 function startGame(newMode, color, firstTurn, opts){
   opts = opts || {};
+  roundEpoch++; // any delayed action from the previous round is stale
   trialSkill = (opts.trialSkill && SKILL_MAP[opts.trialSkill]) ? opts.trialSkill : null;
   mode = newMode; myColor = color;
   if (!opts.keepScore){
@@ -9854,6 +9870,7 @@ function startGame(newMode, color, firstTurn, opts){
   ropeSetup = null; pendingRopeChoices = [];
   clearTimeout(revealTimer);
   clearTimeout(cpuTimer);
+  clearTimeout(syncTimer);
   clearSpin();
   resetStones();
   phase = "draft";
@@ -12528,7 +12545,9 @@ function cpuOdm(plan){
             cy:stone.y - Math.sin(plan.angle) * plan.pull * MAX_PULL,
             cpu:true};
   updateStatus();
+  var epoch = roundEpoch;
   setTimeout(function(){
+    if (epoch !== roundEpoch) return; // reset away mid-telegraph
     aiming = null;
     if (mode !== "cpu" || phase !== "aim" || turn !== "white" ||
         !stone.alive){
@@ -12582,7 +12601,9 @@ function cpuShot(){
           MAX_PULL * Math.pow(pSpeed / (MAX_SPEED * powerMul("white", far)), 1 / PULL_CURVE)),
         cy:far.y - Math.sin(pAng) * Math.min(MAX_PULL,
           MAX_PULL * Math.pow(pSpeed / (MAX_SPEED * powerMul("white", far)), 1 / PULL_CURVE)), cpu:true};
+      var epoch = roundEpoch;
       setTimeout(function(){
+        if (epoch !== roundEpoch) return; // reset away mid-telegraph
         if (mode !== "cpu" || phase !== "aim") { aiming = null; return; }
         fire(far, Math.cos(pAng) * pSpeed, Math.sin(pAng) * pSpeed, false);
       }, 620);
@@ -12809,7 +12830,9 @@ function cpuShot(){
               MAX_PULL * Math.pow(speed / (MAX_SPEED * powerMul("white", best.m)), 1 / PULL_CURVE)),
             cy:best.m.y - Math.sin(ang) * Math.min(MAX_PULL,
               MAX_PULL * Math.pow(speed / (MAX_SPEED * powerMul("white", best.m)), 1 / PULL_CURVE)), cpu:true};
+  var epoch = roundEpoch;
   setTimeout(function(){
+    if (epoch !== roundEpoch) return; // reset away mid-telegraph
     if (mode !== "cpu" || phase !== "aim") { aiming = null; return; }
     fire(best.m, Math.cos(ang) * speed, Math.sin(ang) * speed, false);
   }, 620);
@@ -13333,6 +13356,7 @@ document.querySelectorAll("[data-goto]").forEach(function(b){
   b.addEventListener("click", function(){ audio(); showMenuView(b.getAttribute("data-goto")); });
 });
 function showMenu(msg, view){
+  roundEpoch++; // delayed CPU actions from the finished game are stale
   teardownPeer();
   mode = "menu"; myColor = null; phase = "aim"; trialSkill = null;
   stopDraftSync();
@@ -13695,6 +13719,29 @@ $("btnTrialEnd").addEventListener("click", function(){
   audio();
   aiming = null;
   showMenu(null, "viewTrial"); // back to the skill list, any time
+});
+/* trial reset: the same skill against the same skill-less CPU, from
+   the opening position, no confirmation — usable mid-flight, during
+   a skill effect and on the result screen. startGame clears the
+   CPU / reveal / result timers and hideAllOverlays stops the
+   celebration; resetStones restores the stones and count, shots
+   left, turn, once-per-round uses, HP, kaki, the グングニル notice
+   and charge, and unties the 100均の紐 so it is chosen afresh;
+   keepProfiles keeps the same CPU instead of re-rolling a persona.
+   Delayed CPU telegraphs from before the reset die on roundEpoch. */
+function resetTrial(){
+  if (!trialSkill || mode !== "cpu") return;
+  audio();
+  aiming = null;
+  try{ if (navigator.vibrate) navigator.vibrate(0); }catch(e){}
+  startGame("cpu", "black", "black",
+    {trialSkill:trialSkill, keepProfiles:true});
+}
+$("btnTrialReset").addEventListener("click", resetTrial);
+/* tapping these during the win banner must not also trigger the
+   board wrap's tap-to-reveal-result handler */
+["btnTrialReset", "btnTrialEnd"].forEach(function(id){
+  $(id).addEventListener("pointerdown", function(e){ e.stopPropagation(); });
 });
 $("btnCancelWait").addEventListener("click", function(){ showMenu(); });
 $("btnCancelConnect").addEventListener("click", function(){ showMenu(); });
