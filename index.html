@@ -829,7 +829,8 @@
     animation:dealIn .38s ease both;}
   .skillOpt:hover{filter:brightness(1.06); transform:translateY(-2px);}
   /* rarity is read from the frame: silver-grey common, blue rare,
-     violet-and-gold double frame epic, solid glowing gold for 天鳳 */
+     violet-and-gold double frame epic, solid glowing gold legend
+     (the same gold frame 天鳳 wears) */
   .skillOpt.common,.vsSide.common,.pickedName.common{border-color:#9aa3b2;
     background:linear-gradient(180deg, rgba(154,163,178,.16), rgba(154,163,178,.03)), var(--panel);}
   .skillOpt.rare,.vsSide.rare,.pickedName.rare{border-color:#3b82f6;
@@ -1614,7 +1615,7 @@
           </div>
           <p>効果を読んで、気になるスキルをタップしてね。そのスキルだけを装備してCPUと1ラウンド遊べるよ。CPUにスキルは付かない。</p>
           <div class="rarityLegend" aria-label="枠の色とレアリティ">
-            <span class="epic">エピック</span><span class="rare">レア</span><span class="common">コモン</span>
+            <span class="legend">レジェンド</span><span class="epic">エピック</span><span class="rare">レア</span><span class="common">コモン</span>
           </div>
           <div class="trialList" id="trialList"></div>
           <div class="col">
@@ -2451,15 +2452,17 @@ function saveSettings(){
 var score = {black:0, white:0}, streak = 0, lastWinner = null, scoreCounted = false;
 
 /* skills: picked from 3 random offers before each round.
+   Draw weights follow rarity: common 10, rare 6, epic 3.5,
+   legend 1.75 (天鳳 alone is rolled separately, see below).
    tag = when it triggers, desc = the one explanation shown on the
    draft cards, the trial list and the rules page. No warnings or
    downside notes anywhere: whatever the desc does not say is a
    surprise waiting in the match. */
 var SKILLS = [
-  {id:"jet", name:"ジェットエンジン", rarity:"common", weight:10,
+  {id:"jet", name:"ジェットエンジン", rarity:"rare", weight:6,
    tag:"常時",
    desc:"弾く力が1.6倍になる。真後ろの味方は噴射で吹き飛ぶ。Let’s Fly"},
-  {id:"mashi", name:"オールマイト", rarity:"epic", weight:3.5,
+  {id:"mashi", name:"オールマイト", rarity:"rare", weight:6,
    tag:"常時",
    desc:"コマが約1.3倍大きく1.2倍重くなり、近くの味方同士が引っ付く。14ターン終了時に敵が残ると、判定なしで敗北。"},
   {id:"brake", name:"ツルツル", rarity:"common", weight:10,
@@ -2468,13 +2471,13 @@ var SKILLS = [
   {id:"danshari", name:"断捨離", rarity:"common", weight:10,
    tag:"常時",
    desc:"コマが小さくなり、弾く力は1.12倍。重さ0.15倍で吹き飛びやすい。削りすぎた。"},
-  {id:"lifeline", name:"100均の紐", rarity:"rare", weight:6,
+  {id:"lifeline", name:"100均の紐", rarity:"common", weight:10,
    tag:"ラウンド開始前に設定",
    desc:"味方2個を綱で結ぶ。つないだコマは軸が残る限り落ちない。お金がなくても繋がっていようね。"},
-  {id:"kin", name:"100禁の術", rarity:"epic", weight:3.5,
+  {id:"kin", name:"100禁の術", rarity:"rare", weight:6,
    tag:"常時・自動で発動｜1ラウンド1回",
    desc:"コマが落ちるたび35%で、相手のランダムなコマと位置が入れ替わる。けっこうずるい。"},
-  {id:"hidden", name:"隠し子", rarity:"epic", weight:3.5,
+  {id:"hidden", name:"隠し子", rarity:"rare", weight:6,
    tag:"ラウンド開始時",
    desc:"小さいコマが1個増えて、6個で戦える。隠していました。すいません。"},
   {id:"hammer", name:"ハンマー投げ", rarity:"rare", weight:6,
@@ -2483,7 +2486,7 @@ var SKILLS = [
   {id:"rensei", name:"人体錬成", rarity:"epic", weight:3.5,
    tag:"自分の番に発動｜1ラウンド1回",
    desc:"味方1個がその番に2回弾ける（2回目はターン数に数えない）。残りの味方1個が生贄になって消える。勘のいいガキは嫌いだよ。"},
-  {id:"kaki", name:"カキフライ", rarity:"rare", weight:6,
+  {id:"kaki", name:"カキフライ", rarity:"common", weight:10,
    tag:"自分の番に発動｜1ラウンド1回",
    desc:"味方1個が敵に当たると、相手はそのラウンド中スキルの恩恵を失う。当てたその手では相手は落ちない。旬のいいカキはフライだよ。"},
   {id:"wild", name:"ワイルド・スピード", rarity:"epic", weight:3.5,
@@ -2498,7 +2501,7 @@ var SKILLS = [
   {id:"atfield", name:"ATフィールド", rarity:"epic", weight:3.5,
    tag:"自分の番に発動｜1ラウンド1回",
    desc:"味方1個にATフィールドを付与。ぶつかられた時1回だけ微動だにせず相手を跳ね返す。防げないものもある。"},
-  {id:"naru", name:"成る", rarity:"rare", weight:6,
+  {id:"naru", name:"成る", rarity:"common", weight:10,
    tag:"自分の番に発動｜1ラウンド1回",
    desc:"味方1個を指定し、相手陣地3マス以内に入ると成る。これで詰みです。"},
   {id:"ryu", name:"龍の舞", rarity:"rare", weight:6,
@@ -2510,7 +2513,7 @@ var SKILLS = [
   {id:"suiken", name:"酔拳", rarity:"rare", weight:6,
    tag:"常時・自動で発動",
    desc:"弾く力1.6倍だが、飛ぶ角度がブレる。酔っ払い過ぎには注意。"},
-  {id:"hp", name:"HP", rarity:"rare", weight:6,
+  {id:"hp", name:"HP", rarity:"common", weight:10,
    tag:"常時・自動で発動",
    desc:"自分のコマにハート3つ。敵に当てると相手にもHPという概念を押し付ける。結構脆いHPです。なくなったらゲームオーバーです。がんばって。"},
   {id:"doton", name:"土遁・土流壁", rarity:"epic", weight:3.5,
@@ -2519,22 +2522,22 @@ var SKILLS = [
   {id:"bungee", name:"伸縮自在の愛", rarity:"epic", weight:3.5,
    tag:"常時",
    desc:"常時、自分が攻撃した後に打った位置に戻る。相手からの攻撃時には発動しない。興奮しちゃうじゃないか…"},
-  {id:"odm", name:"立体機動装置", rarity:"epic", weight:3.5,
+  {id:"odm", name:"立体機動装置", rarity:"legend", weight:1.75,
    tag:"自分の番に発動｜1ラウンド1回",
    desc:"フィールドを反射しながら飛び回る。スピードは10倍になる。弾く力は7分の1になる。駆逐してやる。"},
-  {id:"chain", name:"律する小指の鎖", rarity:"epic", weight:3.5,
+  {id:"chain", name:"律する小指の鎖", rarity:"legend", weight:1.75,
    tag:"自分の番に発動｜1試合1回",
    desc:"選んだコマが相手に当たると相手の五個のコマがチェーンでひっつく。しっかりしたチェーンで壊れない。ジャッチメントなチェーン。"},
-  {id:"telepathy", name:"テレパシー", rarity:"rare", weight:6,
+  {id:"telepathy", name:"テレパシー", rarity:"common", weight:10,
    tag:"常時",
    desc:"常時、相手の動こうとしている補助線が見えるようになる。ぴーにゃ、あーなっつ好き"},
-  {id:"slowbeam", name:"ノロノロビーム", rarity:"epic", weight:3.5,
+  {id:"slowbeam", name:"ノロノロビーム", rarity:"common", weight:10,
    tag:"自分の番に発動｜1ラウンド1回",
    desc:"弾いた方向へ射程無限の細いビームを撃ち、当たった相手はそのラウンド中スピードが0.5倍になる。使う時は技名を叫んで。"},
   {id:"boogie", name:"不義遊戯", rarity:"epic", weight:3.5,
    tag:"自分の番に発動｜1ラウンド1回",
    desc:"自分と相手の駒をひとつずつ選択して場所を入れ替える。その後通常通り発射ターンになる。「どんな女がタイプだ！」"},
-  {id:"deme", name:"デメちゃん", rarity:"epic", weight:3.5,
+  {id:"deme", name:"デメちゃん", rarity:"legend", weight:1.75,
    tag:"自分の番に発動｜1ラウンド1回",
    desc:"相手の駒を、指定した好きな場所に同じ場所に集める。やっぱりそうだ　来週死ぬのあたしです。"},
   {id:"kaguya", name:"大筒木カグヤ", rarity:"epic", weight:3.5,
@@ -2551,13 +2554,13 @@ var SKILLS = [
   {id:"deathgame", name:"死亡遊戯", rarity:"epic", weight:3.5,
    tag:"自分の番に発動｜1ラウンド1回",
    desc:"相手の駒1個に必ず命中する。命中した後は他の駒に当たらず、自分の駒はそのターン落ちない。俺からは逃げられない。"},
-  {id:"abekobe", name:"あべこべ", rarity:"epic", weight:3.5,
+  {id:"abekobe", name:"あべこべ", rarity:"rare", weight:6,
    tag:"自分のターンにオンオフ切替",
    desc:"オンにすると、自分に対する攻撃は強いほど弱く、弱いほど強くなる。"},
   {id:"sukuna", name:"宿儺の器", rarity:"epic", weight:3.5,
    tag:"自分の番に発動｜1ラウンド1回",
    desc:"盤面ランダムな位置に当たり判定のない赤い指を3本配置する。自分の駒が触れると回収し、全て集めると集めたターンの終わりに伏魔御厨子を放つ。伏魔御厨子は盤面に素早く2回切る斬撃を40回放つ。当たったらノックバック。"},
-  {id:"godhand", name:"ゴットハンド", rarity:"epic", weight:3.5,
+  {id:"godhand", name:"ゴットハンド", rarity:"rare", weight:6,
    tag:"自分の番に発動｜1ラウンド1回",
    desc:"コマの前方に金の手を出す。この手に当たってもコマは微動だにしない。サッカーやろうぜ。"},
   {id:"goemon", name:"石川五右衛門", rarity:"epic", weight:3.5,
@@ -23754,10 +23757,11 @@ function startTrial(id){
   }).join("");
   var list = $("trialList");
   /* 天鳳 is not in the trial list: it only ever appears in the real
-     skill draft, at 0.001% per slot. The trial list is ordered by
-     rarity — epic, then rare, then common — keeping the original
-     SKILLS order within each rarity. */
-  var rarityOrder = {epic:0, rare:1, common:2};
+     skill draft, at 0.001% per slot. The other legend skills are
+     listed here like everyone else. The trial list is ordered by
+     rarity — legend, epic, rare, then common — keeping the
+     original SKILLS order within each rarity. */
+  var rarityOrder = {legend:0, epic:1, rare:2, common:3};
   SKILLS.filter(function(skill){ return skill.id !== "tenhou"; })
   .map(function(skill, index){ return {skill:skill, index:index}; })
   .sort(function(a, b){
