@@ -2545,7 +2545,7 @@ var SKILLS = [
    desc:"弾く力1.6倍だが、飛ぶ角度がブレる。酔っ払い過ぎには注意。"},
   {id:"hp", name:"HP", rarity:"common", weight:10,
    tag:"常時・自動で発動",
-   desc:"自分のコマにハート3つ。敵に当てると相手にもHPという概念を押し付ける。結構脆いHPです。なくなったらゲームオーバーです。がんばって。"},
+   desc:"自分のコマにハート3つ。敵に当てると相手にもHPという概念を押し付ける。結構脆いHPです。なくなったら爆発してゲームオーバーです。がんばって。"},
   {id:"doton", name:"土遁・土流壁", rarity:"epic", weight:3.5,
    tag:"常時・自動で発動｜自分の番だけ",
    desc:"自分の番に弾いたコマが落ちそうな時、一度だけ土の壁で反射する。相手の番には出ない。チャクラを練っておこう。"},
@@ -2900,9 +2900,10 @@ function skillArt(id){
       '<text x="34" y="34" text-anchor="middle" font-size="13" font-weight="800" fill="#a83c0e" font-family="\'M PLUS Rounded 1c\',sans-serif">酒</text>' +
       burst(66, 30, 9, "#f6c945"),
     /* HP: your stones carry three hearts, and the foe you strike
-       gets the same hearts imposed — the foe that was hit is the
-       one who cracks a heart, three hits taken and it vanishes
-       where it stands; charging in yourself costs nothing */
+       gets the same hearts imposed with one cracked straight off
+       — the foe that was hit is the one who cracks, three hits
+       taken and it explodes where it stands; charging in yourself
+       costs nothing */
     hp:
       heart(22, 26, 8, "#e5484d", "#8f1d22") +
       heart(40, 26, 8, "#e5484d", "#8f1d22") +
@@ -3365,6 +3366,8 @@ var HP_MAX = 3;          // hearts per HP stone: three hits taken and it vanishe
 var HP_HURT_MS = 450;    // how long the red ring of a fresh crack shows (visual only)
 var HP_SEP = 10;         // stones must part this far past touching before
                          // their next contact counts as a separate hit
+var HP_BLAST_R = 260;    // vanish explosion reach: stones inside are
+                         // blown away and take the blast as a hit
 var hpPairs = {};        // enemy pairs currently in contact: one hit per
                          // contact, however many physics steps it lasts
 var dotonShot = null;    // 土遁・土流壁: {stoneId, color, uses} for the stone flicked this turn only
@@ -4001,8 +4004,8 @@ function skewerStone(o){
   });
   o.spin = 0;
   /* HP: the skewer is a direct weapon hit like the bat: a
-     heartless victim only gets hearts attached, a hearted one
-     cracks one; the carrier charged in itself, so it cracks
+     heartless victim is imposed on and cracked at once, a hearted
+     one cracks one; the carrier charged in itself, so it cracks
      nothing. A victim vanishing here simply leaves the shaft,
      and the carried victim crashing into an enemy after release
      cracks that enemy's heart on contact. */
@@ -4019,9 +4022,20 @@ function skewerStone(o){
 
 /* HP: always on, no button. Every stone of a holder carries three
    hearts from the round start. The first hit on a heartless stone
-   only attaches three hearts to it (when the hitter holds HP);
-   from the next hit on, every hit cracks one heart, and at zero
-   the stone vanishes on the spot. The stone that was hit cracks,
+   imposes three hearts on it (when the hitter holds HP) and cracks
+   one of them with that same hit, so it starts at two and three
+   hits in all finish it; from there every hit cracks one heart,
+   and at zero the stone explodes where it stands. The explosion
+   blows every stone around it away, ally or enemy, hard enough to
+   drop it off the board, and each stone it catches takes the blast
+   as a hit of its own: a heartless one is imposed on and cracked
+   at once when the exploding stone's side holds HP, a hearted one
+   cracks one, and one brought to zero explodes in turn, so a
+   cluster can chain. The blast is judged like the wild car's
+   explosion — あべこべ inverts it, 武装色 and ノロノロ soften it,
+   and an ATフィールド does not refuse it; only a fried カキフライ
+   stone, the driving car, a stone mid-龍の舞 and the gum's
+   returning stone are untouched. The stone that was hit cracks,
    never the one that charged in; head-on, both were hit and both
    crack. There is no strength floor: any hit that actually moves
    the stone counts, however gentle, and separate hits in one turn
@@ -4034,24 +4048,32 @@ function skewerStone(o){
    no stone contact at all: the jet exhaust, the burst beam and
    the wild car's explosion each crack one heart of every stone
    they catch, allies included (the first such hit on a heartless
-   stone only attaches). Ally contact and falling itself never
-   crack. A deployed ATフィールド refuses the hit entirely:
+   stone imposes the hearts and cracks one at once, exactly like a
+   contact hit). Ally contact and falling itself never crack. A
+   deployed ATフィールド refuses the contact hit entirely:
    neither side cracks. A fried カキフライ stone receives no
-   effects at all: hearts never attach to it, never crack, and it
-   never vanishes by HP. Vanishing is not falling: 100禁の術 never
+   effects at all: hearts never attach to it, never crack, it
+   never vanishes by HP, and a vanish explosion neither blows it
+   nor cracks it. Vanishing is not falling: 100禁の術 never
    swaps it, the rope cannot haul it back, and a vanished axis
    still drags its tied partner down. A fried holder stone cannot
-   impose new hearts. Online the host's state carries hp, so both
-   terminals agree after every shot. */
+   impose new hearts. Online every terminal simulates the same
+   hits and the same blasts from the same board, and the host's
+   state carries hp, so both players and the spectators agree
+   after every shot. */
 function hpImpose(src, dst){
   if (!src || !dst || !dst.alive || dst.hp != null || dst.kaki)
     return false;
   if (src.kaki || !hasSkill(src.color, "hp")) return false;
-  dst.hp = HP_MAX;
+  /* three hearts go on and the hit that imposed them cracks one
+     straight off: the stone starts at two, three hits finish it */
+  dst.hp = HP_MAX - 1;
+  dst.hpHurtT = performance.now();
   hpFx.push({x:dst.x, y:dst.y, t0:performance.now(),
-             text:"HP付与！", big:false, seed:Math.random() * 6.283});
+             text:"HP付与！♥-1", big:false, seed:Math.random() * 6.283});
   if (hpFx.length > 6) hpFx.shift();
   hpImposeSound();
+  hpHurtSound();
   return true;
 }
 function hpDamage(s){
@@ -4067,7 +4089,8 @@ function hpDamage(s){
   updateStatus();
 }
 /* one hit landing on dst from src: the first hit on a heartless
-   stone only attaches the hearts, later hits crack one each */
+   stone imposes the hearts and cracks one with the same hit,
+   later hits crack one each */
 function hpHit(src, dst){
   if (!dst || !dst.alive || dst.kaki) return;
   if (dst.hp == null){ hpImpose(src, dst); return; }
@@ -4083,24 +4106,77 @@ function hpVanish(s){
   if (isRyuOrbiting(s)) ryuOrbit = null;
   if (batPending && batPending.stoneId === s.id) batPending = null;
   if (comboShot && comboShot.stoneId === s.id) comboShot = null;
-  hpFx.push({x:s.x, y:s.y, t0:performance.now(), text:"消滅！",
+  if (odm && odm.stoneId === s.id) odm = null; // the flyer is gone
+  if (drive && drive.stoneId === s.id){
+    drive = null; // the car vanished mid-route: no car blast either
+    if (phase === "drive") phase = "moving";
+  }
+  hpFx.push({x:s.x, y:s.y, t0:performance.now(), text:"爆発消滅！",
              big:true, burst:true, seed:Math.random() * 6.283});
   if (hpFx.length > 6) hpFx.shift();
   hpVanishSound();
   if (mode === "local" || s.color === myColor){
-    try{ if (navigator.vibrate) navigator.vibrate(45); }catch(e){}
+    try{ if (navigator.vibrate) navigator.vibrate([45, 40, 70]); }catch(e){}
   }
+  hpExplode(s); // the last heart goes off like a bomb
   dragRopePartners(s); // a vanished axis takes its tied stone down
   updateStatus();
+}
+/* the vanish explosion: every stone within HP_BLAST_R, ally or
+   enemy, is blown straight away from the spot and takes the blast
+   as a hit (hpHit, so a heartless stone is imposed on and cracked
+   at once when this side holds HP, and a stone brought to zero
+   explodes in turn — the chain resolves in stones order, the same
+   on every terminal). Strength falls off with distance like the
+   wild car's blast, a shade gentler: a stone caught close flies
+   far enough to fall, one at the rim only hops. あべこべ inverts
+   the blow, 武装色 and ノロノロ soften it, and no ATフィールド
+   refuses it; a fried stone, the driving car, a stone mid-龍の舞
+   and the gum's returning stone are not touched at all. */
+function hpExplode(src){
+  explosionFx.push({x:src.x, y:src.y, r:HP_BLAST_R,
+                    t0:performance.now()});
+  if (explosionFx.length > 8) explosionFx.shift();
+  boom();
+  if (!reducedMotion)
+    shakeFx = {t0:performance.now(), mag:0.85,
+               seed:Math.random() * 6.283};
+  stones.forEach(function(s){
+    if (!s.alive || s === src || s.kaki || s.driving) return;
+    if (isLoveReturning(s) || isRyuOrbiting(s)) return;
+    var dx = s.x - src.x, dy = s.y - src.y;
+    var d = Math.hypot(dx, dy);
+    if (d > HP_BLAST_R) return;
+    var ux, uy;
+    if (d < 1){
+      /* dead centre: blow it out away from the board's middle */
+      var cx = src.x - BOARD_W / 2, cy = src.y - BOARD_H / 2;
+      var cl = Math.hypot(cx, cy);
+      if (cl < 1){ ux = 1; uy = 0; }
+      else { ux = cx / cl; uy = cy / cl; }
+    } else { ux = dx / d; uy = dy / d; }
+    var blast = abekobeImpulse(s, src.color,
+                  260 + 820 * Math.pow(1 - d / HP_BLAST_R, 1.15)) *
+                (s.slowed && s.color !== src.color ? 0.5 : 1) *
+                busouFactor(s, src.color);
+    busouPop(s, src.color, blast);
+    hpHit(src, s); // the blast itself is a hit, ally or enemy
+    if (!s.alive) return; // exploded in turn: no flight of its own
+    s.vx += ux * blast;
+    s.vy += uy * blast;
+    var sp = Math.hypot(s.vx, s.vy);
+    if (sp > 1480){ s.vx *= 1480 / sp; s.vy *= 1480 / sp; }
+  });
 }
 /* one enemy contact, called once per contact episode (hpPairs):
    whichever stone was actually moving into the other lands a hit
    on it, however gentle, as long as it truly moves the stone.
    A deployed ATフィールド on either side refuses the whole
    contact: neither side cracks a heart. A stone charging home
-   on 伸縮自在の愛 lands its hit exactly as usual — hearts attach
-   or crack on the stone it meets — but no hit lands back on the
-   returning stone itself while the gum is bringing it home. */
+   on 伸縮自在の愛 lands its hit exactly as usual — hearts are
+   imposed and cracked on the stone it meets — but no hit lands
+   back on the returning stone itself while the gum brings it
+   home. */
 function hpContact(a, b, aApproach, bApproach, aWall, bWall){
   if (a.color === b.color || aWall || bWall) return;
   if (aApproach > 0.5 && !isLoveReturning(b)) hpHit(a, b);
@@ -5149,7 +5225,7 @@ function updateOdm(dt){
       if (kakiFx.length > 6) kakiFx.shift();
       tick(1.5, 660);
     } else {
-      hpHit(stone, o); // one heart per pass, first pass attaches
+      hpHit(stone, o); // one heart per pass, first pass imposes + cracks
     }
     if (o.alive){
       var massF = Math.sqrt(Math.max(0.15, Math.min(2, o.mass || 1)));
@@ -9030,7 +9106,7 @@ function applyBurstBlast(stone, bux, buy){
                 busouFactor(o, stone.color);
     busouPop(o, stone.color, power);
     /* HP: the beam itself is a hit on every stone it catches,
-       ally or enemy (first time only attaches) */
+       ally or enemy (first time imposes and cracks at once) */
     hpHit(stone, o);
     if (!o.alive) return; // vanished in the beam: no flight
     o.vx += bux * power + -buy * Math.sign(side) * 130;
@@ -11142,8 +11218,8 @@ function drawHpHearts(t){
     }
   });
 }
-/* HP pops: HP付与！ / ♥-1 / 消滅！, the vanish bursting into
-   little hearts where the stone stood */
+/* HP pops: HP付与！♥-1 / ♥-1 / 爆発消滅！, the vanish bursting
+   into little hearts over the explosion where the stone stood */
 function drawHpFx(t){
   hpFx = hpFx.filter(function(fx){ return t - fx.t0 < 950; });
   hpFx.forEach(function(fx){
@@ -12659,13 +12735,13 @@ function drawAim(t){
         drawStoneBadge(o, "相打ち！", "#b32318");
       } else if (o.color !== s.color && vn > 0.5){
         /* HP: what this hit does to the hearts — a heartless target
-           only gets them attached, a one-heart target vanishes,
-           and the shooter cracks nothing for charging in */
+           is imposed on and cracked at once, a one-heart target
+           explodes, and the shooter cracks nothing for charging in */
         if (!o.atfield && !o.kaki){
           if (o.hp == null && !s.kaki && hasSkill(s.color, "hp"))
-            drawStoneBadge(o, "HP付与！", "#d6336c", 46);
+            drawStoneBadge(o, "HP付与！♥-1", "#d6336c", 46);
           else if (o.hp === 1)
-            drawStoneBadge(o, "当てたら消滅！", "#c0271b", 46);
+            drawStoneBadge(o, "当てたら爆発消滅！", "#c0271b", 46);
         }
       }
       }
@@ -15197,8 +15273,8 @@ function fire(stone, vx, vy, fromRemote, opts){
     victims.forEach(function(o){
       var blast = jetBlastSpeed(stone, o, frac);
       /* HP: the exhaust itself is a hit on the ally it catches
-         (first time only attaches); blown into an enemy after
-         that, the enemy cracks a heart on contact */
+         (first time imposes and cracks at once); blown into an
+         enemy after that, the enemy cracks a heart on contact */
       hpHit(stone, o);
       if (!o.alive) return; // vanished in the exhaust: no flight
       o.vx += -ux * blast; o.vy += -uy * blast;
@@ -17248,7 +17324,7 @@ function guidanceText(){
     return "酔拳：威力1.6倍・ブレ最大±" +
       Math.round(suikenMaxDevDeg(turn, remainingTurns())) + "°";
   if (phase === "aim" && hasSkill(turn, "hp"))
-    return "HP：初めて当てると♥3つ付き、次から当たるたび♥-1";
+    return "HP：初めて当てると♥3つ付いて1つ減る（3回で爆発消滅）";
   if (phase === "aim" && hasSkill(turn, "doton"))
     return "土遁・土流壁：落ちる所に一度だけ壁";
   if (phase === "aim" && telepathyActive(other(turn)) &&
@@ -20089,9 +20165,9 @@ function applyBatHit(sw){
   hits.forEach(function(o){
     sw.hitIds[o.id] = true;
     /* HP: the bat is a direct weapon hit of its own, separate
-       from the stone contact on the way in: a heartless victim
-       only gets hearts attached, a hearted one cracks one, and
-       a stone that vanishes is not launched. The batter cracks
+       from the stone contact on the way in: a heartless victim is
+       imposed on and cracked at once, a hearted one cracks one,
+       and a stone that vanishes is not launched. The batter cracks
        nothing for swinging. Crashing into an enemy after the
        home-run flight cracks that enemy's heart on contact. */
     hpHit(batter, o);
@@ -20540,7 +20616,8 @@ function explodeCar(){
                 busouFactor(s, stone ? stone.color : null);
     busouPop(s, stone ? stone.color : null, blast);
     /* HP: the explosion itself is a hit on every stone it catches,
-       ally or enemy (first time only attaches) */
+       ally or enemy (first time imposes and cracks at once; a
+       stone brought to zero explodes in turn, right here) */
     hpHit(stone, s);
     if (!s.alive) return; // vanished in the blast: no flight
     s.vx += ux * blast;
@@ -21922,11 +21999,11 @@ function cpuShot(){
         ? dist + block * 1.6 + Math.random() * 40
         : dist * (loveReady ? 0.72 : 1) + block -
           (420 - edgeDist) * 0.9 + Math.random() * 70;
-      /* HP: the first strike on a heartless target only attaches
-         hearts; after that each hit cracks one — the shooter
-         cracks nothing for charging in, so prefer a target
-         already down to its last heart, which vanishes on the
-         hit. A fried target receives no hearts at all. */
+      /* HP: the first strike on a heartless target imposes the
+         hearts and cracks one at once; after that each hit cracks
+         one — the shooter cracks nothing for charging in, so
+         prefer a target already down to its last heart, which
+         explodes on the hit. A fried target gets no hearts. */
       if (f.hp == null && !f.kaki && !m.kaki && hasSkill("white", "hp"))
         score -= 140;
       else if (!f.kaki && f.hp === 1) score -= 540;
