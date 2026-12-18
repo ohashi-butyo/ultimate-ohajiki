@@ -2099,7 +2099,7 @@ var SKILLS = [
    desc:"コマの前方に金の手を出す。この手に当たってもコマは微動だにしない。サッカーやろうぜ。"},
   {id:"goemon", name:"石川五右衛門", rarity:"epic", weight:3.5,
    tag:"自分の番に発動｜1試合1回",
-   desc:"盤面を切り裂き、切ったところを裂け目にする。場所を長押しで選択する。直線でしか切れない。穴に落ちたら壁と同じように死ぬ。『つまらぬ物を切ってしまった…。』"},
+   desc:"盤面を5マスまで切り裂き、切ったところを裂け目にする。場所を長押しで選択する。直線でしか切れない。切れ目の上にいた相手のコマは穴の近くへ押し出され、穴に落ちたら壁と同じように死ぬ。『つまらぬ物を切ってしまった…。』"},
   /* 天鳳 never comes from the weighted pool: drawOffers rolls it
      separately at exactly 0.001% for every single offer slot */
   {id:"tenhou", name:"天鳳", rarity:"legend", weight:0,
@@ -2691,7 +2691,7 @@ function skillArt(id){
       '<path d="M112 64 V60 M117 68 l5 -2 M115 74 l4 4 M109 74 l-4 4 M107 68 l-5 -2" stroke="' + ink + '" stroke-width="2.2"/>',
     /* 石川五右衛門: the Zantetsuken comes down from the corner and
        the board itself splits along a jagged black rift — the foe
-       standing on the cut drops in, your own stone keeps clear */
+       standing on the cut is shoved to its lip, not cut down */
     goemon:
       '<path d="M10 82 L44 58 L40 50 L74 30 L70 22 L104 6 L112 12 L80 34 L86 40 L52 62 L58 68 L24 88 Z" fill="#191423" stroke="' + ink + '" stroke-width="3" stroke-linejoin="round"/>' +
       '<path d="M14 84 L108 10" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>' +
@@ -2701,8 +2701,8 @@ function skillArt(id){
       '<circle cx="118" cy="8" r="6" fill="#f6c945" stroke="' + ink + '" stroke-width="2.6"/>' +
       '<path d="M122 4 L132 0" stroke="#3a2a4a" stroke-width="7" stroke-linecap="round"/>' +
       me(28, 28, 13) +
-      foe(66, 52, 12) +
-      arrow(78, 62, 84, 76, "#d9534a", 3.8) +
+      foe(72, 64, 12) +
+      arrow(82, 70, 90, 82, "#f59e0b", 3.8) +
       burst(96, 20, 10, "#f6c945") +
       burst(24, 70, 7, "#fca5a5"),
     /* 天鳳: a golden phoenix spreads its wings over the board and
@@ -2851,12 +2851,14 @@ var cpuAbekobeKey = "";  // CPU あべこべ decision already made for this turn
 var slowFx = [];         // ノロノロビーム: {x, y, ux, uy, len, hits, t0}
 var odmGasFx = [];       // gas puffs behind the flying stone {x, y, vx, vy, r, t0}
 var godHandFx = [];      // ゴットハンド: {x, y, t0, text} grant / save pops
-var rifts = [];          // 石川五右衛門: straight rifts cut into the board {x1, y1, x2, y2, owner, seed} — they stay for the round, and a stone whose centre enters one falls in and dies, ally or enemy
+var rifts = [];          // 石川五右衛門: straight rifts (≤5 cells) cut into the board {x1, y1, x2, y2, owner, seed} — they stay for the round; a foe on the cut is shoved to the lip, and a stone whose centre enters one afterwards falls in and dies, ally or enemy
 var goemonFx = null;     // the slash itself {color, x1, y1, x2, y2, t, dur, riftIndex}
 var cpuGoemonPreview = null; // CPU's chosen cut line, telegraphed before it lands {x1, y1, x2, y2}
 var riftSettle = null;   // stones teleported into a rift are falling {t} — input waits, the turn is not spent
 var RIFT_HALF = 27;      // half the rift's width: centre within this of the cut line = in the hole
 var GOEMON_MIN_LEN = 140; // shortest cut the blade will make
+var GOEMON_MAX_LEN = 5 * 1180 / 12; // longest cut: 5 board cells (grid step is 1180/12 ≈ 98.3)
+var GOEMON_PUSH_DIST = RIFT_HALF + 24; // a foe on the cut is shoved out to this centre distance from the line: clear of the hole, still on its lip
 var atFieldFx = [];      // ATフィールド: {x, y, t0, big} octagonal barrier
 var naruFx = [];         // 成る: {x, y, t0, color} flip burst where a stone promoted
 var comboShot = null;    // 断捨離コンボ: {stoneId, color} armed by a strong flick
@@ -12857,11 +12859,14 @@ function stepPhysics(dt){
     /* 石川五右衛門: a centre inside the rift is in the hole, and
        the hole kills exactly like the fall line — except the
        死亡遊戯 stone (it does not fall this turn, hole or edge),
-       a stone fried this move (it cannot fall this move), and a
-       rider held up on the グングニル shaft */
+       a stone fried this move (it cannot fall this move), a
+       rider held up on the グングニル shaft, and a foe still
+       being shoved out to the lip by the cut that just opened
+       under it (goemonPush, cleared when the slash phase ends;
+       entering the hole after that kills as usual) */
     var inRift = !outsideField && rifts.length &&
                  riftAt(s.x, s.y) && !deathProtected(s) &&
-                 !s.kakiShield && !isSkewered(s);
+                 !s.kakiShield && !isSkewered(s) && !s.goemonPush;
     if (outsideField || inRift){
       /* 死亡遊戯: the flicked stone never falls this turn — not
          mid-hunt, and not from the recoil or momentum after its
@@ -13520,9 +13525,10 @@ function loop(t){
     }
   }
   if (phase === "goemon" || phase === "rift"){
-    /* the cut lands and whoever stands on it falls in; stones
-       teleported into a rift fall the same way. Physics runs so
-       chains, ropes and 100禁の術 judge the fall as usual. */
+    /* the cut lands: foes on it are shoved to the lip, the
+       cutter's own stones on it fall in; stones teleported
+       into a rift fall the same way. Physics runs so chains,
+       ropes and 100禁の術 judge the fall as usual. */
     acc += dt;
     var rh = 1 / 240;
     while (acc >= rh){ stepPhysics(rh); acc -= rh; }
@@ -14096,6 +14102,7 @@ function applyState(msg){
   demeFx = null; cpuDemePreview = null;
   kaguyaFx = null; benFx = null;
   goemonFx = null; cpuGoemonPreview = null; riftSettle = null;
+  stones.forEach(function(s){ s.goemonPush = false; });
   if (Array.isArray(msg.rifts)){
     /* the host's rifts are authoritative: same cuts, same shape */
     rifts = msg.rifts.slice(0, 4).map(function(mr){
@@ -15542,7 +15549,7 @@ function guidanceText(){
       return who + "相手を集める場所をタップ（ドラッグで調整、離すと吸引）";
     if (skillSelect.skillId === "goemon")
       return who + (skillSelect.longPressed
-        ? "指を動かして直線に切ってね（離すと斬る）"
+        ? "指を動かして直線に切ってね（5マスまで・離すと斬る）"
         : "盤面を長押しして切る場所を選んでね");
     if (skillSelect.skillId === "wild"){
       if (!skillSelect.stage) return who + "車にするコマをタップ";
@@ -16398,14 +16405,21 @@ function grantGodHand(color, stone, send){
 /* ---- 石川五右衛門 ----
    Once per MATCH on your own turn: long-press the board, drag,
    and let go — the Zantetsuken cuts one straight rift into the
-   board. It does not spend the turn: the normal flick follows.
+   board, at most 5 cells long however far the finger drags.
+   It does not spend the turn: the normal flick follows.
+   The blade never cuts a foe down directly: a foe standing on
+   the cut is shoved out to the rift's lip as it opens, and only
+   falls if it enters the hole afterwards. The cutter's own
+   stones get no such mercy — one standing on the cut drops in.
    The rift stays for the rest of the round, and any stone whose
    centre enters it falls in and dies exactly as if it had left
    the board, ally or enemy (chain bunches drag, rope partners
    are hauled, 100禁の術 may trade — all in the fall branch of
    stepPhysics). A sealed side cannot draw the blade. Online
-   the cut's endpoints and seed travel, and the host's settled
-   state carries the rifts, so both boards are cut identically. */
+   the cut's endpoints and seed travel, the shove is computed
+   the same way from the same positions on both terminals, and
+   the host's settled state carries the rifts and stones, so
+   both boards end up cut — and shoved — identically. */
 function cleanRiftSegment(x1, y1, x2, y2){
   var vals = [x1, y1, x2, y2];
   for (var i = 0; i < 4; i++)
@@ -16413,9 +16427,32 @@ function cleanRiftSegment(x1, y1, x2, y2){
   function cl(v, max){ return Math.max(0, Math.min(max, v)); }
   var seg = {x1:cl(x1, BOARD_W), y1:cl(y1, BOARD_H),
              x2:cl(x2, BOARD_W), y2:cl(y2, BOARD_H)};
-  if (Math.hypot(seg.x2 - seg.x1, seg.y2 - seg.y1) < GOEMON_MIN_LEN)
-    return null;
+  var dx = seg.x2 - seg.x1, dy = seg.y2 - seg.y1;
+  var len = Math.hypot(dx, dy);
+  if (len < GOEMON_MIN_LEN) return null;
+  if (len > GOEMON_MAX_LEN){
+    /* the blade stops at 5 cells, however far the drag went */
+    seg.x2 = seg.x1 + dx / len * GOEMON_MAX_LEN;
+    seg.y2 = seg.y1 + dy / len * GOEMON_MAX_LEN;
+  }
+  /* whole pixels, so the sender and the receiver cut — and
+     shove — from exactly the same line */
+  seg.x1 = Math.round(seg.x1); seg.y1 = Math.round(seg.y1);
+  seg.x2 = Math.round(seg.x2); seg.y2 = Math.round(seg.y2);
   return seg;
+}
+/* the drag's free end, held to the board and to 5 cells from
+   the long-press anchor, so the preview line stops there too */
+function capGoemonPoint(anchor, p){
+  var x = Math.max(0, Math.min(BOARD_W, p.x));
+  var y = Math.max(0, Math.min(BOARD_H, p.y));
+  var dx = x - anchor.x, dy = y - anchor.y;
+  var len = Math.hypot(dx, dy);
+  if (len > GOEMON_MAX_LEN){
+    x = anchor.x + dx / len * GOEMON_MAX_LEN;
+    y = anchor.y + dy / len * GOEMON_MAX_LEN;
+  }
+  return {x:x, y:y};
 }
 function riftClosest(x, y, r){
   var dx = r.x2 - r.x1, dy = r.y2 - r.y1;
@@ -16432,6 +16469,45 @@ function riftAt(x, y){
   for (var i = 0; i < rifts.length; i++)
     if (riftDist(x, y, rifts[i]) <= RIFT_HALF) return rifts[i];
   return null;
+}
+/* where a foe standing on the cut is shoved to: straight out
+   to the nearest lip of the rift, GOEMON_PUSH_DIST from the
+   line. Dead centre on the blade, it goes to the board-centre
+   side. If that lip hangs off the field or over an older rift,
+   the other lip is used instead — the shove itself never drops
+   anyone. Pure geometry from the stone and the segment, so
+   both terminals online compute the same landing spot. */
+function goemonPushTarget(st, seg){
+  var c = riftClosest(st.x, st.y, seg);
+  var dx = st.x - c.x, dy = st.y - c.y;
+  var dist = Math.hypot(dx, dy);
+  var ux, uy;
+  if (dist > 0.001){
+    ux = dx / dist; uy = dy / dist;
+  } else {
+    var lx = seg.x2 - seg.x1, ly = seg.y2 - seg.y1;
+    var ll = Math.hypot(lx, ly) || 1;
+    ux = -ly / ll; uy = lx / ll;
+    if ((BOARD_W / 2 - c.x) * ux + (BOARD_H / 2 - c.y) * uy < 0){
+      ux = -ux; uy = -uy;
+    }
+  }
+  function spot(sx, sy){
+    return {x:c.x + sx * GOEMON_PUSH_DIST,
+            y:c.y + sy * GOEMON_PUSH_DIST, ux:sx, uy:sy};
+  }
+  function safe(p){
+    /* the landing spot and the short slide after it both stay
+       on the field and out of every older rift */
+    return !fieldOutside(p.x, p.y) && !riftAt(p.x, p.y) &&
+           !riftAt(p.x + p.ux * 18, p.y + p.uy * 18);
+  }
+  var first = spot(ux, uy);
+  if (safe(first)) return first;
+  var second = spot(-ux, -uy);
+  if (safe(second)) return second;
+  var cl = clampToField(first.x, first.y, 2);
+  return {x:cl.x, y:cl.y, ux:ux, uy:uy};
 }
 function riftRand(seed, i){
   var h = (seed ^ Math.imul(i + 1, 2654435761)) >>> 0;
@@ -16480,7 +16556,7 @@ function goemonSound(){
   o2.connect(g2); g2.connect(masterGain);
   o2.start(t + 0.08); o2.stop(t + 0.72);
 }
-function activateGoemon(color, x1, y1, x2, y2, send, seed){
+function activateGoemon(color, x1, y1, x2, y2, send, seed, remotePushes){
   if (phase !== "aim" || turn !== color || renseiState) return false;
   if (kakiSealed[color]) return false;
   if (skillUsesLeft(color, "goemon") <= 0) return false;
@@ -16488,6 +16564,51 @@ function activateGoemon(color, x1, y1, x2, y2, send, seed){
   if (!seg) return false;
   skillUses[color].goemon++;
   skillSelect = null; aiming = null; cpuGoemonPreview = null;
+  /* foes standing on the cut are not cut down: as the rift
+     opens they are shoved out to its lip (updateGoemon slides
+     them there; goemonPush holds the hole off them meanwhile).
+     Targets are read before the rift joins rifts, exactly as
+     the preview showed them. Online the cutter's landing spots
+     travel with the cut (remotePushes), so the shove lands
+     identically on both terminals even if a stone had drifted
+     a hair; a foe the cutter did not shove is never dropped
+     here either. The cutter's own stones on the line are
+     sucked toward its heart and drop in as before. */
+  var given = null;
+  if (Array.isArray(remotePushes)){
+    given = {};
+    remotePushes.slice(0, 10).forEach(function(p){
+      if (p && typeof p.id === "string" &&
+          typeof p.x === "number" && isFinite(p.x) &&
+          typeof p.y === "number" && isFinite(p.y))
+        given[p.id] = {
+          x:Math.max(0, Math.min(BOARD_W, p.x)),
+          y:Math.max(0, Math.min(BOARD_H, p.y))};
+    });
+  }
+  var pushes = [];
+  stones.forEach(function(st){
+    if (!st.alive) return;
+    var inBand = riftDist(st.x, st.y, seg) <= RIFT_HALF;
+    if (st.color !== color){
+      if (given ? given[st.id] : inBand){
+        var tgt = goemonPushTarget(st, seg);
+        var land = given ? given[st.id] : tgt;
+        st.goemonPush = true;
+        st.vx = 0; st.vy = 0;
+        pushes.push({id:st.id, x0:st.x, y0:st.y,
+                     x1:Math.round(land.x), y1:Math.round(land.y),
+                     ux:tgt.ux, uy:tgt.uy, done:false});
+      } else if (given && inBand){
+        st.goemonPush = true; // not shoved by the cutter: not dropped here
+      }
+    } else if (inBand) {
+      var c = riftClosest(st.x, st.y, seg);
+      var dx = c.x - st.x, dy = c.y - st.y;
+      var dist = Math.hypot(dx, dy);
+      if (dist > 4){ st.vx = dx / dist * 150; st.vy = dy / dist * 150; }
+    }
+  });
   var rift = {x1:seg.x1, y1:seg.y1, x2:seg.x2, y2:seg.y2,
               owner:color,
               seed:(typeof seed === "number" && isFinite(seed))
@@ -16497,23 +16618,16 @@ function activateGoemon(color, x1, y1, x2, y2, send, seed){
   goemonFx = {color:color, x1:seg.x1, y1:seg.y1,
               x2:seg.x2, y2:seg.y2, t:0,
               dur:reducedMotion ? 0.55 : 1.05,
-              riftIndex:rifts.length - 1};
+              riftIndex:rifts.length - 1, pushes:pushes};
   phase = "goemon"; // slash first, then the normal flick turn
-  /* whoever stands on the cut is sucked toward its heart as
-     the ground opens under them (stepPhysics drops them) */
-  stones.forEach(function(st){
-    if (!st.alive || riftDist(st.x, st.y, rift) > RIFT_HALF) return;
-    var c = riftClosest(st.x, st.y, rift);
-    var dx = c.x - st.x, dy = c.y - st.y;
-    var dist = Math.hypot(dx, dy);
-    if (dist > 4){ st.vx = dx / dist * 150; st.vy = dy / dist * 150; }
-  });
   if (send && isOnline() && conn && conn.open)
     conn.send({type:"goemon", round:roundNum,
                shots:shotsTaken[color],
-               x1:Math.round(seg.x1), y1:Math.round(seg.y1),
-               x2:Math.round(seg.x2), y2:Math.round(seg.y2),
-               seed:rift.seed});
+               x1:seg.x1, y1:seg.y1, x2:seg.x2, y2:seg.y2,
+               seed:rift.seed,
+               pushes:pushes.map(function(p){
+                 return {id:p.id, x:p.x1, y:p.y1};
+               })});
   goemonSound();
   if (!reducedMotion)
     shakeFx = {t0:performance.now(), mag:0.85,
@@ -16529,6 +16643,9 @@ function activateGoemon(color, x1, y1, x2, y2, send, seed){
    while they fall — the turn itself is never spent here */
 function endRiftPhase(){
   goemonFx = null; riftSettle = null;
+  /* the shove is over: from here the hole judges everyone
+     alike, pushed foes included */
+  stones.forEach(function(st){ st.goemonPush = false; });
   if (aliveCount("black") === 0 || aliveCount("white") === 0){
     finishTurn(); // the rift itself decided the round
     if (mode === "host" && conn && conn.open) sendHostState();
@@ -16545,10 +16662,37 @@ function endRiftPhase(){
 }
 function updateGoemon(dt){
   if (!goemonFx){
-    if (phase === "goemon"){ phase = "aim"; updateStatus(); }
+    if (phase === "goemon"){
+      stones.forEach(function(st){ st.goemonPush = false; });
+      phase = "aim"; updateStatus();
+    }
     return;
   }
   goemonFx.t += dt;
+  /* the shove: foes on the cut slide out to the rift's lip as
+     the blade passes, then coast a step further and settle
+     beside the hole. The coast is sized to the room left, so
+     it never carries anyone off the fall line by itself. */
+  (goemonFx.pushes || []).forEach(function(p){
+    if (p.done) return;
+    var st = stoneById(p.id);
+    if (!st || !st.alive){ p.done = true; return; }
+    var q = reducedMotion ? 1
+      : Math.max(0, Math.min(1, (goemonFx.t - 0.1) / 0.28));
+    var e = 1 - (1 - q) * (1 - q); // ease out
+    st.x = p.x0 + (p.x1 - p.x0) * e;
+    st.y = p.y0 + (p.y1 - p.y0) * e;
+    st.vx = 0; st.vy = 0;
+    if (q >= 1){
+      p.done = true;
+      var room = fieldEdgeDist(p.x1, p.y1);
+      var coast = Math.min(130,
+        Math.sqrt(2 * FRICTION_DECEL * Math.max(0, room - 6)));
+      st.vx = p.ux * coast; st.vy = p.uy * coast;
+      dustFx.push({x:p.x1, y:p.y1, t0:performance.now(), r:18});
+      if (dustFx.length > 40) dustFx.shift();
+    }
+  });
   var falling = stones.some(function(st){ return st.falling; });
   if (goemonFx.t >= goemonFx.dur &&
       (!falling || goemonFx.t >= goemonFx.dur + 0.9))
@@ -16560,7 +16704,7 @@ function maybeRiftSettle(){
     return st.alive && riftAt(st.x, st.y) &&
            !deathProtected(st) && !st.kakiShield &&
            !(st.airT > 0) && !st.driving && !isOdmStone(st) &&
-           !isSkewered(st);
+           !isSkewered(st) && !st.goemonPush;
   });
   if (!doomed) return false;
   phase = "rift";
@@ -16658,11 +16802,12 @@ function drawRifts(t){
     ctx.lineCap = "round"; ctx.stroke();
   });
 }
-/* choosing the cut: the held anchor, the straight line, the
-   rift-to-be as a dark band, and red rings on whoever would
-   fall in if you let go now */
+/* choosing the cut: the held anchor, the straight line (never
+   past 5 cells), the rift-to-be as a dark band, an orange ring
+   and landing ghost on each foe who would be shoved to the
+   lip, and a red ring on your own stones, who would fall in */
 function drawGoemonSelect(t){
-  var seg = null, pink = false;
+  var seg = null, pink = false, cutter = turn;
   if (skillSelect && skillSelect.skillId === "goemon" &&
       phase === "aim"){
     if (skillSelect.longPressed && skillSelect.cutStart)
@@ -16687,7 +16832,7 @@ function drawGoemonSelect(t){
       return;
     }
   } else if (cpuGoemonPreview){
-    seg = cpuGoemonPreview; pink = true;
+    seg = cpuGoemonPreview; pink = true; cutter = "white";
   }
   if (!seg) return;
   var dx = seg.x2 - seg.x1, dy = seg.y2 - seg.y1;
@@ -16718,15 +16863,33 @@ function drawGoemonSelect(t){
     ctx.fillStyle = "#f6c945"; ctx.fill();
     ctx.strokeStyle = "#25304a"; ctx.lineWidth = 4; ctx.stroke();
   });
-  /* whoever stands in the band would fall: ring them red */
+  /* whoever stands in the band: a foe is shoved to the lip
+     (orange ring, dashed ghost where it would land), the
+     cutter's own stone falls in (red ring) */
   var probe = {x1:seg.x1, y1:seg.y1, x2:seg.x2, y2:seg.y2};
   stones.forEach(function(st){
     if (!st.alive || riftDist(st.x, st.y, probe) > RIFT_HALF)
       return;
-    ctx.beginPath();
-    ctx.arc(st.x, st.y, (st.r || R) + 13, 0, 6.29);
-    ctx.strokeStyle = "rgba(217,53,44,.95)"; ctx.lineWidth = 5;
-    ctx.stroke();
+    if (st.color !== cutter){
+      var tgt = goemonPushTarget(st, probe);
+      ctx.beginPath();
+      ctx.moveTo(st.x, st.y); ctx.lineTo(tgt.x, tgt.y);
+      ctx.strokeStyle = "rgba(245,158,11,.85)"; ctx.lineWidth = 4;
+      ctx.setLineDash([8, 8]); ctx.stroke(); ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.arc(tgt.x, tgt.y, st.r || R, 0, 6.29);
+      ctx.strokeStyle = "rgba(245,158,11,.9)"; ctx.lineWidth = 4;
+      ctx.setLineDash([10, 8]); ctx.stroke(); ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.arc(st.x, st.y, (st.r || R) + 13, 0, 6.29);
+      ctx.strokeStyle = "rgba(245,158,11,.95)"; ctx.lineWidth = 5;
+      ctx.stroke();
+    } else {
+      ctx.beginPath();
+      ctx.arc(st.x, st.y, (st.r || R) + 13, 0, 6.29);
+      ctx.strokeStyle = "rgba(217,53,44,.95)"; ctx.lineWidth = 5;
+      ctx.stroke();
+    }
   });
   ctx.restore();
   if (pink)
@@ -18826,10 +18989,12 @@ function applyRemoteSkillAction(msg, sender){
   }
   if (msg.type === "goemon"){
     if (phase !== "aim" || turn !== sender) return false;
-    /* the cut's endpoints and seed travel, so the rift opens
-       in exactly the same place and shape on both terminals */
+    /* the cut's endpoints, seed and shove landing spots travel,
+       so the rift opens in exactly the same place and shape —
+       and every foe on it lands in the same spot — on both
+       terminals */
     activateGoemon(sender, msg.x1, msg.y1, msg.x2, msg.y2,
-                   false, msg.seed);
+                   false, msg.seed, msg.pushes);
     return true;
   }
   if (msg.type === "odm"){
@@ -19342,11 +19507,14 @@ function cpuSlow(plan){
   return true;
 }
 /* 石川五右衛門: once per match, so the CPU only draws when the
-   cut pays — a foe standing on the line drops in at once, and
-   the rift keeps threatening whoever must cross it afterwards.
+   cut pays — foes standing on the line are shoved to the
+   rift's lip where the flick that follows can drop them in,
+   and the rift keeps threatening whoever must cross it after.
    Lines through one foe at every angle and through foe pairs
-   are scored: foes in the band count most, allies in it veto,
-   and a long cut near many foes earns barrier value. */
+   are scored: foes in the band count most, allies in it veto
+   (they would fall in), and a cut near many foes earns
+   barrier value. Every line is judged at its capped 5-cell
+   length, exactly as it would land. */
 function cpuGoemonPlan(){
   var mine = stones.filter(function(st){
     return st.alive && st.color === "white";
@@ -19371,9 +19539,9 @@ function cpuGoemonPlan(){
       else if (d < 130) allyNear++;
     });
     var len = Math.hypot(seg.x2 - seg.x1, seg.y2 - seg.y1);
-    var score = foeIn * 3 - allyIn * 3.6 + foeNear * 0.32 -
+    var score = foeIn * 2 - allyIn * 3.6 + foeNear * 0.32 -
                 allyNear * 0.3 + len / 1600 + Math.random() * 0.12;
-    if (foeIn >= 2) score += 1.2; // a double cut is the dream
+    if (foeIn >= 2) score += 0.8; // two foes on the lip at once
     if (!best || score > best.score)
       best = {x1:seg.x1, y1:seg.y1, x2:seg.x2, y2:seg.y2,
               score:score, foeIn:foeIn, allyIn:allyIn};
@@ -19382,8 +19550,9 @@ function cpuGoemonPlan(){
     for (var a = 0; a < 12; a++){
       var ang = a * Math.PI / 12;
       var ux = Math.cos(ang), uy = Math.sin(ang);
-      judge(f.x - ux * 330, f.y - uy * 330,
-            f.x + ux * 330, f.y + uy * 330);
+      var half = GOEMON_MAX_LEN / 2; // centred on the foe, 5 cells end to end
+      judge(f.x - ux * half, f.y - uy * half,
+            f.x + ux * half, f.y + uy * half);
     }
   });
   for (var i = 0; i < foes.length; i++)
@@ -19391,8 +19560,8 @@ function cpuGoemonPlan(){
       var f1 = foes[i], f2 = foes[j];
       var dx = f2.x - f1.x, dy = f2.y - f1.y;
       var d = Math.hypot(dx, dy) || 1;
-      judge(f1.x - dx / d * 190, f1.y - dy / d * 190,
-            f2.x + dx / d * 190, f2.y + dy / d * 190);
+      judge(f1.x - dx / d * 120, f1.y - dy / d * 120,
+            f2.x + dx / d * 120, f2.y + dy / d * 120);
     }
   return best;
 }
@@ -20335,10 +20504,9 @@ canvas.addEventListener("pointermove", function(e){
       skillSelect.dragging && e.pointerId === skillSelect.pointerId){
     var gmp = toBoard(e);
     if (skillSelect.longPressed){
-      /* the cut is always the straight line from the anchor */
-      skillSelect.cutEnd = {
-        x:Math.max(0, Math.min(BOARD_W, gmp.x)),
-        y:Math.max(0, Math.min(BOARD_H, gmp.y))};
+      /* the cut is always the straight line from the anchor,
+         and it stops at 5 cells however far the finger goes */
+      skillSelect.cutEnd = capGoemonPoint(skillSelect.cutStart, gmp);
     } else {
       skillSelect.pressPoint = gmp; // anchor follows until it locks
     }
