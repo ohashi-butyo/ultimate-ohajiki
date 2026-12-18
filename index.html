@@ -4334,6 +4334,10 @@ function launchOdm(color, stone, ux, uy, pull, opts){
     speed = odmLaunchSpeed(stone, pull);
     decay = odmDecay(stone, pull);
   }
+  /* ゴットハンド: launched in this direction, so this is the
+     stone's front and the golden hand moves over to that side;
+     online the exact launch vector travels, so both agree */
+  setGodHandDir(stone, ux, uy);
   skillUses[color].odm++;
   shotsTaken[color]++;
   lastShooter = color;
@@ -7369,6 +7373,7 @@ function makeStone(id, color, x, y, isChild){
           fallDur:0.42, chainDrag:null,
           angle:0, spin:0, child:!!isChild,
           kaki:false, kakiPower:false, kakiShield:false, atfield:false, godHand:false,
+          godHandDx:0, godHandDy:0, // last shot direction = its front (0,0: never shot)
           comboDoomed:false, airT:0, airDur:0,
           naruCandidate:false, promoted:false,
           hp:null, hpHurtT:0, slowed:false, slowTrail:[], chainAnchorStep:0,
@@ -13599,6 +13604,11 @@ function fire(stone, vx, vy, fromRemote, opts){
     vx = deviated.vx; vy = deviated.vy;
     if (deviated.dev) suikenLaunchFx(stone, vx, vy, deviated.dev);
   }
+  /* ゴットハンド: the direction this stone was just shot in is
+     its front now — the golden hand moves over to that side.
+     The final (post-酔拳) velocity is what travels online, so
+     both terminals face the hand the same way. */
+  setGodHandDir(stone, vx, vy);
   if (slowFired && Math.hypot(vx, vy) > 0){
     var slowSpd = Math.hypot(vx, vy);
     fireSlowBeam(stone, vx / slowSpd, vy / slowSpd);
@@ -13855,6 +13865,7 @@ function sendHostState(){
     stones:stones.map(function(s){ return {id:s.id, x:s.x, y:s.y, alive:s.alive,
       color:s.color, kaki:!!s.kaki, kakiPower:!!s.kakiPower,
       atfield:!!s.atfield, godHand:!!s.godHand,
+      godHandDx:s.godHandDx || 0, godHandDy:s.godHandDy || 0,
       naruCandidate:!!s.naruCandidate,
       hp:s.hp, promoted:!!s.promoted, slowed:!!s.slowed,
       batPower:s.batPower || 0}; })});
@@ -14050,6 +14061,16 @@ function applyState(msg){
     if (typeof ms.kakiPower === "boolean") s.kakiPower = ms.kakiPower;
     if (typeof ms.atfield === "boolean") s.atfield = ms.atfield;
     if (typeof ms.godHand === "boolean") s.godHand = ms.godHand;
+    /* ゴットハンド: the host's facing is authoritative, so the
+       hand stands on the same side on both terminals */
+    if (typeof ms.godHandDx === "number" && isFinite(ms.godHandDx) &&
+        typeof ms.godHandDy === "number" && isFinite(ms.godHandDy)){
+      var ghLen = Math.hypot(ms.godHandDx, ms.godHandDy);
+      if (ghLen > 0.001){
+        s.godHandDx = ms.godHandDx / ghLen;
+        s.godHandDy = ms.godHandDy / ghLen;
+      } else { s.godHandDx = 0; s.godHandDy = 0; }
+    }
     if (typeof ms.naruCandidate === "boolean")
       s.naruCandidate = ms.naruCandidate;
     if (typeof ms.promoted === "boolean" && s.promoted !== ms.promoted){
@@ -15555,7 +15576,7 @@ function guidanceText(){
   if (phase === "aim" && stones.some(function(s){
         return s.color === other(turn) && godHandActive(s);
       }))
-    return "ゴットハンド：正面から当たっても跳ね返される（横・後ろは通常通り）";
+    return "ゴットハンド：手のある正面から当たっても跳ね返される（横・後ろは通常通り）";
   if (phase === "aim" && hasSkill(turn, "ryu"))
     return "龍の舞：大きく回ってからまっすぐ飛ぶ";
   if (phase === "aim" && hasSkill(turn, "bat"))
@@ -16267,26 +16288,47 @@ function grantAtField(color, stone, send){
 }
 /* ---- ゴットハンド ----
    Raise a huge glowing golden goalkeeper's hand in front of one
-   ally (the opponent's side) for the rest of the round. It does
-   not spend the turn: flick as normal afterwards. An enemy stone
-   or attack that runs into the hand from the front rebounds off
-   it and the guarded stone does not move at all; hits from the
-   side or behind land as usual. A fried stone cannot wear it,
-   being fried strips it away, and while カキフライ has sealed
-   the side the hand will not come out (and a raised hand goes
-   inert). Online the chosen stone id travels with the action and
-   the host's settled state carries the flag, so both terminals
-   guard the same stone. */
-function godHandDir(color){
-  /* black starts at the bottom, so its front faces up the board */
-  return color === "black" ? {x:0, y:-1} : {x:0, y:1};
+   ally for the rest of the round. The stone's front is the
+   direction it was last shot in: every flick of that stone
+   re-aims the hand to that shot's direction, and the hand moves
+   over to that side (a stone never shot yet faces the opponent).
+   It does not spend the turn: flick as normal afterwards. An
+   enemy stone or attack that runs into the hand from the front
+   rebounds off it and the guarded stone does not move at all;
+   hits from the side or behind land as usual. A fried stone
+   cannot wear it, being fried strips it away, and while
+   カキフライ has sealed the side the hand will not come out
+   (and a raised hand goes inert). Online the chosen stone id
+   travels with the action, every shot's velocity already
+   travels with the shot (so both terminals re-aim the hand the
+   same way), and the host's settled state carries the flag and
+   the facing, so both terminals guard the same stone the same
+   way. */
+function godHandDir(s){
+  var dx = s && typeof s.godHandDx === "number" ? s.godHandDx : 0;
+  var dy = s && typeof s.godHandDy === "number" ? s.godHandDy : 0;
+  var len = Math.hypot(dx, dy);
+  if (len > 0.001) return {x:dx / len, y:dy / len};
+  /* never shot yet: black starts at the bottom, so its front
+     faces up the board toward the opponent */
+  return s && s.color === "white" ? {x:0, y:1} : {x:0, y:-1};
+}
+/* the direction this stone was just shot in becomes its front;
+   recorded on every flick, hand or no hand, so a hand raised
+   later already stands on the last shot's side */
+function setGodHandDir(stone, vx, vy){
+  if (!stone) return;
+  var len = Math.hypot(vx, vy);
+  if (!(len > 0) || !isFinite(len)) return;
+  stone.godHandDx = vx / len;
+  stone.godHandDy = vy / len;
 }
 function godHandActive(s){
   return !!(s && s.alive && s.godHand && !s.kaki &&
             !kakiSealed[s.color]);
 }
 function godHandPos(s){
-  var f = godHandDir(s.color);
+  var f = godHandDir(s);
   var dist = (s.r || R) + 46;
   return {x:s.x + f.x * dist, y:s.y + f.y * dist, fx:f.x, fy:f.y,
           r:60};
@@ -16295,7 +16337,7 @@ function godHandPos(s){
    backward arrived from the front, where the hand stands */
 function godHandBlocksDir(s, attackerColor, knockX, knockY){
   if (!godHandActive(s) || attackerColor === s.color) return false;
-  var f = godHandDir(s.color);
+  var f = godHandDir(s);
   var len = Math.hypot(knockX, knockY) || 1;
   return (knockX * f.x + knockY * f.y) / len < -0.25;
 }
