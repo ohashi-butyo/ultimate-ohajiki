@@ -106,9 +106,10 @@
      badge sits beside them, so both players can see it is live */
   .heldSkill.comboPart{border-color:#d9352c;
     box-shadow:0 0 0 1.5px #f0b429, 0 0 8px rgba(217,53,44,.8);}
-  /* あべこべ: the icon itself carries the switch state for both
-     players — dim and grey while off, teal-lit with an ON sash
-     while the inversion is live */
+  /* あべこべ: the icon carries the switch state for its owner
+     only — dim and grey while off, teal-lit with an ON sash
+     while live. The opponent's icon stays plain: holding the
+     skill is public, the switch state is not. */
   .heldSkill.abekobeOff{opacity:.45; filter:grayscale(.75);}
   .heldSkill.abekobeOn{border-color:#0d9488;
     box-shadow:0 0 0 1.5px #5eead4, 0 0 10px rgba(20,184,166,.85);}
@@ -2086,13 +2087,19 @@ var SKILLS = [
    desc:"次の相手のターンまで自分の駒の場所を見えなくする。闇より出でて闇より黒く、その穢れを禊ぎ祓え。"},
   {id:"deathgame", name:"死亡遊戯", rarity:"epic", weight:3.5,
    tag:"自分の番に発動｜1ラウンド1回",
-   desc:"必ず相手の駒に命中する。俺からは逃げられない。"},
+   desc:"相手の駒1個に必ず命中する。命中した後は他の駒に当たらず、自分の駒はそのターン落ちない。俺からは逃げられない。"},
   {id:"abekobe", name:"あべこべ", rarity:"epic", weight:3.5,
    tag:"自分のターンにオンオフ切替",
    desc:"オンにすると、自分に対する攻撃は強いほど弱く、弱いほど強くなる。"},
   {id:"sukuna", name:"宿儺の器", rarity:"epic", weight:3.5,
    tag:"自分の番に発動｜1ラウンド1回",
-   desc:"盤面ランダムな位置に当たり判定のない赤い指を3本配置する。自分の駒が触れると回収し、全て集めると集めたターンの終わりに伏魔御厨子を放つ。伏魔御厨子は盤面に素早く20回の斬撃が飛び交う。当たったらノックバック。"},
+   desc:"盤面ランダムな位置に当たり判定のない赤い指を3本配置する。自分の駒が触れると回収し、全て集めると集めたターンの終わりに伏魔御厨子を放つ。伏魔御厨子は盤面に素早く2回切る斬撃を40回放つ。当たったらノックバック。"},
+  {id:"godhand", name:"ゴットハンド", rarity:"epic", weight:3.5,
+   tag:"自分の番に発動｜1ラウンド1回",
+   desc:"コマの前方に金の手を出す。この手に当たってもコマは微動だにしない。サッカーやろうぜ。"},
+  {id:"goemon", name:"石川五右衛門", rarity:"epic", weight:3.5,
+   tag:"自分の番に発動｜1試合1回",
+   desc:"盤面を切り裂き、切ったところを裂け目にする。場所を長押しで選択する。直線でしか切れない。穴に落ちたら壁と同じように死ぬ。『つまらぬ物を切ってしまった…。』"},
   /* 天鳳 never comes from the weighted pool: drawOffers rolls it
      separately at exactly 0.001% for every single offer slot */
   {id:"tenhou", name:"天鳳", rarity:"legend", weight:0,
@@ -2660,6 +2667,44 @@ function skillArt(id){
       '<path d="M42 52 l4 6 l-4 6 M70 48 l4 6 l-4 6 M95 58 l3.4 5 l-3.4 5" fill="none" stroke="#111827" stroke-width="2.8" stroke-linecap="round"/>' +
       me(20, 70, 11) + foe(114, 70, 10) +
       burst(70, 8, 8, "#ef4444") + burst(118, 16, 7, "#fca5a5"),
+    /* ゴットハンド: a huge glowing golden goalkeeper's hand in
+       front of your stone; the foe's shot smacks into the palm
+       and rebounds away, a soccer ball waiting beside it */
+    godhand:
+      '<path d="M66 44 L14 8 M66 44 L40 4 M66 44 L92 4 M66 44 L118 8 M66 44 L126 40 M66 44 L6 40" stroke="rgba(246,201,69,.5)" stroke-width="4" stroke-linecap="round"/>' +
+      me(22, 72, 12) +
+      '<g stroke="' + ink + '" stroke-width="3.2" stroke-linejoin="round">' +
+      '<rect x="36" y="18" width="13" height="34" rx="6.5" fill="#f5b93c"/>' +
+      '<rect x="51" y="10" width="13" height="42" rx="6.5" fill="#ffd34d"/>' +
+      '<rect x="66" y="13" width="13" height="39" rx="6.5" fill="#f6c945"/>' +
+      '<rect x="81" y="21" width="12" height="31" rx="6" fill="#f5b93c"/>' +
+      '<path d="M34 48 Q34 38 46 38 L84 38 Q96 38 96 50 L94 74 Q93 84 82 84 L48 84 Q37 84 36 74 Z" fill="#f6c945"/>' +
+      '<path d="M37 56 Q22 52 20 42 Q19 34 27 35 Q36 37 40 47 Z" fill="#ffd34d"/></g>' +
+      '<path d="M46 52 Q65 44 84 52 M48 66 Q65 59 82 66" fill="none" stroke="#b5761f" stroke-width="3" stroke-linecap="round"/>' +
+      '<ellipse cx="56" cy="48" rx="13" ry="6" fill="rgba(255,255,255,.55)" transform="rotate(-18 56 48)"/>' +
+      foe(114, 24, 11) +
+      arrow(104, 32, 95, 40, "#d9534a", 3.6) +
+      arrow(104, 20, 118, 8, "#17b26a", 4) +
+      burst(97, 44, 10, "#f6c945") +
+      '<circle cx="112" cy="72" r="13" fill="#ffffff" stroke="' + ink + '" stroke-width="3"/>' +
+      '<path d="M112 64 l5 4 l-2 6 h-6 l-2 -6 Z" fill="' + ink + '"/>' +
+      '<path d="M112 64 V60 M117 68 l5 -2 M115 74 l4 4 M109 74 l-4 4 M107 68 l-5 -2" stroke="' + ink + '" stroke-width="2.2"/>',
+    /* 石川五右衛門: the Zantetsuken comes down from the corner and
+       the board itself splits along a jagged black rift — the foe
+       standing on the cut drops in, your own stone keeps clear */
+    goemon:
+      '<path d="M10 82 L44 58 L40 50 L74 30 L70 22 L104 6 L112 12 L80 34 L86 40 L52 62 L58 68 L24 88 Z" fill="#191423" stroke="' + ink + '" stroke-width="3" stroke-linejoin="round"/>' +
+      '<path d="M14 84 L108 10" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>' +
+      '<path d="M30 66 L22 78 M56 44 L48 58 M84 26 L78 38" stroke="#191423" stroke-width="3" stroke-linecap="round"/>' +
+      '<path d="M128 2 L86 30 L80 22 L116 0 Z" fill="#e8eef4" stroke="' + ink + '" stroke-width="2.6" stroke-linejoin="round"/>' +
+      '<path d="M124 4 L88 27" stroke="#9fb4c4" stroke-width="2.4" stroke-linecap="round"/>' +
+      '<circle cx="118" cy="8" r="6" fill="#f6c945" stroke="' + ink + '" stroke-width="2.6"/>' +
+      '<path d="M122 4 L132 0" stroke="#3a2a4a" stroke-width="7" stroke-linecap="round"/>' +
+      me(28, 28, 13) +
+      foe(66, 52, 12) +
+      arrow(78, 62, 84, 76, "#d9534a", 3.8) +
+      burst(96, 20, 10, "#f6c945") +
+      burst(24, 70, 7, "#fca5a5"),
     /* 天鳳: a golden phoenix spreads its wings over the board and
        the round is decided before a single stone is flicked */
     tenhou:
@@ -2699,10 +2744,11 @@ var kinSwapFx = [];    // 100禁の術: forbidden-sign flash at both ends of a s
 var kinFalls = {black:0, white:0}; // 100禁の術: eligible falls this round, per colour
 /* active skills, fired from the board on your own turn, once per
    round each: ハンマー投げ / 人体錬成 / カキフライ.
-   律する小指の鎖 alone is once per MATCH: its count in skillUses
-   survives resetStones (the next round) and is only cleared by
-   startGame when a new match (or a fresh trial) begins. */
-var skillUses = freshSkillUses(); // uses spent, per colour (chain: this match)
+   律する小指の鎖 and 石川五右衛門 alone are once per MATCH: their
+   counts in skillUses survive resetStones (the next round) and
+   are only cleared by startGame when a new match (or a fresh
+   trial) begins. */
+var skillUses = freshSkillUses(); // uses spent, per colour (chain / goemon: this match)
 var skillSelect = null;  // choosing stones: {skillId, stage, firstId, hint}
 var hammer = null;       // spinning: {color, axisId, spinnerId, cx, cy,
                          //  radius, angle, total, controller, cpuTargetTotal, lastRot}
@@ -2790,7 +2836,7 @@ var benFx = null;        // ベんっ shuffle in progress: {color, t, dur, moves
 var tobari = null;       // 帳: {color, memory:{id:{x,y}}, turnsLeft} — the barrier is up; memory is where the CPU last saw the hidden stones, turnsLeft counts opponent turns still to finish (2 at activation)
 var tobariFx = null;     // 帳 chant pop: {color, t0}
 var deathArmed = null;   // 死亡遊戯: {color, stoneId} chosen, awaiting the flick
-var deathShot = null;    // the homing stone in flight {stoneId, color, targetId, hitSpeed, travelSpeed, age, trail}
+var deathShot = null;    // the homing stone {stoneId, color, targetId, hitSpeed, travelSpeed, age, trail, hitDone} — kept until the turn ends, even after the hit lands
 var deathFx = [];        // 死亡遊戯 lock-on / hit pops {x, y, t0, text}
 var abekobeOn = {black:false, white:false}; // あべこべ switch, per colour, off at round start
 var abekobeFx = [];      // あべこべ toggle / inversion pops {x, y, t0, text}
@@ -2804,6 +2850,13 @@ var sukunaFx = [];       // finger collect pops {x, y, t0, text}
 var cpuAbekobeKey = "";  // CPU あべこべ decision already made for this turn
 var slowFx = [];         // ノロノロビーム: {x, y, ux, uy, len, hits, t0}
 var odmGasFx = [];       // gas puffs behind the flying stone {x, y, vx, vy, r, t0}
+var godHandFx = [];      // ゴットハンド: {x, y, t0, text} grant / save pops
+var rifts = [];          // 石川五右衛門: straight rifts cut into the board {x1, y1, x2, y2, owner, seed} — they stay for the round, and a stone whose centre enters one falls in and dies, ally or enemy
+var goemonFx = null;     // the slash itself {color, x1, y1, x2, y2, t, dur, riftIndex}
+var cpuGoemonPreview = null; // CPU's chosen cut line, telegraphed before it lands {x1, y1, x2, y2}
+var riftSettle = null;   // stones teleported into a rift are falling {t} — input waits, the turn is not spent
+var RIFT_HALF = 27;      // half the rift's width: centre within this of the cut line = in the hole
+var GOEMON_MIN_LEN = 140; // shortest cut the blade will make
 var atFieldFx = [];      // ATフィールド: {x, y, t0, big} octagonal barrier
 var naruFx = [];         // 成る: {x, y, t0, color} flip burst where a stone promoted
 var comboShot = null;    // 断捨離コンボ: {stoneId, color} armed by a strong flick
@@ -2816,12 +2869,13 @@ var revealTimer = null;
 var pendingShot = null;
 
 function freshSkillUses(){
-  return {black:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0},
-          white:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0}};
+  return {black:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, goemon:0},
+          white:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, goemon:0}};
 }
 function skillUsesLeft(color, id){
-  /* once per round, however many stacks are held — except chain,
-     whose count is kept across rounds, so once per match */
+  /* once per round, however many stacks are held — except chain
+     and goemon, whose counts are kept across rounds, so once
+     per match */
   return skillCount(color, id) > 0 && !(skillUses[color][id] || 0) ? 1 : 0;
 }
 function skillCount(color, id){
@@ -2901,6 +2955,8 @@ function tryKinSwap(s){
   var pool = stones.filter(function(o){
     return o.alive && o.color !== s.color && !o.kaki && !o.driving &&
            !(o.airT > 0) && !isRyuOrbiting(o) && !isSpearMember(o) &&
+           !(deathShot && o.id === deathShot.stoneId) &&
+           !riftAt(o.x, o.y) &&
            fieldContains(o.x, o.y, 0);
   });
   if (!pool.length) return false; // nobody to trade with: no draw spent
@@ -4414,8 +4470,10 @@ function updateOdm(dt){
     if (o.airT > 0 || isRyuOrbiting(o)) continue;
     odm.contacts[o.id] = true;
     if (o.kaki) continue; // fried: the swords find nothing to cut
-    if (o.atfield){
-      triggerAtField(o);
+    if (o.atfield ||
+        godHandBlocksDir(o, stone.color, odm.ux, odm.uy)){
+      if (o.atfield) triggerAtField(o);
+      else godHandBlockFx(o);
       var nx = -dx / (d || 1), ny = -dy / (d || 1); // enemy -> flyer
       var dot = odm.ux * nx + odm.uy * ny;
       odm.ux -= 2 * dot * nx;
@@ -4445,6 +4503,7 @@ function updateOdm(dt){
       o.kakiShield = true;
       o.kakiPower = false;
       o.atfield = false;
+      o.godHand = false; // fried: the golden hand is stripped away
       o.hp = null;
       o.naruCandidate = false;
       o.promoted = false;
@@ -4970,6 +5029,17 @@ function chainEscaping(s){
    Returns false when s is not chained to anyone, so the caller
    falls back to the ordinary single-stone fall. */
 function chainGroupFall(trigger){
+  /* 死亡遊戯: the flicked stone never falls this turn, chain or
+     no chain. If it is the trigger, its links simply break and
+     it stays; if it is only connected to the falling bunch, it
+     is cut loose first and the rest fall without it. */
+  if (deathProtected(trigger)){ severChainsFor(trigger); return true; }
+  if (deathShot){
+    var deathStone = stoneById(deathShot.stoneId);
+    if (deathStone && chainComponent(trigger).stones.some(function(s){
+          return s.id === deathStone.id;
+        })) severChainsFor(deathStone);
+  }
   var comp = chainComponent(trigger);
   if (comp.stones.length < 2) return false;
   var group = comp.stones;
@@ -5736,9 +5806,17 @@ function applyTelepathyAim(msg, sender){
 
 /* ================= 死亡遊戯 / あべこべ / 宿儺の器 =================
    死亡遊戯: choose a stone and flick it any way you like — the
-   stone bends its path and always strikes the enemy nearest to
-   the flicked direction (smallest angle, then closest). Pull
-   strength alone sets how hard the hit lands. Fried enemies are
+   stone bends its path and always strikes exactly one enemy:
+   the one nearest to the flicked direction (smallest angle,
+   then closest), locked at the flick and never swapped for
+   another. On the way it passes through every other stone,
+   ally or enemy, so nothing can stop it short. Pull strength
+   alone sets how hard the hit lands. After that one hit the
+   stone touches nobody else for the rest of the turn — it
+   passes through every stone, the target included — and it
+   cannot fall that turn either: however hard the recoil or
+   the momentum carries it, it clings to the fall line and
+   stays on the board until the turn ends. Fried enemies are
    never targeted, a fried stone cannot carry it, and while
    カキフライ has sealed the side it cannot be armed at all. An
    ATフィールド target spends its barrier and bounces the stone
@@ -5753,7 +5831,7 @@ function applyTelepathyAim(msg, sender){
    宿儺の器: three cursed red fingers appear at random spots
    (no collision — stones pass over them). Only the owner's
    non-fried stones collect them; at the end of the turn the
-   third is taken, 伏魔御厨子 opens and twenty slashes tear
+   third is taken, 伏魔御厨子 opens and forty double slashes tear
    across the board, knocking back every stone they touch
    except the collector. Fried stones are untouched, an
    ATフィールド spends itself to refuse one slash. Finger
@@ -5763,12 +5841,26 @@ function abekobeActive(color){
   return !!color && !!abekobeOn[color] &&
          hasSkill(color, "abekobe") && !kakiSealed[color];
 }
+/* the switch state is the holder's secret: only the holder sees
+   the ON/OFF sash, the stone badges, the pops and the guide's
+   inverted promise. Online that is your own colour; against the
+   CPU the player is black and the CPU's state stays hidden; on
+   one shared screen the state shows only during the holder's
+   own turn, and vanishes for the opponent's. */
+function abekobeStateVisible(color){
+  if (!color) return false;
+  if (mode === "local") return turn === color;
+  if (mode === "cpu") return color === "black";
+  if (isOnline()) return color === myColor;
+  return false;
+}
 function abekobeInvertSpeed(inSpeed){
   var v = Math.max(30, inSpeed || 0);
   return Math.max(175, Math.min(1250, 302500 / v));
 }
-function abekobePop(x, y, text){
-  abekobeFx.push({x:x, y:y, t0:performance.now(), text:text});
+function abekobePop(x, y, text, color){
+  abekobeFx.push({x:x, y:y, t0:performance.now(), text:text,
+                  color:color});
   if (abekobeFx.length > 5) abekobeFx.shift();
 }
 /* one enemy blow landing on a stone: inverted while あべこべ is
@@ -5779,7 +5871,7 @@ function abekobeImpulse(victim, attackerColor, speed){
       !abekobeActive(victim.color)) return speed;
   var out = abekobeInvertSpeed(speed);
   if (Math.abs(out - speed) > 60)
-    abekobePop(victim.x, victim.y, "あべこべ！");
+    abekobePop(victim.x, victim.y, "あべこべ！", victim.color);
   return out;
 }
 function abekobeSound(on){
@@ -5803,7 +5895,7 @@ function setAbekobe(color, on, send){
   if (on && kakiSealed[color]) return false; // sealed: cannot switch on
   if (abekobeOn[color] === on) return true;
   abekobeOn[color] = on;
-  abekobeSound(on);
+  if (abekobeStateVisible(color)) abekobeSound(on);
   var mine = stones.filter(function(st){
     return st.alive && st.color === color;
   });
@@ -5811,13 +5903,21 @@ function setAbekobe(color, on, send){
     var cx = 0, cy = 0;
     mine.forEach(function(st){ cx += st.x; cy += st.y; });
     abekobePop(cx / mine.length, cy / mine.length,
-               on ? "あべこべ ON" : "あべこべ OFF");
+               on ? "あべこべ ON" : "あべこべ OFF", color);
   }
   if (send && isOnline() && conn && conn.open)
     conn.send({type:"abekobe", round:roundNum,
                shots:shotsTaken[color], on:on});
   updateStatus();
   return true;
+}
+/* the 死亡遊戯 stone itself, for the whole turn it was flicked:
+   it hits its one locked target and nobody else, and it does
+   not fall that turn — not off the edge, not dragged by a rope
+   or a chain, not traded away by 100禁の術 */
+function deathProtected(s){
+  return !!(s && deathShot && s.id === deathShot.stoneId &&
+            s.alive && !s.kaki);
 }
 function deathSound(hit){
   if (!soundOn) return;
@@ -5950,7 +6050,8 @@ function drawDeathCurve(stone, ux, uy, speed, target, t, pink){
   drawDeathCrosshair(target, t, pink);
   if (target.atfield && !target.kaki)
     drawStoneBadge(target, "防ぐ", "#c85a10", 52);
-  else if (abekobeActive(target.color) && !target.kaki)
+  else if (abekobeActive(target.color) && !target.kaki &&
+           abekobeStateVisible(target.color))
     drawStoneBadge(target, "あべこべ！", "#0f766e", 52);
   else
     drawStoneBadge(target, "命中！", pink ? "#86198f" : "#b32318", 52);
@@ -6031,6 +6132,11 @@ function activateSukuna(color, send, provided, seed){
   if (fingers.length < 3) return false;
   skillUses[color].sukuna++;
   skillSelect = null; aiming = null;
+  /* visual only: each finger claws its way out of the ground a
+     beat after the last, bones and all (bornAt never travels) */
+  fingers.forEach(function(f, i){
+    f.bornAt = performance.now() + i * 210;
+  });
   sukunaFingers = sukunaFingers.filter(function(f){
     return f.owner !== color;
   }).concat(fingers);
@@ -6084,8 +6190,16 @@ function checkSukunaFingers(){
     updateStatus();
   });
 }
-/* 伏魔御厨子: twenty slashes, planned from the shared seed so
+/* 伏魔御厨子: forty double slashes (each one cuts twice, two
+   parallel lines), planned from the shared seed so
    both online terminals cut the board in exactly the same way */
+function shrineTiming(){
+  /* a longer domain intro: 領域展開 first, the shrine and its
+     master rise, 伏魔御厨子 slams in, then the forty double
+     slashes at the same pace as ever */
+  return reducedMotion ? {intro:0.75, interval:0.016, tail:0.4}
+                       : {intro:1.5, interval:0.03, tail:0.55};
+}
 function startShrine(){
   var pending = sukunaPendingShrine;
   sukunaPendingShrine = null;
@@ -6094,7 +6208,7 @@ function startShrine(){
     Math.imul(roundNum + 1, 2654435761) ^
     Math.imul(totalShots() + 1, 40503)) >>> 0);
   var slashes = [];
-  for (var i = 0; i < 20; i++){
+  for (var i = 0; i < 40; i++){
     slashes.push({
       angle:rng() * Math.PI,
       offset:(rng() * 2 - 1) * 560,
@@ -6103,10 +6217,32 @@ function startShrine(){
       fired:false, firedAt:0
     });
   }
+  /* rubble and shards kicked up while the slashes fly */
+  var debris = [];
+  for (var di = 0; di < 150; di++){
+    debris.push({
+      x:rng() * BOARD_W, y:rng() * BOARD_H,
+      vx:(rng() * 2 - 1) * 340, vy:(rng() * 2 - 1) * 320 - 80,
+      rot:rng() * 6.283, vr:(rng() * 2 - 1) * 11,
+      w:8 + rng() * 38, h:4 + rng() * 15,
+      delay:rng() * 1.15, shade:rng()
+    });
+  }
+  /* embers drifting up through the domain (visual only) */
+  var embers = [];
+  for (var ei = 0; ei < 80; ei++){
+    embers.push({
+      x:rng() * BOARD_W, y:rng() * BOARD_H,
+      vx:(rng() * 2 - 1) * 46, vy:-(60 + rng() * 150),
+      r:2 + rng() * 4.6, phase:rng() * 6.283
+    });
+  }
   shrineFx = {color:pending.color, stoneId:pending.stoneId,
-              t:0, slashes:slashes, t0:performance.now()};
+              t:0, slashes:slashes, debris:debris, embers:embers,
+              t0:performance.now()};
   phase = "shrine";
   sukunaSound("third");
+  sukunaSound("place"); // the domain booming open underneath
   if (!reducedMotion)
     shakeFx = {t0:performance.now(), mag:1.1, seed:Math.random() * 6.283};
   try{ if (navigator.vibrate) navigator.vibrate([50, 40, 90]); }catch(e){}
@@ -6114,11 +6250,18 @@ function startShrine(){
   return true;
 }
 function applyShrineSlash(slash){
+  /* one double slash: two parallel cuts, offset either side of
+     the slash line, each judged (and knocking back) on its own */
+  [-46, 46].forEach(function(cutOff){
+    applyShrineCut(slash, slash.offset + cutOff);
+  });
+}
+function applyShrineCut(slash, offset){
   var collector = stoneById(shrineFx.stoneId);
   var ux = Math.cos(slash.angle), uy = Math.sin(slash.angle);
   var nx = -uy, ny = ux; // slash normal: the knockback direction
-  var cx = BOARD_W / 2 + nx * slash.offset;
-  var cy = BOARD_H / 2 + ny * slash.offset;
+  var cx = BOARD_W / 2 + nx * offset;
+  var cy = BOARD_H / 2 + ny * offset;
   stones.forEach(function(st){
     if (!st.alive || st.kaki || st.driving || st.airT > 0) return;
     if (st.id === shrineFx.stoneId) return; // the collector is spared
@@ -6127,11 +6270,15 @@ function applyShrineSlash(slash){
     var perp = dx * nx + dy * ny;
     if (Math.abs(along) > 880 || Math.abs(perp) > (st.r || R) + 20)
       return;
+    var side = Math.abs(perp) > 6 ? (perp > 0 ? 1 : -1) : slash.side;
+    if (godHandBlocksDir(st, shrineFx.color, nx * side, ny * side)){
+      godHandBlockFx(st); // the golden hand parries a frontal slash
+      return;
+    }
     if (st.atfield){
       triggerAtField(st); // the barrier refuses one slash
       return;
     }
-    var side = Math.abs(perp) > 6 ? (perp > 0 ? 1 : -1) : slash.side;
     var imp = abekobeImpulse(st, shrineFx.color, slash.power) *
               (st.slowed && st.color !== shrineFx.color ? 0.5 : 1);
     hpHit(collector, st);
@@ -6151,24 +6298,117 @@ function updateShrine(dt){
     return;
   }
   shrineFx.t += dt;
-  var interval = reducedMotion ? 0.028 : 0.058;
+  var timing = shrineTiming();
   shrineFx.slashes.forEach(function(slash, i){
-    if (!slash.fired && shrineFx.t >= 0.42 + i * interval){
+    if (!slash.fired &&
+        shrineFx.t >= timing.intro + i * timing.interval){
       slash.fired = true;
       slash.firedAt = performance.now();
       applyShrineSlash(slash);
     }
   });
-  if (shrineFx.t >= 0.42 + 20 * interval + 0.34){
+  if (shrineFx.t >= timing.intro +
+        shrineFx.slashes.length * timing.interval + timing.tail){
     shrineFx = null;
     phase = "moving"; // knockbacks settle, then the turn ends
     updateStatus();
   }
 }
+/* one pale bone spike thrusting out of the ground: a tapered
+   shaft with the knobby joint at its tip */
+function drawBoneSpike(len, wid, lean){
+  ctx.save();
+  ctx.rotate(lean);
+  ctx.beginPath();
+  ctx.moveTo(-wid / 2, 6);
+  ctx.quadraticCurveTo(-wid * 0.34, -len * 0.55, -wid * 0.2, -len);
+  ctx.lineTo(wid * 0.24, -len);
+  ctx.quadraticCurveTo(wid * 0.4, -len * 0.5, wid / 2, 6);
+  ctx.closePath();
+  var bg = ctx.createLinearGradient(-wid / 2, 0, wid / 2, 0);
+  bg.addColorStop(0, "#b8a888");
+  bg.addColorStop(0.45, "#f0e6cf");
+  bg.addColorStop(1, "#c9b995");
+  ctx.fillStyle = bg; ctx.fill();
+  ctx.strokeStyle = "rgba(43,32,24,.85)"; ctx.lineWidth = 3;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(-wid * 0.24, -len - wid * 0.12, wid * 0.34, 0, 6.29);
+  ctx.arc(wid * 0.26, -len - wid * 0.08, wid * 0.3, 0, 6.29);
+  ctx.fillStyle = "#f0e6cf"; ctx.fill();
+  ctx.strokeStyle = "rgba(43,32,24,.85)"; ctx.lineWidth = 2.6;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(-wid * 0.12, -len * 0.24);
+  ctx.quadraticCurveTo(0, -len * 0.5, -wid * 0.08, -len * 0.78);
+  ctx.strokeStyle = "rgba(120,96,64,.55)"; ctx.lineWidth = 2.4;
+  ctx.stroke();
+  ctx.restore();
+}
 function drawSukunaFinger(f, t){
   var pulse = reducedMotion ? 0.5 : 0.5 + Math.sin(t / 280 + f.x) * 0.5;
+  /* emergence: the ground cracks, bones thrust up, and the
+     finger rises out of the middle of them */
+  var emerge = (typeof f.bornAt === "number" && !reducedMotion)
+    ? Math.max(0, Math.min(1, (t - f.bornAt) / 980)) : 1;
+  var eEase = emerge * emerge * (3 - 2 * emerge);
+  var boneGrow = Math.max(0, Math.min(1, emerge / 0.55));
+  var boneEase = 1 - Math.pow(1 - boneGrow, 3);
   ctx.save();
   ctx.translate(f.x, f.y);
+  if (emerge < 1){
+    /* the crack it claws out of, and the shockwave ring */
+    ctx.beginPath();
+    ctx.ellipse(0, 40, 30 + eEase * 46, 10 + eEase * 15,
+                0, 0, 6.29);
+    ctx.fillStyle = "rgba(12,5,10," + (0.35 + eEase * 0.5) + ")";
+    ctx.fill();
+    ctx.beginPath();
+    for (var ci = 0; ci < 7; ci++){
+      var ca = ci / 7 * 6.283 + f.x * 0.01;
+      var cl = (26 + ((ci * 37) % 40)) * eEase;
+      ctx.moveTo(Math.cos(ca) * 16, 40 + Math.sin(ca) * 6);
+      ctx.lineTo(Math.cos(ca) * (16 + cl),
+                 40 + Math.sin(ca) * (6 + cl * 0.42));
+    }
+    ctx.strokeStyle = "rgba(24,12,16,.8)"; ctx.lineWidth = 3.4;
+    ctx.lineCap = "round"; ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(0, 26, 24 + eEase * 96, 0, 6.29);
+    ctx.strokeStyle = "rgba(220,38,38," +
+      0.55 * (1 - eEase) + ")";
+    ctx.lineWidth = 6 - eEase * 3; ctx.stroke();
+    /* dirt and bone shards kicked up */
+    for (var di = 0; di < 16; di++){
+      var da = (di * 2.399) + f.y * 0.01;
+      var dAge = Math.max(0, emerge - (di % 5) * 0.07);
+      if (dAge <= 0 || dAge > 0.62) continue;
+      var dDist = dAge * (150 + (di % 4) * 46);
+      ctx.beginPath();
+      ctx.arc(Math.cos(da) * dDist,
+              38 + Math.sin(da) * dDist * 0.4 -
+                dAge * 190 + dAge * dAge * 260,
+              3 + (di % 3) * 1.8, 0, 6.29);
+      ctx.fillStyle = di % 3
+        ? "rgba(96,58,32," + 0.85 * (1 - dAge / 0.62) + ")"
+        : "rgba(240,230,207," + 0.9 * (1 - dAge / 0.62) + ")";
+      ctx.fill();
+    }
+  }
+  /* back bones, behind the finger */
+  ctx.save();
+  ctx.translate(0, 46);
+  var boneScale = emerge < 1 ? boneEase : 0.86;
+  ctx.scale(1, Math.max(0.001, boneScale));
+  [[-34, 74, 17, -0.42], [32, 82, 18, 0.4], [-14, 96, 15, -0.16],
+   [16, 104, 16, 0.14]].forEach(function(b){
+    ctx.save();
+    ctx.translate(b[0], 0);
+    drawBoneSpike(b[1], b[2], b[3]);
+    ctx.restore();
+  });
+  ctx.restore();
+  ctx.globalAlpha = 0.2 + eEase * 0.8;
   /* cursed aura + owner ring: black owner dark, white owner pale */
   var glow = ctx.createRadialGradient(0, 0, 8, 0, 0, 74 + pulse * 14);
   glow.addColorStop(0, "rgba(220,38,38,.42)");
@@ -6182,6 +6422,13 @@ function drawSukunaFinger(f, t){
   ctx.setLineDash([11, 8]);
   ctx.lineDashOffset = reducedMotion ? 0 : -t / 30;
   ctx.stroke(); ctx.setLineDash([]);
+  ctx.globalAlpha = 1;
+  /* rising out of the bones: sunk and small at first, then it
+     stands at full height */
+  ctx.translate(0, (1 - eEase) * 92);
+  var fScale = 0.68 + eEase * 0.32;
+  ctx.scale(fScale, fScale);
+  ctx.globalAlpha = 0.3 + eEase * 0.7;
   ctx.rotate(f.angle + (reducedMotion ? 0 : Math.sin(t / 700 + f.y) * 0.06));
   /* the finger itself: long, red, segmented, black nail */
   ctx.beginPath();
@@ -6220,6 +6467,28 @@ function drawSukunaFinger(f, t){
   ctx.strokeStyle = "#140a12"; ctx.lineWidth = 3.4;
   ctx.lineCap = "round"; ctx.stroke();
   ctx.restore();
+  /* front bones and the cracked mound it stands in */
+  ctx.save();
+  ctx.translate(f.x, f.y + 48);
+  var frontScale = emerge < 1 ? boneEase : 0.86;
+  ctx.scale(1, Math.max(0.001, frontScale));
+  [[-40, 52, 15, -0.55], [40, 58, 16, 0.52], [0, 40, 13, 0.05]]
+    .forEach(function(b){
+      ctx.save();
+      ctx.translate(b[0], 0);
+      drawBoneSpike(b[1], b[2], b[3]);
+      ctx.restore();
+    });
+  ctx.restore();
+  ctx.save();
+  ctx.translate(f.x, f.y);
+  ctx.beginPath();
+  ctx.ellipse(0, 50, 52, 15, 0, 0, 6.29);
+  ctx.fillStyle = "rgba(24,12,16,.55)"; ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(0, 47, 40, 11, 0, 0, 6.29);
+  ctx.fillStyle = "rgba(60,32,24,.65)"; ctx.fill();
+  ctx.restore();
 }
 function drawSukunaUnder(t){
   sukunaFingers.forEach(function(f){
@@ -6253,112 +6522,491 @@ function drawSukunaOver(t){
     ctx.restore();
   });
   if (!shrineFx) return;
-  var age = shrineFx.t;
-  var fadeIn = Math.min(1, age / 0.32);
-  ctx.save();
-  /* the domain: the board darkens under a black-red sky */
-  ctx.globalAlpha = 0.52 * fadeIn;
-  ctx.fillStyle = "#12060d";
-  ctx.fillRect(-80, -80, BOARD_W + 160, BOARD_H + 160);
-  ctx.globalAlpha = 1;
-  var cx = BOARD_W / 2, cy = BOARD_H / 2;
-  /* black curse-mark rings turning behind the shrine */
-  [560, 430, 305].forEach(function(rr, ri){
-    ctx.beginPath(); ctx.arc(cx, cy, rr, 0, 6.29);
-    ctx.strokeStyle = ri === 1 ? "rgba(220,38,38,.55)"
-                               : "rgba(10,6,12,.8)";
-    ctx.lineWidth = ri === 1 ? 5 : 10;
-    ctx.setLineDash([26, 18]);
-    ctx.lineDashOffset = reducedMotion ? 0
-      : (ri % 2 ? 1 : -1) * t / (26 + ri * 14);
-    ctx.stroke(); ctx.setLineDash([]);
-  });
-  /* the shrine silhouette: horned roof, pillars, hanging mouth */
-  ctx.save();
-  ctx.translate(cx, cy - viewSign() * 430);
-  if (viewFlipped()) ctx.rotate(Math.PI);
-  ctx.globalAlpha = 0.92 * fadeIn;
-  ctx.fillStyle = "#170a12";
-  ctx.strokeStyle = "rgba(248,113,113,.75)";
-  ctx.lineWidth = 4;
-  ctx.beginPath();
-  ctx.moveTo(-330, -60);
-  ctx.quadraticCurveTo(-180, -150, 0, -118);
-  ctx.quadraticCurveTo(180, -150, 330, -60);
-  ctx.quadraticCurveTo(210, -88, 150, -52);
-  ctx.lineTo(150, 130); ctx.lineTo(96, 130); ctx.lineTo(96, -30);
-  ctx.lineTo(-96, -30); ctx.lineTo(-96, 130); ctx.lineTo(-150, 130);
-  ctx.lineTo(-150, -52);
-  ctx.quadraticCurveTo(-210, -88, -330, -60);
-  ctx.closePath(); ctx.fill(); ctx.stroke();
+  drawShrineDomain(t);
+}
+/* 伏魔御厨子, staged like the reference: the whole screen floods
+   crimson behind a giant black shrine shadow and the domain name
+   slams in; a beat of darkness, then the shrine's front rises in
+   blue-grey; then the field burns red and magenta while forty
+   double slashes — thin white diagonal lines in pairs — tear
+   across it through flying rubble; a white flash closes it.
+   Black, crimson and magenta carry it, blue-white only accents
+   the shrine and the slash cores. */
+function drawShrineFigure(palette){
+  /* local coords, centred on 0,0, about 780 wide: horned roof,
+     pillars, the mouth in the dark, stone steps */
+  ctx.fillStyle = palette.fill;
+  ctx.strokeStyle = palette.stroke;
+  ctx.lineWidth = 5;
+  ctx.lineJoin = "round";
   /* horns */
   ctx.beginPath();
-  ctx.moveTo(-300, -72); ctx.quadraticCurveTo(-368, -150, -330, -196);
-  ctx.quadraticCurveTo(-292, -140, -238, -96);
-  ctx.moveTo(300, -72); ctx.quadraticCurveTo(368, -150, 330, -196);
-  ctx.quadraticCurveTo(292, -140, 238, -96);
-  ctx.strokeStyle = "#170a12"; ctx.lineWidth = 30;
-  ctx.lineCap = "round"; ctx.stroke();
+  ctx.moveTo(-322, -118);
+  ctx.quadraticCurveTo(-404, -216, -356, -272);
+  ctx.quadraticCurveTo(-310, -196, -248, -150);
+  ctx.moveTo(322, -118);
+  ctx.quadraticCurveTo(404, -216, 356, -272);
+  ctx.quadraticCurveTo(310, -196, 248, -150);
+  ctx.strokeStyle = palette.fill;
+  ctx.lineWidth = 34;
+  ctx.lineCap = "round";
+  ctx.stroke();
+  ctx.strokeStyle = palette.stroke;
+  ctx.lineWidth = 5;
+  /* great roof */
+  ctx.beginPath();
+  ctx.moveTo(-390, -96);
+  ctx.quadraticCurveTo(-210, -196, 0, -158);
+  ctx.quadraticCurveTo(210, -196, 390, -96);
+  ctx.quadraticCurveTo(240, -132, 176, -88);
+  ctx.lineTo(-176, -88);
+  ctx.quadraticCurveTo(-240, -132, -390, -96);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  /* ridge ornaments */
+  ctx.beginPath();
+  ctx.moveTo(-52, -158); ctx.lineTo(0, -214); ctx.lineTo(52, -158);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  /* body: pillars and the dark hall between them */
+  ctx.beginPath();
+  ctx.rect(-196, -88, 392, 252);
+  ctx.fill(); ctx.stroke();
+  ctx.fillStyle = palette.inner;
+  ctx.beginPath();
+  ctx.rect(-128, -62, 256, 226);
+  ctx.fill();
+  ctx.strokeStyle = palette.stroke;
+  ctx.lineWidth = 4;
+  ctx.stroke();
+  /* pillars */
+  ctx.fillStyle = palette.fill;
+  [-196, -160, 128, 160].forEach(function(px){
+    ctx.beginPath();
+    ctx.rect(px, -88, 36, 252);
+    ctx.fill(); ctx.stroke();
+  });
+  /* hanging lanterns */
+  [-88, 88].forEach(function(lx){
+    ctx.beginPath();
+    ctx.moveTo(lx, -62); ctx.lineTo(lx, -26);
+    ctx.strokeStyle = palette.accent; ctx.lineWidth = 4; ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(lx, -2, 17, 24, 0, 0, 6.29);
+    ctx.fillStyle = palette.accent; ctx.fill();
+    ctx.strokeStyle = palette.stroke; ctx.lineWidth = 3; ctx.stroke();
+  });
   /* the mouth in the dark, teeth and all */
   ctx.beginPath();
-  ctx.ellipse(0, 34, 74, 40, 0, 0, 6.29);
-  ctx.fillStyle = "#2b0d16"; ctx.fill();
-  ctx.strokeStyle = "rgba(254,202,202,.85)"; ctx.lineWidth = 3.4;
-  ctx.stroke();
-  ctx.fillStyle = "#f8e8d8";
+  ctx.ellipse(0, 78, 86, 47, 0, 0, 6.29);
+  ctx.fillStyle = palette.mouth; ctx.fill();
+  ctx.strokeStyle = palette.accent; ctx.lineWidth = 4; ctx.stroke();
+  ctx.fillStyle = palette.teeth;
   for (var ti = -3; ti <= 3; ti++){
     ctx.beginPath();
-    ctx.moveTo(ti * 19 - 8, 8);
-    ctx.lineTo(ti * 19 + 8, 8);
-    ctx.lineTo(ti * 19, 34);
+    ctx.moveTo(ti * 22 - 9, 47);
+    ctx.lineTo(ti * 22 + 9, 47);
+    ctx.lineTo(ti * 22, 78);
     ctx.closePath(); ctx.fill();
     ctx.beginPath();
-    ctx.moveTo(ti * 19 - 8, 60);
-    ctx.lineTo(ti * 19 + 8, 60);
-    ctx.lineTo(ti * 19, 38);
+    ctx.moveTo(ti * 22 - 9, 109);
+    ctx.lineTo(ti * 22 + 9, 109);
+    ctx.lineTo(ti * 22, 82);
     ctx.closePath(); ctx.fill();
   }
-  ctx.restore();
-  /* the twenty slashes themselves: white-hot lines, red wake */
-  shrineFx.slashes.forEach(function(slash){
-    if (!slash.fired) return;
-    var sAge = (t - slash.firedAt) / 1000;
-    if (sAge > 0.34) return;
-    var alpha = Math.max(0, 1 - sAge / 0.34);
-    var ux = Math.cos(slash.angle), uy = Math.sin(slash.angle);
-    var nx = -uy, ny = ux;
-    var sx = cx + nx * slash.offset, sy = cy + ny * slash.offset;
-    [[17, "rgba(220,38,38," + (0.5 * alpha) + ")"],
-     [7, "rgba(255,120,110," + (0.85 * alpha) + ")"],
-     [3, "rgba(255,250,240," + alpha + ")"]].forEach(function(layer){
-      ctx.beginPath();
-      ctx.moveTo(sx - ux * 900, sy - uy * 900);
-      ctx.lineTo(sx + ux * 900, sy + uy * 900);
-      ctx.strokeStyle = layer[1];
-      ctx.lineWidth = layer[0];
-      ctx.lineCap = "round";
-      ctx.stroke();
-    });
+  /* steps */
+  ctx.fillStyle = palette.fill;
+  ctx.strokeStyle = palette.stroke;
+  ctx.lineWidth = 4;
+  [[-248, 164, 496, 26], [-292, 190, 584, 26],
+   [-338, 216, 676, 28]].forEach(function(step){
+    ctx.beginPath();
+    ctx.rect(step[0], step[1], step[2], step[3]);
+    ctx.fill(); ctx.stroke();
   });
-  /* domain name */
-  var pop2 = reducedMotion ? 1 : 0.7 + Math.min(1, age * 2.4) * 0.42;
+}
+/* the King of Curses himself, standing in his domain: spiked
+   hair, four arms, the robe hanging open, curse marks glowing
+   on his chest and face, eyes burning in the silhouette.
+   Local coords centred on 0,0, about 620 tall; armRaise 0..1
+   lifts the upper pair of arms as the slashes begin. */
+function drawSukunaSilhouette(fill, rim, armRaise){
+  var raise = armRaise || 0;
   ctx.save();
-  ctx.globalAlpha = fadeIn;
-  ctx.translate(cx, cy + viewSign() * 470);
-  if (viewFlipped()) ctx.rotate(Math.PI);
-  ctx.scale(pop2, pop2);
-  ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  ctx.font = "900 44px 'M PLUS Rounded 1c',sans-serif";
-  ctx.lineWidth = 9; ctx.strokeStyle = "rgba(18,6,13,.95)";
-  ctx.strokeText("領域展開", 0, -58);
-  ctx.fillStyle = "#fca5a5";
-  ctx.fillText("領域展開", 0, -58);
-  ctx.font = "900 92px 'M PLUS Rounded 1c',sans-serif";
-  ctx.lineWidth = 14;
-  ctx.strokeText("伏魔御厨子", 0, 26);
-  ctx.fillStyle = "#fff1f2";
-  ctx.fillText("伏魔御厨子", 0, 26);
+  ctx.lineJoin = "round"; ctx.lineCap = "round";
+  function limb(x1, y1, x2, y2, x3, y3, w){
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.quadraticCurveTo(x2, y2, x3, y3);
+    ctx.strokeStyle = fill; ctx.lineWidth = w; ctx.stroke();
+    /* clawed hand */
+    ctx.beginPath();
+    for (var fi = -1; fi <= 1; fi++){
+      ctx.moveTo(x3, y3);
+      ctx.lineTo(x3 + fi * 17 + (x3 > 0 ? 12 : -12),
+                 y3 + 30 - Math.abs(fi) * 7);
+    }
+    ctx.lineWidth = 8; ctx.stroke();
+  }
+  /* lower arms, spread wide */
+  limb(-62, -96, -168, -52, -216, 26, 40);
+  limb(62, -96, 168, -52, 216, 26, 40);
+  /* upper arms, rising with the domain */
+  var upY = -128 - raise * 128, outX = 196 + raise * 58;
+  limb(-58, -148, -150, -168 - raise * 60, -outX, upY, 42);
+  limb(58, -148, 150, -168 - raise * 60, outX, upY, 42);
+  /* robe skirt */
+  ctx.beginPath();
+  ctx.moveTo(-72, 30);
+  ctx.quadraticCurveTo(-96, 170, -118, 302);
+  ctx.lineTo(-52, 282); ctx.lineTo(-16, 308); ctx.lineTo(20, 284);
+  ctx.lineTo(58, 306); ctx.lineTo(118, 300);
+  ctx.quadraticCurveTo(96, 168, 72, 30);
+  ctx.closePath();
+  ctx.fillStyle = fill; ctx.fill();
+  ctx.strokeStyle = rim; ctx.lineWidth = 4; ctx.stroke();
+  /* torso, bare and marked */
+  ctx.beginPath();
+  ctx.moveTo(-78, -168);
+  ctx.quadraticCurveTo(-88, -60, -66, 44);
+  ctx.lineTo(66, 44);
+  ctx.quadraticCurveTo(88, -60, 78, -168);
+  ctx.quadraticCurveTo(38, -192, 0, -190);
+  ctx.quadraticCurveTo(-38, -192, -78, -168);
+  ctx.closePath();
+  ctx.fillStyle = fill; ctx.fill();
+  ctx.strokeStyle = rim; ctx.lineWidth = 4; ctx.stroke();
+  /* glowing curse marks across the chest and stomach */
+  ctx.beginPath();
+  ctx.moveTo(-56, -128); ctx.lineTo(-16, -104); ctx.lineTo(-52, -78);
+  ctx.moveTo(56, -128); ctx.lineTo(16, -104); ctx.lineTo(52, -78);
+  ctx.moveTo(-40, -36); ctx.lineTo(40, -36);
+  ctx.moveTo(-30, -8); ctx.lineTo(30, -8);
+  ctx.moveTo(0, -96); ctx.lineTo(0, 28);
+  ctx.strokeStyle = "rgba(248,113,113,.9)"; ctx.lineWidth = 5;
+  ctx.stroke();
+  /* head: spiked hair swept up, sharp jaw */
+  ctx.beginPath();
+  ctx.moveTo(-40, -238);
+  ctx.lineTo(-58, -306); ctx.lineTo(-30, -272);
+  ctx.lineTo(-26, -330); ctx.lineTo(-4, -282);
+  ctx.lineTo(14, -336); ctx.lineTo(26, -280);
+  ctx.lineTo(52, -318); ctx.lineTo(48, -262);
+  ctx.lineTo(66, -292); ctx.lineTo(52, -228);
+  ctx.quadraticCurveTo(44, -184, 0, -178);
+  ctx.quadraticCurveTo(-44, -184, -40, -238);
+  ctx.closePath();
+  ctx.fillStyle = fill; ctx.fill();
+  ctx.strokeStyle = rim; ctx.lineWidth = 4; ctx.stroke();
+  /* face marks and four burning eyes */
+  ctx.beginPath();
+  ctx.moveTo(-38, -224); ctx.lineTo(-8, -214);
+  ctx.moveTo(38, -224); ctx.lineTo(8, -214);
+  ctx.moveTo(-30, -192); ctx.lineTo(30, -192);
+  ctx.strokeStyle = "rgba(248,113,113,.85)"; ctx.lineWidth = 4;
+  ctx.stroke();
+  [[-24, -232], [24, -232], [-30, -208], [30, -208]].forEach(
+    function(eye){
+      var eg = ctx.createRadialGradient(eye[0], eye[1], 1,
+                                        eye[0], eye[1], 17);
+      eg.addColorStop(0, "rgba(255,220,220,.98)");
+      eg.addColorStop(0.35, "rgba(239,68,68,.95)");
+      eg.addColorStop(1, "rgba(239,68,68,0)");
+      ctx.beginPath(); ctx.arc(eye[0], eye[1], 17, 0, 6.29);
+      ctx.fillStyle = eg; ctx.fill();
+    });
+  /* the grin */
+  ctx.beginPath();
+  ctx.moveTo(-24, -196);
+  ctx.quadraticCurveTo(0, -184, 26, -198);
+  ctx.strokeStyle = "rgba(254,202,202,.95)"; ctx.lineWidth = 4.5;
+  ctx.stroke();
   ctx.restore();
+}
+function drawShrineDomain(t){
+  var age = shrineFx.t;
+  var timing = shrineTiming();
+  var intro = timing.intro;
+  var slashEnd = intro + shrineFx.slashes.length * timing.interval;
+  var total = slashEnd + timing.tail;
+  var cx = BOARD_W / 2, cy = BOARD_H / 2;
+  function clamp01(v){ return Math.max(0, Math.min(1, v)); }
+  function ramp(a, b){ return clamp01((age - a) / (b - a)); }
+  ctx.save();
+  /* ---- phase 1: crimson flood, giant black shadow, the name ---- */
+  var flood = ramp(0, 0.16) * (1 - ramp(intro * 0.55, intro * 0.82));
+  if (flood > 0){
+    var fg = ctx.createRadialGradient(cx, cy, 120, cx, cy, 1020);
+    fg.addColorStop(0, "rgba(220,38,38," + 0.92 * flood + ")");
+    fg.addColorStop(0.55, "rgba(185,18,40," + 0.94 * flood + ")");
+    fg.addColorStop(1, "rgba(80,4,18," + 0.97 * flood + ")");
+    ctx.fillStyle = fg;
+    ctx.fillRect(-90, -90, BOARD_W + 180, BOARD_H + 180);
+    ctx.save();
+    ctx.translate(cx, cy - viewSign() * 130);
+    if (viewFlipped()) ctx.rotate(Math.PI);
+    var grow = reducedMotion ? 1.5
+      : 1.28 + ramp(0, intro * 0.55) * 0.3;
+    ctx.scale(grow, grow);
+    ctx.globalAlpha = 0.96 * flood;
+    drawShrineFigure({fill:"#0a0508", stroke:"rgba(0,0,0,.9)",
+                      inner:"#050308", mouth:"#160409",
+                      accent:"rgba(120,10,24,.9)",
+                      teeth:"rgba(60,8,16,.9)"});
+    ctx.restore();
+    /* and the King himself before it, arms slowly rising */
+    ctx.save();
+    ctx.translate(cx, cy - viewSign() * 40);
+    if (viewFlipped()) ctx.rotate(Math.PI);
+    var sGrow = reducedMotion ? 1.05
+      : 0.82 + ramp(0.12, intro * 0.6) * 0.3;
+    ctx.scale(sGrow, sGrow);
+    ctx.globalAlpha = 0.97 * flood;
+    drawSukunaSilhouette("#0d0409", "rgba(220,38,38,.75)",
+                         ramp(0.2, intro * 0.62));
+    ctx.restore();
+  }
+  /* ---- phase 2: darkness, then the blue-grey shrine front ---- */
+  var dark = ramp(intro * 0.5, intro * 0.72) *
+             (1 - ramp(intro, intro + 0.22) * 0.45);
+  if (dark > 0){
+    ctx.fillStyle = "rgba(5,3,10," + 0.86 * dark + ")";
+    ctx.fillRect(-90, -90, BOARD_W + 180, BOARD_H + 180);
+  }
+  var frontIn = ramp(intro * 0.66, intro * 0.98);
+  var frontOut = 1 - ramp(intro + 0.1, slashEnd) * 0.62;
+  if (frontIn > 0){
+    /* pale halo so the front reads against the dark */
+    var halo = ctx.createRadialGradient(cx, cy - viewSign() * 60,
+                                        60, cx, cy - viewSign() * 60,
+                                        640);
+    halo.addColorStop(0, "rgba(190,214,240," +
+                      0.34 * frontIn * frontOut + ")");
+    halo.addColorStop(1, "rgba(190,214,240,0)");
+    ctx.fillStyle = halo;
+    ctx.fillRect(-90, -90, BOARD_W + 180, BOARD_H + 180);
+    ctx.save();
+    ctx.translate(cx, cy - viewSign() * 70);
+    if (viewFlipped()) ctx.rotate(Math.PI);
+    var fScale = reducedMotion ? 1.12
+      : 0.96 + frontIn * 0.16 +
+        ramp(intro, slashEnd) * 0.1;
+    ctx.scale(fScale, fScale);
+    ctx.globalAlpha = frontIn * frontOut;
+    drawShrineFigure({fill:"#5b7189", stroke:"#d7e6f5",
+                      inner:"#101722", mouth:"#2b0d16",
+                      accent:"#cfe4f7", teeth:"#f4f8fc"});
+    ctx.restore();
+    /* Sukuna on the steps, upper arms raised for the slashing */
+    ctx.save();
+    ctx.translate(cx, cy + viewSign() * 96);
+    if (viewFlipped()) ctx.rotate(Math.PI);
+    var sScale = reducedMotion ? 0.72
+      : 0.6 + frontIn * 0.14 + ramp(intro, slashEnd) * 0.06;
+    ctx.scale(sScale, sScale);
+    ctx.globalAlpha = frontIn * frontOut;
+    drawSukunaSilhouette("#12060d", "rgba(248,113,113,.9)",
+                         ramp(intro * 0.8, intro + 0.15));
+    ctx.restore();
+  }
+  /* ---- phase 3: red-magenta field, double slashes, rubble ---- */
+  var burn = ramp(intro * 0.92, intro + 0.14) *
+             (1 - ramp(slashEnd, total));
+  if (burn > 0){
+    var pulse = reducedMotion ? 0.5
+      : 0.5 + Math.sin(age * 22) * 0.5;
+    var bg = ctx.createRadialGradient(cx, cy, 100, cx, cy, 1040);
+    bg.addColorStop(0, "rgba(236,72,153," +
+                    (0.3 + pulse * 0.1) * burn + ")");
+    bg.addColorStop(0.55, "rgba(190,18,60," + 0.42 * burn + ")");
+    bg.addColorStop(1, "rgba(60,2,20," + 0.62 * burn + ")");
+    ctx.fillStyle = bg;
+    ctx.fillRect(-90, -90, BOARD_W + 180, BOARD_H + 180);
+    /* glowing cracks splitting the ground of the domain */
+    ctx.save();
+    ctx.globalAlpha = burn;
+    for (var gi = 0; gi < 9; gi++){
+      var ga = gi / 9 * 6.283 + 0.4;
+      ctx.beginPath();
+      var gx = cx, gy = cy;
+      ctx.moveTo(gx, gy);
+      for (var gs = 1; gs <= 5; gs++){
+        gx += Math.cos(ga + Math.sin(gs * 2.7 + gi) * 0.34) * 150;
+        gy += Math.sin(ga + Math.sin(gs * 2.7 + gi) * 0.34) * 150;
+        ctx.lineTo(gx, gy);
+      }
+      ctx.strokeStyle = "rgba(20,4,10,.85)"; ctx.lineWidth = 9;
+      ctx.lineCap = "round"; ctx.stroke();
+      ctx.strokeStyle = "rgba(249,115,22,.75)"; ctx.lineWidth = 3;
+      ctx.stroke();
+    }
+    ctx.restore();
+    /* embers rising through the red */
+    (shrineFx.embers || []).forEach(function(em){
+      var ey2 = em.y + em.vy * Math.max(0, age - intro * 0.7);
+      ey2 = ((ey2 % (BOARD_H + 120)) + BOARD_H + 120) %
+            (BOARD_H + 120) - 60;
+      var ex2 = em.x + em.vx * Math.max(0, age - intro * 0.7) +
+        (reducedMotion ? 0 : Math.sin(age * 2.4 + em.phase) * 22);
+      var flick = reducedMotion ? 0.8
+        : 0.55 + 0.45 * Math.sin(age * 9 + em.phase * 3);
+      ctx.beginPath();
+      ctx.arc(ex2, ey2, em.r, 0, 6.29);
+      ctx.fillStyle = "rgba(253,186,116," +
+        0.85 * burn * flick + ")";
+      ctx.fill();
+    });
+    /* the silhouette looming through the slashing, arms high */
+    ctx.save();
+    ctx.translate(cx, cy - viewSign() * 30);
+    if (viewFlipped()) ctx.rotate(Math.PI);
+    ctx.scale(1.18, 1.18);
+    ctx.globalAlpha = 0.34 * burn;
+    drawSukunaSilhouette("#0d0409", "rgba(220,38,38,.8)", 1);
+    ctx.restore();
+  }
+  if (age >= intro - 0.05){
+    /* rubble kicked up across the field */
+    (shrineFx.debris || []).forEach(function(d){
+      var da = age - intro - d.delay;
+      if (da < 0 || da > 0.95) return;
+      var dAlpha = (1 - da / 0.95) * 0.9;
+      ctx.save();
+      ctx.translate(d.x + d.vx * da,
+                    d.y + d.vy * da + 340 * da * da);
+      ctx.rotate(d.rot + d.vr * da);
+      ctx.globalAlpha = dAlpha;
+      ctx.fillStyle = d.shade < 0.45 ? "#1c0a12"
+        : d.shade < 0.8 ? "#8f1230" : "#f9a8c9";
+      ctx.fillRect(-d.w / 2, -d.h / 2, d.w, d.h);
+      ctx.restore();
+    });
+    /* the forty double slashes: thin white diagonal pairs,
+       each tearing in with sparks and a lingering afterimage */
+    shrineFx.slashes.forEach(function(slash, sIdx){
+      if (!slash.fired) return;
+      var sAge = (t - slash.firedAt) / 1000;
+      if (sAge > 0.44) return;
+      var alpha = Math.max(0, 1 - sAge / 0.44);
+      /* every tenth slash lands with a flash over the field */
+      if (sIdx % 10 === 0 && sAge < 0.09 && !reducedMotion){
+        ctx.fillStyle = "rgba(255,240,246," +
+          0.16 * (1 - sAge / 0.09) + ")";
+        ctx.fillRect(-90, -90, BOARD_W + 180, BOARD_H + 180);
+      }
+      var ux = Math.cos(slash.angle), uy = Math.sin(slash.angle);
+      var nx = -uy, ny = ux;
+      [-46, 46].forEach(function(cutOff){
+        var sx = cx + nx * (slash.offset + cutOff);
+        var sy = cy + ny * (slash.offset + cutOff);
+        [[11, "rgba(217,70,239," + 0.32 * alpha + ")"],
+         [4.5, "rgba(249,168,212," + 0.8 * alpha + ")"],
+         [2, "rgba(255,255,255," + alpha + ")"]].forEach(
+          function(layer){
+            ctx.beginPath();
+            ctx.moveTo(sx - ux * 990, sy - uy * 990);
+            ctx.lineTo(sx + ux * 990, sy + uy * 990);
+            ctx.strokeStyle = layer[1];
+            ctx.lineWidth = layer[0];
+            ctx.lineCap = "round";
+            ctx.stroke();
+          });
+      });
+      /* sparks bursting off the cut */
+      if (!reducedMotion && sAge < 0.3){
+        for (var sp = 0; sp < 7; sp++){
+          var along = (riftRand(sIdx * 131 + 7, sp) * 2 - 1) * 760;
+          var px = cx + nx * slash.offset + ux * along;
+          var py = cy + ny * slash.offset + uy * along;
+          var sAng = riftRand(sIdx * 137 + 11, sp) * 6.283;
+          var sDist = sAge * (260 + riftRand(sIdx * 139, sp) * 380);
+          ctx.beginPath();
+          ctx.moveTo(px + Math.cos(sAng) * sDist * 0.55,
+                     py + Math.sin(sAng) * sDist * 0.55);
+          ctx.lineTo(px + Math.cos(sAng) * sDist,
+                     py + Math.sin(sAng) * sDist);
+          ctx.strokeStyle = "rgba(253,224,171," +
+            0.9 * (1 - sAge / 0.3) + ")";
+          ctx.lineWidth = 3.4; ctx.lineCap = "round"; ctx.stroke();
+        }
+      }
+    });
+  }
+  /* ---- the words: 領域展開 first, then 伏魔御厨子 slams in
+     with a shockwave, both gone by the slashes ---- */
+  var nameOut = 1 - ramp(intro * 0.82, intro * 1.02);
+  var domainIn = ramp(0.06, 0.34);
+  if (domainIn > 0 && nameOut > 0){
+    var dPop = reducedMotion ? 1
+      : 1.5 - ramp(0.06, 0.42) * 0.5;
+    ctx.save();
+    ctx.globalAlpha = domainIn * nameOut;
+    ctx.translate(cx, cy + viewSign() * 238);
+    if (viewFlipped()) ctx.rotate(Math.PI);
+    ctx.scale(dPop, dPop);
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.font = "900 92px 'M PLUS Rounded 1c',sans-serif";
+    ctx.lineWidth = 17; ctx.strokeStyle = "rgba(10,2,8,.96)";
+    ctx.strokeText("領 域 展 開", 5, 5);
+    ctx.fillStyle = "#dc2626";
+    ctx.fillText("領 域 展 開", 5, 5);
+    ctx.strokeText("領 域 展 開", 0, 0);
+    ctx.fillStyle = "#fff1f2";
+    ctx.fillText("領 域 展 開", 0, 0);
+    ctx.restore();
+  }
+  var slamAt = intro * 0.44;
+  var nameIn = ramp(slamAt, slamAt + 0.16);
+  if (nameIn > 0 && nameOut > 0){
+    /* shockwave rings bursting from the name as it lands */
+    if (!reducedMotion){
+      for (var wi = 0; wi < 3; wi++){
+        var wAge = age - slamAt - wi * 0.09;
+        if (wAge < 0 || wAge > 0.62) continue;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy + viewSign() * 438,
+                    180 + wAge * 980, 62 + wAge * 340,
+                    0, 0, 6.29);
+        ctx.strokeStyle = "rgba(249,168,212," +
+          0.65 * (1 - wAge / 0.62) * nameOut + ")";
+        ctx.lineWidth = 9 - wAge * 9;
+        ctx.stroke();
+      }
+    }
+    var pop = reducedMotion ? 1
+      : 1.85 - ramp(slamAt, slamAt + 0.3) * 0.85;
+    ctx.save();
+    ctx.globalAlpha = nameIn * nameOut;
+    ctx.translate(cx, cy + viewSign() * 438);
+    if (viewFlipped()) ctx.rotate(Math.PI);
+    ctx.scale(pop, pop);
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.font = "900 172px 'M PLUS Rounded 1c',sans-serif";
+    ctx.lineWidth = 24;
+    ctx.strokeStyle = "rgba(10,2,8,.96)";
+    ctx.strokeText("伏魔御厨子", 8, 10);
+    ctx.fillStyle = "#d946ef";
+    ctx.fillText("伏魔御厨子", 8, 10);
+    ctx.strokeText("伏魔御厨子", 0, 0);
+    ctx.fillStyle = "#fff7ed";
+    ctx.fillText("伏魔御厨子", 0, 0);
+    ctx.restore();
+  }
+  /* dark vignette closing in over the whole domain */
+  var vig = Math.max(flood, burn) * 0.55;
+  if (vig > 0){
+    var vg = ctx.createRadialGradient(cx, cy, 480, cx, cy, 1080);
+    vg.addColorStop(0, "rgba(0,0,0,0)");
+    vg.addColorStop(1, "rgba(5,0,8," + vig + ")");
+    ctx.fillStyle = vg;
+    ctx.fillRect(-90, -90, BOARD_W + 180, BOARD_H + 180);
+  }
+  /* ---- finale: white flash ---- */
+  var flashAt = slashEnd + 0.04;
+  var flash = ramp(flashAt, flashAt + 0.09) *
+              (1 - ramp(flashAt + 0.09, total));
+  if (flash > 0){
+    ctx.fillStyle = "rgba(255,255,255," + 0.95 * flash + ")";
+    ctx.fillRect(-90, -90, BOARD_W + 180, BOARD_H + 180);
+  }
   ctx.restore();
 }
 function drawDeathOver(t){
@@ -6374,7 +7022,8 @@ function drawDeathOver(t){
       ctx.lineWidth = 7; ctx.lineCap = "round"; ctx.lineJoin = "round";
       ctx.stroke();
     }
-    if (target && target.alive && !tobariHidden(target))
+    if (!deathShot.hitDone && target && target.alive &&
+        !tobariHidden(target))
       drawDeathCrosshair(target, t, false);
   }
   deathFx = deathFx.filter(function(fx){ return t - fx.t0 < 900; });
@@ -6400,6 +7049,7 @@ function drawDeathOver(t){
   });
   abekobeFx = abekobeFx.filter(function(fx){ return t - fx.t0 < 950; });
   abekobeFx.forEach(function(fx){
+    if (!abekobeStateVisible(fx.color)) return;
     var prog = Math.min(1, (t - fx.t0) / 950);
     ctx.save();
     ctx.globalAlpha = (prog < 0.7 ? 1 : 1 - (prog - 0.7) / 0.3) * 0.97;
@@ -6482,6 +7132,11 @@ function fireSlowBeam(stone, ux, uy){
   var victims = slowBeamVictims(stone, ux, uy);
   var hits = [];
   victims.forEach(function(o){
+    if (godHandBlocksDir(o, stone.color, ux, uy)){
+      godHandBlockFx(o); // the golden hand parries a frontal beam
+      hits.push({x:o.x, y:o.y, id:o.id, blocked:true});
+      return;
+    }
     if (o.atfield && !o.kaki){
       triggerAtField(o); // the barrier refuses the beam, once
       hits.push({x:o.x, y:o.y, id:o.id, blocked:true});
@@ -6713,7 +7368,7 @@ function makeStone(id, color, x, y, isChild){
   var st = {id:id, color:color, x:x, y:y, vx:0, vy:0, alive:true, falling:false, fallT:0,
           fallDur:0.42, chainDrag:null,
           angle:0, spin:0, child:!!isChild,
-          kaki:false, kakiPower:false, kakiShield:false, atfield:false,
+          kaki:false, kakiPower:false, kakiShield:false, atfield:false, godHand:false,
           comboDoomed:false, airT:0, airDur:0,
           naruCandidate:false, promoted:false,
           hp:null, hpHurtT:0, slowed:false, slowTrail:[], chainAnchorStep:0,
@@ -6829,22 +7484,29 @@ function resetStones(){
   hpPairs = {};
   kinSwapFx = [];
   kinFalls = {black:0, white:0};
-  /* 律する小指の鎖 is once per match, not per round: carry its spent
-     count over the round reset (startGame clears it for a new match
-     or a fresh trial). Every other skill refreshes each round. The
-     top-bar icon therefore stays dim across rounds, and the host's
-     settled state keeps both online terminals in agreement. */
+  /* 律する小指の鎖 and 石川五右衛門 are once per match, not per
+     round: carry their spent counts over the round reset
+     (startGame clears them for a new match or a fresh trial).
+     Every other skill refreshes each round. The top-bar icons
+     therefore stay dim across rounds, and the host's settled
+     state keeps both online terminals in agreement. */
   var chainSpent = {black:(skillUses.black.chain || 0),
                     white:(skillUses.white.chain || 0)};
+  var goemonSpent = {black:(skillUses.black.goemon || 0),
+                     white:(skillUses.white.goemon || 0)};
   skillUses = freshSkillUses();
   skillUses.black.chain = chainSpent.black;
   skillUses.white.chain = chainSpent.white;
+  skillUses.black.goemon = goemonSpent.black;
+  skillUses.white.goemon = goemonSpent.white;
+  rifts = []; goemonFx = null; cpuGoemonPreview = null;
+  riftSettle = null; // the rift belonged to the round that ended
   skillSelect = null; hammer = null; renseiState = null;
   magicFx = []; kakiFx = [];
   drive = null; driveTrail = []; dustFx = []; explosionFx = [];
   carPopFx = [];
   burstArmed = null; burstFx = []; pendingBurst = null;
-  atFieldFx = []; naruFx = [];
+  atFieldFx = []; naruFx = []; godHandFx = [];
   gungnirArmed = null; spear = null; spearFx = []; windFx = []; spearWakeFx = [];
   gungnirNotice = {black:-1, white:-1};
   gungnirCharge = {black:null, white:null};
@@ -7033,6 +7695,10 @@ function burstChargeSound(){ // energy gathering: a rising whine
    every stone on the line is blown away, allies included */
 function applyBurstBlast(stone, bux, buy){
   burstVictims(stone, bux, buy).forEach(function(o){
+    if (godHandBlocksDir(o, stone.color, bux, buy)){
+      godHandBlockFx(o); // the golden hand parries a frontal beam
+      return;
+    }
     var dx = o.x - stone.x, dy = o.y - stone.y;
     var side = dx * -buy + dy * bux; // signed offset from the line
     var power = abekobeImpulse(o, stone.color,
@@ -8626,6 +9292,7 @@ function drawStone(s, t){
     !s.kaki && s.id !== skillSelect.firstId &&
     !(skillSelect.skillId === "kaki" && s.kakiPower) &&
     !(skillSelect.skillId === "atfield" && s.atfield) &&
+    !(skillSelect.skillId === "godhand" && s.godHand) &&
     !(skillSelect.skillId === "naru" && (s.naruCandidate || s.promoted)) &&
     !(skillSelect.skillId === "odm" && ropeConnected(s)) &&
     !(skillSelect.skillId === "wild" && skillSelect.stage === 1);
@@ -8710,6 +9377,137 @@ function drawStoneBadge(s, text, bg, lift){
 }
 /* marks that sit over the stones: blessed stone, double-action stone,
    and the first stone picked while choosing */
+/* ゴットハンド: a huge glowing golden goalkeeper's hand standing
+   in front of its stone, palm out toward the opponent, fingers
+   up, sparkles around it. It follows the stone all round. */
+function drawGodHand(s, t){
+  var pos = godHandPos(s);
+  var bob = reducedMotion ? 0 : Math.sin(t / 320 + s.x) * 4;
+  var hx = pos.x + pos.fx * bob, hy = pos.y + pos.fy * bob;
+  ctx.save();
+  /* golden aura */
+  var auraR = 118 + (reducedMotion ? 0 : Math.sin(t / 260) * 8);
+  var aura = ctx.createRadialGradient(hx, hy, 20, hx, hy, auraR);
+  aura.addColorStop(0, "rgba(255,211,77,.5)");
+  aura.addColorStop(0.6, "rgba(246,201,69,.22)");
+  aura.addColorStop(1, "rgba(246,201,69,0)");
+  ctx.beginPath(); ctx.arc(hx, hy, auraR, 0, 6.29);
+  ctx.fillStyle = aura; ctx.fill();
+  ctx.translate(hx, hy);
+  /* local hand points up (-y); rotate so the fingers face the
+     opponent, palm toward the incoming stones */
+  ctx.rotate(Math.atan2(pos.fy, pos.fx) + Math.PI / 2);
+  var sway = reducedMotion ? 0 : Math.sin(t / 420 + s.y) * 0.045;
+  ctx.rotate(sway);
+  var gold = ctx.createLinearGradient(-64, -96, 64, 66);
+  gold.addColorStop(0, "#ffe89a");
+  gold.addColorStop(0.45, "#ffd34d");
+  gold.addColorStop(0.8, "#f0b429");
+  gold.addColorStop(1, "#d99a22");
+  ctx.fillStyle = gold;
+  ctx.strokeStyle = "#8a5a1e";
+  ctx.lineWidth = 5;
+  ctx.lineJoin = "round";
+  /* four fingers */
+  [[-48, 66], [-17, 84], [14, 78], [44, 58]].forEach(function(f){
+    ctx.beginPath();
+    var fx = f[0], len = f[1];
+    ctx.moveTo(fx - 13, -18);
+    ctx.lineTo(fx - 13, -18 - len + 13);
+    ctx.quadraticCurveTo(fx - 13, -18 - len, fx, -18 - len);
+    ctx.quadraticCurveTo(fx + 13, -18 - len, fx + 13, -18 - len + 13);
+    ctx.lineTo(fx + 13, -18);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    /* finger crease */
+    ctx.beginPath();
+    ctx.moveTo(fx - 9, -18 - len * 0.45);
+    ctx.quadraticCurveTo(fx, -14 - len * 0.45, fx + 9,
+                         -18 - len * 0.45);
+    ctx.strokeStyle = "rgba(138,90,30,.65)";
+    ctx.lineWidth = 3.4; ctx.stroke();
+    ctx.strokeStyle = "#8a5a1e"; ctx.lineWidth = 5;
+  });
+  /* thumb, out to the side */
+  ctx.save();
+  ctx.translate(-56, 8);
+  ctx.rotate(0.72);
+  ctx.beginPath();
+  ctx.moveTo(-12, 26);
+  ctx.lineTo(-12, -30);
+  ctx.quadraticCurveTo(-12, -44, 0, -44);
+  ctx.quadraticCurveTo(12, -44, 12, -30);
+  ctx.lineTo(12, 26);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.restore();
+  /* palm */
+  ctx.beginPath();
+  ctx.moveTo(-62, -26);
+  ctx.quadraticCurveTo(-64, 34, -44, 54);
+  ctx.quadraticCurveTo(-24, 70, 0, 70);
+  ctx.quadraticCurveTo(30, 70, 48, 52);
+  ctx.quadraticCurveTo(64, 32, 62, -26);
+  ctx.quadraticCurveTo(30, -40, 0, -40);
+  ctx.quadraticCurveTo(-34, -40, -62, -26);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  /* palm lines and shine */
+  ctx.beginPath();
+  ctx.moveTo(-38, -2);
+  ctx.quadraticCurveTo(0, -16, 40, -2);
+  ctx.moveTo(-34, 26);
+  ctx.quadraticCurveTo(0, 12, 36, 26);
+  ctx.strokeStyle = "rgba(138,90,30,.7)";
+  ctx.lineWidth = 4; ctx.lineCap = "round"; ctx.stroke();
+  ctx.beginPath();
+  ctx.ellipse(-24, -14, 26, 12, -0.5, 0, 6.29);
+  ctx.fillStyle = "rgba(255,255,255,.5)"; ctx.fill();
+  ctx.restore();
+  /* sparkles */
+  if (!reducedMotion){
+    for (var k = 0; k < 5; k++){
+      var sa = t / 520 + k * 1.257 + s.x;
+      var sx2 = hx + Math.cos(sa) * 96;
+      var sy2 = hy + Math.sin(sa) * 96;
+      var sr = 7 + Math.sin(t / 180 + k * 2.1) * 3;
+      ctx.save();
+      ctx.translate(sx2, sy2);
+      ctx.beginPath();
+      ctx.moveTo(0, -sr); ctx.lineTo(sr * 0.32, -sr * 0.32);
+      ctx.lineTo(sr, 0); ctx.lineTo(sr * 0.32, sr * 0.32);
+      ctx.lineTo(0, sr); ctx.lineTo(-sr * 0.32, sr * 0.32);
+      ctx.lineTo(-sr, 0); ctx.lineTo(-sr * 0.32, -sr * 0.32);
+      ctx.closePath();
+      ctx.fillStyle = "rgba(255,232,154,.95)"; ctx.fill();
+      ctx.restore();
+    }
+  }
+}
+function drawGodHandFx(t){
+  godHandFx = godHandFx.filter(function(fx){ return t - fx.t0 < 950; });
+  godHandFx.forEach(function(fx){
+    var prog = Math.min(1, (t - fx.t0) / 950);
+    ctx.save();
+    ctx.globalAlpha = (prog < 0.7 ? 1 : 1 - (prog - 0.7) / 0.3) * 0.97;
+    ctx.beginPath(); ctx.arc(fx.x, fx.y, 44 + prog * 66, 0, 6.29);
+    ctx.strokeStyle = "#f0b429"; ctx.lineWidth = 7 - prog * 4;
+    ctx.stroke();
+    ctx.beginPath(); ctx.arc(fx.x, fx.y, 30 + prog * 44, 0, 6.29);
+    ctx.strokeStyle = "#fff3c4"; ctx.lineWidth = 4; ctx.stroke();
+    var pop = reducedMotion ? 1 : 0.62 + Math.min(1, prog * 3) * 0.5;
+    ctx.translate(Math.max(240, Math.min(BOARD_W - 240, fx.x)),
+                  Math.max(56, Math.min(BOARD_H - 56,
+                    fx.y - viewSign() * (96 + prog * 26))));
+    if (viewFlipped()) ctx.rotate(Math.PI);
+    ctx.scale(pop, pop);
+    ctx.font = "900 " + (fx.big ? 58 : 52) +
+               "px 'M PLUS Rounded 1c',sans-serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.lineWidth = 10; ctx.strokeStyle = "rgba(90,58,10,.94)";
+    ctx.strokeText(fx.text, 0, 0);
+    ctx.fillStyle = "#ffe89a";
+    ctx.fillText(fx.text, 0, 0);
+    ctx.restore();
+  });
+}
 function drawSkillMarks(t){
   stones.forEach(function(s){
     if (!s.alive || tobariHidden(s)) return;
@@ -8750,6 +9548,10 @@ function drawSkillMarks(t){
       ctx.strokeStyle = "rgba(240,120,24,.95)"; ctx.lineWidth = 4.5;
       ctx.stroke();
       drawStoneBadge(s, "無敵", "#c85a10");
+    }
+    if (godHandActive(s)){
+      drawGodHand(s, t);
+      drawStoneBadge(s, "ゴットハンド", "#b5761f", 46);
     }
     if (s.naruCandidate && !s.promoted){
       var nr = (s.r || R) + 10 + (reducedMotion ? 0 : Math.sin(t / 240) * 3);
@@ -8810,9 +9612,10 @@ function drawSkillMarks(t){
     drawDeathCrosshair(s, t, false);
     drawStoneBadge(s, "死亡遊戯", "#b32318", 52);
   }
-  if (abekobeActive(s.color) && !s.kaki){
-    /* あべこべ live on every holder stone: teal/violet counter
-       arrows circling the stone, badge overhead */
+  if (abekobeActive(s.color) && !s.kaki &&
+      abekobeStateVisible(s.color)){
+    /* あべこべ live on every holder stone, shown to the holder
+       alone: teal/violet counter arrows, badge overhead */
     var abr = (s.r || R) + 12;
     var a0 = reducedMotion ? 0.6 : t / 420;
     [[a0, "#0d9488"], [a0 + Math.PI, "#7c3aed"]].forEach(function(pair){
@@ -10333,9 +11136,12 @@ function drawAim(t){
       var ma = s.mass || 1, mb = o.mass || 1;
       var imp = (1 + rest) * vn / (1 / ma + 1 / mb);
       var targetSpd = imp / mb;
-      /* あべこべ: the guide promises the inverted knockback too */
+      /* あべこべ: the guide promises the inverted knockback only
+         to the holder — the attacker's guide stays ordinary, so
+         the switch state never leaks through the preview */
       if (o.color !== s.color && !o.kaki && !o.atfield &&
-          abekobeActive(o.color) && vn > 30)
+          abekobeActive(o.color) &&
+          abekobeStateVisible(o.color) && vn > 30)
         targetSpd *= abekobeInvertSpeed(vn) / vn;
       var targetSlide = targetSpd * targetSpd /
         (2 * FRICTION_DECEL * frictionMul(o.color, o));
@@ -11663,6 +12469,7 @@ function render(t){
     ctx.setTransform(scaleX, 0, 0, scaleY, shakeX * dpr, shakeY * dpr);
   drawBoard(t);
   drawNaruZones(t);
+  drawRifts(t); // 石川五右衛門's tear in the board, under the stones
   drawSukunaUnder(t); // cursed fingers lie on the board, no collision
   // jet guide wash + plume sit under the stones
   var aimNow = currentAim();
@@ -11695,6 +12502,7 @@ function render(t){
   drawMagicFx(t);
   drawWildPathPreview(t);
   drawSkillMarks(t);
+  drawGodHandFx(t);
   drawLoveOver(t);
   drawOdmOver(t);
   drawHpHearts(t);
@@ -11719,6 +12527,8 @@ function render(t){
   drawBoogieFx(t);
   drawDemeFx(t);
   drawDemeSelect(t);
+  drawGoemonSelect(t);
+  drawGoemonFx(t);
   drawKaguyaFx(t);
   drawBenFx(t);
   drawTobariFx(t);
@@ -11807,6 +12617,9 @@ function dragRopePartners(axisStone){
       if (!rope.active || rope.axisId !== ax.id) return;
       var partner = stoneById(rope.partnerId);
       rope.active = false;
+      /* 死亡遊戯: the flicked stone is never dragged down this
+         turn — the rope just breaks and it stays on the board */
+      if (deathProtected(partner)) return;
       rope.dragging = true; // keep the rope drawn while both fall
       if (!partner || !partner.alive || seen[partner.id]) return;
       if (partner.kaki) return; // fried: no effect reaches it, not even the rope
@@ -11831,20 +12644,23 @@ function dragRopePartners(axisStone){
   }
   if (dragged){ clack(0.7); updateStatus(); }
 }
-/* 死亡遊戯 in flight: steer the stone onto its locked target
-   every step, holding the travel speed until the last moment,
-   when the pull's own speed takes over for the hit itself */
+/* 死亡遊戯 in flight: steer the stone onto its one locked
+   target every step, holding the travel speed until the last
+   moment, when the pull's own speed takes over for the hit
+   itself. Once that hit has landed (hitDone) there is no more
+   steering and no second target: deathShot stays only so the
+   stone keeps passing through everyone and cannot fall until
+   the turn ends. */
 function updateDeathShot(dt){
-  if (!deathShot) return;
+  if (!deathShot || deathShot.hitDone) return;
   var stone = stoneById(deathShot.stoneId);
   if (!stone || !stone.alive || stone.kaki){ deathShot = null; return; }
   var target = stoneById(deathShot.targetId);
   if (!target || !target.alive || target.kaki || target.driving){
-    var spd0 = Math.hypot(stone.vx, stone.vy);
-    target = spd0 > 1
-      ? deathTarget(stone, stone.vx / spd0, stone.vy / spd0) : null;
-    if (!target){ deathShot = null; return; }
-    deathShot.targetId = target.id;
+    /* the one locked target is gone before the hit could land:
+       the hunt is spent — it never switches to another stone */
+    deathShot.hitDone = true;
+    return;
   }
   if (isRyuOrbiting(stone)) return; // dance first, hunt after launch
   deathShot.age += dt;
@@ -12032,10 +12848,21 @@ function stepPhysics(dt){
       s.spin *= Math.exp(-2.4 * dt);
       if (Math.abs(s.spin) < 0.02) s.spin = 0;
     }
-    if (fieldOutside(s.x, s.y)){
-      /* 死亡遊戯: the hunting stone never falls mid-hunt — it
-         clings to the fall line and curves back in after its prey */
-      if (deathShot && s.id === deathShot.stoneId){
+    var outsideField = fieldOutside(s.x, s.y);
+    /* 石川五右衛門: a centre inside the rift is in the hole, and
+       the hole kills exactly like the fall line — except the
+       死亡遊戯 stone (it does not fall this turn, hole or edge),
+       a stone fried this move (it cannot fall this move), and a
+       rider held up on the グングニル shaft */
+    var inRift = !outsideField && rifts.length &&
+                 riftAt(s.x, s.y) && !deathProtected(s) &&
+                 !s.kakiShield && !isSkewered(s);
+    if (outsideField || inRift){
+      /* 死亡遊戯: the flicked stone never falls this turn — not
+         mid-hunt, and not from the recoil or momentum after its
+         one hit. It clings to the fall line, bounces back in,
+         and stays on the board until the turn ends. */
+      if (outsideField && deathShot && s.id === deathShot.stoneId){
         var dc = clampToField(s.x, s.y, 2);
         s.x = dc.x; s.y = dc.y;
         var dn = fieldNormalAt(s.x, s.y);
@@ -12053,8 +12880,9 @@ function stepPhysics(dt){
       var chained = chainComponent(s).stones.length > 1;
       /* カキフライ: a stone fried on this move does not fall on this
          move. It is caught at the edge and bounced back in, however
-         hard it was hit; from the next move it falls like any stone. */
-      if (s.kakiShield){
+         hard it was hit; from the next move it falls like any stone.
+         (Over a rift it is simply held this move: inRift above.) */
+      if (outsideField && s.kakiShield){
         s.batLaunch = null; // caught at the edge: no longer flying out
         var kn = fieldNormalAt(s.x, s.y);
         var kvn = s.vx * kn.x + s.vy * kn.y;
@@ -12085,8 +12913,10 @@ function stepPhysics(dt){
       if (rope){
         s.batLaunch = null; // hauled back in: no longer flying out
         var anchor = stoneById(rope.axisId);
-        var rc = clampToField(s.x, s.y, 4);
-        s.x = rc.x; s.y = rc.y;
+        if (outsideField){
+          var rc = clampToField(s.x, s.y, 4);
+          s.x = rc.x; s.y = rc.y;
+        } // in a rift the rope hauls it back out toward the anchor
         var rdx = anchor.x - s.x, rdy = anchor.y - s.y;
         var rd = Math.hypot(rdx, rdy) || 1;
         var haul = Math.max(400, Math.min(760, Math.hypot(s.vx, s.vy) * 0.55 + 340));
@@ -12100,11 +12930,12 @@ function stepPhysics(dt){
       /* 土遁・土流壁: the flicked stone's one wall rises at the
          falling place and reflects it. Only that stone, only on
          its holder's own turn (dotonShot is set by fire() and
-         cleared when the turn ends). */
-      if (tryDotonWall(s)) return;
+         cleared when the turn ends). No wall rises over a rift. */
+      if (outsideField && tryDotonWall(s)) return;
       /* 伸縮自在の愛: the gum holds the attacking stone at the
-         edge — no fall, and no 100禁の術 draw for it either */
-      if (tryLoveHold(s)) return;
+         edge — no fall, and no 100禁の術 draw for it either.
+         Over a rift the gum cannot hold it up. */
+      if (outsideField && tryLoveHold(s)) return;
       /* 律する小指の鎖: the fall line is crossed — everyone
          still connected falls together, dragged off after this
          stone. No rope haul-back, no 100禁 draw. */
@@ -12152,6 +12983,48 @@ function stepPhysics(dt){
       updateStatus();
     }
   });
+  /* ゴットハンド: the golden hand itself is a wall standing in
+     front of its stone. An enemy stone running into it from the
+     front rebounds off the palm; the guarded stone never feels
+     it. Only a stone actually charging in counts — the guarded
+     stone ramming forward into a bystander is an ordinary hit,
+     and 死亡遊戯's hunting stone and the グングニル spear are
+     judged by their own rules below. */
+  stones.forEach(function(holder){
+    if (!godHandActive(holder) || holder.driving) return;
+    var hand = godHandPos(holder);
+    stones.forEach(function(o){
+      if (o === holder || !o.alive || o.color === holder.color)
+        return;
+      if (o.airT > 0 || o.driving || isOdmStone(o) ||
+          isRyuOrbiting(o) || isSpearMember(o)) return;
+      if (deathShot && o.id === deathShot.stoneId) return;
+      var dx = o.x - hand.x, dy = o.y - hand.y;
+      var minD = hand.r + (o.r || R);
+      var d2 = dx * dx + dy * dy;
+      if (d2 >= minD * minD || d2 === 0) return;
+      /* charging in from the front: moving against the hand's
+         facing, and into the guarded stone harder than it is
+         coming out to meet the blow */
+      var intoFront = -(o.vx * hand.fx + o.vy * hand.fy);
+      var holderOut = holder.vx * hand.fx + holder.vy * hand.fy;
+      if (intoFront < 30 || intoFront < holderOut + 15) return;
+      var d = Math.sqrt(d2), nx = dx / d, ny = dy / d;
+      o.x = hand.x + nx * (minD + 1);
+      o.y = hand.y + ny * (minD + 1);
+      var vnHand = o.vx * nx + o.vy * ny;
+      if (vnHand < 0){
+        o.vx -= (1 + 0.72) * vnHand * nx;
+        o.vy -= (1 + 0.72) * vnHand * ny;
+        var osp = Math.hypot(o.vx, o.vy);
+        if (osp > 1350){ o.vx *= 1350 / osp; o.vy *= 1350 / osp; }
+        o.spin = (o.spin || 0) + 3;
+        o.batLaunch = null;
+        godHandBlockFx(holder);
+        clack(0.85, 0.8);
+      }
+    });
+  });
   // collisions
   for (var i = 0; i < stones.length; i++){
     var a = stones[i]; if (!a.alive) continue;
@@ -12179,25 +13052,37 @@ function stepPhysics(dt){
         delete hpPairs[pairKey]; delete abekobePairs[pairKey];
         continue; // mid-dance ghost: hits nothing
       }
-      /* 死亡遊戯: the hunting stone passes through every stone
-         except its locked target, which it strikes normally —
-         ATフィールド and all */
+      /* 死亡遊戯: the flicked stone passes through every stone
+         except its one locked target, which it strikes normally
+         — ATフィールド and all. That single contact spends the
+         hunt: from then on it passes through everyone, the
+         target included, so it can never hit a second stone
+         this turn. deathShot itself is kept until the turn ends
+         so the stone also cannot fall (see the fall-line clamp
+         above). */
       if (deathShot &&
           (a.id === deathShot.stoneId || b.id === deathShot.stoneId)){
         var deathOther = a.id === deathShot.stoneId ? b : a;
-        if (deathOther.id !== deathShot.targetId){
+        if (deathShot.hitDone || deathOther.id !== deathShot.targetId){
           delete hpPairs[pairKey]; delete abekobePairs[pairKey];
           continue;
         }
         var deathStone = a.id === deathShot.stoneId ? a : b;
-        var dApproach = deathStone === a ? a.vx * nx + a.vy * ny
-                                         : -(b.vx * nx + b.vy * ny);
+        var dd = Math.sqrt(d2);
+        var dApproach = deathStone === a
+          ? (a.vx * dx + a.vy * dy) / dd
+          : -(b.vx * dx + b.vy * dy) / dd;
         if (dApproach > 0){
           deathFx.push({x:deathOther.x, y:deathOther.y,
                         t0:performance.now(), text:"命中！"});
           if (deathFx.length > 4) deathFx.shift();
           deathSound(true);
-          deathShot = null; // the hit lands as a normal collision
+          deathShot.hitDone = true; // the one hit lands as a normal collision
+        } else {
+          /* merely touching while drifting apart is not the hit:
+             slip through and keep hunting the same one target */
+          delete hpPairs[pairKey]; delete abekobePairs[pairKey];
+          continue;
         }
       }
       var hpNewContact = !hpPairs[pairKey];
@@ -12225,8 +13110,13 @@ function stepPhysics(dt){
         var gnx = aSpear ? nx : -nx, gny = aSpear ? ny : -ny;
         var closing = -vn;
         if (gOther.driving) continue; // the car keeps its route; the spear passes
-        if (vn < 0 && gOther.atfield && !gOther.kaki && closing > 0.5){
-          triggerAtField(gOther);
+        if (vn < 0 && closing > 0.5 &&
+            ((gOther.atfield && !gOther.kaki) ||
+             (godHandActive(gOther) &&
+              godHandBlocksDir(gOther, other(gOther.color),
+                               gnx, gny)))){
+          if (gOther.atfield && !gOther.kaki) triggerAtField(gOther);
+          else godHandBlockFx(gOther);
           var gCarrier = spearStone();
           if (gCarrier){
             var gDot = gCarrier.vx * gnx + gCarrier.vy * gny;
@@ -12273,6 +13163,22 @@ function stepPhysics(dt){
                      vn < 0 && aApproach > 0.5);
       if (aWall) triggerAtField(a);
       if (bWall) triggerAtField(b);
+      /* ゴットハンド: an enemy charging into the guarded stone
+         from its front (the hand's side) meets a wall that is
+         never spent; from the side or behind it is an ordinary
+         hit. 死亡遊戯's locked hit always lands. */
+      var deathPair = !!(deathShot &&
+        (a.id === deathShot.stoneId || b.id === deathShot.stoneId));
+      var aGod = !deathPair && !aWall && godHandActive(a) &&
+        a.color !== b.color && vn < 0 && bApproach > 0.5 &&
+        bApproach > aApproach + 15 &&
+        godHandBlocksDir(a, b.color, -nx, -ny);
+      var bGod = !deathPair && !bWall && godHandActive(b) &&
+        a.color !== b.color && vn < 0 && aApproach > 0.5 &&
+        aApproach > bApproach + 15 &&
+        godHandBlocksDir(b, a.color, nx, ny);
+      if (aGod) godHandBlockFx(a);
+      if (bGod) godHandBlockFx(b);
       /* あべこべ: an enemy blow landing on a holder's stone
          inverts on first contact — strong lands weak, weak
          launches hard. For the rest of that contact the holder
@@ -12282,7 +13188,7 @@ function stepPhysics(dt){
          and an ATフィールド contact is the barrier's business. */
       var abStored = abekobePairs[pairKey] || null;
       var abAFactor = 0, abBFactor = 0, abAWall = false, abBWall = false;
-      if (!aWall && a.color !== b.color && !a.kaki &&
+      if (!aWall && !aGod && a.color !== b.color && !a.kaki &&
           abekobeActive(a.color) && bApproach > 30 &&
           bApproach > aApproach + 15){
         if (hpNewContact)
@@ -12290,7 +13196,7 @@ function stepPhysics(dt){
             abekobeInvertSpeed(bApproach) / bApproach));
         else if (abStored && abStored.a) abAWall = true;
       }
-      if (!bWall && b.color !== a.color && !b.kaki &&
+      if (!bWall && !bGod && b.color !== a.color && !b.kaki &&
           abekobeActive(b.color) && aApproach > 30 &&
           aApproach > bApproach + 15){
         if (hpNewContact)
@@ -12301,12 +13207,12 @@ function stepPhysics(dt){
       if (hpNewContact && (abAFactor || abBFactor)){
         abekobePairs[pairKey] = {a:abAFactor, b:abBFactor};
         if (Math.abs(abAFactor - 1) > 0.3 && abAFactor)
-          abekobePop(a.x, a.y, "あべこべ！");
+          abekobePop(a.x, a.y, "あべこべ！", a.color);
         if (Math.abs(abBFactor - 1) > 0.3 && abBFactor)
-          abekobePop(b.x, b.y, "あべこべ！");
+          abekobePop(b.x, b.y, "あべこべ！", b.color);
       }
-      var ima = (aWall || aSpear || abAWall) ? 0 : 1 / ma,
-          imb = (bWall || bSpear || abBWall) ? 0 : 1 / mb;
+      var ima = (aWall || aGod || aSpear || abAWall) ? 0 : 1 / ma,
+          imb = (bWall || bGod || bSpear || abBWall) ? 0 : 1 / mb;
       var overlap = min - d;
       if (ima + imb > 0){
         a.x -= nx * overlap * (ima / (ima + imb));
@@ -12334,9 +13240,9 @@ function stepPhysics(dt){
           jt = Math.max(-maxJt, Math.min(maxJt, jt));
           a.vx -= jt * ima * tx; a.vy -= jt * ima * ty;
           b.vx += jt * imb * tx; b.vy += jt * imb * ty;
-          if (!aWall && !abAWall)
+          if (!aWall && !aGod && !abAWall)
             a.spin = (a.spin || 0) - jt * ima / Math.max(20, a.r || R) * 0.55;
-          if (!bWall && !abBWall)
+          if (!bWall && !bGod && !abBWall)
             b.spin = (b.spin || 0) - jt * imb / Math.max(20, b.r || R) * 0.55;
         }
         [a, b].forEach(function(st){
@@ -12374,7 +13280,8 @@ function stepPhysics(dt){
                          chainShot.stoneId === b.id ? b : null;
           if (chainAtk && chainAtk.alive && !chainAtk.kaki){
             var chainDef = chainAtk === a ? b : a;
-            var chainDefWall = chainAtk === a ? bWall : aWall;
+            var chainDefWall = chainAtk === a ? (bWall || bGod)
+                                              : (aWall || aGod);
             var chainAtkApproach = chainAtk === a ? aApproach : bApproach;
             if (chainDef.alive && chainDef.color !== chainAtk.color &&
                 !chainDef.kaki){
@@ -12396,9 +13303,9 @@ function stepPhysics(dt){
            blessed stone does not fry the rammer. A deployed
            ATフィールド refuses the contact entirely: no fry. */
         var kakiSrc = null, kakiDst = null;
-        if (a.kakiPower && !aSpear && b.color !== a.color && !b.kaki && !bWall &&
+        if (a.kakiPower && !aSpear && b.color !== a.color && !b.kaki && !bWall && !bGod &&
             aApproach > 40){ kakiSrc = a; kakiDst = b; }
-        else if (b.kakiPower && !bSpear && a.color !== b.color && !a.kaki && !aWall &&
+        else if (b.kakiPower && !bSpear && a.color !== b.color && !a.kaki && !aWall && !aGod &&
             bApproach > 40){ kakiSrc = b; kakiDst = a; }
         if (kakiSrc){
           cancelLoveFor(kakiDst); // fried: skill benefits gone, gum too
@@ -12411,6 +13318,7 @@ function stepPhysics(dt){
           kakiDst.kakiShield = true;
           kakiDst.kakiPower = false;
           kakiDst.atfield = false; // fried: the barrier is stripped away
+          kakiDst.godHand = false; // and the golden hand with it
           kakiDst.hp = null;       // and so are any hearts: no effect reaches it
           kakiDst.naruCandidate = false; // and so is the promotion:
           kakiDst.promoted = false;      // a fried piece is no shogi piece
@@ -12433,7 +13341,7 @@ function stepPhysics(dt){
           var atk = comboShot.stoneId === a.id ? a : b;
           var def = atk === a ? b : a;
           var atkApproach = atk === a ? aApproach : bApproach;
-          var defWall = atk === a ? bWall : aWall;
+          var defWall = atk === a ? (bWall || bGod) : (aWall || aGod);
           var cnx = atk === a ? nx : -nx, cny = atk === a ? ny : -ny;
           if (atkApproach > 40){
             comboShot = null;
@@ -12468,7 +13376,8 @@ function stepPhysics(dt){
            neither side. A combo trade is already blowing both
            stones off, so it never also stamps hearts. */
         if (hpNewContact && !a.comboDoomed && !b.comboDoomed)
-          hpContact(a, b, aApproach, bApproach, aWall, bWall);
+          hpContact(a, b, aApproach, bApproach,
+                    aWall || aGod, bWall || bGod);
         if (!a.alive) break; // vanished in the contact: no more pairs
         /* バット: the shot stone has just knocked an enemy back —
            mark the contact so it swings a beat later, while the
@@ -12482,7 +13391,8 @@ function stepPhysics(dt){
           if (batAtk && batAtk.alive){
             var batDef = batAtk === a ? b : a;
             var batApproach = batAtk === a ? aApproach : bApproach;
-            var batDefWall = batAtk === a ? bWall : aWall;
+            var batDefWall = batAtk === a ? (bWall || bGod)
+                                          : (aWall || aGod);
             if (batDef.alive && batDef.color !== batAtk.color &&
                 batApproach > 40 && !batDefWall && !batDef.kaki &&
                 !isSpearMember(batAtk) && !isRyuOrbiting(batAtk)){
@@ -12604,6 +13514,16 @@ function loop(t){
       }
     }
   }
+  if (phase === "goemon" || phase === "rift"){
+    /* the cut lands and whoever stands on it falls in; stones
+       teleported into a rift fall the same way. Physics runs so
+       chains, ropes and 100禁の術 judge the fall as usual. */
+    acc += dt;
+    var rh = 1 / 240;
+    while (acc >= rh){ stepPhysics(rh); acc -= rh; }
+    if (phase === "goemon") updateGoemon(dt);
+    else if (phase === "rift") updateRiftSettle(dt);
+  }
   if (phase === "love") updateLoveReturn(dt);
   if (phase === "boogie") updateBoogie(dt);
   if (phase === "deme") updateDeme(dt);
@@ -12695,7 +13615,8 @@ function fire(stone, vx, vy, fromRemote, opts){
                    targetId:dTarget.id,
                    hitSpeed:deathHitSpeed(dSpd),
                    travelSpeed:deathTravelSpeed(dSpd),
-                   age:0, trail:[{x:stone.x, y:stone.y}]};
+                   age:0, trail:[{x:stone.x, y:stone.y}],
+                   hitDone:false};
       deathFx.push({x:stone.x, y:stone.y, t0:performance.now(),
                     text:"死亡遊戯！"});
       if (deathFx.length > 4) deathFx.shift();
@@ -12720,7 +13641,11 @@ function fire(stone, vx, vy, fromRemote, opts){
   var shotSpd = Math.hypot(vx, vy);
   var pullEquiv = Math.pow(
     shotSpd / (MAX_SPEED * powerMul(stone.color, stone)), 1 / PULL_CURVE);
-  comboShot = (comboActiveForStone(stone) && pullEquiv >= COMBO_PULL_MIN)
+  /* 死亡遊戯 never trades itself away: no 断捨離コンボ on its
+     one hit, so the flicked stone cannot be blown off with the
+     target — it does not fall this turn */
+  comboShot = (!deathShot && comboActiveForStone(stone) &&
+               pullEquiv >= COMBO_PULL_MIN)
     ? {stoneId:stone.id, color:stone.color} : null;
   hpPairs = {}; // a new shot: touching stones can land a fresh hit
   stone.vx = vx; stone.vy = vy;
@@ -12919,13 +13844,18 @@ function sendHostState(){
                       angle:f.angle, taken:!!f.taken};
             })},
     tobari:tobari ? {color:tobari.color, turnsLeft:tobari.turnsLeft} : null,
+    rifts:rifts.map(function(r){
+      return {x1:r.x1, y1:r.y1, x2:r.x2, y2:r.y2,
+              owner:r.owner, seed:r.seed};
+    }),
     ropes:ropes.map(function(r){
       return {axisId:r.axisId, partnerId:r.partnerId,
               active:r.active, length:r.length};
     }),
     stones:stones.map(function(s){ return {id:s.id, x:s.x, y:s.y, alive:s.alive,
       color:s.color, kaki:!!s.kaki, kakiPower:!!s.kakiPower,
-      atfield:!!s.atfield, naruCandidate:!!s.naruCandidate,
+      atfield:!!s.atfield, godHand:!!s.godHand,
+      naruCandidate:!!s.naruCandidate,
       hp:s.hp, promoted:!!s.promoted, slowed:!!s.slowed,
       batPower:s.batPower || 0}; })});
 }
@@ -13119,6 +14049,7 @@ function applyState(msg){
     }
     if (typeof ms.kakiPower === "boolean") s.kakiPower = ms.kakiPower;
     if (typeof ms.atfield === "boolean") s.atfield = ms.atfield;
+    if (typeof ms.godHand === "boolean") s.godHand = ms.godHand;
     if (typeof ms.naruCandidate === "boolean")
       s.naruCandidate = ms.naruCandidate;
     if (typeof ms.promoted === "boolean" && s.promoted !== ms.promoted){
@@ -13143,6 +14074,20 @@ function applyState(msg){
   boogieFx = null; cpuBoogiePreview = null; pendingBurst = null;
   demeFx = null; cpuDemePreview = null;
   kaguyaFx = null; benFx = null;
+  goemonFx = null; cpuGoemonPreview = null; riftSettle = null;
+  if (Array.isArray(msg.rifts)){
+    /* the host's rifts are authoritative: same cuts, same shape */
+    rifts = msg.rifts.slice(0, 4).map(function(mr){
+      if (!mr || (mr.owner !== "black" && mr.owner !== "white"))
+        return null;
+      var seg = cleanRiftSegment(mr.x1, mr.y1, mr.x2, mr.y2);
+      if (!seg) return null;
+      return {x1:seg.x1, y1:seg.y1, x2:seg.x2, y2:seg.y2,
+              owner:mr.owner,
+              seed:(typeof mr.seed === "number" && isFinite(mr.seed))
+                ? (mr.seed >>> 0) : 0};
+    }).filter(function(r){ return !!r; });
+  }
   var tobariMsg = (typeof msg.tobari === "string")
     ? {color:msg.tobari, turnsLeft:1} : msg.tobari;
   tobari = (tobariMsg && (tobariMsg.color === "black" ||
@@ -13163,7 +14108,7 @@ function applyState(msg){
     ["black", "white"].forEach(function(c){
       var mu = msg.skillUses[c];
       if (!mu || typeof mu !== "object") return;
-      ["hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "kin", "odm", "chain", "slowbeam", "boogie", "deme", "kaguya", "ben", "tobari", "deathgame", "sukuna"].forEach(function(id){
+      ["hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "kin", "odm", "chain", "slowbeam", "boogie", "deme", "kaguya", "ben", "tobari", "deathgame", "sukuna", "godhand", "goemon"].forEach(function(id){
         if (typeof mu[id] === "number" && isFinite(mu[id]))
           skillUses[c][id] = Math.max(0, Math.min(9, mu[id] | 0));
       });
@@ -13371,11 +14316,14 @@ function startGame(newMode, color, firstTurn, opts){
   clearTimeout(syncTimer);
   clearSpin();
   resetStones();
-  /* a new match (or a fresh / reset trial) restores 律する小指の鎖;
-     advancing to the next round (keepScore) keeps it spent */
+  /* a new match (or a fresh / reset trial) restores 律する小指の鎖
+     and 石川五右衛門; advancing to the next round (keepScore)
+     keeps them spent */
   if (!opts.keepScore){
     skillUses.black.chain = 0;
     skillUses.white.chain = 0;
+    skillUses.black.goemon = 0;
+    skillUses.white.goemon = 0;
   }
   phase = "draft";
   hideAllOverlays();
@@ -14214,7 +15162,7 @@ function showResult(){
    100均の紐. Online, the choice is sent to the opponent and both
    terminals apply the same thing; the host's settled state then
    confirms skill uses, fried stones and the double action. */
-var ACTIVE_SKILLS = ["hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "odm", "chain", "slowbeam", "boogie", "deme", "kaguya", "ben", "tobari", "deathgame", "sukuna"]; // あべこべ is a switch, not a once-per-round activation // バット / 龍の舞 / 酔拳 / HP / 土遁・土流壁 / 伸縮自在の愛 are passive: always on
+var ACTIVE_SKILLS = ["hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "odm", "chain", "slowbeam", "boogie", "deme", "kaguya", "ben", "tobari", "deathgame", "sukuna", "godhand", "goemon"]; // あべこべ is a switch, not a once-per-round activation // バット / 龍の舞 / 酔拳 / HP / 土遁・土流壁 / 伸縮自在の愛 are passive: always on
 var skillBarSig = "";
 function ownSelectable(color){
   return stones.filter(function(s){
@@ -14457,6 +15405,16 @@ function availableActiveSkills(color){
       /* scatter the three fingers, then flick as normal; a
          sealed side cannot call them */
       return !kakiSealed[color];
+    if (id === "godhand")
+      /* raise the golden hand in front of one ally for the rest
+         of the round; a fried stone cannot wear it and a sealed
+         side cannot call it */
+      return !kakiSealed[color] &&
+             ownSelectable(color).some(function(s){ return !s.godHand; });
+    if (id === "goemon")
+      /* cut one straight rift into the board, once per match;
+         a sealed side cannot draw the blade */
+      return !kakiSealed[color];
     return false;
   });
 }
@@ -14501,6 +15459,8 @@ function guidanceText(){
   if (phase === "kaguya")
     return "大筒木カグヤ：" + FIELD_NAMES[fieldShape] + "に変形！";
   if (phase === "ben") return "ベんっ";
+  if (phase === "goemon") return "石川五右衛門：つまらぬ物を切ってしまった…。";
+  if (phase === "rift") return "裂け目に落ちる！";
   if (tobari && phase === "aim")
     return mode === "local"
       ? "帳：薄い輪郭だけ見えている"
@@ -14525,7 +15485,7 @@ function guidanceText(){
   }
   if (deathArmed){
     var dWho = mode === "local" ? displayName(deathArmed.color) + "：" : "";
-    return dWho + "死亡遊戯：どの方向に弾いても必ず命中する";
+    return dWho + "死亡遊戯：どの方向に弾いても相手1個に必ず命中・自分のコマは落ちない";
   }
   if (batSwings.length) return "バットを振る！カキーンと飛ばせ！";
   if (phase === "drive" && drive)
@@ -14551,12 +15511,18 @@ function guidanceText(){
       return who + "ビームを撃つコマをタップ";
     if (skillSelect.skillId === "deathgame")
       return who + "狙うコマをタップ";
+    if (skillSelect.skillId === "godhand")
+      return who + "金の手を出すコマをタップ";
     if (skillSelect.skillId === "boogie")
       return who + (skillSelect.stage
         ? "入れ替える相手のコマをタップ（自分のコマで選び直し）"
         : "入れ替える自分のコマをタップ");
     if (skillSelect.skillId === "deme")
       return who + "相手を集める場所をタップ（ドラッグで調整、離すと吸引）";
+    if (skillSelect.skillId === "goemon")
+      return who + (skillSelect.longPressed
+        ? "指を動かして直線に切ってね（離すと斬る）"
+        : "盤面を長押しして切る場所を選んでね");
     if (skillSelect.skillId === "wild"){
       if (!skillSelect.stage) return who + "車にするコマをタップ";
       var carStone = stoneById(skillSelect.firstId);
@@ -14584,8 +15550,12 @@ function guidanceText(){
         return f.owner === turn && !f.taken;
       }))
     return "宿儺の指 " + sukunaCollected[turn] + "/3：自分のコマで触れて回収";
-  if (phase === "aim" && abekobeActive(other(turn)))
-    return "あべこべON：強い攻撃ほど弱く、弱いほど強くなる";
+  /* no guidance line for the opponent's あべこべ: whether it is
+     on is the holder's secret */
+  if (phase === "aim" && stones.some(function(s){
+        return s.color === other(turn) && godHandActive(s);
+      }))
+    return "ゴットハンド：正面から当たっても跳ね返される（横・後ろは通常通り）";
   if (phase === "aim" && hasSkill(turn, "ryu"))
     return "龍の舞：大きく回ってからまっすぐ飛ぶ";
   if (phase === "aim" && hasSkill(turn, "bat"))
@@ -14746,6 +15716,8 @@ function updateSkillBar(){
     cancel.textContent = "やめる";
     cancel.addEventListener("click", function(){
       audio();
+      if (skillSelect && skillSelect.pressTimer)
+        clearTimeout(skillSelect.pressTimer);
       if (skillSelect && skillSelect.skillId === "wild" && skillSelect.firstId){
         var carStone = stoneById(skillSelect.firstId);
         if (carStone) carStone.carStyle = null; // not driven yet: back to a stone
@@ -14944,6 +15916,16 @@ function handleSkillTap(p){
       return;
     }
     grantAtField(turn, best, true);
+    return;
+  }
+  if (id === "godhand"){
+    if (best.godHand){
+      skillSelect.hint = "もう金の手が出てるよ";
+      tick(1, 620);
+      updateStatus();
+      return;
+    }
+    grantGodHand(turn, best, true);
     return;
   }
   if (id === "naru"){
@@ -15283,6 +16265,492 @@ function grantAtField(color, stone, send){
   updateStatus();
   return true;
 }
+/* ---- ゴットハンド ----
+   Raise a huge glowing golden goalkeeper's hand in front of one
+   ally (the opponent's side) for the rest of the round. It does
+   not spend the turn: flick as normal afterwards. An enemy stone
+   or attack that runs into the hand from the front rebounds off
+   it and the guarded stone does not move at all; hits from the
+   side or behind land as usual. A fried stone cannot wear it,
+   being fried strips it away, and while カキフライ has sealed
+   the side the hand will not come out (and a raised hand goes
+   inert). Online the chosen stone id travels with the action and
+   the host's settled state carries the flag, so both terminals
+   guard the same stone. */
+function godHandDir(color){
+  /* black starts at the bottom, so its front faces up the board */
+  return color === "black" ? {x:0, y:-1} : {x:0, y:1};
+}
+function godHandActive(s){
+  return !!(s && s.alive && s.godHand && !s.kaki &&
+            !kakiSealed[s.color]);
+}
+function godHandPos(s){
+  var f = godHandDir(s.color);
+  var dist = (s.r || R) + 46;
+  return {x:s.x + f.x * dist, y:s.y + f.y * dist, fx:f.x, fy:f.y,
+          r:60};
+}
+/* an attack whose knockback would shove the guarded stone
+   backward arrived from the front, where the hand stands */
+function godHandBlocksDir(s, attackerColor, knockX, knockY){
+  if (!godHandActive(s) || attackerColor === s.color) return false;
+  var f = godHandDir(s.color);
+  var len = Math.hypot(knockX, knockY) || 1;
+  return (knockX * f.x + knockY * f.y) / len < -0.25;
+}
+function godHandBlockFx(s){
+  var now = performance.now();
+  if (s.godHandFxAt && now - s.godHandFxAt < 420) return;
+  s.godHandFxAt = now;
+  var pos = godHandPos(s);
+  godHandFx.push({x:pos.x, y:pos.y, t0:now, text:"止めた！"});
+  if (godHandFx.length > 5) godHandFx.shift();
+  godHandSound(true);
+  if (!reducedMotion)
+    shakeFx = {t0:now, mag:0.7, seed:Math.random() * 6.283};
+  try{ if (navigator.vibrate) navigator.vibrate(26); }catch(e){}
+}
+function godHandSound(block){ // a bright keeper's whistle and a thump
+  if (!soundOn) return;
+  var ac = audio(); if (!ac) return;
+  var t = ac.currentTime;
+  var o = ac.createOscillator(), g = ac.createGain();
+  o.type = "sine";
+  o.frequency.setValueAtTime(block ? 1560 : 1040, t);
+  o.frequency.exponentialRampToValueAtTime(block ? 2090 : 1560,
+                                           t + 0.09);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.12, t + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+  o.connect(g); g.connect(masterGain);
+  o.start(t); o.stop(t + 0.25);
+  var o2 = ac.createOscillator(), g2 = ac.createGain();
+  o2.type = "triangle";
+  o2.frequency.setValueAtTime(180, t);
+  o2.frequency.exponentialRampToValueAtTime(72, t + 0.16);
+  g2.gain.setValueAtTime(0.16, t);
+  g2.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+  o2.connect(g2); g2.connect(masterGain);
+  o2.start(t); o2.stop(t + 0.22);
+}
+function grantGodHand(color, stone, send){
+  if (!stone || !stone.alive || stone.color !== color) return false;
+  if (stone.kaki || stone.godHand) return false;
+  if (kakiSealed[color]) return false;
+  if (skillUsesLeft(color, "godhand") <= 0) return false;
+  skillUses[color].godhand++;
+  stone.godHand = true;
+  var pos = godHandPos(stone);
+  godHandFx.push({x:pos.x, y:pos.y, t0:performance.now(),
+                  text:"ゴットハンド！", big:true});
+  if (godHandFx.length > 5) godHandFx.shift();
+  skillSelect = null;
+  if (send && isOnline() && conn && conn.open)
+    conn.send({type:"godhand", round:roundNum,
+               shots:shotsTaken[color], stoneId:stone.id});
+  godHandSound(false);
+  updateStatus();
+  return true;
+}
+/* ---- 石川五右衛門 ----
+   Once per MATCH on your own turn: long-press the board, drag,
+   and let go — the Zantetsuken cuts one straight rift into the
+   board. It does not spend the turn: the normal flick follows.
+   The rift stays for the rest of the round, and any stone whose
+   centre enters it falls in and dies exactly as if it had left
+   the board, ally or enemy (chain bunches drag, rope partners
+   are hauled, 100禁の術 may trade — all in the fall branch of
+   stepPhysics). A sealed side cannot draw the blade. Online
+   the cut's endpoints and seed travel, and the host's settled
+   state carries the rifts, so both boards are cut identically. */
+function cleanRiftSegment(x1, y1, x2, y2){
+  var vals = [x1, y1, x2, y2];
+  for (var i = 0; i < 4; i++)
+    if (typeof vals[i] !== "number" || !isFinite(vals[i])) return null;
+  function cl(v, max){ return Math.max(0, Math.min(max, v)); }
+  var seg = {x1:cl(x1, BOARD_W), y1:cl(y1, BOARD_H),
+             x2:cl(x2, BOARD_W), y2:cl(y2, BOARD_H)};
+  if (Math.hypot(seg.x2 - seg.x1, seg.y2 - seg.y1) < GOEMON_MIN_LEN)
+    return null;
+  return seg;
+}
+function riftClosest(x, y, r){
+  var dx = r.x2 - r.x1, dy = r.y2 - r.y1;
+  var len2 = dx * dx + dy * dy || 1;
+  var q = Math.max(0, Math.min(1,
+    ((x - r.x1) * dx + (y - r.y1) * dy) / len2));
+  return {x:r.x1 + dx * q, y:r.y1 + dy * q, q:q};
+}
+function riftDist(x, y, r){
+  var c = riftClosest(x, y, r);
+  return Math.hypot(x - c.x, y - c.y);
+}
+function riftAt(x, y){
+  for (var i = 0; i < rifts.length; i++)
+    if (riftDist(x, y, rifts[i]) <= RIFT_HALF) return rifts[i];
+  return null;
+}
+function riftRand(seed, i){
+  var h = (seed ^ Math.imul(i + 1, 2654435761)) >>> 0;
+  h ^= h >>> 13; h = Math.imul(h, 1274126177); h ^= h >>> 16;
+  return (h >>> 0) / 4294967296;
+}
+function goemonSound(){
+  if (!soundOn) return;
+  var ac = audio(); if (!ac) return;
+  var t = ac.currentTime;
+  /* the shing: bright noise swept down, a steel ping on top */
+  var len = Math.floor(ac.sampleRate * 0.34);
+  var buf = ac.createBuffer(1, len, ac.sampleRate);
+  var d = buf.getChannelData(0);
+  for (var i = 0; i < len; i++)
+    d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.3);
+  var src = ac.createBufferSource(); src.buffer = buf;
+  var f = ac.createBiquadFilter(); f.type = "bandpass"; f.Q.value = 2.4;
+  f.frequency.setValueAtTime(5200, t);
+  f.frequency.exponentialRampToValueAtTime(900, t + 0.3);
+  var g = ac.createGain();
+  g.gain.setValueAtTime(0.32, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + 0.34);
+  src.connect(f); f.connect(g); g.connect(masterGain);
+  src.start(t); src.stop(t + 0.38);
+  [3140, 2090].forEach(function(fr, k){
+    var o = ac.createOscillator(), og = ac.createGain();
+    o.type = "sine";
+    o.frequency.setValueAtTime(fr, t + 0.03 + k * 0.05);
+    o.frequency.exponentialRampToValueAtTime(fr * 0.62,
+                                             t + 0.42 + k * 0.05);
+    og.gain.setValueAtTime(0.0001, t + 0.03 + k * 0.05);
+    og.gain.exponentialRampToValueAtTime(0.09, t + 0.06 + k * 0.05);
+    og.gain.exponentialRampToValueAtTime(0.001, t + 0.5 + k * 0.05);
+    o.connect(og); og.connect(masterGain);
+    o.start(t + 0.03 + k * 0.05); o.stop(t + 0.56 + k * 0.05);
+  });
+  /* the board groaning open underneath */
+  var o2 = ac.createOscillator(), g2 = ac.createGain();
+  o2.type = "sawtooth";
+  o2.frequency.setValueAtTime(110, t + 0.08);
+  o2.frequency.exponentialRampToValueAtTime(46, t + 0.62);
+  g2.gain.setValueAtTime(0.0001, t + 0.08);
+  g2.gain.exponentialRampToValueAtTime(0.13, t + 0.16);
+  g2.gain.exponentialRampToValueAtTime(0.001, t + 0.68);
+  o2.connect(g2); g2.connect(masterGain);
+  o2.start(t + 0.08); o2.stop(t + 0.72);
+}
+function activateGoemon(color, x1, y1, x2, y2, send, seed){
+  if (phase !== "aim" || turn !== color || renseiState) return false;
+  if (kakiSealed[color]) return false;
+  if (skillUsesLeft(color, "goemon") <= 0) return false;
+  var seg = cleanRiftSegment(x1, y1, x2, y2);
+  if (!seg) return false;
+  skillUses[color].goemon++;
+  skillSelect = null; aiming = null; cpuGoemonPreview = null;
+  var rift = {x1:seg.x1, y1:seg.y1, x2:seg.x2, y2:seg.y2,
+              owner:color,
+              seed:(typeof seed === "number" && isFinite(seed))
+                ? (seed >>> 0)
+                : Math.floor(Math.random() * 4294967296) >>> 0};
+  rifts.push(rift);
+  goemonFx = {color:color, x1:seg.x1, y1:seg.y1,
+              x2:seg.x2, y2:seg.y2, t:0,
+              dur:reducedMotion ? 0.55 : 1.05,
+              riftIndex:rifts.length - 1};
+  phase = "goemon"; // slash first, then the normal flick turn
+  /* whoever stands on the cut is sucked toward its heart as
+     the ground opens under them (stepPhysics drops them) */
+  stones.forEach(function(st){
+    if (!st.alive || riftDist(st.x, st.y, rift) > RIFT_HALF) return;
+    var c = riftClosest(st.x, st.y, rift);
+    var dx = c.x - st.x, dy = c.y - st.y;
+    var dist = Math.hypot(dx, dy);
+    if (dist > 4){ st.vx = dx / dist * 150; st.vy = dy / dist * 150; }
+  });
+  if (send && isOnline() && conn && conn.open)
+    conn.send({type:"goemon", round:roundNum,
+               shots:shotsTaken[color],
+               x1:Math.round(seg.x1), y1:Math.round(seg.y1),
+               x2:Math.round(seg.x2), y2:Math.round(seg.y2),
+               seed:rift.seed});
+  goemonSound();
+  if (!reducedMotion)
+    shakeFx = {t0:performance.now(), mag:0.85,
+               seed:Math.random() * 6.283};
+  if (mode === "local" || color === myColor){
+    try{ if (navigator.vibrate) navigator.vibrate([30, 30, 70]); }
+    catch(e){}
+  }
+  updateStatus();
+  return true;
+}
+/* after a cut, or stones teleported into a rift, input waits
+   while they fall — the turn itself is never spent here */
+function endRiftPhase(){
+  goemonFx = null; riftSettle = null;
+  if (aliveCount("black") === 0 || aliveCount("white") === 0){
+    finishTurn(); // the rift itself decided the round
+    if (mode === "host" && conn && conn.open) sendHostState();
+    return;
+  }
+  phase = "aim"; // the normal flick turn, unspent
+  processPendingRemoteActions();
+  firePendingShot();
+  if (mode === "cpu" && turn === "white" && phase === "aim"){
+    clearTimeout(cpuTimer);
+    cpuTimer = setTimeout(cpuShot, 520);
+  }
+  updateStatus();
+}
+function updateGoemon(dt){
+  if (!goemonFx){
+    if (phase === "goemon"){ phase = "aim"; updateStatus(); }
+    return;
+  }
+  goemonFx.t += dt;
+  var falling = stones.some(function(st){ return st.falling; });
+  if (goemonFx.t >= goemonFx.dur &&
+      (!falling || goemonFx.t >= goemonFx.dur + 0.9))
+    endRiftPhase();
+}
+function maybeRiftSettle(){
+  if (!rifts.length) return false;
+  var doomed = stones.some(function(st){
+    return st.alive && riftAt(st.x, st.y) &&
+           !deathProtected(st) && !st.kakiShield &&
+           !(st.airT > 0) && !st.driving && !isOdmStone(st) &&
+           !isSkewered(st);
+  });
+  if (!doomed) return false;
+  phase = "rift";
+  riftSettle = {t:0};
+  updateStatus();
+  return true;
+}
+function updateRiftSettle(dt){
+  if (!riftSettle){
+    if (phase === "rift"){ phase = "aim"; updateStatus(); }
+    return;
+  }
+  riftSettle.t += dt;
+  var falling = stones.some(function(st){ return st.falling; });
+  if ((riftSettle.t >= 0.3 && !falling) || riftSettle.t >= 2.4)
+    endRiftPhase();
+}
+/* the rift itself, under the stones: a jagged black tear with a
+   pale splintered rim and little branch cracks */
+function drawRifts(t){
+  rifts.forEach(function(r, ri){
+    var dx = r.x2 - r.x1, dy = r.y2 - r.y1;
+    var len = Math.hypot(dx, dy) || 1;
+    var ux = dx / len, uy = dy / len, nx = -uy, ny = ux;
+    var open = 1;
+    if (goemonFx && goemonFx.riftIndex === ri && !reducedMotion){
+      var q = Math.max(0, Math.min(1, goemonFx.t / 0.5));
+      open = 0.12 + 0.88 * q * q * (3 - 2 * q);
+    }
+    var n = Math.max(6, Math.round(len / 86));
+    function edgePoint(i, side, half){
+      var q = i / n;
+      var taper = Math.sin(Math.PI * Math.max(0.02, Math.min(0.98, q)));
+      var jag = (riftRand(r.seed, i * 2 + (side > 0 ? 1 : 0)) - 0.5) *
+                17 * taper;
+      var w = half * open * (0.35 + 0.65 * taper) + jag;
+      return {x:r.x1 + dx * q + nx * side * w,
+              y:r.y1 + dy * q + ny * side * w};
+    }
+    /* splintered rim */
+    ctx.beginPath();
+    for (var i = 0; i <= n; i++){
+      var p = edgePoint(i, 1, RIFT_HALF + 9);
+      if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+    }
+    for (var j = n; j >= 0; j--){
+      var p2 = edgePoint(j, -1, RIFT_HALF + 9);
+      ctx.lineTo(p2.x, p2.y);
+    }
+    ctx.closePath();
+    ctx.fillStyle = "rgba(96,58,20,.55)"; ctx.fill();
+    /* the hole */
+    ctx.beginPath();
+    for (var a = 0; a <= n; a++){
+      var pa = edgePoint(a, 1, RIFT_HALF);
+      if (a === 0) ctx.moveTo(pa.x, pa.y); else ctx.lineTo(pa.x, pa.y);
+    }
+    for (var b = n; b >= 0; b--){
+      var pb = edgePoint(b, -1, RIFT_HALF);
+      ctx.lineTo(pb.x, pb.y);
+    }
+    ctx.closePath();
+    var hg = ctx.createLinearGradient(r.x1 + nx * RIFT_HALF,
+                                      r.y1 + ny * RIFT_HALF,
+                                      r.x1 - nx * RIFT_HALF,
+                                      r.y1 - ny * RIFT_HALF);
+    hg.addColorStop(0, "#2a1530");
+    hg.addColorStop(0.5, "#050308");
+    hg.addColorStop(1, "#1c0f24");
+    ctx.fillStyle = hg; ctx.fill();
+    ctx.strokeStyle = "rgba(20,10,16,.9)"; ctx.lineWidth = 3;
+    ctx.stroke();
+    /* pale splinters along one rim, branch cracks off the other */
+    ctx.beginPath();
+    for (var c = 0; c <= n; c++){
+      var pc = edgePoint(c, 1, RIFT_HALF + 2);
+      if (c === 0) ctx.moveTo(pc.x, pc.y); else ctx.lineTo(pc.x, pc.y);
+    }
+    ctx.strokeStyle = "rgba(249,217,140,.75)"; ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.beginPath();
+    for (var k = 1; k < n; k++){
+      if (riftRand(r.seed, 100 + k) < 0.45) continue;
+      var q2 = k / n, side = k % 2 ? 1 : -1;
+      var bx = r.x1 + dx * q2, by = r.y1 + dy * q2;
+      var bl = 34 + riftRand(r.seed, 200 + k) * 58;
+      ctx.moveTo(bx + nx * side * RIFT_HALF * open,
+                 by + ny * side * RIFT_HALF * open);
+      ctx.lineTo(bx + nx * side * (RIFT_HALF + bl) +
+                   ux * (riftRand(r.seed, 300 + k) - 0.5) * 60,
+                 by + ny * side * (RIFT_HALF + bl) +
+                   uy * (riftRand(r.seed, 300 + k) - 0.5) * 60);
+    }
+    ctx.strokeStyle = "rgba(37,32,42,.65)"; ctx.lineWidth = 3.4;
+    ctx.lineCap = "round"; ctx.stroke();
+  });
+}
+/* choosing the cut: the held anchor, the straight line, the
+   rift-to-be as a dark band, and red rings on whoever would
+   fall in if you let go now */
+function drawGoemonSelect(t){
+  var seg = null, pink = false;
+  if (skillSelect && skillSelect.skillId === "goemon" &&
+      phase === "aim"){
+    if (skillSelect.longPressed && skillSelect.cutStart)
+      seg = {x1:skillSelect.cutStart.x, y1:skillSelect.cutStart.y,
+             x2:skillSelect.cutEnd.x, y2:skillSelect.cutEnd.y};
+    else if (skillSelect.dragging && skillSelect.pressPoint){
+      /* still holding: a ring filling toward the long-press */
+      var held = Math.min(1,
+        (performance.now() - skillSelect.pressT) / 380);
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(skillSelect.pressPoint.x, skillSelect.pressPoint.y,
+              34, -Math.PI / 2, -Math.PI / 2 + held * 6.29);
+      ctx.strokeStyle = "#f6c945"; ctx.lineWidth = 8;
+      ctx.lineCap = "round"; ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(skillSelect.pressPoint.x, skillSelect.pressPoint.y,
+              34, 0, 6.29);
+      ctx.strokeStyle = "rgba(37,32,42,.5)"; ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.restore();
+      return;
+    }
+  } else if (cpuGoemonPreview){
+    seg = cpuGoemonPreview; pink = true;
+  }
+  if (!seg) return;
+  var dx = seg.x2 - seg.x1, dy = seg.y2 - seg.y1;
+  var len = Math.hypot(dx, dy) || 1;
+  var nx = -dy / len, ny = dx / len;
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(seg.x1 + nx * RIFT_HALF, seg.y1 + ny * RIFT_HALF);
+  ctx.lineTo(seg.x2 + nx * RIFT_HALF, seg.y2 + ny * RIFT_HALF);
+  ctx.lineTo(seg.x2 - nx * RIFT_HALF, seg.y2 - ny * RIFT_HALF);
+  ctx.lineTo(seg.x1 - nx * RIFT_HALF, seg.y1 - ny * RIFT_HALF);
+  ctx.closePath();
+  ctx.fillStyle = pink ? "rgba(217,70,239,.30)"
+                       : "rgba(10,6,16,.42)";
+  ctx.fill();
+  ctx.strokeStyle = pink ? "rgba(217,70,239,.9)"
+                         : "rgba(246,201,69,.95)";
+  ctx.lineWidth = 3.4;
+  ctx.setLineDash([14, 10]);
+  ctx.lineDashOffset = reducedMotion ? 0 : -t / 22;
+  ctx.stroke(); ctx.setLineDash([]);
+  ctx.beginPath();
+  ctx.moveTo(seg.x1, seg.y1); ctx.lineTo(seg.x2, seg.y2);
+  ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 4.5;
+  ctx.lineCap = "round"; ctx.stroke();
+  [[seg.x1, seg.y1], [seg.x2, seg.y2]].forEach(function(p){
+    ctx.beginPath(); ctx.arc(p[0], p[1], 15, 0, 6.29);
+    ctx.fillStyle = "#f6c945"; ctx.fill();
+    ctx.strokeStyle = "#25304a"; ctx.lineWidth = 4; ctx.stroke();
+  });
+  /* whoever stands in the band would fall: ring them red */
+  var probe = {x1:seg.x1, y1:seg.y1, x2:seg.x2, y2:seg.y2};
+  stones.forEach(function(st){
+    if (!st.alive || riftDist(st.x, st.y, probe) > RIFT_HALF)
+      return;
+    ctx.beginPath();
+    ctx.arc(st.x, st.y, (st.r || R) + 13, 0, 6.29);
+    ctx.strokeStyle = "rgba(217,53,44,.95)"; ctx.lineWidth = 5;
+    ctx.stroke();
+  });
+  ctx.restore();
+  if (pink)
+    drawStoneBadge({x:(seg.x1 + seg.x2) / 2,
+                    y:(seg.y1 + seg.y2) / 2, r:52},
+                   "石川五右衛門", "#86198f", 44);
+}
+/* the slash: a white line tears along the cut, sparks fly, and
+   the line lands with the words */
+function drawGoemonFx(t){
+  if (!goemonFx) return;
+  var prog = Math.min(1, goemonFx.t / goemonFx.dur);
+  var sweep = reducedMotion ? 1
+    : Math.min(1, goemonFx.t / 0.22);
+  var ex = goemonFx.x1 + (goemonFx.x2 - goemonFx.x1) * sweep;
+  var ey = goemonFx.y1 + (goemonFx.y2 - goemonFx.y1) * sweep;
+  var fade = prog < 0.75 ? 1 : 1 - (prog - 0.75) / 0.25;
+  ctx.save();
+  [[26, "rgba(246,201,69," + 0.35 * fade + ")"],
+   [12, "rgba(255,255,255," + 0.75 * fade + ")"],
+   [4.5, "rgba(255,255,255," + fade + ")"]].forEach(function(layer){
+    ctx.beginPath();
+    ctx.moveTo(goemonFx.x1, goemonFx.y1);
+    ctx.lineTo(ex, ey);
+    ctx.strokeStyle = layer[1]; ctx.lineWidth = layer[0];
+    ctx.lineCap = "round"; ctx.stroke();
+  });
+  /* sparks along the cut */
+  if (!reducedMotion){
+    for (var i = 0; i < 26; i++){
+      var q = riftRand(goemonFx.riftIndex * 7919 + 13, i);
+      if (q > sweep) continue;
+      var sx = goemonFx.x1 + (goemonFx.x2 - goemonFx.x1) * q;
+      var sy = goemonFx.y1 + (goemonFx.y2 - goemonFx.y1) * q;
+      var age = goemonFx.t - q * 0.22;
+      if (age < 0 || age > 0.5) continue;
+      var ang = riftRand(991, i) * 6.283;
+      var dist = age * (180 + riftRand(997, i) * 260);
+      ctx.beginPath();
+      ctx.arc(sx + Math.cos(ang) * dist,
+              sy + Math.sin(ang) * dist,
+              4.5 * (1 - age / 0.5), 0, 6.29);
+      ctx.fillStyle = "rgba(246,201,69," +
+        0.9 * (1 - age / 0.5) * fade + ")";
+      ctx.fill();
+    }
+  }
+  /* the words */
+  var pop = reducedMotion ? 1
+    : 0.6 + Math.min(1, Math.max(0, goemonFx.t - 0.18) * 3.2) * 0.5;
+  ctx.globalAlpha = fade;
+  ctx.translate(BOARD_W / 2,
+                Math.max(90, Math.min(BOARD_H - 90,
+                  (goemonFx.y1 + goemonFx.y2) / 2 -
+                  viewSign() * 150)));
+  if (viewFlipped()) ctx.rotate(Math.PI);
+  ctx.scale(pop, pop);
+  ctx.font = "900 58px 'M PLUS Rounded 1c',sans-serif";
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.lineWidth = 11; ctx.strokeStyle = "rgba(16,10,24,.95)";
+  ctx.strokeText("つまらぬ物を切ってしまった…。", 0, 0);
+  ctx.fillStyle = "#fff7ed";
+  ctx.fillText("つまらぬ物を切ってしまった…。", 0, 0);
+  ctx.restore();
+}
+
 /* ---- 成る ----
    Designate one ally as the promotion candidate. The moment it
    enters the opponent's three ranks it flips into a shogi piece
@@ -15433,9 +16901,12 @@ function updateBoogie(dt){
     solveChains(); // links end exactly taut, never stretched
     stones.forEach(function(st){ st.vx = 0; st.vy = 0; });
     boogieFx = null;
-    phase = "aim"; // the normal flick turn, unspent
-    processPendingRemoteActions();
-    firePendingShot();
+    /* swapped into a rift: they fall before the flick */
+    if (!maybeRiftSettle()){
+      phase = "aim"; // the normal flick turn, unspent
+      processPendingRemoteActions();
+      firePendingShot();
+    }
     updateStatus();
   }
 }
@@ -15775,9 +17246,12 @@ function updateDeme(dt){
       checkPromotion(s); // gathered into the zone: it flips
     });
     demeFx = null;
-    phase = "aim"; // the normal flick turn, unspent
-    processPendingRemoteActions();
-    firePendingShot();
+    /* gathered into a rift: they fall before the flick */
+    if (!maybeRiftSettle()){
+      phase = "aim"; // the normal flick turn, unspent
+      processPendingRemoteActions();
+      firePendingShot();
+    }
     updateStatus();
   }
 }
@@ -16314,9 +17788,12 @@ function updateBen(dt){
       checkPromotion(st);
     });
     benFx = null;
-    phase = "aim"; // the normal flick turn, unspent
-    processPendingRemoteActions();
-    firePendingShot();
+    /* shuffled into a rift: they fall before the flick */
+    if (!maybeRiftSettle()){
+      phase = "aim"; // the normal flick turn, unspent
+      processPendingRemoteActions();
+      firePendingShot();
+    }
     updateStatus();
   }
 }
@@ -17113,6 +18590,24 @@ function updateDrive(dt){
                    t0:performance.now(), r:12 + Math.random() * 14});
       if (dustFx.length > 40) dustFx.shift();
     }
+    /* 石川五右衛門: the car drives into the rift and falls in,
+       route and all — the drive ends there, no explosion */
+    if (rifts.length && riftAt(stone.x, stone.y)){
+      stone.vx = mvx; stone.vy = mvy;
+      if (!chainGroupFall(stone)){
+        cancelLoveFor(stone);
+        severChainsFor(stone);
+        stone.alive = false; stone.falling = true; stone.fallT = 0;
+        stone.fallDur = 0.42; stone.chainDrag = null;
+        stone.driving = false; stone.carStyle = null;
+        dragRopePartners(stone);
+      }
+      drive = null;
+      phase = "moving"; // the fall settles, then the turn ends
+      clack(0.6);
+      updateStatus();
+      return;
+    }
     stepPhysics(step); // other stones get shoved, fall, swap, ...
     if (!drive) return;
     /* the car itself stays on its swaying route whatever it hit */
@@ -17233,6 +18728,12 @@ function applyRemoteSkillAction(msg, sender){
     if (atStone) grantAtField(sender, atStone, false);
     return true;
   }
+  if (msg.type === "godhand"){
+    if (phase !== "aim" || turn !== sender) return false;
+    var godStone = stoneById(msg.stoneId);
+    if (godStone) grantGodHand(sender, godStone, false);
+    return true;
+  }
   if (msg.type === "naru"){
     if (phase !== "aim" || turn !== sender) return false;
     var naruStone = stoneById(msg.stoneId);
@@ -17279,6 +18780,14 @@ function applyRemoteSkillAction(msg, sender){
     /* finger spots and the shrine seed travel with the action,
        so collection and slashes match on both terminals */
     activateSukuna(sender, false, msg.fingers, msg.seed);
+    return true;
+  }
+  if (msg.type === "goemon"){
+    if (phase !== "aim" || turn !== sender) return false;
+    /* the cut's endpoints and seed travel, so the rift opens
+       in exactly the same place and shape on both terminals */
+    activateGoemon(sender, msg.x1, msg.y1, msg.x2, msg.y2,
+                   false, msg.seed);
     return true;
   }
   if (msg.type === "odm"){
@@ -17334,7 +18843,8 @@ function processPendingRemoteActions(){
     pendingRemoteActions.shift();
     if (phase === "moving" || phase === "love" || phase === "over" ||
         phase === "deme" || phase === "boogie" || phase === "shrine" ||
-        phase === "kaguya" || phase === "ben") break;
+        phase === "kaguya" || phase === "ben" ||
+        phase === "goemon" || phase === "rift") break;
   }
   processPendingRemoteActions._busy = false;
 }
@@ -17350,7 +18860,7 @@ var CPU_SKILL_VALUE = {
   tenhou:1000, hidden:96, burst:92, gungnir:90, jet:88, wild:84, lifeline:80,
   rensei:78, atfield:76, naru:74, hammer:72, ryu:74, bat:82, suiken:80, hp:72, doton:86, bungee:90, odm:89, mashi:66, kaki:56,
   brake:44, danshari:18, kin:76, chain:88, telepathy:76, slowbeam:87, boogie:88, deme:90, kaguya:88, ben:84, tobari:86,
-  deathgame:91, abekobe:85, sukuna:89
+  deathgame:91, abekobe:85, sukuna:89, godhand:87, goemon:90
 };
 function cpuSkillValue(id){
   var v = CPU_SKILL_VALUE[id] || 50;
@@ -17789,6 +19299,88 @@ function cpuSlow(plan){
   }, cpuAimDelay());
   return true;
 }
+/* 石川五右衛門: once per match, so the CPU only draws when the
+   cut pays — a foe standing on the line drops in at once, and
+   the rift keeps threatening whoever must cross it afterwards.
+   Lines through one foe at every angle and through foe pairs
+   are scored: foes in the band count most, allies in it veto,
+   and a long cut near many foes earns barrier value. */
+function cpuGoemonPlan(){
+  var mine = stones.filter(function(st){
+    return st.alive && st.color === "white";
+  });
+  var foes = stones.filter(function(st){
+    return st.alive && st.color === "black" && !st.kaki;
+  });
+  if (!mine.length || !foes.length) return null;
+  var best = null;
+  function judge(x1, y1, x2, y2){
+    var seg = cleanRiftSegment(x1, y1, x2, y2);
+    if (!seg) return;
+    var foeIn = 0, allyIn = 0, foeNear = 0, allyNear = 0;
+    foes.forEach(function(f){
+      var d = riftDist(f.x, f.y, seg);
+      if (d <= RIFT_HALF) foeIn++;
+      else if (d < 165) foeNear++;
+    });
+    mine.forEach(function(m){
+      var d = riftDist(m.x, m.y, seg);
+      if (d <= RIFT_HALF) allyIn++;
+      else if (d < 130) allyNear++;
+    });
+    var len = Math.hypot(seg.x2 - seg.x1, seg.y2 - seg.y1);
+    var score = foeIn * 3 - allyIn * 3.6 + foeNear * 0.32 -
+                allyNear * 0.3 + len / 1600 + Math.random() * 0.12;
+    if (foeIn >= 2) score += 1.2; // a double cut is the dream
+    if (!best || score > best.score)
+      best = {x1:seg.x1, y1:seg.y1, x2:seg.x2, y2:seg.y2,
+              score:score, foeIn:foeIn, allyIn:allyIn};
+  }
+  foes.forEach(function(f){
+    for (var a = 0; a < 12; a++){
+      var ang = a * Math.PI / 12;
+      var ux = Math.cos(ang), uy = Math.sin(ang);
+      judge(f.x - ux * 330, f.y - uy * 330,
+            f.x + ux * 330, f.y + uy * 330);
+    }
+  });
+  for (var i = 0; i < foes.length; i++)
+    for (var j = i + 1; j < foes.length; j++){
+      var f1 = foes[i], f2 = foes[j];
+      var dx = f2.x - f1.x, dy = f2.y - f1.y;
+      var d = Math.hypot(dx, dy) || 1;
+      judge(f1.x - dx / d * 190, f1.y - dy / d * 190,
+            f2.x + dx / d * 190, f2.y + dy / d * 190);
+    }
+  return best;
+}
+function cpuGoemon(plan){
+  if (!plan) return false;
+  /* the chosen cut is telegraphed briefly, then the blade falls */
+  cpuGoemonPreview = {x1:plan.x1, y1:plan.y1,
+                      x2:plan.x2, y2:plan.y2};
+  updateStatus();
+  var epoch = roundEpoch;
+  setTimeout(function(){
+    if (epoch !== roundEpoch) return;
+    cpuGoemonPreview = null;
+    if (mode !== "cpu" || phase !== "aim" || turn !== "white"){
+      updateStatus(); return;
+    }
+    if (!activateGoemon("white", plan.x1, plan.y1,
+                        plan.x2, plan.y2, false)){
+      cpuShot(); // the board changed under the plan: just flick
+      return;
+    }
+    /* slash first, then the normal flick turn (endRiftPhase
+       also schedules it; the cpuShot guard keeps it single) */
+    cpuTimer = setTimeout(function(){
+      if (epoch !== roundEpoch) return;
+      if (phase === "aim" && turn === "white") cpuShot();
+    }, (reducedMotion ? 900 : 1750));
+  }, telepathyActive("black") ? 900 : 620);
+  return true;
+}
 /* 不義遊戯: rescue a stone standing in danger by trading it with
    a foe standing somewhere safe — the foe inherits the dangerous
    spot. Scored on edge danger traded, safety gained and centre
@@ -18171,6 +19763,7 @@ function cpuSukunaCollect(plan){
 }
 function cpuShot(){
   if (mode !== "cpu" || phase !== "aim" || turn !== "white") return;
+  if (aiming && aiming.cpu) return; // a telegraph is already running
   if (gungnirAutoPending) return; // the charged stone flies by itself
   if (gungnirNoticeState("white") === "ready"){
     maybeScheduleGungnirAuto();
@@ -18241,7 +19834,7 @@ function cpuShot(){
     if (veilUp)
       avail = avail.filter(function(id){
         return ["kaguya", "ben", "tobari", "atfield", "naru",
-                "kaki"].indexOf(id) >= 0;
+                "kaki", "godhand"].indexOf(id) >= 0;
       });
     if (avail.indexOf("sukuna") >= 0 &&
         Math.random() < (remainingTurns() >= 3 ? 0.95 : 0.55) &&
@@ -18259,6 +19852,14 @@ function cpuShot(){
         aliveCount("white") >= 4 &&
         aliveCount("black") <= 2 && remainingTurns() > 1 &&
         Math.random() < 0.8 && cpuRensei()) return;
+    if (avail.indexOf("goemon") >= 0 && !veilUp){
+      var goemonPlan = cpuGoemonPlan();
+      if (goemonPlan &&
+          (goemonPlan.score >= 3 ||
+           (remainingTurns() <= 4 && goemonPlan.score >= 1.6) ||
+           (goemonPlan.score >= 2.2 && Math.random() < 0.5)) &&
+          cpuGoemon(goemonPlan)) return;
+    }
     if (avail.indexOf("boogie") >= 0){
       var boogiePlan = cpuBoogiePlan();
       if (boogiePlan &&
@@ -18477,6 +20078,21 @@ function cpuShot(){
                                     Math.random() < 0.65))
       grantAtField("white", guard, false);
   }
+  /* ゴットハンド: guard whichever of its stones stands closest
+     to an edge, where one frontal hit would drop it */
+  if (!renseiState &&
+      availableActiveSkills("white").indexOf("godhand") >= 0){
+    var keeper = null, keeperEdge = 1e9;
+    ownSelectable("white").forEach(function(m){
+      if (m.godHand) return;
+      var ed = fieldEdgeDist(m.x, m.y);
+      if (ed < keeperEdge){ keeperEdge = ed; keeper = m; }
+    });
+    if (keeper && (keeperEdge < 330 ? Math.random() < 0.92
+                                    : remainingTurns() <= 4 &&
+                                      Math.random() < 0.7))
+      grantGodHand("white", keeper, false);
+  }
   /* 成る: designate whichever stone stands closest to the black
      ranks; if one is already inside the zone it flips at once */
   if (!renseiState &&
@@ -18579,6 +20195,35 @@ canvas.addEventListener("pointerdown", function(e){
     } else if (skillSelect.skillId === "wild" && skillSelect.stage){
       beginWildPath(toBoard(e));
       try{ canvas.setPointerCapture(e.pointerId); }catch(err){}
+    } else if (skillSelect.skillId === "goemon"){
+      /* long-press to choose where the cut starts: hold still a
+         beat and the anchor locks under the finger, then drag
+         the straight line and let go to slash */
+      var gp = toBoard(e);
+      skillSelect.pressPoint = gp;
+      skillSelect.pressT = performance.now();
+      skillSelect.dragging = true;
+      skillSelect.pointerId = e.pointerId;
+      skillSelect.longPressed = false;
+      skillSelect.cutStart = null;
+      skillSelect.cutEnd = null;
+      skillSelect.hint = "";
+      clearTimeout(skillSelect.pressTimer);
+      skillSelect.pressTimer = setTimeout(function(){
+        if (!skillSelect || skillSelect.skillId !== "goemon" ||
+            !skillSelect.dragging || skillSelect.longPressed)
+          return;
+        skillSelect.longPressed = true;
+        skillSelect.cutStart = {x:skillSelect.pressPoint.x,
+                                y:skillSelect.pressPoint.y};
+        skillSelect.cutEnd = {x:skillSelect.pressPoint.x,
+                              y:skillSelect.pressPoint.y};
+        tick(1.2, 1320);
+        try{ if (navigator.vibrate) navigator.vibrate(18); }
+        catch(err){}
+        updateStatus();
+      }, 380);
+      try{ canvas.setPointerCapture(e.pointerId); }catch(err){}
     } else {
       handleSkillTap(toBoard(e));
     }
@@ -18641,6 +20286,20 @@ canvas.addEventListener("pointermove", function(e){
   }
   if (skillSelect && skillSelect.skillId === "wild" && skillSelect.drawing){
     extendWildPath(toBoard(e));
+    e.preventDefault();
+    return;
+  }
+  if (skillSelect && skillSelect.skillId === "goemon" &&
+      skillSelect.dragging && e.pointerId === skillSelect.pointerId){
+    var gmp = toBoard(e);
+    if (skillSelect.longPressed){
+      /* the cut is always the straight line from the anchor */
+      skillSelect.cutEnd = {
+        x:Math.max(0, Math.min(BOARD_W, gmp.x)),
+        y:Math.max(0, Math.min(BOARD_H, gmp.y))};
+    } else {
+      skillSelect.pressPoint = gmp; // anchor follows until it locks
+    }
     e.preventDefault();
     return;
   }
@@ -18729,8 +20388,45 @@ function finishDemePoint(e, fireIt){
   }
   return true;
 }
+function finishGoemonCut(e, fireIt){
+  if (!skillSelect || skillSelect.skillId !== "goemon" ||
+      !skillSelect.dragging) return false;
+  if (e && e.pointerId !== undefined &&
+      e.pointerId !== skillSelect.pointerId) return true;
+  clearTimeout(skillSelect.pressTimer);
+  skillSelect.dragging = false;
+  skillSelect.pointerId = null;
+  if (!fireIt){
+    skillSelect.longPressed = false;
+    skillSelect.cutStart = null; skillSelect.cutEnd = null;
+    updateStatus();
+    return true;
+  }
+  if (!skillSelect.longPressed || !skillSelect.cutStart){
+    skillSelect.hint = "盤面を長押ししてから指を動かしてね";
+    tick(1, 620);
+    updateStatus();
+    return true;
+  }
+  var a = skillSelect.cutStart, b = skillSelect.cutEnd;
+  skillSelect.longPressed = false;
+  skillSelect.cutStart = null; skillSelect.cutEnd = null;
+  if (Math.hypot(b.x - a.x, b.y - a.y) < GOEMON_MIN_LEN){
+    skillSelect.hint = "もっと長く直線に切ってね";
+    tick(1, 620);
+    updateStatus();
+    return true;
+  }
+  if (!activateGoemon(turn, a.x, a.y, b.x, b.y, true)){
+    skillSelect.hint = "今は使えないよ";
+    tick(1, 620);
+    updateStatus();
+  }
+  return true;
+}
 canvas.addEventListener("pointerup", function(e){
   if (finishDemePoint(e, true)) return;
+  if (finishGoemonCut(e, true)) return;
   if (skillSelect && skillSelect.skillId === "wild" && skillSelect.drawing){
     finishWildPath();
     return;
@@ -18739,6 +20435,7 @@ canvas.addEventListener("pointerup", function(e){
 });
 canvas.addEventListener("pointercancel", function(e){
   if (finishDemePoint(e, false)) return;
+  if (finishGoemonCut(e, false)) return;
   if (skillSelect && skillSelect.skillId === "wild" && skillSelect.drawing){
     cancelWildPath();
     return;
@@ -18747,6 +20444,7 @@ canvas.addEventListener("pointercancel", function(e){
 });
 window.addEventListener("pointerup", function(e){
   if (finishDemePoint(e, true)) return;
+  if (finishGoemonCut(e, true)) return;
   if (skillSelect && skillSelect.skillId === "wild" && skillSelect.drawing){
     finishWildPath();
     return;
@@ -18755,6 +20453,7 @@ window.addEventListener("pointerup", function(e){
 });
 window.addEventListener("pointercancel", function(e){
   if (finishDemePoint(e, false)) return;
+  if (finishGoemonCut(e, false)) return;
   if (skillSelect && skillSelect.skillId === "wild" && skillSelect.drawing){
     cancelWildPath();
     return;
@@ -18814,7 +20513,9 @@ function renderHeldSkills(color){
            gungnirNoticeState(color) !== "none";
   }
   function abekobeState(id){
-    return id === "abekobe" ? (abekobeActive(color) ? ":on" : ":off") : "";
+    if (id !== "abekobe") return "";
+    if (!abekobeStateVisible(color)) return ":hidden";
+    return abekobeActive(color) ? ":on" : ":off";
   }
   function sukunaState(id){
     return id === "sukuna"
@@ -18836,7 +20537,8 @@ function renderHeldSkills(color){
       return SKILL_MAP[id].name +
         (counts[id] > 1 ? "×" + counts[id] : "") +
         (spent(id) ? "（使用済み）" : noticed(id) ? "（予告中）" :
-         id === "abekobe" ? (abekobeActive(color) ? "（オン）" : "（オフ）") :
+         id === "abekobe" && abekobeStateVisible(color)
+           ? (abekobeActive(color) ? "（オン）" : "（オフ）") :
          id === "sukuna" ? "（指" + sukunaCollected[color] + "/3）" : "");
     }).join("、") + (combo ? "。断捨離コンボ発動中" : "") : "なし"));
   el.innerHTML = order.length ? order.map(function(id){
@@ -18844,12 +20546,12 @@ function renderHeldSkills(color){
     return '<span class="heldSkill ' + skill.rarity +
       (spent(id) ? " used" : "") +
       (noticed(id) ? " noticePulse" : "") +
-      (id === "abekobe"
+      (id === "abekobe" && abekobeStateVisible(color)
         ? (abekobeActive(color) ? " abekobeOn" : " abekobeOff") : "") +
       (combo && (id === "danshari" || id === "brake" || id === "kin")
         ? " comboPart" : "") + '" data-skill-id="' + esc(id) +
       '" data-skill-name="' + esc(skill.name +
-        (id === "abekobe"
+        (id === "abekobe" && abekobeStateVisible(color)
           ? (abekobeActive(color) ? "（ON）" : "（OFF）")
           : id === "sukuna"
             ? "（指" + sukunaCollected[color] + "/3）" : "")) + '">' +
@@ -19093,6 +20795,8 @@ function updateStatus(){
     else if (phase === "deme") tt = "デメちゃん";
     else if (phase === "kaguya") tt = "大筒木カグヤ";
     else if (phase === "ben") tt = "ベんっ";
+    else if (phase === "goemon" || phase === "rift")
+      tt = "石川五右衛門";
     else if (phase === "burstCharge")
       tt = narrow ? "バースト溜め中" : "滅びのバーストストリーム";
     else if (gungnirCharging) tt = "グングニル予告";
@@ -19398,10 +21102,11 @@ function bindConn(c, asHost){
     else if (msg.type === "hammerStart" || msg.type === "hammerRelease" ||
              msg.type === "rensei" || msg.type === "kaki" ||
              msg.type === "atfield" || msg.type === "naru" ||
+             msg.type === "godhand" ||
              msg.type === "boogie" || msg.type === "deme" ||
              msg.type === "kaguya" || msg.type === "ben" ||
              msg.type === "tobari" || msg.type === "abekobe" ||
-             msg.type === "sukuna" ||
+             msg.type === "sukuna" || msg.type === "goemon" ||
              msg.type === "odm" ||
              msg.type === "gungnirNotice" ||
              msg.type === "gungnirFizzle" ||
@@ -19419,7 +21124,8 @@ function bindConn(c, asHost){
         pendingShot = msg; // opponent started a hair earlier; fire when our round begins
       } else if (s && s.color === senderColor && turn === senderColor &&
                  (phase === "deme" || phase === "boogie" ||
-                  phase === "kaguya" || phase === "ben")){
+                  phase === "kaguya" || phase === "ben" ||
+                  phase === "goemon" || phase === "rift")){
         pendingShot = msg; // flicked the instant their animation ended; fire when ours does
       } else if (s && s.color === senderColor && turn === senderColor && phase === "aim"){
         if (msg.burst) burstArmed = {color:senderColor};
