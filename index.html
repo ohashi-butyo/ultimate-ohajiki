@@ -2599,6 +2599,9 @@ var SKILLS = [
   {id:"conan", name:"名探偵コナン", rarity:"rare", weight:6,
    tag:"自分の番に発動｜1ラウンド1回",
    desc:"玉を弾く要領で狙いを定め時計型麻酔銃を発射する。当たった相手の駒は２ターン眠り、動かせなくなる。残り一玉で眠っている場合はターンが飛ばされる。"},
+  {id:"ctrlz", name:"Ctrl+Z", rarity:"epic", weight:3.5,
+   tag:"自分の番に発動｜1ラウンド1回",
+   desc:"相手が行動したターンをなかったことにする。全部のコマが１ターン前の状態になる。落ちたコマも復活する。ターンは終了する。"},
   {id:"busoshoku", name:"武装色の覇気", rarity:"common", weight:10,
    tag:"常時",
    desc:"相手から攻撃を受ける時自身の駒が重く動きにくくなる"},
@@ -3269,6 +3272,20 @@ function skillArt(id){
       '<circle cx="42" cy="23" r="7" fill="#0891b2" stroke="' + ink + '" stroke-width="2.4"/>' +
       '<circle cx="42" cy="23" r="3" fill="#17202e"/>' +
       foe(30, 84, 8) + foe(52, 84, 8) + ally(112, 82, 8),
+    /* Ctrl+Z: the two keyboard keys, pressed together, rewind the
+       board — the fallen ally climbs back up the curved arrow */
+    ctrlz:
+      '<path d="M112 78 A52 40 0 1 1 118 34" fill="none" stroke="#0891b2" stroke-width="5" stroke-linecap="round" stroke-dasharray="9 7"/>' +
+      arrow(118, 42, 119, 30, "#0891b2", 5) +
+      ally(112, 80, 10) + foe(24, 16, 9) +
+      '<rect x="8" y="34" width="58" height="42" rx="8" fill="#25304a"/>' +
+      '<rect x="12" y="37" width="50" height="34" rx="6" fill="#f4efe2" stroke="' + ink + '" stroke-width="2.6"/>' +
+      '<text x="37" y="60" text-anchor="middle" font-family="sans-serif" font-size="17" font-weight="900" fill="#25304a">Ctrl</text>' +
+      '<text x="73" y="62" text-anchor="middle" font-family="sans-serif" font-size="19" font-weight="900" fill="#25304a">+</text>' +
+      '<rect x="82" y="34" width="42" height="42" rx="8" fill="#25304a"/>' +
+      '<rect x="86" y="37" width="34" height="34" rx="6" fill="#f4efe2" stroke="' + ink + '" stroke-width="2.6"/>' +
+      '<text x="103" y="63" text-anchor="middle" font-family="sans-serif" font-size="22" font-weight="900" fill="#c0271b">Z</text>' +
+      me(24, 84, 9),
     /* 天鳳: a golden phoenix spreads its wings over the board and
        the round is decided before a single stone is flicked */
     tenhou:
@@ -3431,6 +3448,12 @@ var naruFx = [];         // 成る: {x, y, t0, color} flip burst where a stone p
 var comboShot = null;    // 断捨離コンボ: {stoneId, color} armed by a strong flick
 var comboFx = [];        // 相打ち burst: {x, y, nx, ny, t0, seed}
 var pendingRemoteActions = []; // online skill actions that arrived mid-shot
+var undoSnap = {black:null, white:null}; // Ctrl+Z: the board as it stood
+                         // at the start of each colour's latest turn,
+                         // before that colour acted
+var ctrlzFx = null;      // Ctrl+Z rewind in progress {color, t, dur, snap, moves}
+var lastCtrlZMark = null; // {round, total, black, white} after a rewind,
+                         // so a late pre-rewind state cannot undo the undo
 var roundNum = 1;
 var draft = null;        // {offers, picker, stage, cpuOffers, oppPicked}
 var trialSkill = null;   // skill id when playing the one-round CPU trial
@@ -3438,8 +3461,8 @@ var revealTimer = null;
 var pendingShot = null;
 
 function freshSkillUses(){
-  return {black:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, goemon:0, kenbunshoku:0, conan:0},
-          white:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, goemon:0, kenbunshoku:0, conan:0}};
+  return {black:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, goemon:0, kenbunshoku:0, conan:0, ctrlz:0},
+          white:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, goemon:0, kenbunshoku:0, conan:0, ctrlz:0}};
 }
 function skillUsesLeft(color, id){
   /* once per round, however many stacks are held — except chain
@@ -8934,6 +8957,8 @@ function resetStones(){
   telepathyCharge = {black:null, white:null};
   telepathyAimSent = null; cpuWildPreview = null;
   comboShot = null; comboFx = [];
+  undoSnap = {black:null, white:null};
+  ctrlzFx = null; lastCtrlZMark = null;
   winner = null; aiming = null; pendingState = null;
   shotsTaken = {black:0, white:0}; judgeReason = null; lastShooter = null;
   tenhouScoreSnapshot = null; tenhouSoundKey = null;
@@ -10604,6 +10629,10 @@ function drawStone(s, t){
   if (tobariHidden(s)) return; // under the veil: simply not there
   var scale = 1, alpha = 1;
   if (tobariFaint(s)) alpha = 0.42;
+  if (typeof s.ctrlzAlpha === "number"){
+    alpha *= Math.max(0, Math.min(1, s.ctrlzAlpha));
+    scale *= 0.55 + 0.45 * Math.max(0, Math.min(1, s.ctrlzAlpha));
+  }
   if (s.falling){ scale = 1 - s.fallT * 0.6; alpha = 1 - s.fallT; }
   /* バット home-run flight: the stone arcs up toward the viewer */
   var airH = 0;
@@ -14075,6 +14104,7 @@ function render(t){
   drawKaguyaFx(t);
   drawBenFx(t);
   drawTobariFx(t);
+  drawCtrlZFx(t);
   drawDeathOver(t);
   drawSukunaOver(t);
   // 成る: ring burst and a popping 成 where a stone just flipped
@@ -15135,6 +15165,7 @@ function loop(t){
   if (phase === "boogie") updateBoogie(dt);
   if (phase === "deme") updateDeme(dt);
   if (phase === "kaguya") updateKaguya(dt);
+  if (phase === "ctrlz") updateCtrlZ(dt);
   if (phase === "ben") updateBen(dt);
   if (phase === "burstCharge") updateBurstCharge(dt);
   if (phase === "hammer") updateHammer(dt);
@@ -15444,6 +15475,9 @@ function buildStateMsg(){
   return {type:"state", turn:turn, winner:winner,
     score:score, streak:streak, lastWinner:lastWinner, roundNum:roundNum,
     shotsTaken:shotsTaken, judgeReason:judgeReason,
+    /* Ctrl+Z: the board before the last turn, charge-stripped,
+       so the guest and any spectator can rewind along */
+    undo:sanitizedUndoSnap(undoSnap[other(turn)]),
     skillUses:skillUses, kinFalls:kinFalls, renseiState:renseiState,
     gungnirNotice:gungnirNotice,
     /* which stone is charging is public; direction/power are not */
@@ -15663,6 +15697,7 @@ function finishTurn(){
     renseiState = null; // double action spent, or the actor fell
     turn = other(turn);
     phase = "aim";
+    recordUndoSnapshot(turn); // Ctrl+Z: this turn begins here
     processPendingRemoteActions();
     maybeScheduleGungnirAuto();
     if (mode === "cpu" && turn === "white" && phase === "aim" &&
@@ -15796,7 +15831,7 @@ function applyState(msg){
     ["black", "white"].forEach(function(c){
       var mu = msg.skillUses[c];
       if (!mu || typeof mu !== "object") return;
-      ["hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "kin", "odm", "chain", "slowbeam", "boogie", "deme", "kaguya", "ben", "tobari", "deathgame", "sukuna", "godhand", "goemon", "kenbunshoku", "conan"].forEach(function(id){
+      ["hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "kin", "odm", "chain", "slowbeam", "boogie", "deme", "kaguya", "ben", "tobari", "deathgame", "sukuna", "godhand", "goemon", "kenbunshoku", "conan", "ctrlz"].forEach(function(id){
         if (typeof mu[id] === "number" && isFinite(mu[id]))
           skillUses[c][id] = Math.max(0, Math.min(9, mu[id] | 0));
       });
@@ -15933,11 +15968,17 @@ function applyState(msg){
       if (typeof mr.active === "boolean") r.active = mr.active;
       if (!r.active) r.dragging = false;
     });
+  if (msg.undo){
+    var cleanedUndo = cleanUndoSnap(msg.undo);
+    if (cleanedUndo && cleanedUndo.round === roundNum)
+      undoSnap[other(turn)] = preserveUndoCharge(cleanedUndo, other(turn));
+  }
   if (msg.winner){
     winner = msg.winner; phase = "over"; renseiState = null;
     countWin(); showResult();
   } else {
     phase = "aim";
+    recordUndoSnapshot(turn); // Ctrl+Z: this turn begins here
     processPendingRemoteActions();
     maybeScheduleGungnirAuto();
   }
@@ -16478,6 +16519,7 @@ function ropeGuidance(){
 function startAimPhase(){
   ropeSetup = null;
   phase = "aim";
+  recordUndoSnapshot(turn); // Ctrl+Z: the first turn begins here
   updateStatus();
   firePendingShot();
   if (phase === "aim") processPendingRemoteActions();
@@ -16900,7 +16942,7 @@ function showResult(){
    100均の紐. Online, the choice is sent to the opponent and both
    terminals apply the same thing; the host's settled state then
    confirms skill uses, fried stones and the double action. */
-var ACTIVE_SKILLS = ["hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "odm", "chain", "slowbeam", "boogie", "deme", "kaguya", "ben", "tobari", "deathgame", "sukuna", "godhand", "goemon", "conan"]; // あべこべ is a switch, not a once-per-round activation // バット / 龍の舞 / 酔拳 / HP / 土遁・土流壁 / 伸縮自在の愛 are passive: always on
+var ACTIVE_SKILLS = ["hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "odm", "chain", "slowbeam", "boogie", "deme", "kaguya", "ben", "tobari", "deathgame", "sukuna", "godhand", "goemon", "conan", "ctrlz"]; // あべこべ is a switch, not a once-per-round activation // バット / 龍の舞 / 酔拳 / HP / 土遁・土流壁 / 伸縮自在の愛 are passive: always on
 var skillBarSig = "";
 function ownSelectable(color){
   return stones.filter(function(s){
@@ -16995,6 +17037,7 @@ function declareGungnirNotice(color, send, charge){
   burstArmed = null; gungnirArmed = null;
   turn = other(color);
   phase = "aim";
+  recordUndoSnapshot(turn); // Ctrl+Z: this turn begins here
   processPendingRemoteActions();
   maybeScheduleGungnirAuto();
   if (mode === "cpu" && turn === "white" && phase === "aim" &&
@@ -17153,6 +17196,11 @@ function availableActiveSkills(color){
       /* cut one straight rift into the board, once per match;
          a sealed side cannot draw the blade */
       return !kakiSealed[color];
+    if (id === "ctrlz")
+      /* rewind the opponent's last turn; a sealed side cannot
+         press the keys, and before the opponent has acted at
+         all there is nothing to rewind */
+      return !kakiSealed[color] && canCtrlZ(color);
     if (id === "conan")
       /* choose a stone and pull to aim the tranquilizer needle;
          a sealed side cannot fire it, fried foes are passed
@@ -17206,6 +17254,7 @@ function guidanceText(){
   if (phase === "kaguya")
     return "大筒木カグヤ：" + FIELD_NAMES[fieldShape] + "に変形！";
   if (phase === "ben") return "ベんっ";
+  if (phase === "ctrlz") return "Ctrl+Z：相手のターンをなかったことに！";
   if (phase === "goemon") return "石川五右衛門：つまらぬ物を切ってしまった…。";
   if (phase === "rift") return "裂け目に落ちる！";
   if (tobari && phase === "aim")
@@ -17383,6 +17432,9 @@ function updateSkillBar(){
   var showDimBurst = show && !skillSelect && !burstArmed && !odmArmed && !chainArmed && !slowArmed && !deathArmed && !conanArmed && !gungnirCharging &&
     hasSkill(turn, "burst") && skillUsesLeft(turn, "burst") > 0 &&
     avail.indexOf("burst") < 0;
+  var showDimCtrlZ = show && !skillSelect && !burstArmed && !odmArmed && !chainArmed && !slowArmed && !deathArmed && !conanArmed && !gungnirCharging &&
+    hasSkill(turn, "ctrlz") && skillUsesLeft(turn, "ctrlz") > 0 &&
+    avail.indexOf("ctrlz") < 0;
   var sig = [show, skillSelect ? skillSelect.skillId : "",
              burstArmed ? burstArmed.color : "",
              odmArmed ? odmArmed.color + odmArmed.stoneId : "",
@@ -17395,7 +17447,9 @@ function updateSkillBar(){
              gungnirCharging || "", gungnirAutoPending || "",
              avail.join(","),
              avail.map(function(id){ return skillUsesLeft(turn, id); }).join(","),
-             noticeState, showNoticeBtn, showDimBurst, remainingTurns(),
+             noticeState, showNoticeBtn, showDimBurst, showDimCtrlZ,
+             kakiSealed[turn] ? "sealed" : "", canCtrlZ(turn),
+             remainingTurns(),
              aliveCount("black"), aliveCount("white"),
              turn, mode].join("|");
   if (sig === skillBarSig) return;
@@ -17404,7 +17458,7 @@ function updateSkillBar(){
   if (!show || (!skillSelect && !burstArmed && !odmArmed &&
                 !chainArmed && !slowArmed && !deathArmed && !conanArmed && !gungnirCharging &&
                 !avail.length && !showNoticeBtn && !showDimBurst &&
-                !showSwitch)){
+                !showDimCtrlZ && !showSwitch)){
     bar.style.display = "none";
     return;
   }
@@ -17526,6 +17580,16 @@ function updateSkillBar(){
           });
         }
         bar.appendChild(nb);
+      } else if (id === "ctrlz" && showDimCtrlZ){
+        var zb = document.createElement("button");
+        zb.type = "button";
+        zb.className = "epic dimmed";
+        zb.textContent = SKILL_MAP.ctrlz.name;
+        zb.disabled = true;
+        zb.setAttribute("aria-label", kakiSealed[turn]
+          ? "Ctrl+Zはカキフライで封印されているので使えない"
+          : "Ctrl+Zは相手が行動した後でないと使えない");
+        bar.appendChild(zb);
       } else if (id === "burst" && showDimBurst){
         var db = document.createElement("button");
         db.type = "button";
@@ -17561,6 +17625,11 @@ function updateSkillBar(){
         return;
       } else if (id === "tobari"){
         activateTobari(turn, true);
+        return;
+      } else if (id === "ctrlz"){
+        /* no choice at all: the opponent's turn rewinds and
+           this turn ends with it */
+        activateCtrlZ(turn, true);
         return;
       } else if (id === "sukuna"){
         /* no choice at all: the fingers scatter, then the
@@ -20048,6 +20117,648 @@ function drawTobariFx(t){
   ctx.restore();
 }
 
+/* ---- Ctrl+Z ----
+   Epic, once per round, on your own turn: the opponent's last
+   turn never happened. The board is recorded at the start of
+   every turn (recordUndoSnapshot, called wherever a turn begins:
+   startAimPhase, finishTurn's turn pass, a グングニル declaration,
+   and applyState on the guest / spectator side), so pressing
+   Ctrl+Z rewinds to the snapshot taken just before the opponent
+   acted: positions, fallen stones back alive, HP hearts, fried
+   stones, slow, promotion, ATフィールド, sleep, the field shape,
+   rifts, fingers, chains, ropes, the veil, skill uses spent
+   during that turn — all of it. The opponent's spent turn is
+   refunded, the Ctrl+Z turn itself is spent, and play passes
+   straight back to the opponent. Ctrl+Z itself stays spent.
+   Online each terminal rewinds its own recording (the secret
+   グングニル charge never travels); the host's settled state
+   then confirms the result for the guest and the spectators,
+   and carries a charge-stripped copy of the snapshot so a
+   spectator who joined mid-round can rewind along too. */
+function undoDeep(x){
+  return x == null ? x : JSON.parse(JSON.stringify(x));
+}
+function captureUndoState(){
+  return {
+    round:roundNum,
+    stones:stones.map(function(s){
+      return {id:s.id, x:s.x, y:s.y, angle:s.angle || 0,
+              alive:!!s.alive, kaki:!!s.kaki,
+              kakiPower:!!s.kakiPower, atfield:!!s.atfield,
+              godHand:!!s.godHand,
+              godHandDx:s.godHandDx || 0, godHandDy:s.godHandDy || 0,
+              naruCandidate:!!s.naruCandidate,
+              promoted:!!s.promoted, hp:s.hp,
+              slowed:!!s.slowed, asleep:!!s.asleep,
+              sleepTurns:s.sleepTurns || 0,
+              batPower:s.batPower || 0};
+    }),
+    skillUses:undoDeep(skillUses),
+    kinFalls:{black:kinFalls.black, white:kinFalls.white},
+    kakiSealed:{black:!!kakiSealed.black, white:!!kakiSealed.white},
+    fieldShape:fieldShape,
+    chains:undoDeep(chains),
+    ropes:ropes.map(function(r){
+      return {axisId:r.axisId, partnerId:r.partnerId,
+              length:r.length, active:!!r.active,
+              chosen:!!r.chosen};
+    }),
+    rifts:undoDeep(rifts),
+    sukunaFingers:undoDeep(sukunaFingers),
+    sukunaCollected:{black:sukunaCollected.black,
+                     white:sukunaCollected.white},
+    sukunaSeed:{black:sukunaSeed.black, white:sukunaSeed.white},
+    sukunaPendingShrine:sukunaPendingShrine
+      ? {color:sukunaPendingShrine.color,
+         stoneId:sukunaPendingShrine.stoneId} : null,
+    tobari:tobari ? {color:tobari.color,
+                     turnsLeft:tobari.turnsLeft,
+                     memory:undoDeep(tobari.memory || {})} : null,
+    abekobeOn:{black:!!abekobeOn.black, white:!!abekobeOn.white},
+    gungnirNotice:{black:gungnirNotice.black,
+                   white:gungnirNotice.white},
+    gungnirCharge:{black:undoDeep(gungnirCharge.black),
+                   white:undoDeep(gungnirCharge.white)},
+    renseiState:renseiState ? {color:renseiState.color,
+                               stoneId:renseiState.stoneId,
+                               shotsLeft:renseiState.shotsLeft} : null,
+    shotsTaken:{black:shotsTaken.black, white:shotsTaken.white},
+    lastShooter:lastShooter
+  };
+}
+function recordUndoSnapshot(color){
+  if (color === "black" || color === "white")
+    undoSnap[color] = captureUndoState();
+}
+/* the copy that may travel in the host's state: every secret is
+   stripped — the グングニル direction and power (only the
+   charging stone's identity, already public, remains), the
+   あべこべ switch states (the holder's secret), and the 帳
+   memory. Each terminal restores its own secrets from its
+   local recording when the snapshot lands (preserveUndoCharge). */
+function sanitizedUndoSnap(snap){
+  if (!snap) return null;
+  var copy = undoDeep(snap);
+  ["black", "white"].forEach(function(c){
+    if (copy.gungnirCharge && copy.gungnirCharge[c])
+      copy.gungnirCharge[c] = {stoneId:copy.gungnirCharge[c].stoneId,
+                               angle:null, power:null};
+  });
+  copy.abekobeOn = {black:false, white:false};
+  if (copy.tobari) copy.tobari.memory = {};
+  return copy;
+}
+/* a snapshot that arrived over the wire, cleaned field by field
+   the way applyState cleans the settled state */
+function cleanUndoSnap(raw){
+  if (!raw || typeof raw !== "object" || !Array.isArray(raw.stones) ||
+      !raw.shotsTaken || typeof raw.shotsTaken !== "object")
+    return null;
+  function num(v, lo, hi, dflt){
+    return (typeof v === "number" && isFinite(v))
+      ? Math.max(lo, Math.min(hi, v)) : dflt;
+  }
+  var snap = captureUndoState(); // defaults for anything missing
+  snap.round = num(raw.round, 1, 999, roundNum) | 0;
+  snap.stones = raw.stones.filter(function(ms){
+    return ms && stoneById(ms.id) &&
+           typeof ms.x === "number" && isFinite(ms.x) &&
+           typeof ms.y === "number" && isFinite(ms.y);
+  }).map(function(ms){
+    return {id:ms.id, x:ms.x, y:ms.y,
+            angle:num(ms.angle, -100, 100, 0),
+            alive:!!ms.alive, kaki:!!ms.kaki,
+            kakiPower:!!ms.kakiPower, atfield:!!ms.atfield,
+            godHand:!!ms.godHand,
+            godHandDx:num(ms.godHandDx, -1, 1, 0),
+            godHandDy:num(ms.godHandDy, -1, 1, 0),
+            naruCandidate:!!ms.naruCandidate,
+            promoted:!!ms.promoted,
+            hp:ms.hp === null ? null
+               : (typeof ms.hp === "number" && isFinite(ms.hp))
+                 ? Math.max(0, Math.min(HP_MAX, ms.hp | 0)) : null,
+            slowed:!!ms.slowed, asleep:!!ms.asleep,
+            sleepTurns:Math.max(0, Math.min(2, ms.sleepTurns | 0)),
+            batPower:num(ms.batPower, 0, 1, 0)};
+  });
+  if (!snap.stones.length) return null;
+  snap.skillUses = freshSkillUses();
+  if (raw.skillUses && typeof raw.skillUses === "object")
+    ["black", "white"].forEach(function(c){
+      var mu = raw.skillUses[c];
+      if (!mu || typeof mu !== "object") return;
+      Object.keys(snap.skillUses[c]).forEach(function(id){
+        if (typeof mu[id] === "number" && isFinite(mu[id]))
+          snap.skillUses[c][id] = Math.max(0, Math.min(9, mu[id] | 0));
+      });
+    });
+  ["black", "white"].forEach(function(c){
+    snap.kinFalls[c] = raw.kinFalls
+      ? Math.max(0, Math.min(99, raw.kinFalls[c] | 0)) : 0;
+    snap.kakiSealed[c] = !!(raw.kakiSealed && raw.kakiSealed[c]);
+    snap.abekobeOn[c] = !!(raw.abekobeOn && raw.abekobeOn[c]);
+    snap.gungnirNotice[c] = raw.gungnirNotice
+      ? Math.max(-1, Math.min(TURN_LIMIT,
+                              raw.gungnirNotice[c] | 0)) : -1;
+    var ch = raw.gungnirCharge && raw.gungnirCharge[c];
+    snap.gungnirCharge[c] = (ch && stoneById(ch.stoneId))
+      ? {stoneId:ch.stoneId,
+         angle:(typeof ch.angle === "number" && isFinite(ch.angle))
+           ? ch.angle : null,
+         power:(typeof ch.power === "number" && isFinite(ch.power))
+           ? Math.max(0.12, Math.min(1, ch.power)) : null}
+      : null;
+    snap.sukunaCollected[c] = raw.sukunaCollected
+      ? Math.max(0, Math.min(3, raw.sukunaCollected[c] | 0)) : 0;
+    snap.sukunaSeed[c] = raw.sukunaSeed
+      ? (raw.sukunaSeed[c] >>> 0) : 0;
+    snap.shotsTaken[c] =
+      Math.max(0, Math.min(TURN_LIMIT, raw.shotsTaken[c] | 0));
+  });
+  if (FIELD_SHAPES.indexOf(raw.fieldShape) >= 0 ||
+      raw.fieldShape === "square")
+    snap.fieldShape = raw.fieldShape;
+  snap.chains = [];
+  if (Array.isArray(raw.chains))
+    raw.chains.slice(0, 4).forEach(function(net){
+      if (!net || (net.owner !== "black" && net.owner !== "white") ||
+          (net.targetColor !== "black" &&
+           net.targetColor !== "white") ||
+          net.owner === net.targetColor || !Array.isArray(net.links))
+        return;
+      var links = [];
+      net.links.slice(0, 8).forEach(function(l){
+        var a = l && stoneById(l.aId), b = l && stoneById(l.bId);
+        if (!a || !b || a === b || a.color !== net.targetColor ||
+            b.color !== net.targetColor ||
+            typeof l.length !== "number" || !isFinite(l.length) ||
+            l.length <= 0) return;
+        links.push({aId:a.id, bId:b.id,
+                    length:Math.max(40, Math.min(2400, l.length))});
+      });
+      if (links.length)
+        snap.chains.push({owner:net.owner,
+                          targetColor:net.targetColor, links:links});
+    });
+  if (Array.isArray(raw.ropes))
+    snap.ropes = snap.ropes.map(function(r, i){
+      var mr = raw.ropes[i];
+      if (!mr || typeof mr !== "object") return r;
+      var ax = stoneById(mr.axisId), pa = stoneById(mr.partnerId);
+      return {axisId:ax ? ax.id : null,
+              partnerId:pa ? pa.id : null,
+              length:num(mr.length, 0, 2400, 0),
+              active:!!mr.active, chosen:!!mr.chosen};
+    });
+  snap.rifts = [];
+  if (Array.isArray(raw.rifts))
+    snap.rifts = raw.rifts.slice(0, 4).map(function(mr){
+      if (!mr || (mr.owner !== "black" && mr.owner !== "white"))
+        return null;
+      var seg = cleanRiftSegment(mr.x1, mr.y1, mr.x2, mr.y2);
+      if (!seg) return null;
+      return {x1:seg.x1, y1:seg.y1, x2:seg.x2, y2:seg.y2,
+              owner:mr.owner,
+              seed:(typeof mr.seed === "number" && isFinite(mr.seed))
+                ? (mr.seed >>> 0) : 0};
+    }).filter(function(r){ return !!r; });
+  snap.sukunaFingers = [];
+  if (Array.isArray(raw.sukunaFingers))
+    snap.sukunaFingers = raw.sukunaFingers.slice(0, 6)
+      .filter(function(f){
+        return f && (f.owner === "black" || f.owner === "white") &&
+               typeof f.x === "number" && isFinite(f.x) &&
+               typeof f.y === "number" && isFinite(f.y);
+      }).map(function(f){
+        return {owner:f.owner, x:f.x, y:f.y,
+                angle:num(f.angle, -100, 100, 0), taken:!!f.taken};
+      });
+  snap.sukunaPendingShrine = null;
+  snap.tobari = (raw.tobari &&
+                 (raw.tobari.color === "black" ||
+                  raw.tobari.color === "white"))
+    ? {color:raw.tobari.color,
+       turnsLeft:Math.max(1, Math.min(2, raw.tobari.turnsLeft | 0)),
+       memory:(raw.tobari.memory &&
+               typeof raw.tobari.memory === "object")
+         ? undoDeep(raw.tobari.memory) : {}}
+    : null;
+  snap.renseiState = null;
+  snap.lastShooter = (raw.lastShooter === "black" ||
+                      raw.lastShooter === "white")
+    ? raw.lastShooter : null;
+  return snap;
+}
+/* a secret-stripped snapshot must not erase what this terminal
+   already knows locally: a full グングニル charge for the same
+   stone, the あべこべ switch states, and the 帳 memory, all
+   taken from the local recording of the same moment when there
+   is one */
+function preserveUndoCharge(snap, keyColor){
+  if (!snap) return snap;
+  var existing = keyColor ? undoSnap[keyColor] : null;
+  if (existing){
+    snap.abekobeOn = {black:!!existing.abekobeOn.black,
+                      white:!!existing.abekobeOn.white};
+    if (snap.tobari && existing.tobari &&
+        existing.tobari.color === snap.tobari.color)
+      snap.tobari.memory = undoDeep(existing.tobari.memory || {});
+  } else {
+    snap.abekobeOn = {black:!!abekobeOn.black,
+                      white:!!abekobeOn.white};
+    if (snap.tobari && tobari && tobari.color === snap.tobari.color)
+      snap.tobari.memory = undoDeep(tobari.memory || {});
+  }
+  if (!snap.gungnirCharge) return snap;
+  ["black", "white"].forEach(function(c){
+    var ch = snap.gungnirCharge[c];
+    if (!ch || typeof ch.angle === "number") return;
+    var local = null;
+    if (gungnirCharge[c] && gungnirCharge[c].stoneId === ch.stoneId &&
+        typeof gungnirCharge[c].angle === "number")
+      local = gungnirCharge[c];
+    ["black", "white"].forEach(function(k){
+      var old = undoSnap[k] && undoSnap[k].gungnirCharge &&
+                undoSnap[k].gungnirCharge[c];
+      if (!local && old && old.stoneId === ch.stoneId &&
+          typeof old.angle === "number")
+        local = old;
+    });
+    if (local) snap.gungnirCharge[c] = undoDeep(local);
+  });
+  return snap;
+}
+function canCtrlZ(color){
+  var snap = undoSnap[other(color)];
+  return !!(snap && snap.round === roundNum &&
+            shotsTaken[other(color)] > snap.shotsTaken[other(color)]);
+}
+/* the board furniture rewinds the moment the keys go down, so the
+   stones glide back over the world they came from; the stones'
+   own state and the bookkeeping land when the rewind finishes */
+function restoreUndoBoard(snap){
+  fieldShape = snap.fieldShape;
+  rifts = undoDeep(snap.rifts);
+  chains = undoDeep(snap.chains);
+  ropes.forEach(function(r, i){
+    var mr = snap.ropes[i];
+    if (!mr) return;
+    r.axisId = mr.axisId; r.partnerId = mr.partnerId;
+    r.length = mr.length; r.active = mr.active;
+    r.chosen = mr.chosen; r.dragging = false;
+  });
+  sukunaFingers = undoDeep(snap.sukunaFingers);
+  sukunaCollected = {black:snap.sukunaCollected.black,
+                     white:snap.sukunaCollected.white};
+  sukunaSeed = {black:snap.sukunaSeed.black,
+                white:snap.sukunaSeed.white};
+  tobari = snap.tobari ? {color:snap.tobari.color,
+                          turnsLeft:snap.tobari.turnsLeft,
+                          memory:undoDeep(snap.tobari.memory || {})}
+                       : null;
+  abekobeOn = {black:!!snap.abekobeOn.black &&
+                      hasSkill("black", "abekobe"),
+               white:!!snap.abekobeOn.white &&
+                      hasSkill("white", "abekobe")};
+  kakiSealed = {black:!!snap.kakiSealed.black,
+                white:!!snap.kakiSealed.white};
+}
+function applyUndoSnapshot(snap, color){
+  restoreUndoBoard(snap);
+  snap.stones.forEach(function(ms){
+    var s = stoneById(ms.id);
+    if (!s) return;
+    s.x = ms.x; s.y = ms.y; s.vx = 0; s.vy = 0;
+    s.angle = ms.angle || 0; s.spin = 0;
+    s.alive = !!ms.alive; s.falling = false; s.fallT = 0;
+    s.fallDur = 0.42; s.chainDrag = null;
+    s.kaki = !!ms.kaki; s.kakiPower = !!ms.kakiPower;
+    s.kakiShield = false;
+    s.atfield = !!ms.atfield;
+    s.godHand = !!ms.godHand;
+    s.godHandDx = ms.godHandDx || 0; s.godHandDy = ms.godHandDy || 0;
+    s.naruCandidate = !!ms.naruCandidate;
+    s.promoted = !!ms.promoted;
+    s.hp = ms.hp; s.hpHurtT = 0;
+    s.slowed = !!ms.slowed; s.slowTrail = [];
+    s.asleep = !!ms.asleep; s.sleepTurns = ms.sleepTurns || 0;
+    s.batPower = ms.batPower || 0; s.batLaunch = null;
+    s.comboDoomed = false; s.airT = 0; s.driving = false;
+    s.carStyle = null; s.kenbunGhost = false;
+    delete s.ctrlzAlpha;
+    refreshStoneBody(s);
+  });
+  skillUses = undoDeep(snap.skillUses);
+  /* everything spent in the undone turn comes back — except
+     Ctrl+Z itself, which stays spent */
+  skillUses[color].ctrlz = (skillUses[color].ctrlz || 0) + 1;
+  kinFalls = {black:snap.kinFalls.black, white:snap.kinFalls.white};
+  sukunaPendingShrine = snap.sukunaPendingShrine
+    ? {color:snap.sukunaPendingShrine.color,
+       stoneId:snap.sukunaPendingShrine.stoneId} : null;
+  gungnirNotice = {black:snap.gungnirNotice.black,
+                   white:snap.gungnirNotice.white};
+  gungnirCharge = {black:undoDeep(snap.gungnirCharge.black),
+                   white:undoDeep(snap.gungnirCharge.white)};
+  renseiState = snap.renseiState
+    ? {color:snap.renseiState.color,
+       stoneId:snap.renseiState.stoneId,
+       shotsLeft:snap.renseiState.shotsLeft} : null;
+  /* the opponent's turn is refunded; this Ctrl+Z turn is spent */
+  shotsTaken = {black:snap.shotsTaken.black,
+                white:snap.shotsTaken.white};
+  shotsTaken[color]++;
+  lastShooter = color;
+  lastCtrlZMark = {round:roundNum, total:totalShots(),
+                   black:shotsTaken.black, white:shotsTaken.white};
+  /* nothing armed or mid-flight survives a rewind */
+  burstArmed = null; pendingBurst = null;
+  gungnirArmed = null; gungnirCharging = null;
+  gungnirAutoPending = null; clearTimeout(gungnirAutoTimer);
+  odmArmed = null; odm = null;
+  chainArmed = null; slowArmed = null; chainShot = null;
+  deathArmed = null; deathShot = null;
+  conanArmed = null; conanNeedle = null;
+  loveShot = null; loveReturn = null; dotonShot = null;
+  ryuOrbit = null; batSwings = []; batPending = null;
+  comboShot = null; hpPairs = {}; abekobePairs = {};
+  shrineFx = null; telepathyRemoteAim = null;
+  cpuWildPreview = null; cpuBoogiePreview = null;
+  cpuDemePreview = null; cpuGoemonPreview = null;
+  endSpear();
+  cleanChains();
+}
+function ctrlzSound(){ // tape rewinding: a fast rising whirr, then a pop
+  if (!soundOn) return;
+  var ac = audio(); if (!ac) return;
+  var t = ac.currentTime;
+  var o = ac.createOscillator(), g = ac.createGain();
+  o.type = "sawtooth";
+  o.frequency.setValueAtTime(180, t);
+  o.frequency.exponentialRampToValueAtTime(2400, t + 0.75);
+  o.frequency.exponentialRampToValueAtTime(320, t + 0.95);
+  var f = ac.createBiquadFilter();
+  f.type = "bandpass"; f.Q.value = 2.2;
+  f.frequency.setValueAtTime(500, t);
+  f.frequency.exponentialRampToValueAtTime(3200, t + 0.75);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.11, t + 0.12);
+  g.gain.setValueAtTime(0.11, t + 0.7);
+  g.gain.exponentialRampToValueAtTime(0.001, t + 0.98);
+  o.connect(f); f.connect(g); g.connect(masterGain);
+  o.start(t); o.stop(t + 1);
+  [0, 0.09].forEach(function(off, i){ // the two keys clacking down
+    var o2 = ac.createOscillator(), g2 = ac.createGain();
+    o2.type = "square";
+    o2.frequency.value = i ? 1250 : 840;
+    g2.gain.setValueAtTime(0.07, t + off);
+    g2.gain.exponentialRampToValueAtTime(0.001, t + off + 0.06);
+    o2.connect(g2); g2.connect(masterGain);
+    o2.start(t + off); o2.stop(t + off + 0.08);
+  });
+}
+function activateCtrlZ(color, send){
+  if (phase !== "aim" || turn !== color || renseiState) return false;
+  if (kakiSealed[color]) return false; // sealed: the keys won't press
+  if (skillUsesLeft(color, "ctrlz") <= 0) return false;
+  if (!canCtrlZ(color)) return false;
+  var snap = preserveUndoCharge(undoSnap[other(color)], other(color));
+  var moves = stones.map(function(s){
+    var ms = null;
+    snap.stones.forEach(function(x){ if (x.id === s.id) ms = x; });
+    return {id:s.id, fromX:s.x, fromY:s.y,
+            fromAngle:s.angle || 0,
+            toX:ms ? ms.x : s.x, toY:ms ? ms.y : s.y,
+            toAngle:ms ? (ms.angle || 0) : (s.angle || 0),
+            wasAlive:!!(s.alive || s.falling),
+            willAlive:ms ? !!ms.alive : !!s.alive};
+  });
+  skillSelect = null; aiming = null;
+  ctrlzFx = {color:color, t:0,
+             dur:reducedMotion ? 0.4 : 1.15,
+             snap:snap, moves:moves};
+  phase = "ctrlz";
+  restoreUndoBoard(snap);
+  stones.forEach(function(s){
+    var m = null;
+    moves.forEach(function(x){ if (x.id === s.id) m = x; });
+    s.vx = 0; s.vy = 0; s.falling = false; s.fallT = 0;
+    s.chainDrag = null;
+    if (m && (m.wasAlive || m.willAlive)) s.alive = true;
+    s.ctrlzAlpha = m && m.wasAlive ? 1 : 0;
+  });
+  if (send && isOnline() && conn && conn.open)
+    conn.send({type:"ctrlz", round:roundNum,
+               shots:shotsTaken[color]});
+  ctrlzSound();
+  if (!reducedMotion)
+    shakeFx = {t0:performance.now(), mag:0.7,
+               seed:Math.random() * 6.283};
+  if (mode === "local" || color === myColor){
+    try{ if (navigator.vibrate) navigator.vibrate([25, 40, 25]); }
+    catch(e){}
+  }
+  updateStatus();
+  return true;
+}
+function updateCtrlZ(dt){
+  if (!ctrlzFx){
+    if (phase === "ctrlz"){ phase = "aim"; updateStatus(); }
+    return;
+  }
+  ctrlzFx.t += dt;
+  var p = Math.min(1, ctrlzFx.t / ctrlzFx.dur);
+  var e = p < 0.5 ? 2 * p * p
+                  : 1 - Math.pow(-2 * p + 2, 2) / 2; // ease in-out
+  ctrlzFx.moves.forEach(function(m){
+    var s = stoneById(m.id);
+    if (!s) return;
+    s.x = m.fromX + (m.toX - m.fromX) * e;
+    s.y = m.fromY + (m.toY - m.fromY) * e;
+    var da = m.toAngle - m.fromAngle;
+    while (da > Math.PI) da -= Math.PI * 2;
+    while (da < -Math.PI) da += Math.PI * 2;
+    s.angle = m.fromAngle + da * e;
+    s.ctrlzAlpha = (m.wasAlive && m.willAlive) ? 1
+      : m.willAlive ? Math.min(1, p * 1.7)
+      : Math.max(0, 1 - p * 1.7);
+  });
+  if (p >= 1) finishCtrlZ();
+}
+function finishCtrlZ(){
+  var fx = ctrlzFx;
+  ctrlzFx = null;
+  if (!fx) return;
+  applyUndoSnapshot(fx.snap, fx.color);
+  turn = other(fx.color); // the turn ends here; play passes back
+  phase = "aim";
+  /* the Ctrl+Z turn still ends like any other: the veil counts
+     it down and the activator's sleeping stones spend a turn */
+  maybeLiftTobari(fx.color);
+  stones.forEach(function(s){
+    if (s.color === fx.color && s.asleep){
+      s.sleepTurns = Math.max(0, (s.sleepTurns || 1) - 1);
+      if (!s.sleepTurns) s.asleep = false;
+    }
+  });
+  recordUndoSnapshot(turn); // the opponent's fresh turn begins here
+  if (mode === "host" && conn && conn.open) sendHostState();
+  if (pendingState){
+    /* the host's confirmation of this very rewind (same shot
+       counts) is authoritative; anything else is stale */
+    var ps = pendingState; pendingState = null;
+    if (ps.shotsTaken &&
+        (ps.shotsTaken.black | 0) === shotsTaken.black &&
+        (ps.shotsTaken.white | 0) === shotsTaken.white){
+      applyState(ps);
+      return;
+    }
+  }
+  processPendingRemoteActions();
+  if (phase === "aim") firePendingShot();
+  if (phase === "aim") maybeScheduleGungnirAuto();
+  /* the side to move has nothing awake: the turn is skipped,
+     exactly as after any other turn */
+  if (phase === "aim" && aliveCount(turn) > 0 &&
+      stones.every(function(s){
+        return s.color !== turn || !s.alive || s.asleep;
+      })){
+    var skipped = stones.filter(function(s){
+      return s.color === turn && s.alive;
+    })[0];
+    shotsTaken[turn]++;
+    lastShooter = turn;
+    if (gungnirAutoPending === turn){
+      gungnirAutoPending = null;
+      clearTimeout(gungnirAutoTimer);
+    }
+    if (skipped)
+      conanFx.push({x:skipped.x, y:skipped.y,
+                    t0:performance.now(),
+                    text:"ターンが飛ばされた！", kind:"sleep"});
+    if (conanFx.length > 4) conanFx.shift();
+    conanSound("sleep");
+    finishTurn();
+    if (mode === "host" && conn && conn.open) sendHostState();
+    return;
+  }
+  if (mode === "cpu" && turn === "white" && phase === "aim" &&
+      !gungnirAutoPending){
+    clearTimeout(cpuTimer);
+    cpuTimer = setTimeout(cpuShot, 900);
+  }
+  maybeFollowOpponent();
+  updateStatus();
+}
+function drawCtrlZFx(t){
+  if (!ctrlzFx) return;
+  var p = Math.min(1, ctrlzFx.t / ctrlzFx.dur);
+  var fade = p < 0.12 ? p / 0.12
+           : p > 0.82 ? Math.max(0, (1 - p) / 0.18) : 1;
+  ctx.save();
+  /* reverse-playback wash: a violet tint and scanlines
+     scrolling the wrong way over the whole board */
+  ctx.globalAlpha = 0.15 * fade;
+  ctx.fillStyle = "#3730a3";
+  ctx.fillRect(0, 0, BOARD_W, BOARD_H);
+  ctx.globalAlpha = 0.18 * fade;
+  ctx.fillStyle = "#e0e7ff";
+  var off = reducedMotion ? 0 : (t / 5) % 56;
+  for (var y = -56 + off; y < BOARD_H; y += 56)
+    ctx.fillRect(0, y, BOARD_W, 3);
+  /* dashed rings where the stones are rewinding from */
+  ctx.globalAlpha = 0.4 * fade * (1 - p);
+  ctrlzFx.moves.forEach(function(m){
+    if (!m.wasAlive && !m.willAlive) return;
+    if (Math.hypot(m.toX - m.fromX, m.toY - m.fromY) < 24) return;
+    ctx.beginPath();
+    ctx.arc(m.fromX, m.fromY, 32, 0, 6.29);
+    ctx.strokeStyle = "#a5b4fc"; ctx.lineWidth = 4;
+    ctx.setLineDash([8, 8]); ctx.stroke(); ctx.setLineDash([]);
+    ctx.beginPath();
+    ctx.moveTo(m.fromX, m.fromY);
+    ctx.lineTo(m.toX, m.toY);
+    ctx.strokeStyle = "rgba(165,180,252,.55)"; ctx.lineWidth = 3;
+    ctx.setLineDash([4, 10]); ctx.stroke(); ctx.setLineDash([]);
+  });
+  /* the two keys, big, with a counter-rotating rewind arrow */
+  ctx.globalAlpha = fade;
+  ctx.translate(BOARD_W / 2, BOARD_H / 2 - viewSign() * 30);
+  if (viewFlipped()) ctx.rotate(Math.PI);
+  var pop = reducedMotion ? 1 : 0.68 + Math.min(1, p * 3.2) * 0.4;
+  ctx.scale(pop, pop);
+  ctx.save();
+  ctx.rotate(reducedMotion ? 0 : -t / 300);
+  ctx.beginPath();
+  ctx.arc(0, 0, 238, Math.PI * 0.12, Math.PI * 1.5);
+  ctx.strokeStyle = "rgba(129,140,248,.8)";
+  ctx.lineWidth = 17; ctx.lineCap = "round"; ctx.stroke();
+  var aa = Math.PI * 0.12;
+  var ax = Math.cos(aa) * 238, ay = Math.sin(aa) * 238;
+  ctx.beginPath();
+  ctx.moveTo(ax + 6, ay - 34);
+  ctx.lineTo(ax + 40, ay + 16);
+  ctx.lineTo(ax - 22, ay + 22);
+  ctx.closePath();
+  ctx.fillStyle = "rgba(129,140,248,.95)";
+  ctx.fill();
+  ctx.restore();
+  function keyCap(x, w, label, inkCol){
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(x, -62, w, 124, 22);
+    else ctx.rect(x, -62, w, 124);
+    ctx.fillStyle = "#1e2436"; ctx.fill();
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(x + 9, -62, w - 18, 106, 17);
+    else ctx.rect(x + 9, -62, w - 18, 106);
+    ctx.fillStyle = "#f4efe2"; ctx.fill();
+    ctx.lineWidth = 5; ctx.strokeStyle = "#25304a"; ctx.stroke();
+    ctx.font = "900 " + (label.length > 1 ? 58 : 74) +
+               "px 'M PLUS Rounded 1c',sans-serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillStyle = inkCol;
+    ctx.fillText(label, x + w / 2, -6);
+  }
+  keyCap(-232, 196, "Ctrl", "#25304a");
+  ctx.font = "900 64px 'M PLUS Rounded 1c',sans-serif";
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.lineWidth = 12; ctx.strokeStyle = "rgba(30,27,75,.9)";
+  ctx.strokeText("+", 2, -4);
+  ctx.fillStyle = "#e0e7ff";
+  ctx.fillText("+", 2, -4);
+  keyCap(40, 150, "Z", "#c0271b");
+  ctx.font = "900 56px 'M PLUS Rounded 1c',sans-serif";
+  ctx.lineWidth = 13; ctx.strokeStyle = "rgba(30,27,75,.92)";
+  ctx.strokeText("1ターン巻き戻し！", 0, 128);
+  ctx.fillStyle = "#c7d2fe";
+  ctx.fillText("1ターン巻き戻し！", 0, 128);
+  ctx.restore();
+}
+/* CPU: rewind when the player's turn cost more than it gained —
+   a stone of its own knocked off, hearts cracked, and no equal
+   loss on the other side to show for it */
+function cpuCtrlZPlan(){
+  var snap = undoSnap.black;
+  if (!snap || snap.round !== roundNum) return null;
+  var mineLost = 0, foeLost = 0, heartsLost = 0, foeHeartsLost = 0;
+  snap.stones.forEach(function(ms){
+    var s = stoneById(ms.id);
+    if (!s) return;
+    if (ms.alive && !s.alive){
+      if (s.color === "white") mineLost++; else foeLost++;
+    }
+    if (ms.alive && s.alive && ms.hp != null && s.hp != null){
+      if (s.color === "white")
+        heartsLost += Math.max(0, ms.hp - s.hp);
+      else
+        foeHeartsLost += Math.max(0, ms.hp - s.hp);
+    }
+  });
+  var score = (mineLost - foeLost) * 2 +
+              (heartsLost - foeHeartsLost) * 0.6;
+  return {score:score, mineLost:mineLost, foeLost:foeLost};
+}
+
 /* ---- バット ----
    Always on, no activation, no once-per-round. The stone that
    was shot swings its bat through a 90-degree arc a beat after
@@ -20731,6 +21442,13 @@ function applyRemoteSkillAction(msg, sender){
     activateTobari(sender, false);
     return true;
   }
+  if (msg.type === "ctrlz"){
+    if (phase !== "aim" || turn !== sender) return false;
+    /* each terminal rewinds its own recording of the turn;
+       the host's settled state confirms the result afterwards */
+    activateCtrlZ(sender, false);
+    return true;
+  }
   if (msg.type === "abekobe"){
     if (phase !== "aim" || turn !== sender) return false;
     setAbekobe(sender, !!msg.on, false);
@@ -20807,6 +21525,7 @@ function processPendingRemoteActions(){
     if (phase === "moving" || phase === "love" || phase === "over" ||
         phase === "deme" || phase === "boogie" || phase === "shrine" ||
         phase === "kaguya" || phase === "ben" ||
+        phase === "ctrlz" ||
         phase === "goemon" || phase === "rift") break;
   }
   processPendingRemoteActions._busy = false;
@@ -20824,7 +21543,7 @@ var CPU_SKILL_VALUE = {
   rensei:78, atfield:76, naru:74, hammer:72, ryu:74, bat:82, suiken:80, hp:72, doton:86, bungee:90, odm:89, mashi:66, kaki:56,
   brake:44, danshari:18, kin:76, chain:88, telepathy:76, slowbeam:87, boogie:88, deme:90, kaguya:88, ben:84, tobari:86,
   deathgame:91, abekobe:85, sukuna:89, godhand:87, goemon:90,
-  busoshoku:64, haoshoku:88, kenbunshoku:60, conan:86
+  busoshoku:64, haoshoku:88, kenbunshoku:60, conan:86, ctrlz:88
 };
 function cpuSkillValue(id){
   var v = CPU_SKILL_VALUE[id] || 50;
@@ -21854,8 +22573,18 @@ function cpuShot(){
     if (veilUp)
       avail = avail.filter(function(id){
         return ["kaguya", "ben", "tobari", "atfield", "naru",
-                "kaki", "godhand"].indexOf(id) >= 0;
+                "kaki", "godhand", "ctrlz"].indexOf(id) >= 0;
       });
+    if (avail.indexOf("ctrlz") >= 0){
+      var ctrlzPlan = cpuCtrlZPlan();
+      if (ctrlzPlan &&
+          ((ctrlzPlan.mineLost >= 1 && ctrlzPlan.score >= 2) ||
+           ctrlzPlan.score >= 3 ||
+           (remainingTurns() <= 3 && ctrlzPlan.mineLost >= 1 &&
+            ctrlzPlan.score >= 1)) &&
+          Math.random() < 0.92 && activateCtrlZ("white", false))
+        return;
+    }
     if (avail.indexOf("sukuna") >= 0 &&
         Math.random() < (remainingTurns() >= 3 ? 0.95 : 0.55) &&
         activateSukuna("white", false)){
@@ -22837,6 +23566,7 @@ function updateStatus(){
     else if (phase === "deme") tt = "デメちゃん";
     else if (phase === "kaguya") tt = "大筒木カグヤ";
     else if (phase === "ben") tt = "ベんっ";
+    else if (phase === "ctrlz") tt = "Ctrl+Z";
     else if (phase === "goemon" || phase === "rift")
       tt = "石川五右衛門";
     else if (phase === "burstCharge")
@@ -23184,6 +23914,7 @@ function handleGameMessage(msg, fromSeat, fromName){
            msg.type === "boogie" || msg.type === "deme" ||
            msg.type === "kaguya" || msg.type === "ben" ||
            msg.type === "tobari" || msg.type === "abekobe" ||
+           msg.type === "ctrlz" ||
            msg.type === "sukuna" || msg.type === "goemon" ||
            msg.type === "odm" ||
            msg.type === "gungnirNotice" ||
@@ -23206,6 +23937,7 @@ function handleGameMessage(msg, fromSeat, fromName){
     } else if (s && s.color === senderColor && turn === senderColor &&
                (phase === "deme" || phase === "boogie" ||
                 phase === "kaguya" || phase === "ben" ||
+                phase === "ctrlz" ||
                 phase === "goemon" || phase === "rift")){
       pendingShot = msg; // flicked the instant their animation ended; fire when ours does
     } else if (s && s.color === senderColor && turn === senderColor && phase === "aim"){
@@ -23232,6 +23964,16 @@ function handleGameMessage(msg, fromSeat, fromName){
     if (typeof msg.roundNum === "number" && msg.roundNum < roundNum) return;
     if (msg.roundNum === roundNum && msg.shotsTaken &&
         (msg.shotsTaken.black | 0) + (msg.shotsTaken.white | 0) < totalShots())
+      return;
+    /* Ctrl+Z keeps the shared total but moves one shot from the
+       opponent to the activator: a late state from before the
+       rewind has the same total with the old split — stale */
+    if (lastCtrlZMark && msg.roundNum === lastCtrlZMark.round &&
+        msg.shotsTaken &&
+        (msg.shotsTaken.black | 0) + (msg.shotsTaken.white | 0) ===
+          lastCtrlZMark.total &&
+        ((msg.shotsTaken.black | 0) !== lastCtrlZMark.black ||
+         (msg.shotsTaken.white | 0) !== lastCtrlZMark.white))
       return;
     if (phase === "over" && msg.winner && winner === msg.winner) return;
     if (phase === "sync" || phase === "aim" || phase === "over" ||
