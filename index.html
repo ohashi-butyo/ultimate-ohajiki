@@ -1002,6 +1002,36 @@
     .spinner{margin:8px auto 2px;}
     #roomCode{font-size:1.9rem;}
   }
+
+  /* ---- skill trial list, landscape: table-like grid ----
+     On a wide screen (PC, or a phone turned sideways) the trial
+     list spreads into columns instead of one long scroll: the
+     menu card widens only while the trial view is showing, and
+     the column count follows the available width. Portrait keeps
+     the single-column list above, unchanged. Rarity order and
+     tap-to-start are untouched; the explanation text keeps its
+     size, only the picture shrinks to leave it room. */
+  @media (orientation:landscape){
+    #menuOverlay .card:has(> #viewTrial:not([hidden])){
+      width:min(96vw,1320px);}
+    #menuOverlay .card:has(> #viewTrial:not([hidden])) > p,
+    #viewTrial > p{max-width:760px; margin-left:auto; margin-right:auto;}
+    #viewTrial .col{max-width:420px; margin-left:auto; margin-right:auto;}
+    .trialList{display:grid; align-items:stretch;
+      grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),1fr));}
+    .trialList .trialOpt{align-items:flex-start;}
+    .trialList .trialOpt .skillArt{width:76px;}
+    /* the trigger tag may wrap inside a narrow column instead of
+       spilling out of the card */
+    .trialList .sTag{white-space:normal; font-size:.64rem; padding:.14rem .5rem;}
+  }
+  /* short landscape (phone sideways): same grid, tighter cells so
+     three columns fit and more skills are visible at once */
+  @media (orientation:landscape) and (max-height:560px){
+    .trialList{gap:8px;}
+    .trialList .trialOpt{padding:8px 10px; gap:9px;}
+    .trialList .trialOpt .skillArt{width:60px;}
+  }
   @media (prefers-reduced-motion: reduce){
     .spinner{animation:none;} .bubble{animation-duration:.01s;}
     .skillOpt,.skillOpt.landed,.skillOpt.legend{animation:none;}
