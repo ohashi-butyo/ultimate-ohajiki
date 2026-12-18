@@ -71,7 +71,8 @@
   .playerSide.right{justify-self:end; align-items:flex-end;}
   .playerMain{display:flex; align-items:center; gap:7px; min-width:0; max-width:100%;}
   /* held skills: always visible under each name, rarity frame kept,
-     a spent once-per-round skill goes dim until the next round */
+     a spent once-per-round skill goes dim until the next round
+     (律する小指の鎖 stays dim for the rest of the match) */
   .heldSkills{display:flex; flex-wrap:wrap; gap:3px; align-items:center;
     min-height:19px; max-width:100%;}
   .playerSide.right .heldSkills{justify-content:flex-end;}
@@ -2030,7 +2031,7 @@ var SKILLS = [
    tag:"自分の番に発動｜1ラウンド1回",
    desc:"フィールドを反射しながら飛び回る。スピードは10倍になる。弾く力は7分の1になる。駆逐してやる。"},
   {id:"chain", name:"律する小指の鎖", rarity:"epic", weight:3.5,
-   tag:"自分の番に発動｜1ラウンド1回",
+   tag:"自分の番に発動｜1試合1回",
    desc:"選んだコマが相手に当たると相手の五個のコマがチェーンでひっつく。しっかりしたチェーンで壊れない。ジャッチメントなチェーン。"},
   {id:"telepathy", name:"テレパシー", rarity:"rare", weight:6,
    tag:"常時",
@@ -2610,8 +2611,11 @@ var pendingRopeChoices = []; // online: opponent's rope choices that arrived dur
 var kinSwapFx = [];    // 100禁の術: forbidden-sign flash at both ends of a swap
 var kinFalls = {black:0, white:0}; // 100禁の術: eligible falls this round, per colour
 /* active skills, fired from the board on your own turn, once per
-   round each: ハンマー投げ / 人体錬成 / カキフライ */
-var skillUses = freshSkillUses(); // uses spent this round, per colour
+   round each: ハンマー投げ / 人体錬成 / カキフライ.
+   律する小指の鎖 alone is once per MATCH: its count in skillUses
+   survives resetStones (the next round) and is only cleared by
+   startGame when a new match (or a fresh trial) begins. */
+var skillUses = freshSkillUses(); // uses spent, per colour (chain: this match)
 var skillSelect = null;  // choosing stones: {skillId, stage, firstId, hint}
 var hammer = null;       // spinning: {color, axisId, spinnerId, cx, cy,
                          //  radius, angle, total, controller, cpuTargetTotal, lastRot}
@@ -2716,7 +2720,8 @@ function freshSkillUses(){
           white:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, deme:0, kaguya:0, ben:0, tobari:0}};
 }
 function skillUsesLeft(color, id){
-  /* once per round, however many stacks are held */
+  /* once per round, however many stacks are held — except chain,
+     whose count is kept across rounds, so once per match */
   return skillCount(color, id) > 0 && !(skillUses[color][id] || 0) ? 1 : 0;
 }
 function skillCount(color, id){
@@ -4580,7 +4585,7 @@ function drawOdmGuide(s, ux, uy, t){
   drawStoneBadge({x:rx, y:ry, r:16}, "反射！", "#0369a1", 18);
 }
 
-/* 律する小指の鎖: once per round, choose an ally and flick it as
+/* 律する小指の鎖: once per match, choose an ally and flick it as
    usual. The first time that stone itself touches a non-fried
    enemy during the attack (an ally clipped on the way does not
    spend it), every living non-fried enemy stone — five, or six
@@ -6005,7 +6010,16 @@ function resetStones(){
   hpPairs = {};
   kinSwapFx = [];
   kinFalls = {black:0, white:0};
+  /* 律する小指の鎖 is once per match, not per round: carry its spent
+     count over the round reset (startGame clears it for a new match
+     or a fresh trial). Every other skill refreshes each round. The
+     top-bar icon therefore stays dim across rounds, and the host's
+     settled state keeps both online terminals in agreement. */
+  var chainSpent = {black:(skillUses.black.chain || 0),
+                    white:(skillUses.white.chain || 0)};
   skillUses = freshSkillUses();
+  skillUses.black.chain = chainSpent.black;
+  skillUses.white.chain = chainSpent.white;
   skillSelect = null; hammer = null; renseiState = null;
   magicFx = []; kakiFx = [];
   drive = null; driveTrail = []; dustFx = []; explosionFx = [];
@@ -12235,6 +12249,12 @@ function startGame(newMode, color, firstTurn, opts){
   clearTimeout(syncTimer);
   clearSpin();
   resetStones();
+  /* a new match (or a fresh / reset trial) restores 律する小指の鎖;
+     advancing to the next round (keepScore) keeps it spent */
+  if (!opts.keepScore){
+    skillUses.black.chain = 0;
+    skillUses.white.chain = 0;
+  }
   phase = "draft";
   hideAllOverlays();
   $("stamps").style.display = isOnline() ? "flex" : "none";
