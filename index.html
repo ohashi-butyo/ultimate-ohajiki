@@ -3342,7 +3342,7 @@ var dotonFx = [];        // 土遁・土流壁: {x, y, edge, t0, seed, power, le
 var loveShot = null;     // 伸縮自在の愛: {stoneId, color, x, y, cancelled, held}
                          // for the stone its holder attacked with this turn
 var loveReturn = null;   // the gum pulling that stone home: {stoneId, color,
-                         //  fromX, fromY, toX, toY, t, dur}
+                         //  fromX, fromY, toX, toY, t, dur, arrived, settleT}
 var loveFx = [];         // 伸縮自在の愛: {x, y, t0, text} hold / return pops
 var odmArmed = null;     // 立体機動装置: {color, stoneId} chosen, awaiting the flick
 var odm = null;          // the flight itself: {stoneId, color, ux, uy, speed,
@@ -3491,6 +3491,7 @@ function tryKinSwap(s){
   var pool = stones.filter(function(o){
     return o.alive && o.color !== s.color && !o.kaki && !o.driving &&
            !(o.airT > 0) && !isRyuOrbiting(o) && !isSpearMember(o) &&
+           !isLoveReturning(o) &&
            !(deathShot && o.id === deathShot.stoneId) &&
            !riftAt(o.x, o.y) &&
            fieldContains(o.x, o.y, 0);
@@ -4066,11 +4067,14 @@ function hpVanish(s){
    whichever stone was actually moving into the other lands a hit
    on it, however gentle, as long as it truly moves the stone.
    A deployed ATフィールド on either side refuses the whole
-   contact: neither side cracks a heart. */
+   contact: neither side cracks a heart. A stone charging home
+   on 伸縮自在の愛 lands its hit exactly as usual — hearts attach
+   or crack on the stone it meets — but no hit lands back on the
+   returning stone itself while the gum is bringing it home. */
 function hpContact(a, b, aApproach, bApproach, aWall, bWall){
   if (a.color === b.color || aWall || bWall) return;
-  if (aApproach > 0.5) hpHit(a, b);
-  if (b.alive && bApproach > 0.5) hpHit(b, a);
+  if (aApproach > 0.5 && !isLoveReturning(b)) hpHit(a, b);
+  if (b.alive && bApproach > 0.5 && !isLoveReturning(a)) hpHit(b, a);
 }
 function hpImposeSound(){ // hearts stamped on: a bright double pop
   if (!soundOn) return;
@@ -4377,15 +4381,32 @@ function drawDotonPreview(cross, decel, stoneR, color){
    no gum and no return. The gum exerts no pull while the attack
    plays out (バット swings included): once every stone has
    stopped, it contracts and pulls the attacker home with a
-   little overshoot, passing through other stones without
-   touching them. If the attacker would leave the board, the gum
+   little overshoot. The way home is a real charge: the returning
+   stone collides on the way back, ally or enemy, and whatever it
+   hits is knocked away exactly as by an ordinary hit — it can
+   fall off the board, and HP hearts attach and crack by the
+   ordinary contact rules. The gum itself cannot be refused,
+   though: the returning stone is immovable while it travels, so
+   no collision, drag, swap or vanishing stops it short of home,
+   and its own hearts never crack on the way back. Stones it
+   knocks loose settle (or finish falling) before the turn
+   passes. If the attacker would leave the board, the gum
    holds it at the edge instead of letting it fall — 土遁・土流壁
    still reflects first when it can, and 100禁の術 never draws
    for a gum-held stone. The return is cancelled outright by a
    断捨離コンボ trade, by being dragged down with a rope axis,
-   by HP vanishing, or by being fried into カキフライ. Online
-   the origin travels with the shot, and the host's settled
-   state confirms the final spot, so both terminals agree. */
+   by HP vanishing, or by being fried into カキフライ — but only
+   before it starts: once the gum is contracting, none of those
+   can take the returning stone. Online the origin travels with
+   the shot; the guest and every spectator simulate the same
+   return charge on their own board, and the host's settled
+   state (sent only after the return and everything it knocked
+   loose have settled) confirms the final spots, so every
+   terminal ends on the same result. */
+function isLoveReturning(s){
+  return !!(s && phase === "love" && loveReturn &&
+            loveReturn.stoneId === s.id);
+}
 function cleanLoveOrigin(raw, stone){
   if (raw && typeof raw.x === "number" && isFinite(raw.x) &&
       typeof raw.y === "number" && isFinite(raw.y))
@@ -4512,9 +4533,9 @@ function loveReturnSpot(stone){
   return best || {x:ox, y:oy};
 }
 /* every stone has stopped and the bat has swung: contract the
-   gum. The return itself is a short animation in its own phase,
-   before the turn passes, so the host only sends its settled
-   state once the stone is home. */
+   gum. The return runs in its own phase, before the turn passes,
+   so the host only sends its settled state once the stone is
+   home and everything it knocked loose on the way has settled. */
 function startLoveReturn(){
   if (!loveShot) return false;
   var stone = stoneById(loveShot.stoneId);
@@ -4532,11 +4553,17 @@ function startLoveReturn(){
   }
   stones.forEach(function(s){ s.vx = 0; s.vy = 0; });
   endSpear();
+  /* the way home is a fresh charge: contact episodes from the
+     attack do not carry over, so a stone standing on the return
+     path takes its HP hit even if it was touching the attacker
+     when everything stopped */
+  hpPairs = {}; abekobePairs = {};
   loveReturn = {stoneId:stone.id, color:stone.color,
                 fromX:stone.x, fromY:stone.y,
                 toX:spot.x, toY:spot.y, t:0,
                 dur:(reducedMotion ? 0.2
-                  : Math.min(0.88, 0.42 + dist * 0.00042))};
+                  : Math.min(0.88, 0.42 + dist * 0.00042)),
+                arrived:false, settleT:0};
   phase = "love";
   loveFx.push({x:spot.x, y:spot.y, t0:performance.now(),
                text:"伸縮自在の愛！"});
@@ -4545,6 +4572,40 @@ function startLoveReturn(){
   updateStatus();
   return true;
 }
+/* where the gum has pulled the stone to at time t: fast
+   contraction easing in, a little overshoot past home, then a
+   small decaying wobble into place */
+function loveReturnPosAt(t){
+  var p = Math.min(1, t / loveReturn.dur);
+  var fx = loveReturn.fromX, fy = loveReturn.fromY;
+  var dx = loveReturn.toX - fx, dy = loveReturn.toY - fy;
+  var dist = Math.hypot(dx, dy) || 1;
+  var ux = dx / dist, uy = dy / dist;
+  var over = reducedMotion ? 0 : Math.min(46, dist * 0.08);
+  var along;
+  if (p < 0.7){
+    var q = p / 0.7;
+    var e = 1 - Math.pow(1 - q, 3); // fast contraction, easing in
+    along = (dist + over) * e;
+  } else {
+    var q2 = (p - 0.7) / 0.3;
+    along = dist + over * Math.cos(q2 * Math.PI * 1.35) * (1 - q2);
+  }
+  var wob = reducedMotion ? 0
+    : Math.sin(p * Math.PI * 3) * (1 - p) * Math.min(16, dist * 0.03);
+  return clampToField(fx + ux * along - uy * wob,
+                      fy + uy * along + ux * wob, 2);
+}
+/* one fixed physics step of the return. The gum drives the stone
+   along its path with the path's real velocity and the ordinary
+   physics judges everything it meets: ally and enemy alike are
+   knocked away, slide, collide with each other, crack HP hearts
+   and fall off the board exactly as from an ordinary hit. The
+   returning stone itself is immovable in those collisions (see
+   stepPhysics) and is re-pinned to the path after every step, so
+   it always makes it all the way home. Once home it stays pinned
+   there while the stones it knocked loose finish settling or
+   falling; only then does the turn pass. */
 function updateLoveReturn(dt){
   if (!loveReturn){
     if (phase === "love") onSettled();
@@ -4556,37 +4617,38 @@ function updateLoveReturn(dt){
     onSettled();
     return;
   }
-  loveReturn.t += dt;
-  var p = Math.min(1, loveReturn.t / loveReturn.dur);
-  var fx = loveReturn.fromX, fy = loveReturn.fromY;
-  var tx = loveReturn.toX, ty = loveReturn.toY;
-  var dx = tx - fx, dy = ty - fy;
-  var dist = Math.hypot(dx, dy) || 1;
-  var ux = dx / dist, uy = dy / dist;
-  var over = reducedMotion ? 0 : Math.min(46, dist * 0.08);
-  var along;
-  if (p < 0.7){
-    var q = p / 0.7;
-    var e = 1 - Math.pow(1 - q, 3); // fast contraction, easing in
-    along = (dist + over) * e;
+  if (!loveReturn.arrived){
+    var prevX = stone.x, prevY = stone.y;
+    loveReturn.t += dt;
+    var pos = loveReturnPosAt(loveReturn.t);
+    stone.x = pos.x; stone.y = pos.y;
+    stone.vx = (pos.x - prevX) / dt;
+    stone.vy = (pos.y - prevY) / dt;
+    if (!reducedMotion) stone.angle = (stone.angle || 0) + dt * 2.2;
+    stepPhysics(dt); // the charge home: ordinary collisions and falls
+    /* whatever the physics did to it, the gum's path wins */
+    stone.x = pos.x; stone.y = pos.y;
+    if (loveReturn.t >= loveReturn.dur){
+      loveReturn.arrived = true;
+      loveReturn.settleT = 0;
+      stone.x = loveReturn.toX; stone.y = loveReturn.toY;
+      stone.vx = 0; stone.vy = 0;
+      loveSound("arrive");
+    }
   } else {
-    var q2 = (p - 0.7) / 0.3;
-    /* overshoot past home, then a small decaying wobble into place */
-    along = dist + over * Math.cos(q2 * Math.PI * 1.35) * (1 - q2);
-  }
-  var wob = reducedMotion ? 0
-    : Math.sin(p * Math.PI * 3) * (1 - p) * Math.min(16, dist * 0.03);
-  var rp = clampToField(fx + ux * along - uy * wob,
-                        fy + uy * along + ux * wob, 2);
-  stone.x = rp.x; stone.y = rp.y;
-  stone.vx = 0; stone.vy = 0;
-  solveChains(); // the returning stone drags its chain bunch along
-  if (!reducedMotion) stone.angle = (stone.angle || 0) + dt * 2.2;
-  if (p >= 1){
-    stone.x = tx; stone.y = ty;
+    /* home, and pinned there: a stone knocked loose may still
+       bounce off it, but it does not give up its spot */
+    loveReturn.settleT += dt;
+    stone.x = loveReturn.toX; stone.y = loveReturn.toY;
     stone.vx = 0; stone.vy = 0;
+    stepPhysics(dt);
+    stone.x = loveReturn.toX; stone.y = loveReturn.toY;
+    stone.vx = 0; stone.vy = 0;
+  }
+  if (loveReturn.arrived &&
+      (allStopped() || loveReturn.settleT > 6)){
+    stones.forEach(function(s){ s.vx = 0; s.vy = 0; });
     loveShot = null; loveReturn = null;
-    loveSound("arrive");
     onSettled();
   }
 }
@@ -5551,7 +5613,8 @@ function chainComponent(s){
    the hammer spin / love return / boogie drag are not falls. */
 function chainEscaping(s){
   if (!s || !s.alive || s.kaki || !chains.length) return false;
-  if (phase !== "moving" && phase !== "sync" && phase !== "drive")
+  if (phase !== "moving" && phase !== "sync" && phase !== "drive" &&
+      phase !== "love")
     return false;
   if (s.driving || s.airT > 0 || isOdmStone(s)) return false;
   if (fieldOutside(s.x, s.y)) return true;
@@ -5585,6 +5648,16 @@ function chainGroupFall(trigger){
     if (deathStone && chainComponent(trigger).stones.some(function(s){
           return s.id === deathStone.id;
         })) severChainsFor(deathStone);
+  }
+  /* 伸縮自在の愛: a stone already charging home is cut loose from
+     the falling bunch the same way — the rest fall without it
+     and the gum finishes bringing it back */
+  if (loveReturn){
+    var loveStone = stoneById(loveReturn.stoneId);
+    if (loveStone && isLoveReturning(loveStone) &&
+        chainComponent(trigger).stones.some(function(s){
+          return s.id === loveStone.id;
+        })) severChainsFor(loveStone);
   }
   var comp = chainComponent(trigger);
   if (comp.stones.length < 2) return false;
@@ -6598,6 +6671,7 @@ function haouSourceOk(s){
 function haouVictimOk(s){
   return s.alive && !s.kaki && !s.driving && !(s.airT > 0) &&
     !isOdmStone(s) && !isRyuOrbiting(s) && !isSpearMember(s) &&
+    !isLoveReturning(s) &&
     !(hammer && hammer.spinnerId === s.id) &&
     !(deathShot && deathShot.stoneId === s.id);
 }
@@ -13981,8 +14055,10 @@ function dragRopePartners(axisStone){
       var partner = stoneById(rope.partnerId);
       rope.active = false;
       /* 死亡遊戯: the flicked stone is never dragged down this
-         turn — the rope just breaks and it stays on the board */
-      if (deathProtected(partner)) return;
+         turn — the rope just breaks and it stays on the board.
+         The same for a stone already charging home on
+         伸縮自在の愛: the rope breaks, the gum does not. */
+      if (deathProtected(partner) || isLoveReturning(partner)) return;
       rope.dragging = true; // keep the rope drawn while both fall
       if (!partner || !partner.alive || seen[partner.id]) return;
       if (partner.kaki) return; // fried: no effect reaches it, not even the rope
@@ -14119,7 +14195,10 @@ function stepPhysics(dt){
      edge-checked below, so a loop off the board drops it
      mid-dance */
   updateRyuOrbit(dt);
-  updateDeathShot(dt);
+  /* 死亡遊戯's hunter on its gum ride home is not hunting any
+     more: no steering, and below it collides with everyone it
+     meets like any other returning stone */
+  if (phase !== "love") updateDeathShot(dt);
   /* 100均の紐: once the rope is taut it hauls the partner back
      toward the anchor stone. The anchor itself is not dragged. */
   ropes.forEach(function(rope){
@@ -14152,6 +14231,8 @@ function stepPhysics(dt){
     if (!s.alive && !s.falling) return;
     if (s.driving) return; // the car follows its route, set by updateDrive
     if (isOdmStone(s)) return; // the flight is set by updateOdm
+    if (isLoveReturning(s)) return; // the gum sets its path and speed:
+                                    // no friction, no falling, no rift
     if (!isRyuOrbiting(s)){ s.x += s.vx * dt; s.y += s.vy * dt; }
     if (s.slowed && s.alive && Math.hypot(s.vx, s.vy) > 60){
       var trailNow = performance.now();
@@ -14366,6 +14447,10 @@ function stepPhysics(dt){
     stones.forEach(function(o){
       if (o === holder || !o.alive || o.color === holder.color)
         return;
+      /* the gum's pull is not a charge the hand can refuse: a
+         returning stone comes through and the guarded stone
+         takes the ordinary hit below */
+      if (isLoveReturning(o)) return;
       if (o.airT > 0 || o.driving || isOdmStone(o) ||
           isRyuOrbiting(o) || isSpearMember(o)) return;
       if (deathShot && o.id === deathShot.stoneId) return;
@@ -14431,7 +14516,7 @@ function stepPhysics(dt){
          this turn. deathShot itself is kept until the turn ends
          so the stone also cannot fall (see the fall-line clamp
          above). */
-      if (deathShot &&
+      if (phase !== "love" && deathShot &&
           (a.id === deathShot.stoneId || b.id === deathShot.stoneId)){
         var deathOther = a.id === deathShot.stoneId ? b : a;
         if (deathShot.hitDone || deathOther.id !== deathShot.targetId){
@@ -14540,11 +14625,17 @@ function stepPhysics(dt){
          hit. 死亡遊戯's locked hit always lands. */
       var deathPair = !!(deathShot &&
         (a.id === deathShot.stoneId || b.id === deathShot.stoneId));
-      var aGod = !deathPair && !aWall && godHandActive(a) &&
+      /* 伸縮自在の愛: the returning stone is immovable on its way
+         home — the other stone takes the whole knockback, ally
+         or enemy — and the golden hand cannot refuse the gum's
+         pull (an ATフィールド still spends itself on the hit,
+         then the stone behind it is knocked away as usual) */
+      var aLove = isLoveReturning(a), bLove = isLoveReturning(b);
+      var aGod = !deathPair && !aWall && !bLove && godHandActive(a) &&
         a.color !== b.color && vn < 0 && bApproach > 0.5 &&
         bApproach > aApproach + 15 &&
         godHandBlocksDir(a, b.color, -nx, -ny);
-      var bGod = !deathPair && !bWall && godHandActive(b) &&
+      var bGod = !deathPair && !bWall && !aLove && godHandActive(b) &&
         a.color !== b.color && vn < 0 && aApproach > 0.5 &&
         aApproach > bApproach + 15 &&
         godHandBlocksDir(b, a.color, nx, ny);
@@ -14594,8 +14685,8 @@ function stepPhysics(dt){
         if (busouA < 1) busouPop(a, b.color, Math.abs(vn));
         if (busouB < 1) busouPop(b, a.color, Math.abs(vn));
       }
-      var ima = (aWall || aGod || aSpear || abAWall) ? 0 : busouA / ma,
-          imb = (bWall || bGod || bSpear || abBWall) ? 0 : busouB / mb;
+      var ima = (aWall || aGod || aSpear || abAWall || aLove) ? 0 : busouA / ma,
+          imb = (bWall || bGod || bSpear || abBWall || bLove) ? 0 : busouB / mb;
       var overlap = min - d;
       if (ima + imb > 0){
         a.x -= nx * overlap * (ima / (ima + imb));
@@ -14686,10 +14777,13 @@ function stepPhysics(dt){
            blessed stone does not fry the rammer. A deployed
            ATフィールド refuses the contact entirely: no fry. */
         var kakiSrc = null, kakiDst = null;
+        /* a returning stone striking an enemy fries it as usual,
+           but nothing fries the returning stone itself mid-return:
+           the gum brings it home first */
         if (a.kakiPower && !aSpear && b.color !== a.color && !b.kaki && !bWall && !bGod &&
-            aApproach > 40){ kakiSrc = a; kakiDst = b; }
+            !bLove && aApproach > 40){ kakiSrc = a; kakiDst = b; }
         else if (b.kakiPower && !bSpear && a.color !== b.color && !a.kaki && !aWall && !aGod &&
-            bApproach > 40){ kakiSrc = b; kakiDst = a; }
+            !aLove && bApproach > 40){ kakiSrc = b; kakiDst = a; }
         if (kakiSrc){
           cancelLoveFor(kakiDst); // fried: skill benefits gone, gum too
           kakiSrc.kakiPower = false;
@@ -14720,8 +14814,12 @@ function stepPhysics(dt){
            カキフライ, or smacking into an ATフィールド spends it
            with no trade. comboDoomed keeps 100禁の術 from swapping
            either stone, whichever side holds it. */
-        if (comboShot && (comboShot.stoneId === a.id ||
-                          comboShot.stoneId === b.id)){
+        /* no trade on the way home: a combo that never connected
+           during the attack does not blow the returning stone
+           away instead of letting it come back */
+        if (phase !== "love" && comboShot &&
+            (comboShot.stoneId === a.id ||
+             comboShot.stoneId === b.id)){
           var atk = comboShot.stoneId === a.id ? a : b;
           var def = atk === a ? b : a;
           var atkApproach = atk === a ? aApproach : bApproach;
@@ -14769,7 +14867,10 @@ function stepPhysics(dt){
            foe is still inside the 90-degree arc. Only the shot
            stone's own direct hit counts: being rammed, smacking
            into an ATフィールド, or riding the spear does not. */
-        if (batPending && batPending.foeId == null &&
+        /* the bat already had its swing before the gum contracted;
+           a contact on the way home does not start another */
+        if (phase !== "love" && batPending &&
+            batPending.foeId == null &&
             !a.comboDoomed && !b.comboDoomed){
           var batAtk = batPending.stoneId === a.id ? a :
                        batPending.stoneId === b.id ? b : null;
@@ -14814,10 +14915,12 @@ function stepPhysics(dt){
   for (var mi = 0; mi < stones.length; mi++){
     var ma2 = stones[mi];
     if (!ma2.alive || ma2.kaki || ma2.driving || ma2.airT > 0 || isSpearMember(ma2) || isRyuOrbiting(ma2) || isOdmStone(ma2) ||
+        isLoveReturning(ma2) ||
         (deathShot && ma2.id === deathShot.stoneId)) continue;
     for (var mj = mi + 1; mj < stones.length; mj++){
       var mb2 = stones[mj];
       if (!mb2.alive || mb2.kaki || mb2.driving || mb2.airT > 0 || isSpearMember(mb2) || isRyuOrbiting(mb2) || isOdmStone(mb2) ||
+          isLoveReturning(mb2) ||
           (deathShot && mb2.id === deathShot.stoneId) ||
           mb2.color !== ma2.color) continue;
       if (!hasSkill(ma2.color, "mashi") && !ma2.promoted && !mb2.promoted)
@@ -14910,7 +15013,18 @@ function loop(t){
     if (phase === "goemon") updateGoemon(dt);
     else if (phase === "rift") updateRiftSettle(dt);
   }
-  if (phase === "love") updateLoveReturn(dt);
+  if (phase === "love"){
+    /* fixed substeps, finer than an ordinary shot: the gum snap
+       is fast, and every terminal must judge the same charge
+       home the same way (the host's settled state still has the
+       final word for the guest and the spectators) */
+    acc += dt;
+    var lh = 1 / 960;
+    while (acc >= lh && phase === "love"){
+      updateLoveReturn(lh); acc -= lh;
+    }
+    if (phase !== "love") acc = 0;
+  }
   if (phase === "conan") updateConan(dt);
   if (phase === "boogie") updateBoogie(dt);
   if (phase === "deme") updateDeme(dt);
