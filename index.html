@@ -259,6 +259,9 @@
   #skillBar button.legend{border-color:#ffd34d;
     box-shadow:0 0 0 2px #b5761f, 0 0 18px rgba(255,190,40,.8), 0 8px 22px rgba(0,0,0,.35);}
   #skillBar button.cancel{color:#cbbfa8; border-color:rgba(255,226,170,.28);}
+  /* 草ブロック placement: やめる and 決定 stack in the corner so
+     neither slides under the trial buttons on a phone */
+  #skillBar.grassPlacing{flex-direction:column; align-items:flex-start;}
   /* あべこべ switch: a real toggle pill, knob slides with the state */
   #skillBar button.abekobeSwitch{display:inline-flex; align-items:center; gap:.5rem;}
   #skillBar button.abekobeSwitch .swTrack{position:relative; flex:none;
@@ -2527,7 +2530,7 @@ var SKILLS = [
    desc:"自分のコマが相手より少ないときだけ使える。弾いた方向の直線上6マスまでビームで吹き飛ばす。強靭！無敵！最強！"},
   {id:"gungnir", name:"グングニル", rarity:"epic", weight:3.5,
    tag:"予告して次の番に発動｜1ラウンド1回",
-   desc:"１ターンチャージし、次の番に発動。一直線に突進して最初の1個を串刺しにし、両側を風圧で吹き飛ばす。必殺ファンクション！"},
+   desc:"１ターンチャージし、次の番に発動。一直線に突進して最初の1個を串刺しにし、端まで運んで落とす。自分は落ちず、両側を風圧で吹き飛ばす。必殺ファンクション！"},
   {id:"atfield", name:"ATフィールド", rarity:"epic", weight:3.5,
    tag:"自分の番に発動｜1ラウンド1回",
    desc:"味方1個にATフィールドを付与。ぶつかられた時1回だけ微動だにせず相手を跳ね返す。防げないものもある。"},
@@ -2593,9 +2596,9 @@ var SKILLS = [
   {id:"godhand", name:"ゴットハンド", rarity:"rare", weight:6,
    tag:"自分の番に発動｜1ラウンド1回",
    desc:"コマの前方に金の手を出す。この手に当たってもコマは微動だにしない。サッカーやろうぜ。"},
-  {id:"grass", name:"草ブロック", rarity:"rare", weight:6,
+  {id:"grass", name:"草ブロック", rarity:"epic", weight:3.5,
    tag:"自分の番に発動｜1ラウンド1回",
-   desc:"草ブロックを1ブロック盤面の格子にし合わせて配置できる。マインしてクラフトしよう。"},
+   desc:"草ブロックを5ブロック盤面の格子にし合わせて配置できる。マインしてクラフトしよう。"},
   {id:"goemon", name:"石川五右衛門", rarity:"epic", weight:3.5,
    tag:"自分の番に発動｜1試合1回",
    desc:"盤面を5マスまで切り裂き、切ったところを裂け目にする。場所を長押しで選択する。『つまらぬ物を切ってしまった…。』"},
@@ -3204,24 +3207,25 @@ function skillArt(id){
       '<circle cx="112" cy="72" r="13" fill="#ffffff" stroke="' + ink + '" stroke-width="3"/>' +
       '<path d="M112 64 l5 4 l-2 6 h-6 l-2 -6 Z" fill="' + ink + '"/>' +
       '<path d="M112 64 V60 M117 68 l5 -2 M115 74 l4 4 M109 74 l-4 4 M107 68 l-5 -2" stroke="' + ink + '" stroke-width="2.2"/>',
-    /* 草ブロック: one Minecraft-style cube on the grid — green
-       top, dirt sides with a green fringe — and the foe's shot
-       bouncing off it */
+    /* 草ブロック: Minecraft-style blocks whose square faces sit
+       flush with the board grid — green top, dirt side — laid
+       as a little wall, and the foe's shot bouncing off it */
     grass:
-      '<path d="M14 78 H118" stroke="rgba(96,58,20,.55)" stroke-width="3" stroke-dasharray="7 6"/>' +
-      foe(18, 34, 11) + arrow(30, 40, 44, 48, "#d9534a", 4) +
+      '<path d="M8 84 H124 M8 60 H124 M32 36 V84 M56 36 V84 M80 36 V84 M104 36 V84" stroke="rgba(96,58,20,.35)" stroke-width="2.4" stroke-dasharray="6 5"/>' +
+      foe(16, 22, 10) + arrow(27, 30, 40, 40, "#d9534a", 4) +
       '<g stroke="' + ink + '" stroke-width="3.2" stroke-linejoin="round">' +
-      '<path d="M46 40 L76 24 L106 40 L76 56 Z" fill="#5cb531"/>' +
-      '<path d="M46 40 L76 56 L76 86 L46 70 Z" fill="#8a5a33"/>' +
-      '<path d="M106 40 L76 56 L76 86 L106 70 Z" fill="#6e451f"/></g>' +
-      '<path d="M46 40 L76 56 L76 65 L68 60 L61 66 L54 59 L46 63 Z" fill="#4c9a28"/>' +
-      '<path d="M106 40 L76 56 L76 65 L84 60 L91 66 L98 59 L106 63 Z" fill="#3f8520"/>' +
-      '<g fill="#a9743f"><rect x="54" y="68" width="6" height="5"/><rect x="64" y="76" width="6" height="5"/><rect x="52" y="58" width="5" height="4"/></g>' +
-      '<g fill="#54340f"><rect x="86" y="70" width="6" height="5"/><rect x="95" y="60" width="5" height="4"/><rect x="82" y="80" width="5" height="4"/></g>' +
-      '<g fill="#7ed957"><rect x="62" y="34" width="7" height="5"/><rect x="82" y="30" width="7" height="5"/><rect x="72" y="42" width="7" height="5"/></g>' +
-      burst(44, 48, 9, "#a3e635") +
-      arrow(48, 34, 34, 20, "#17b26a", 4) +
-      me(116, 78, 10),
+      '<rect x="44" y="34" width="26" height="26" fill="#8a5a33"/>' +
+      '<rect x="44" y="34" width="26" height="15" fill="#5cb531"/>' +
+      '<rect x="70" y="34" width="26" height="26" fill="#7a4e28"/>' +
+      '<rect x="70" y="34" width="26" height="15" fill="#4c9a28"/>' +
+      '<rect x="57" y="60" width="26" height="26" fill="#8a5a33"/>' +
+      '<rect x="57" y="60" width="26" height="15" fill="#69c93e"/></g>' +
+      '<path d="M44 49 l5 5 l5 -4 l5 6 l5 -5 l6 4 M70 49 l5 5 l5 -4 l5 6 l5 -5 l6 4 M57 75 l5 5 l5 -4 l5 6 l5 -5 l6 4" fill="#3f8520"/>' +
+      '<g fill="#a9743f"><rect x="50" y="53" width="5" height="4"/><rect x="76" y="54" width="5" height="4"/><rect x="64" y="79" width="5" height="4"/></g>' +
+      '<g fill="#7ed957"><rect x="50" y="38" width="6" height="4"/><rect x="80" y="40" width="6" height="4"/><rect x="66" y="65" width="6" height="4"/></g>' +
+      burst(42, 44, 9, "#a3e635") +
+      arrow(44, 30, 30, 16, "#17b26a", 4) +
+      me(114, 74, 10),
     /* 石川五右衛門: the Zantetsuken comes down from the corner and
        the board itself splits along a jagged black rift — the foe
        standing on the cut is shoved to its lip, not cut down */
@@ -3389,6 +3393,12 @@ var spear = null;        // flying spiral drill: {stoneId, color, ux, uy, x0, y0
 var spearFx = [];        // グングニル: {x, y, t0, text, big} launch / pierce pops
 var windFx = [];         // グングニル wind pressure: {x, y, dx, dy, t0, power} gust streaks
 var spearWakeFx = [];    // fading wake after the spear stops
+var spearGuard = null;   // グングニル: {stoneId, color} the charging stone,
+                         // kept until the turn ends — it does not fall
+                         // this turn, it stops at the board's edge
+var GUNGNIR_MIN_SPEED = 660; // the charge never slows below this, however
+                             // weak the flick: the skewered stone is
+                             // carried to the edge and dropped
 var ryuOrbit = null;     // 龍の舞: live wide loop around the starting spot {stoneId, color, cx, cy, radius, rimRadius, angle, total, omega, ux, uy, launchSpeed, spearPending, x0, y0, outT, outDur, exitX, exitY}
 var ryuFx = [];          // 龍の舞: {x, y, t0, text, big} spin / launch pops
 var ryuDrops = [];       // 龍の舞: water droplets {x, y, vx, vy, r, t0, life}
@@ -3456,9 +3466,10 @@ var cpuAbekobeKey = "";  // CPU あべこべ decision already made for this turn
 var slowFx = [];         // ノロノロビーム: {x, y, ux, uy, len, hits, t0}
 var odmGasFx = [];       // gas puffs behind the flying stone {x, y, vx, vy, r, t0}
 var godHandFx = [];      // ゴットハンド: {x, y, t0, text} grant / save pops
-var grassBlocks = [];    // 草ブロック: {col, row, owner, seed, t0} — one grid cell each, solid for the round; stones bounce off
+var grassBlocks = [];    // 草ブロック: {col, row, owner, seed, t0} — one grid cell each (up to five per activation), solid for the round; stones bounce off
 var grassFx = [];        // 草ブロック: place / vanish pops {x, y, t0, seed, vanish}
-var cpuGrassPreview = null; // CPU's chosen cell, telegraphed before it lands {col, row}
+var cpuGrassPreview = null; // CPU's chosen cells, telegraphed before they land [{col, row}, ...]
+var GRASS_MAX = 5;       // 草ブロック: up to five blocks per activation
 var GRID_LO = 110;       // the board grid: 13 lines from 110 to 1290
 var GRID_STEP = 1180 / 12; // one cell ≈ 98.3, the same cell 石川五右衛門 counts in
 var GRASS_REST = 0.72;   // how much speed a stone keeps bouncing off the block
@@ -3732,13 +3743,20 @@ function burstBeamLength(x, y, ux, uy){
     rayFieldExit(x, y, ux, uy) + 40));
 }
 /* グングニル: the flicked stone charges dead straight wrapped in
-   a translucent orange spiral drill, like the LBX attack. Only the FIRST stone it strikes —
-   enemy or ally — is skewered onto the shaft and carried rigidly
-   along until the spear stops or leaves the board, so an
-   overpowered throw drops the carrier together with its victim.
-   Every other stone near the trajectory is caught by the wind
-   pressure off the path: as the spear passes, it is blown away
-   perpendicular to the trajectory, away from the line. */
+   a translucent orange spiral drill, like the LBX attack. The
+   charge never slows below GUNGNIR_MIN_SPEED, however weak the
+   flick, so it always reaches the board's edge. Only the FIRST
+   stone it strikes — enemy or ally — is skewered onto the
+   shaft and carried rigidly to the edge and dropped there,
+   whatever the flick's power; the carrier itself does not fall
+   this turn (spearGuard) and stops at the fall line. The old
+   refusals still refuse: an ATフィールド or a frontal
+   ゴットハンド stops the spear dead, a fried stone cannot be
+   skewered, and a rider rescued by the rope or traded away by
+   100禁の術 leaves the shaft as before. Every other stone near
+   the trajectory is caught by the wind pressure off the path:
+   as the spear passes, it is blown away perpendicular to the
+   trajectory, away from the line. */
 function rayEdgeDist(x, y, ux, uy){ // distance to the fall line along a ray
   return rayFieldExit(x, y, ux, uy);
 }
@@ -4042,9 +4060,8 @@ function skewerStone(o){
     (totalMass + (o.mass || 1) * 0.3 / busouFactor(o, carrier.color));
   busouPop(o, carrier.color, speed);
   /* the victim slides up the shaft toward the blade and rides
-     well ahead of the carrier, so a metered throw can drop the
-     victim while the carrier stops on the board — and an
-     overpowered one takes both off together */
+     well ahead of the carrier, so it crosses the fall line and
+     drops while the carrier stops at the edge behind it */
   var slot = 250;
   spear.victims.push(o.id);
   spear.windApplied[o.id] = true; // carried, not wind-blown
@@ -5825,7 +5842,15 @@ function chainGroupFall(trigger){
      no chain. If it is the trigger, its links simply break and
      it stays; if it is only connected to the falling bunch, it
      is cut loose first and the rest fall without it. */
-  if (deathProtected(trigger)){ severChainsFor(trigger); return true; }
+  if (deathProtected(trigger) || spearProtected(trigger)){
+    severChainsFor(trigger); return true;
+  }
+  if (spearGuard){
+    var guardStone = stoneById(spearGuard.stoneId);
+    if (guardStone && chainComponent(trigger).stones.some(function(s){
+          return s.id === guardStone.id;
+        })) severChainsFor(guardStone);
+  }
   if (deathShot){
     var deathStone = stoneById(deathShot.stoneId);
     if (deathStone && chainComponent(trigger).stones.some(function(s){
@@ -6263,10 +6288,13 @@ function drawTelepathyGuide(s, ux, uy, power, t, opts){
   var stopDist = launchSpd * launchSpd / (2 * decel);
   var origin = {id:s.id, x:ox, y:oy, r:s.r};
   var hit = predictHit(origin, ux, uy,
-                       opts.gungnir ? stopDist : Math.min(stopDist, 1100));
+                       opts.gungnir ? rayEdgeDist(ox, oy, ux, uy)
+                                    : Math.min(stopDist, 1100));
   var endDist = hit ? hit.dist : Math.min(stopDist, 1100);
   if (opts.gungnir)
-    endDist = Math.min(stopDist, rayEdgeDist(ox, oy, ux, uy));
+    /* the charge holds its speed floor to the fall line,
+       however weak the charged power was */
+    endDist = rayEdgeDist(ox, oy, ux, uy);
   if (opts.slow && !s.kaki){
     var slowLen = slowBeamLength(s.x, s.y, ux, uy);
     ctx.save();
@@ -6320,12 +6348,26 @@ function drawTelepathyGuide(s, ux, uy, power, t, opts){
     ctx.strokeRect(0, -GUNGNIR_WIND_HALF, endDist, GUNGNIR_WIND_HALF * 2);
     ctx.setLineDash([]);
     ctx.restore();
-    var skewer = gungnirSkewerTarget(origin, ux, uy, stopDist);
+    var skewer = gungnirSkewerTarget(origin, ux, uy, endDist);
     if (skewer){
       ctx.beginPath(); ctx.arc(skewer.x, skewer.y, (skewer.r || R) + 11, 0, 6.29);
       ctx.strokeStyle = "rgba(217,70,239,.95)";
       ctx.lineWidth = 5.5; ctx.stroke();
-      drawStoneBadge(skewer, "串刺し！", "#86198f");
+      var skBlocked = (skewer.atfield && !skewer.kaki) ||
+        godHandBlocksDir(skewer, s.color, ux, uy);
+      drawStoneBadge(skewer,
+        skBlocked ? "止められる！" : "串刺し！端まで飛ぶ",
+        "#86198f", 46);
+      if (!skBlocked){
+        var skExit = rayEdgeDist(skewer.x, skewer.y, ux, uy);
+        ctx.beginPath();
+        ctx.moveTo(skewer.x + ux * ((skewer.r || R) + 14),
+                   skewer.y + uy * ((skewer.r || R) + 14));
+        ctx.lineTo(skewer.x + ux * (skExit + 90),
+                   skewer.y + uy * (skExit + 90));
+        ctx.strokeStyle = "rgba(217,70,239,.9)";
+        ctx.lineWidth = 8; ctx.lineCap = "round"; ctx.stroke();
+      }
     }
   }
   telepathyWavyLine(ox + ux * ((s.r || R) + 8),
@@ -7388,6 +7430,13 @@ function drawSleepMarks(t){
    or a chain, not traded away by 100禁の術 */
 function deathProtected(s){
   return !!(s && deathShot && s.id === deathShot.stoneId &&
+            s.alive && !s.kaki);
+}
+/* the グングニル carrier itself, for the whole turn it charged:
+   it does not fall — not off the edge, not into a rift, not
+   dragged by a chain. At the fall line it simply stops. */
+function spearProtected(s){
+  return !!(s && spearGuard && s.id === spearGuard.stoneId &&
             s.alive && !s.kaki);
 }
 function deathSound(hit){
@@ -8999,7 +9048,7 @@ function resetStones(){
   demeFx = null; cpuDemePreview = null;
   kaguyaFx = null; benFx = null; fieldShape = "square";
   tobari = null; tobariFx = null;
-  deathArmed = null; deathShot = null; deathFx = [];
+  deathArmed = null; deathShot = null; spearGuard = null; deathFx = [];
   conanArmed = null; conanNeedle = null; conanFx = [];
   abekobeOn = {black:false, white:false}; // あべこべ starts off every round
   abekobeFx = []; abekobePairs = {}; hakiFx = []; haouClock = 0;
@@ -12699,10 +12748,11 @@ function drawAim(t){
   var origin = {id:s.id, x:ox, y:oy, r:s.r};
   var launchSpd = orbitReady ? ryuLaunchSpeed(spd) : spd;
   var launchStop = launchSpd * launchSpd / (2 * decel);
-  /* the spear charges through, so its guide runs to where the
-     carrier itself would stop (or the fall line), not first hit */
+  /* the spear charges through at at least GUNGNIR_MIN_SPEED
+     however weak the flick, so its guide always runs to the
+     fall line, where the carrier stops and does not fall */
   var guideDist = gungnirReady
-    ? Math.min(launchStop, rayEdgeDist(ox, oy, ux, uy))
+    ? rayEdgeDist(ox, oy, ux, uy)
     : Math.min(launchStop, 620);
   var dotonReady = !!(hasSkill(s.color, "doton") && !s.kaki &&
                       len >= MIN_PULL);
@@ -12711,20 +12761,16 @@ function drawAim(t){
      standing in the way beyond the usual guide length */
   var hitCap = dotonReady ? Math.min(launchStop, 1500) : guideDist;
   var hit = len >= MIN_PULL ? predictHit(origin, ux, uy, hitCap) : null;
-  var gSkewer = gungnirReady ? gungnirSkewerTarget(origin, ux, uy, launchStop) : null;
-  /* skewering bleeds speed (momentum + load drag), so the carrier
-     stops sooner than a clean slide: shorten the guide to match */
+  var gSkewer = gungnirReady ? gungnirSkewerTarget(origin, ux, uy, guideDist) : null;
   var gSkewerAlong = gSkewer
     ? (gSkewer.x - ox) * ux + (gSkewer.y - oy) * uy : 0;
-  var gSpeedAfterSkewer = 0;
-  if (gSkewer && !gSkewer.atfield){
-    var vAtSkewer = Math.sqrt(Math.max(0,
-      launchSpd * launchSpd - 2 * decel * Math.max(0, gSkewerAlong)));
-    gSpeedAfterSkewer = vAtSkewer * (s.mass || 1) /
-      ((s.mass || 1) + (gSkewer.mass || 1) * 0.3);
-    guideDist = Math.min(guideDist, gSkewerAlong +
-      gSpeedAfterSkewer * gSpeedAfterSkewer / (2 * decel * 1.1));
-  }
+  /* the charge holds its speed floor through the skewer, so the
+     guide keeps running to the edge and the rider is promised
+     the fall line, whatever the flick's power */
+  var gSpeedAfterSkewer = Math.max(GUNGNIR_MIN_SPEED, launchSpd);
+  var gSkewerBlocked = !!(gSkewer &&
+    ((gSkewer.atfield && !gSkewer.kaki) ||
+     godHandBlocksDir(gSkewer, s.color, ux, uy)));
   /* 草ブロック: the guide meets the cube before any stone
      behind it, and the reflected leg is promised below. The
      spear pierces straight through, so its guide ignores it. */
@@ -12862,7 +12908,9 @@ function drawAim(t){
           ctx.strokeStyle = o.color === s.color
             ? "rgba(217,53,44,.95)" : "rgba(232,90,30,.95)";
           ctx.lineWidth = 5.5; ctx.stroke();
-          drawStoneBadge(o, "串刺し！", o.color === s.color ? "#b32318" : "#a83c0e");
+          drawStoneBadge(o, gSkewerBlocked ? "止められる！"
+                                           : "串刺し！端まで飛ぶ",
+            o.color === s.color ? "#b32318" : "#a83c0e", 46);
         }
       } else {
       var arrowLen = comboReady ? 240
@@ -12966,19 +13014,8 @@ function drawAim(t){
         }
       }
     } else if (gungnirReady){
-      var gCross = null;
-      if (gSkewer && gSkewer.atfield && !gSkewer.kaki){
-        gCross = null; // the barrier stops the spear: no wall promise
-      } else if (gSkewer){
-        gCross = dotonPreviewCross(
-          ox + ux * gSkewerAlong, oy + uy * gSkewerAlong,
-          ux * gSpeedAfterSkewer, uy * gSpeedAfterSkewer,
-          decel * 1.1);
-      } else {
-        gCross = dotonPreviewCross(ox, oy, ux * launchSpd,
-                                   uy * launchSpd, decel * 1.1);
-      }
-      if (gCross) drawDotonPreview(gCross, decel * 1.1, s.r, s.color);
+      /* the carrier stops at the fall line and does not fall,
+         so no 土流壁 ever rises for the spear */
     } else if (dotonCross){
       drawDotonPreview(dotonCross, decel, s.r, s.color);
     }
@@ -13079,13 +13116,9 @@ function drawAim(t){
          harder than the carrier's own passing would suggest */
       var effAlong = Math.max(0, w.along -
         (Math.abs(w.perp) <= (s.r || R) + (o.r || R) && gSkewer ? 250 : 0));
-      var arriveSpd;
-      if (gSkewer && !gSkewer.atfield && effAlong > gSkewerAlong)
-        arriveSpd = Math.sqrt(Math.max(0, gSpeedAfterSkewer * gSpeedAfterSkewer -
-          2 * decel * 1.1 * (effAlong - gSkewerAlong)));
-      else
-        arriveSpd = Math.sqrt(Math.max(0,
-          launchSpd * launchSpd - 2 * decel * effAlong));
+      var arriveSpd = Math.max(GUNGNIR_MIN_SPEED,
+        Math.sqrt(Math.max(0,
+          launchSpd * launchSpd - 2 * decel * effAlong)));
       var imp = gungnirWindImpulse(Math.abs(w.perp), arriveSpd, o.mass);
       var slide = imp * imp / (2 * FRICTION_DECEL * frictionMul(o.color, o));
       var ex2 = o.x + wx * slide, ey2 = o.y + wy * slide;
@@ -13113,14 +13146,43 @@ function drawAim(t){
       ctx.stroke();
       drawStoneBadge(o, "風圧！", allyWind || windFalls ? "#b32318" : "#a83c0e");
     });
-    if (gSkewer && !tobariHidden(gSkewer) &&
-        (!hit || hit.stone !== gSkewer)){
-      ctx.beginPath(); ctx.arc(gSkewer.x, gSkewer.y, (gSkewer.r || R) + 10, 0, 6.29);
-      ctx.strokeStyle = gSkewer.color === s.color
-        ? "rgba(217,53,44,.95)" : "rgba(232,90,30,.95)";
-      ctx.lineWidth = 5.5; ctx.stroke();
-      drawStoneBadge(gSkewer, "串刺し！",
-        gSkewer.color === s.color ? "#b32318" : "#a83c0e");
+    if (gSkewer && !tobariHidden(gSkewer)){
+      if (!hit || hit.stone !== gSkewer){
+        ctx.beginPath(); ctx.arc(gSkewer.x, gSkewer.y, (gSkewer.r || R) + 10, 0, 6.29);
+        ctx.strokeStyle = gSkewer.color === s.color
+          ? "rgba(217,53,44,.95)" : "rgba(232,90,30,.95)";
+        ctx.lineWidth = 5.5; ctx.stroke();
+        drawStoneBadge(gSkewer,
+          gSkewerBlocked ? "止められる！" : "串刺し！端まで飛ぶ",
+          gSkewer.color === s.color ? "#b32318" : "#a83c0e", 46);
+      }
+      if (!gSkewerBlocked){
+        /* the rider's whole ride: a fat arrow from the skewered
+           stone straight to the fall line and off it, whatever
+           the flick's power — the carrier stops at that line */
+        var gExit = rayEdgeDist(gSkewer.x, gSkewer.y, ux, uy);
+        var gEx = gSkewer.x + ux * (gExit + 90);
+        var gEy = gSkewer.y + uy * (gExit + 90);
+        ctx.beginPath();
+        ctx.moveTo(gSkewer.x + ux * ((gSkewer.r || R) + 14),
+                   gSkewer.y + uy * ((gSkewer.r || R) + 14));
+        ctx.lineTo(gEx, gEy);
+        ctx.strokeStyle = "rgba(217,53,44,.92)";
+        ctx.lineWidth = 9; ctx.lineCap = "round"; ctx.stroke();
+        var gAng = Math.atan2(uy, ux);
+        ctx.beginPath();
+        ctx.moveTo(gEx, gEy);
+        ctx.lineTo(gEx - Math.cos(gAng - 0.42) * 34,
+                   gEy - Math.sin(gAng - 0.42) * 34);
+        ctx.moveTo(gEx, gEy);
+        ctx.lineTo(gEx - Math.cos(gAng + 0.42) * 34,
+                   gEy - Math.sin(gAng + 0.42) * 34);
+        ctx.strokeStyle = "rgba(217,53,44,.95)";
+        ctx.lineWidth = 8; ctx.stroke();
+        drawStoneBadge({x:gSkewer.x + ux * gExit,
+                        y:gSkewer.y + uy * gExit, r:52},
+                       "落ちる！", "#b32318", 46);
+      }
     }
   }
   // loop preview （龍の舞）: the wide circle around the stone,
@@ -13130,7 +13192,8 @@ function drawAim(t){
   if (orbitReady){
     var geo = ryuGeo;
     var loopFalls = geo.falls;
-    var loopSaved = loopFalls && dotonReady; // 土流壁 catches the dance
+    var loopSaved = loopFalls && (dotonReady || gungnirReady);
+    // 土流壁 catches the dance; the spear's guard never lets it fall
     ctx.save();
     ctx.beginPath(); ctx.arc(geo.cx, geo.cy, geo.radius, 0, 6.29);
     ctx.fillStyle = loopSaved ? "rgba(176,122,63,.16)" : loopFalls ? "rgba(217,53,44,.10)"
@@ -14328,9 +14391,11 @@ function dragRopePartners(axisStone){
       rope.active = false;
       /* 死亡遊戯: the flicked stone is never dragged down this
          turn — the rope just breaks and it stays on the board.
-         The same for a stone already charging home on
+         The グングニル carrier is never dragged down either,
+         and the same for a stone already charging home on
          伸縮自在の愛: the rope breaks, the gum does not. */
-      if (deathProtected(partner) || isLoveReturning(partner)) return;
+      if (deathProtected(partner) || spearProtected(partner) ||
+          isLoveReturning(partner)) return;
       rope.dragging = true; // keep the rope drawn while both fall
       if (!partner || !partner.alive || seen[partner.id]) return;
       if (partner.kaki) return; // fried: no effect reaches it, not even the rope
@@ -14406,19 +14471,21 @@ function updateDeathShot(dt){
 function stepPhysics(dt){
   physicsStep++;
   /* グングニル: the spiral drill flies dead straight and its one
-     skewered stone is locked to the shaft. As it passes each stone
+     skewered stone is locked to the shaft. The charge holds at
+     least GUNGNIR_MIN_SPEED however weak the flick was, so the
+     skewered stone is always carried to the edge; only a refusal
+     (ATフィールド, ゴットハンド) or the fall line itself, where
+     the carrier stops, ends the charge. As it passes each stone
      near the trajectory, the wind pressure blows that stone
-     perpendicular away from the line, once. Once the spear slows
-     to a crawl the victim is released where it rides. */
+     perpendicular away from the line, once. */
   if (spear){
     var spCarrier = spearStone();
     if (!spCarrier || !spCarrier.alive){
       spear = null;
     } else {
-      var spAlong = spCarrier.vx * spear.ux + spCarrier.vy * spear.uy;
-      if (spAlong < 55){
-        endSpear();
-      } else {
+      var spAlong = Math.max(GUNGNIR_MIN_SPEED,
+        spCarrier.vx * spear.ux + spCarrier.vy * spear.uy);
+      {
         spCarrier.vx = spear.ux * spAlong;
         spCarrier.vy = spear.uy * spAlong;
         spear.victims.slice().forEach(function(id){
@@ -14575,8 +14642,27 @@ function stepPhysics(dt){
        entering the hole after that kills as usual) */
     var inRift = !outsideField && rifts.length &&
                  riftAt(s.x, s.y) && !deathProtected(s) &&
+                 !spearProtected(s) &&
                  !s.kakiShield && !isSkewered(s) && !s.goemonPush;
     if (outsideField || inRift){
+      /* グングニル: the charging stone never falls this turn. It
+         stops at the fall line — the charge ends there, its
+         skewered rider already across and dropping — and no
+         wall, gum, rope or swap is spent finding that out.
+         Mid-龍の舞 the loop is left to finish: the guard only
+         keeps it from falling, the dance carries on. */
+      if (outsideField && spearProtected(s)){
+        if (isRyuOrbiting(s)) return;
+        var gc = clampToField(s.x, s.y, 2);
+        s.x = gc.x; s.y = gc.y;
+        var gn = fieldNormalAt(s.x, s.y);
+        var gvn = s.vx * gn.x + s.vy * gn.y;
+        if (gvn > 0){ s.vx -= gvn * gn.x; s.vy -= gvn * gn.y; }
+        s.batLaunch = null; // stopped at the edge: no home run
+        if (spear && spear.stoneId === s.id) endSpear();
+        updateStatus();
+        return;
+      }
       /* 死亡遊戯: the flicked stone never falls this turn — not
          mid-hunt, and not from the recoil or momentum after its
          one hit. It clings to the fall line, bounces back in,
@@ -15354,7 +15440,7 @@ function fire(stone, vx, vy, fromRemote, opts){
   chainArmed = null; slowArmed = null; deathArmed = null;
   conanArmed = null;
   abekobePairs = {}; // a new shot: fresh contact episodes
-  deathShot = null;
+  deathShot = null; spearGuard = null;
   if (chainFired){
     skillUses[stone.color].chain++;
     chainShot = {stoneId:stone.id, color:stone.color};
@@ -15483,11 +15569,12 @@ function fire(stone, vx, vy, fromRemote, opts){
   /* グングニル: armed before the flick, the flicked stone charges
      dead straight as the spiral drill itself — no loop of its
      own: it skewers the first stone it strikes and carries that
-     one until it stops or leaves the board, while the wind
-     pressure off its trajectory blows the stones beside the path
-     sideways. A fried stone cannot become the spear; the arming
-     lapses either way, and the 断捨離コンボ never arms on a spear
-     throw. */
+     one to the edge and drops it, however weak the flick, while
+     the carrier itself stops at the fall line and does not fall
+     this turn, and the wind pressure off its trajectory blows
+     the stones beside the path sideways. A fried stone cannot
+     become the spear; the arming lapses either way, and the
+     断捨離コンボ never arms on a spear throw. */
   var gungnirFired = false;
   if (gungnirArmed && gungnirArmed.color === stone.color){
     gungnirArmed = null;
@@ -15495,6 +15582,7 @@ function fire(stone, vx, vy, fromRemote, opts){
         skillUsesLeft(stone.color, "gungnir") > 0){
       skillUses[stone.color].gungnir++;
       gungnirFired = true;
+      spearGuard = {stoneId:stone.id, color:stone.color};
       gungnirNotice[stone.color] = -1; // the notice is spent
       gungnirCharge[stone.color] = null;
       comboShot = null;
@@ -15705,7 +15793,7 @@ function resolveTenhou(color){
   dotonShot = null;
   loveShot = null; loveReturn = null; odmArmed = null; odm = null;
   chainArmed = null; slowArmed = null; chainShot = null;
-  deathArmed = null; deathShot = null; abekobePairs = {};
+  deathArmed = null; deathShot = null; spearGuard = null; abekobePairs = {};
   conanArmed = null; conanNeedle = null;
   sukunaPendingShrine = null; shrineFx = null;
   telepathyRemoteAim = null; cpuWildPreview = null;
@@ -15732,7 +15820,7 @@ function resolveDoubleTenhou(){
   dotonShot = null;
   loveShot = null; loveReturn = null; odmArmed = null; odm = null;
   chainArmed = null; slowArmed = null; chainShot = null;
-  deathArmed = null; deathShot = null; abekobePairs = {};
+  deathArmed = null; deathShot = null; spearGuard = null; abekobePairs = {};
   conanArmed = null; conanNeedle = null;
   sukunaPendingShrine = null; shrineFx = null;
   telepathyRemoteAim = null; cpuWildPreview = null;
@@ -15756,7 +15844,7 @@ function finishTurn(){
   gungnirArmed = null;
   odmArmed = null; odm = null;
   chainArmed = null; slowArmed = null; chainShot = null;
-  deathArmed = null; deathShot = null; abekobePairs = {};
+  deathArmed = null; deathShot = null; spearGuard = null; abekobePairs = {};
   conanArmed = null; conanNeedle = null;
   telepathyRemoteAim = null; cpuWildPreview = null;
   loveShot = null; loveReturn = null; // the gum belonged to that attack
@@ -15933,7 +16021,7 @@ function applyState(msg){
   gungnirArmed = null; spear = null; dotonShot = null;
   loveShot = null; loveReturn = null; odmArmed = null; odm = null;
   chainArmed = null; slowArmed = null; chainShot = null;
-  deathArmed = null; deathShot = null; abekobePairs = {};
+  deathArmed = null; deathShot = null; spearGuard = null; abekobePairs = {};
   conanArmed = null; conanNeedle = null;
   boogieFx = null; cpuBoogiePreview = null; pendingBurst = null;
   demeFx = null; cpuDemePreview = null;
@@ -15957,7 +16045,7 @@ function applyState(msg){
     /* the host's cubes are authoritative: same cells, same
        owners; a cube already standing keeps its landing pop */
     var oldGrass = grassBlocks;
-    grassBlocks = msg.grassBlocks.slice(0, 6)
+    grassBlocks = msg.grassBlocks.slice(0, 12)
       .map(cleanGrassBlock)
       .filter(function(b){ return !!b; })
       .filter(function(b, i, arr){
@@ -15975,8 +16063,8 @@ function applyState(msg){
                       seed:b.seed, vanish:false});
       }
     });
-    if (grassFx.length > 6)
-      grassFx.splice(0, grassFx.length - 6);
+    if (grassFx.length > 16)
+      grassFx.splice(0, grassFx.length - 16);
     cpuGrassPreview = null;
   }
   var tobariMsg = (typeof msg.tobari === "string")
@@ -17361,9 +17449,9 @@ function availableActiveSkills(color){
       return !kakiSealed[color] &&
              ownSelectable(color).some(function(s){ return !s.godHand; });
     if (id === "grass")
-      /* set one grass block on a grid cell, then flick as normal;
-         a sealed side cannot craft, and there must be a cell
-         free of stones, rifts and fingers to set it on */
+      /* set up to five grass blocks on grid cells, then flick
+         as normal; a sealed side cannot craft, and there must
+         be a cell free of stones, rifts and fingers */
       return !kakiSealed[color] && grassAnyCell();
     if (id === "goemon")
       /* cut one straight rift into the board, once per match;
@@ -17411,8 +17499,8 @@ function guidanceText(){
   if (gungnirArmed){
     var gWho = mode === "local" ? displayName(gungnirArmed.color) + "：" : "";
     return gWho + (hasSkill(gungnirArmed.color, "ryu")
-      ? "回ってからグングニル突進！1個串刺し・両側は風圧"
-      : "弾くと一直線に突進！1個串刺し・両側は風圧");
+      ? "回ってからグングニル突進！串刺しは端まで運んで落とす・自分は落ちない"
+      : "弾くと一直線に突進！串刺しは端まで運んで落とす・自分は落ちない・両側は風圧");
   }
   if (ryuOrbit){
     if (ryuOrbit.spearPending)
@@ -17501,8 +17589,11 @@ function guidanceText(){
         : "入れ替える自分のコマをタップ");
     if (skillSelect.skillId === "deme")
       return who + "相手を集める場所をタップ（ドラッグで調整、離すと吸引）";
-    if (skillSelect.skillId === "grass")
-      return who + "草ブロックを置くマスをタップ（ドラッグで調整、離すと置く）";
+    if (skillSelect.skillId === "grass"){
+      var gLeft = GRASS_MAX - (skillSelect.cells || []).length;
+      return who + "草ブロックを置くマスをタップ（あと" + gLeft +
+        "個・置いたマスをもう一度タップで取り消し）";
+    }
     if (skillSelect.skillId === "goemon")
       return who + (skillSelect.longPressed
         ? "指を動かして直線に切ってね（5マスまで・離すと斬る）"
@@ -17611,6 +17702,8 @@ function updateSkillBar(){
     hasSkill(turn, "ctrlz") && skillUsesLeft(turn, "ctrlz") > 0 &&
     avail.indexOf("ctrlz") < 0;
   var sig = [show, skillSelect ? skillSelect.skillId : "",
+             skillSelect && skillSelect.skillId === "grass"
+               ? (skillSelect.cells || []).length : "",
              burstArmed ? burstArmed.color : "",
              odmArmed ? odmArmed.color + odmArmed.stoneId : "",
              chainArmed ? chainArmed.color + chainArmed.stoneId : "",
@@ -17629,6 +17722,8 @@ function updateSkillBar(){
              turn, mode].join("|");
   if (sig === skillBarSig) return;
   skillBarSig = sig;
+  bar.classList.toggle("grassPlacing",
+    !!(skillSelect && skillSelect.skillId === "grass"));
   bar.innerHTML = "";
   if (!show || (!skillSelect && !burstArmed && !odmArmed &&
                 !chainArmed && !slowArmed && !deathArmed && !conanArmed && !gungnirCharging &&
@@ -17719,6 +17814,34 @@ function updateSkillBar(){
       updateStatus();
     });
     bar.appendChild(cancel);
+    if (skillSelect.skillId === "grass"){
+      /* placement mode: tap cells to lay blocks (tap again to
+         take one back), 決定 confirms whatever is laid so far;
+         laying the fifth confirms by itself */
+      var gCells = skillSelect.cells || [];
+      var gLeft = GRASS_MAX - gCells.length;
+      var confirm = document.createElement("button");
+      confirm.type = "button";
+      confirm.className = "epic";
+      confirm.textContent = "決定（あと" + gLeft + "個）";
+      confirm.disabled = !gCells.length;
+      confirm.setAttribute("aria-label",
+        "置いた草ブロック" + gCells.length + "個で決定して、" +
+        "通常通り弾くターンに進む。あと" + gLeft + "個置ける");
+      confirm.addEventListener("click", function(){
+        audio();
+        if (phase !== "aim" || !myTurn() || aiming) return;
+        if (!skillSelect || skillSelect.skillId !== "grass") return;
+        var cells = (skillSelect.cells || []).slice();
+        if (!cells.length) return;
+        if (!activateGrass(turn, cells, true)){
+          skillSelect.hint = "今は使えないよ";
+          tick(1, 620);
+          updateStatus();
+        }
+      });
+      bar.appendChild(confirm);
+    }
     appendAbekobeSwitch(bar);
     return;
   }
@@ -17813,7 +17936,8 @@ function updateSkillBar(){
         return;
       } else {
         skillSelect = {skillId:id, stage:0, firstId:null, hint:"",
-                       point:null, dragging:false, pointerId:null};
+                       point:null, dragging:false, pointerId:null,
+                       cells:[]};
       }
       clack(0.8);
       updateStatus();
@@ -18945,22 +19069,27 @@ function drawGoemonFx(t){
 
 
 /* ---- 草ブロック ----
-   Rare, once per round, on your own turn: set one grass block
-   on a single grid cell of the board (the 12x12 cells between
-   the grid lines), then flick as normal — placing it does not
-   spend the turn. The block stands for the rest of the round
-   as a plain obstacle: any stone that runs into it, ally or
-   enemy, bounces off like a wall, and the aim guide shows the
-   reflection. It cannot be set off the field, on a stone, on
-   a rift, or on one of 宿儺's fingers; if 大筒木カグヤ turns
-   the world and the cell ends up outside the new field, the
-   block goes with the old world. Scripted flights keep their
-   own rules through it — the gum's ride home, 死亡遊戯's hunt,
-   the spear, the car, the dance and a home-run flight pass
-   over or through — while 立体機動装置 reflects off it like
-   any other wall. Online the cell travels with the action and
-   the host's settled state carries the blocks, so both players
-   and every spectator see the same cube. */
+   Epic, once per round, on your own turn: set up to five grass
+   blocks on grid cells of the board (the 12x12 cells between
+   the grid lines), then flick as normal — placing them does
+   not spend the turn. In placement mode each tap lays one
+   block on that cell, tapping a laid block takes it back, the
+   決定 button confirms whatever is laid, and laying the fifth
+   confirms by itself. Each block's square face sits flush
+   with its cell, edges parallel to the grid, and it stands
+   for the rest of the round as a plain obstacle: any stone
+   that runs into it, ally or enemy, bounces off like a wall,
+   and the aim guide shows the reflection. Blocks cannot be
+   set off the field, on a stone, on a rift, or on one of
+   宿儺's fingers; if 大筒木カグヤ turns the world and a cell
+   ends up outside the new field, that block goes with the
+   old world. Scripted flights keep their own rules through
+   them — the gum's ride home, 死亡遊戯's hunt, the spear, the
+   car, the dance and a home-run flight pass over or through
+   — while 立体機動装置 reflects off them like any other wall.
+   Online the cells travel with the action and the host's
+   settled state carries the blocks, so both players and
+   every spectator see the same wall. */
 function grassCellRect(col, row){
   return {x:GRID_LO + col * GRID_STEP, y:GRID_LO + row * GRID_STEP,
           w:GRID_STEP, h:GRID_STEP};
@@ -19093,40 +19222,58 @@ function grassSound(){ // ポンッ: a soft thud with a wooden knock on top
   src.connect(f); f.connect(g3); g3.connect(masterGain);
   src.start(t); src.stop(t + 0.09);
 }
-function activateGrass(color, col, row, send, trusted, seedOpt){
+function activateGrass(color, cells, send, trusted){
   if (phase !== "aim" || turn !== color || renseiState) return false;
   if (kakiSealed[color]) return false;
   if (skillUsesLeft(color, "grass") <= 0) return false;
-  if (!trusted && !grassCellOk(col, row)) return false;
-  if (trusted){
-    /* the sender already judged the cell on their board; here
-       only the hard bounds are re-checked so a hair of drift
-       cannot make the block exist on one terminal only */
-    var clean = cleanGrassBlock({col:col, row:row, owner:color});
-    if (!clean || !grassCellInsideField(clean.col, clean.row))
-      return false;
-    col = clean.col; row = clean.row;
-    if (grassBlocks.some(function(b){
-          return b.col === col && b.row === row; }))
-      return false;
+  if (!Array.isArray(cells) || !cells.length ||
+      cells.length > GRASS_MAX) return false;
+  /* every cell is judged before any block lands: the wall
+     goes up whole or not at all, on both terminals alike */
+  var laid = [], seen = {};
+  for (var i = 0; i < cells.length; i++){
+    var raw = cells[i] || {};
+    var col = raw.col, row = raw.row;
+    if (trusted){
+      /* the sender already judged the cells on their board;
+         here only the hard bounds are re-checked so a hair of
+         drift cannot make a block exist on one terminal only */
+      var clean = cleanGrassBlock({col:col, row:row, owner:color,
+                                   seed:raw.seed});
+      if (!clean || !grassCellInsideField(clean.col, clean.row))
+        return false;
+      col = clean.col; row = clean.row;
+      if (grassBlocks.some(function(b){
+            return b.col === col && b.row === row; }))
+        return false;
+    } else if (!grassCellOk(col, row)) return false;
+    var key = col + "," + row;
+    if (seen[key]) return false;
+    seen[key] = true;
+    laid.push({col:col, row:row, owner:color,
+               seed:(typeof raw.seed === "number" &&
+                     isFinite(raw.seed))
+                 ? (raw.seed >>> 0)
+                 : Math.floor(Math.random() * 4294967296) >>> 0,
+               t0:performance.now()});
   }
   skillUses[color].grass++;
   skillSelect = null; aiming = null; cpuGrassPreview = null;
-  var block = {col:col, row:row, owner:color,
-               seed:(typeof seedOpt === "number" && isFinite(seedOpt))
-                 ? (seedOpt >>> 0)
-                 : Math.floor(Math.random() * 4294967296) >>> 0,
-               t0:performance.now()};
-  grassBlocks.push(block);
-  var c = grassCellCenter(col, row);
-  grassFx.push({x:c.x, y:c.y, t0:performance.now(),
-                seed:block.seed, vanish:false});
-  if (grassFx.length > 6) grassFx.shift();
-  resolveGrassOverlaps(); // a drifted stone steps off the cube
+  laid.forEach(function(block){
+    grassBlocks.push(block);
+    var c = grassCellCenter(block.col, block.row);
+    grassFx.push({x:c.x, y:c.y, t0:performance.now(),
+                  seed:block.seed, vanish:false});
+  });
+  if (grassFx.length > 16)
+    grassFx.splice(0, grassFx.length - 16);
+  resolveGrassOverlaps(); // a drifted stone steps off the blocks
   if (send && isOnline() && conn && conn.open)
     conn.send({type:"grass", round:roundNum,
                shots:shotsTaken[color],
-               col:col, row:row, seed:block.seed});
+               cells:laid.map(function(b){
+                 return {col:b.col, row:b.row, seed:b.seed};
+               })});
   grassSound();
   if (mode === "local" || color === myColor){
     try{ if (navigator.vibrate) navigator.vibrate(24); }
@@ -19135,72 +19282,60 @@ function activateGrass(color, col, row, send, trusted, seedOpt){
   updateStatus(); // the flick turn continues, unspent
   return true;
 }
-/* the cube itself: green top face, dirt sides with the green
-   fringe hanging over the top edge, pixel speckles throughout */
+/* the block itself: a square face sitting flush with its grid
+   cell, edges parallel to the grid — green top over a dirt
+   side with the green fringe hanging down, pixel speckles
+   throughout. The silhouette is the cell, exactly what the
+   collision circle meets. */
 function drawGrassCube(cx, cy, size, seed, alpha, scale){
-  var w = size * 0.94 * (scale || 1);
+  var w = size * 0.97 * (scale || 1);
+  var x0 = -w / 2, y0 = -w / 2;
+  var topH = w * 0.66; // the green top; dirt shows below it
   ctx.save();
   ctx.globalAlpha = alpha == null ? 1 : alpha;
   ctx.translate(cx, cy);
-  /* soft shadow the cube sits in */
+  /* soft shadow the block sits in */
   ctx.beginPath();
-  ctx.ellipse(0, w * 0.44, w * 0.52, w * 0.13, 0, 0, 6.29);
+  ctx.ellipse(0, w * 0.52, w * 0.5, w * 0.09, 0, 0, 6.29);
   ctx.fillStyle = "rgba(40,26,10,.28)"; ctx.fill();
-  var faces = [
-    {pts:[[-.5,-.26],[0,-.5],[.5,-.26],[0,-.02]], fill:"#5cb531",
-     dots:["#7ed957", "#4c9a28", "#69c93e"]},
-    {pts:[[-.5,-.26],[0,-.02],[0,.46],[-.5,.22]], fill:"#8a5a33",
-     dots:["#a9743f", "#6e451f", "#96683a"]},
-    {pts:[[.5,-.26],[0,-.02],[0,.46],[.5,.22]], fill:"#6e451f",
-     dots:["#8a5a33", "#54340f", "#7a4e28"]}
-  ];
-  faces.forEach(function(face, fi){
-    ctx.beginPath();
-    face.pts.forEach(function(pt, i){
-      if (i === 0) ctx.moveTo(pt[0] * w, pt[1] * w);
-      else ctx.lineTo(pt[0] * w, pt[1] * w);
-    });
-    ctx.closePath();
-    ctx.fillStyle = face.fill; ctx.fill();
-    ctx.save(); ctx.clip();
-    /* pixel speckles, seeded so the cube never shimmers */
-    var o = face.pts[0],
-        e1 = [face.pts[1][0] - o[0], face.pts[1][1] - o[1]],
-        e2 = [face.pts[3][0] - o[0], face.pts[3][1] - o[1]];
-    for (var i = 0; i < 30; i++){
-      var u = riftRand(seed, fi * 97 + i * 2);
-      var v = riftRand(seed, fi * 97 + i * 2 + 1);
-      var px = (o[0] + e1[0] * u + e2[0] * v) * w;
-      var py = (o[1] + e1[1] * u + e2[1] * v) * w;
-      ctx.fillStyle = face.dots[i % 3];
-      ctx.fillRect(px, py, w * 0.075, w * 0.075);
-    }
-    ctx.restore();
-    ctx.strokeStyle = "rgba(37,48,74,.9)"; ctx.lineWidth = 3.4;
-    ctx.lineJoin = "round"; ctx.stroke();
-  });
-  /* the green fringe hanging over both dirt faces */
-  [[-1, "#4c9a28"], [1, "#3f8520"]].forEach(function(side){
-    var sx = side[0];
-    ctx.beginPath();
-    ctx.moveTo(sx * .5 * w, -.26 * w);
-    ctx.lineTo(0, -.02 * w);
-    var teeth = 5;
-    for (var i = teeth; i >= 0; i--){
-      var q = i / teeth;
-      var ex = sx * .5 * w * q;
-      var ey = (-.02 - .24 * q) * w;
-      var depth = (0.09 + riftRand(seed, 400 + (sx > 0 ? 20 : 0) + i) * 0.09) * w;
-      ctx.lineTo(ex, ey + depth);
-      if (i > 0){
-        var q2 = (i - 0.5) / teeth;
-        ctx.lineTo(sx * .5 * w * q2,
-                   (-.02 - .24 * q2) * w + depth * 0.45);
-      }
-    }
-    ctx.closePath();
-    ctx.fillStyle = side[1]; ctx.fill();
-  });
+  /* dirt side, the whole square first */
+  ctx.fillStyle = "#8a5a33";
+  ctx.fillRect(x0, y0, w, w);
+  /* green top */
+  ctx.fillStyle = "#5cb531";
+  ctx.fillRect(x0, y0, w, topH);
+  /* pixel speckles, seeded so the block never shimmers */
+  ctx.save();
+  ctx.beginPath(); ctx.rect(x0, y0, w, w); ctx.clip();
+  var greens = ["#7ed957", "#4c9a28", "#69c93e"];
+  var dirts = ["#a9743f", "#6e451f", "#96683a"];
+  for (var i = 0; i < 42; i++){
+    var u = riftRand(seed, i * 2), v = riftRand(seed, i * 2 + 1);
+    var inTop = v * w < topH;
+    ctx.fillStyle = inTop ? greens[i % 3] : dirts[i % 3];
+    ctx.fillRect(x0 + u * (w - w * 0.08), y0 + v * (w - w * 0.08),
+                 w * 0.08, w * 0.08);
+  }
+  /* the green fringe hanging over the dirt */
+  ctx.beginPath();
+  ctx.moveTo(x0, y0 + topH - w * 0.1);
+  ctx.lineTo(x0 + w, y0 + topH - w * 0.1);
+  var teeth = 6;
+  for (var k = teeth; k >= 0; k--){
+    var q = k / teeth;
+    var depth = (0.05 + riftRand(seed, 400 + k) * 0.1) * w;
+    ctx.lineTo(x0 + w * q, y0 + topH - w * 0.1 + depth);
+    if (k > 0)
+      ctx.lineTo(x0 + w * (k - 0.5) / teeth,
+                 y0 + topH - w * 0.1 + depth * 0.4);
+  }
+  ctx.closePath();
+  ctx.fillStyle = "#4c9a28"; ctx.fill();
+  ctx.restore();
+  /* the square outline, parallel to the grid lines */
+  ctx.strokeStyle = "rgba(37,48,74,.9)"; ctx.lineWidth = 3.4;
+  ctx.lineJoin = "round";
+  ctx.strokeRect(x0, y0, w, w);
   ctx.restore();
 }
 function drawGrassBlocks(t){
@@ -19217,25 +19352,26 @@ function drawGrassBlocks(t){
     drawGrassCube(c.x, c.y, GRID_STEP, b.seed, 1, scale);
   });
 }
-/* choosing the cell: every cell the block could stand on is
-   washed green, and the cell under the finger shows the cube
-   itself — or a red wash and a cross where it cannot go */
+/* choosing the cells: every cell a block could stand on is
+   washed green, blocks already laid in placement mode stand
+   as themselves (tap one to take it back), and the cell under
+   the finger shows the ghost block — or a red wash and a
+   cross where it cannot go. The CPU's chosen cells are
+   telegraphed the same way, in pink. */
 function drawGrassSelect(t){
-  var cell = null, pink = false;
-  if (skillSelect && skillSelect.skillId === "grass" &&
-      phase === "aim" && skillSelect.point)
-    cell = grassCellAtPoint(skillSelect.point.x,
-                            skillSelect.point.y);
-  else if (cpuGrassPreview){
-    cell = {col:cpuGrassPreview.col, row:cpuGrassPreview.row};
-    pink = true;
+  var placing = skillSelect && skillSelect.skillId === "grass" &&
+                phase === "aim";
+  var pending = placing ? (skillSelect.cells || []) : [];
+  function isPending(col, row){
+    return pending.some(function(c){
+      return c.col === col && c.row === row; });
   }
-  if (skillSelect && skillSelect.skillId === "grass" &&
-      phase === "aim"){
+  if (placing){
     ctx.save();
     for (var row = 0; row < 12; row++)
       for (var col = 0; col < 12; col++){
-        if (!grassCellOk(col, row)) continue;
+        if (isPending(col, row) || !grassCellOk(col, row))
+          continue;
         var r = grassCellRect(col, row);
         ctx.fillStyle = "rgba(92,181,49,.16)";
         ctx.fillRect(r.x + 2, r.y + 2, r.w - 4, r.h - 4);
@@ -19244,8 +19380,56 @@ function drawGrassSelect(t){
         ctx.strokeRect(r.x + 2, r.y + 2, r.w - 4, r.h - 4);
       }
     ctx.restore();
+    /* the blocks laid so far, solid, with a dashed rim */
+    pending.forEach(function(c){
+      var cc = grassCellCenter(c.col, c.row);
+      drawGrassCube(cc.x, cc.y, GRID_STEP, c.seed || 1234567, 1, 1);
+      var rr = grassCellRect(c.col, c.row);
+      ctx.save();
+      ctx.strokeStyle = "rgba(255,250,235,.95)";
+      ctx.lineWidth = 4.5;
+      ctx.setLineDash([14, 10]);
+      ctx.lineDashOffset = reducedMotion ? 0 : -t / 22;
+      ctx.strokeRect(rr.x + 2, rr.y + 2, rr.w - 4, rr.h - 4);
+      ctx.restore();
+    });
   }
-  if (!cell) return;
+  if (cpuGrassPreview && cpuGrassPreview.length){
+    cpuGrassPreview.forEach(function(c){
+      var cc = grassCellCenter(c.col, c.row);
+      var pulse = reducedMotion ? 1
+        : 1 + Math.sin(t / 150) * 0.035;
+      drawGrassCube(cc.x, cc.y, GRID_STEP, 1234567, 0.8, pulse);
+      var rr = grassCellRect(c.col, c.row);
+      ctx.save();
+      ctx.strokeStyle = "rgba(217,70,239,.95)";
+      ctx.lineWidth = 4.5;
+      ctx.setLineDash([14, 10]);
+      ctx.lineDashOffset = reducedMotion ? 0 : -t / 22;
+      ctx.strokeRect(rr.x + 2, rr.y + 2, rr.w - 4, rr.h - 4);
+      ctx.restore();
+    });
+    var first = cpuGrassPreview[0];
+    var fc = grassCellCenter(first.col, first.row);
+    drawStoneBadge({x:fc.x, y:fc.y, r:52}, "草ブロック",
+                   "#86198f", 44);
+    return;
+  }
+  if (!placing || !skillSelect.point) return;
+  var cell = grassCellAtPoint(skillSelect.point.x,
+                              skillSelect.point.y);
+  if (isPending(cell.col, cell.row)){
+    /* hovering a laid block: tapping takes it back */
+    var pr = grassCellRect(cell.col, cell.row);
+    var pc = {x:pr.x + pr.w / 2, y:pr.y + pr.h / 2};
+    ctx.save();
+    ctx.fillStyle = "rgba(217,53,44,.22)";
+    ctx.fillRect(pr.x + 2, pr.y + 2, pr.w - 4, pr.h - 4);
+    ctx.restore();
+    drawStoneBadge({x:pc.x, y:pc.y, r:52}, "取り消す",
+                   "#b91c1c", 44);
+    return;
+  }
   var problem = grassCellProblem(cell.col, cell.row);
   var rect = grassCellRect(
     Math.max(0, Math.min(11, cell.col)),
@@ -19265,12 +19449,10 @@ function drawGrassSelect(t){
     ctx.strokeStyle = "rgba(255,244,214,.95)"; ctx.lineWidth = 7;
     ctx.lineCap = "round"; ctx.stroke();
   } else {
-    var pulse = reducedMotion ? 1
+    var pulse2 = reducedMotion ? 1
       : 1 + Math.sin(t / 150) * 0.035;
-    drawGrassCube(c.x, c.y, GRID_STEP, 1234567,
-                  pink ? 0.8 : 0.88, pulse);
-    ctx.strokeStyle = pink ? "rgba(217,70,239,.95)"
-                           : "rgba(255,250,235,.95)";
+    drawGrassCube(c.x, c.y, GRID_STEP, 1234567, 0.88, pulse2);
+    ctx.strokeStyle = "rgba(255,250,235,.95)";
     ctx.lineWidth = 4.5;
     ctx.setLineDash([14, 10]);
     ctx.lineDashOffset = reducedMotion ? 0 : -t / 22;
@@ -19278,10 +19460,9 @@ function drawGrassSelect(t){
     ctx.setLineDash([]);
   }
   ctx.restore();
-  if (pink)
-    drawStoneBadge({x:c.x, y:c.y, r:52}, "草ブロック", "#86198f", 44);
-  else if (!problem)
-    drawStoneBadge({x:c.x, y:c.y, r:52}, "ここに置く！", "#2f6b16", 44);
+  if (!problem)
+    drawStoneBadge({x:c.x, y:c.y, r:52}, "ここに置く！",
+                   "#2f6b16", 44);
 }
 function drawGrassFx(t){
   grassFx = grassFx.filter(function(fx){ return t - fx.t0 < 650; });
@@ -19448,8 +19629,8 @@ function pruneGrassBlocks(){
     grassFx.push({x:c.x, y:c.y, t0:performance.now(),
                   seed:b.seed, vanish:true});
   });
-  if (grassFx.length > 6)
-    grassFx.splice(0, grassFx.length - 6);
+  if (grassFx.length > 16)
+    grassFx.splice(0, grassFx.length - 16);
   grassBlocks = kept;
 }
 
@@ -21016,7 +21197,7 @@ function cleanUndoSnap(raw){
     }).filter(function(r){ return !!r; });
   snap.grassBlocks = [];
   if (Array.isArray(raw.grassBlocks))
-    snap.grassBlocks = raw.grassBlocks.slice(0, 6)
+    snap.grassBlocks = raw.grassBlocks.slice(0, 12)
       .map(cleanGrassBlock)
       .filter(function(b){
         return !!b &&
@@ -21190,7 +21371,7 @@ function applyUndoSnapshot(snap, color){
   gungnirAutoPending = null; clearTimeout(gungnirAutoTimer);
   odmArmed = null; odm = null;
   chainArmed = null; slowArmed = null; chainShot = null;
-  deathArmed = null; deathShot = null;
+  deathArmed = null; deathShot = null; spearGuard = null;
   conanArmed = null; conanNeedle = null;
   loveShot = null; loveReturn = null; dotonShot = null;
   ryuOrbit = null; batSwings = []; batPending = null;
@@ -22178,9 +22359,11 @@ function applyRemoteSkillAction(msg, sender){
   }
   if (msg.type === "grass"){
     if (phase !== "aim" || turn !== sender) return false;
-    /* the cell travels with the action, so the cube lands on
-       the same square on both terminals and for spectators */
-    activateGrass(sender, msg.col, msg.row, false, true, msg.seed);
+    /* the cells travel with the action, so every block lands
+       on the same square on both terminals and for spectators */
+    var gCells = Array.isArray(msg.cells) ? msg.cells
+      : [{col:msg.col, row:msg.row, seed:msg.seed}];
+    activateGrass(sender, gCells, false, true);
     return true;
   }
   if (msg.type === "goemon"){
@@ -22264,7 +22447,7 @@ var CPU_SKILL_VALUE = {
   tenhou:1000, hidden:96, burst:92, gungnir:90, jet:88, wild:84, lifeline:80,
   rensei:78, atfield:76, naru:74, hammer:72, ryu:74, bat:82, suiken:80, hp:72, doton:86, bungee:90, odm:89, mashi:66, kaki:56,
   brake:44, danshari:18, kin:76, chain:88, telepathy:76, slowbeam:87, boogie:88, deme:90, kaguya:88, ben:84, tobari:86,
-  deathgame:91, abekobe:85, sukuna:89, godhand:87, grass:72, goemon:90,
+  deathgame:91, abekobe:85, sukuna:89, godhand:87, grass:86, goemon:90,
   busoshoku:64, haoshoku:88, kenbunshoku:60, conan:86, ctrlz:88
 };
 function cpuSkillValue(id){
@@ -22790,10 +22973,12 @@ function cpuGoemon(plan){
   }, telepathyActive("black") ? 900 : 620);
   return true;
 }
-/* 草ブロック: the CPU sets the cube as a backstop behind its
-   own edge-side stone, where a knock toward the fall line
-   bounces back in; failing that, as a plug on the line between
-   a foe and its stones, or holding the middle. A cell sitting
+/* 草ブロック: the CPU lays a wall of up to five blocks —
+   backstops behind its edge-side stones, where a knock toward
+   the fall line bounces back in; plugs on the line between a
+   foe and its stones; holding the middle. Cells are picked
+   greedily, each next one favouring a spot beside the blocks
+   already chosen so the wall runs unbroken. A cell sitting
    on its own shooting lines is worth less, not more. */
 function cpuGrassPlan(){
   var mine = stones.filter(function(st){
@@ -22803,7 +22988,7 @@ function cpuGrassPlan(){
     return st.alive && st.color === "black" && !st.kaki;
   });
   if (!mine.length) return null;
-  var best = null;
+  var scored = [];
   for (var row = 0; row < 12; row++)
     for (var col = 0; col < 12; col++){
       if (!grassCellOk(col, row)) continue;
@@ -22843,16 +23028,36 @@ function cpuGrassPlan(){
             score -= 1.1;
         });
       });
-      if (!best || score > best.score)
-        best = {col:col, row:row, score:score};
+      scored.push({col:col, row:row, score:score});
     }
-  return best;
+  if (!scored.length) return null;
+  scored.sort(function(a, b){ return b.score - a.score; });
+  var cells = [scored[0]];
+  var rest = scored.slice(1);
+  while (cells.length < GRASS_MAX && rest.length){
+    var bestI = -1, bestScore = -1e9;
+    rest.forEach(function(cand, i){
+      var adj = cells.some(function(c){
+        return Math.abs(c.col - cand.col) +
+               Math.abs(c.row - cand.row) === 1;
+      });
+      /* beside the wall so far: the run stays unbroken */
+      var sc = cand.score + (adj ? 0.4 : 0);
+      if (sc > bestScore){ bestScore = sc; bestI = i; }
+    });
+    /* stop rather than wall off its own shot for nothing */
+    if (bestI < 0 || rest[bestI].score < -0.25) break;
+    cells.push(rest.splice(bestI, 1)[0]);
+  }
+  return {cells:cells.map(function(c){
+            return {col:c.col, row:c.row}; }),
+          score:scored[0].score};
 }
 function cpuGrass(plan){
-  if (!plan) return false;
-  /* the chosen cell is telegraphed briefly, then the cube
+  if (!plan || !plan.cells.length) return false;
+  /* the chosen cells are telegraphed briefly, then the wall
      lands and the CPU flicks as normal */
-  cpuGrassPreview = {col:plan.col, row:plan.row};
+  cpuGrassPreview = plan.cells;
   updateStatus();
   var epoch = roundEpoch;
   setTimeout(function(){
@@ -22861,7 +23066,7 @@ function cpuGrass(plan){
     if (mode !== "cpu" || phase !== "aim" || turn !== "white"){
       updateStatus(); return;
     }
-    activateGrass("white", plan.col, plan.row, false);
+    activateGrass("white", plan.cells, false);
     cpuTimer = setTimeout(function(){
       if (epoch !== roundEpoch) return;
       if (phase === "aim" && turn === "white") cpuShot();
@@ -23401,9 +23606,9 @@ function cpuShot(){
     if (avail.indexOf("grass") >= 0){
       var grassPlan = cpuGrassPlan();
       if (grassPlan &&
-          (grassPlan.score >= 1.15 ||
-           (remainingTurns() <= 4 && grassPlan.score >= 0.62) ||
-           (remainingTurns() <= 2 && grassPlan.score >= 0.3)) &&
+          (grassPlan.score >= 0.85 ||
+           (remainingTurns() <= 4 && grassPlan.score >= 0.45) ||
+           (remainingTurns() <= 2 && grassPlan.score >= 0.2)) &&
           Math.random() < 0.92 && cpuGrass(grassPlan)) return;
     }
     if (avail.indexOf("rensei") >= 0 &&
@@ -23596,27 +23801,36 @@ function cpuShot(){
   var ang = Math.atan2(best.dy, best.dx) +
     (Math.random() - 0.5) * (cpuComboTrade && !best.m.kaki ? 0.03 : 0.06);
   /* グングニル予告: declaring spends this whole turn (no flick),
-     so the CPU only pays that price for a clean line at a foe
-     standing close to an edge. The announcement warns the player
-     and the charging stone is ringed; direction and power stay
-     secret until it flies by itself next turn. Decided before
-     any other skill is granted, so nothing stacks for free. */
+     but the skewered foe is now carried to the edge and dropped
+     however weak the charge, and the carrier stops at the fall
+     line without falling — so any clean line at a foe is worth
+     the price, wherever the foe stands. Allies standing in the
+     wind band still count against the line. The announcement
+     warns the player and the charging stone is ringed;
+     direction and power stay secret until it flies by itself
+     next turn. Decided before any other skill is granted, so
+     nothing stacks for free. */
   if (!renseiState && !veilUp && canDeclareGungnirNotice("white") &&
-      Math.random() < 0.72){
+      Math.random() < 0.8){
     var chargeBest = null;
     mine.forEach(function(m){
       if (m.kaki) return;
       foes.forEach(function(f){
         var dx = f.x - m.x, dy = f.y - m.y;
         var d = Math.hypot(dx, dy);
-        if (d < 200 || d > 1150) return;
+        if (d < 200 || d > 1400) return;
         var ux = dx / d, uy = dy / d;
-        var target = gungnirSkewerTarget(m, ux, uy, 1600);
-        if (!target || target.color !== "black" || target.atfield) return;
-        var edgeAlong = rayEdgeDist(f.x, f.y, ux, uy);
-        if (edgeAlong > (hasSkill("white", "bungee") ? 900 : 640))
+        var target = gungnirSkewerTarget(m, ux, uy,
+                                         rayEdgeDist(m.x, m.y, ux, uy));
+        if (!target || target.color !== "black" || target.atfield)
           return;
-        var score = edgeAlong + d * 0.25 + Math.random() * 60;
+        if (godHandBlocksDir(target, "white", ux, uy)) return;
+        /* allies in the wind band get blown sideways too */
+        var allyWind = gungnirWindVictims(m, ux, uy,
+          rayEdgeDist(m.x, m.y, ux, uy), target.id)
+          .filter(function(w){ return w.stone.color === "white"; })
+          .length;
+        var score = d * 0.4 + allyWind * 320 + Math.random() * 60;
         if (!chargeBest || score < chargeBest.score)
           chargeBest = {m:m, angle:Math.atan2(dy, dx) +
                         (Math.random() - 0.5) * 0.04, score:score};
@@ -23760,8 +23974,9 @@ canvas.addEventListener("pointerdown", function(e){
   }
   if (skillSelect && myTurn()){
     if (skillSelect.skillId === "grass"){
-      /* tap sets the cell, drag adjusts it, release places the
-         block; the preview follows the finger cell by cell */
+      /* tap sets the cell, drag adjusts it, release lays (or
+         takes back) a block there; the ghost follows the
+         finger cell by cell */
       skillSelect.point = toBoard(e);
       skillSelect.dragging = true;
       skillSelect.pointerId = e.pointerId;
@@ -23982,7 +24197,28 @@ function finishGrassPlace(e, fireIt){
     updateStatus();
     return true;
   }
+  /* placement mode: releasing on a cell lays a block there,
+     releasing on a laid block takes it back; the 決定 button
+     confirms, and laying the fifth confirms by itself */
+  if (!skillSelect.cells) skillSelect.cells = [];
   var cell = grassCellAtPoint(pt.x, pt.y);
+  var at = -1;
+  skillSelect.cells.forEach(function(c, i){
+    if (c.col === cell.col && c.row === cell.row) at = i;
+  });
+  if (at >= 0){
+    skillSelect.cells.splice(at, 1);
+    skillSelect.hint = "";
+    tick(1, 760);
+    updateStatus();
+    return true;
+  }
+  if (skillSelect.cells.length >= GRASS_MAX){
+    skillSelect.hint = "もう5個置いてるよ";
+    tick(1, 620);
+    updateStatus();
+    return true;
+  }
   var problem = grassCellProblem(cell.col, cell.row);
   if (problem){
     skillSelect.hint = problem;
@@ -23990,11 +24226,23 @@ function finishGrassPlace(e, fireIt){
     updateStatus();
     return true;
   }
-  if (!activateGrass(turn, cell.col, cell.row, true)){
-    skillSelect.hint = "今は使えないよ";
-    tick(1, 620);
-    updateStatus();
+  skillSelect.cells.push({
+    col:cell.col, row:cell.row,
+    seed:Math.floor(Math.random() * 4294967296) >>> 0});
+  skillSelect.hint = "";
+  grassSound();
+  try{ if (navigator.vibrate) navigator.vibrate(16); }
+  catch(err){}
+  if (skillSelect.cells.length >= GRASS_MAX){
+    var cells = skillSelect.cells.slice();
+    if (!activateGrass(turn, cells, true)){
+      skillSelect.hint = "今は使えないよ";
+      tick(1, 620);
+      updateStatus();
+    }
+    return true;
   }
+  updateStatus();
   return true;
 }
 function finishDemePoint(e, fireIt){
