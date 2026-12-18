@@ -2566,9 +2566,9 @@ var SKILLS = [
   {id:"goemon", name:"石川五右衛門", rarity:"epic", weight:3.5,
    tag:"自分の番に発動｜1試合1回",
    desc:"盤面を5マスまで切り裂き、切ったところを裂け目にする。場所を長押しで選択する。直線でしか切れない。切れ目の上にいた相手のコマは穴の近くへ押し出され、穴に落ちたら壁と同じように死ぬ。『つまらぬ物を切ってしまった…。』"},
-  {id:"conan", name:"名探偵コナン", rarity:"epic", weight:3.5,
+  {id:"conan", name:"名探偵コナン", rarity:"rare", weight:6,
    tag:"自分の番に発動｜1ラウンド1回",
-   desc:"玉を弾く要領で狙いを定め時計型麻酔銃を発射する。当たった相手の駒は１ターン眠り、動かせなくなる。残り一玉で眠っている場合はターンが飛ばされる。"},
+   desc:"玉を弾く要領で狙いを定め時計型麻酔銃を発射する。当たった相手の駒は２ターン眠り、動かせなくなる。残り一玉で眠っている場合はターンが飛ばされる。"},
   {id:"busoshoku", name:"武装色の覇気", rarity:"common", weight:10,
    tag:"常時",
    desc:"相手から攻撃を受ける時自身の駒が重く動きにくくなる"},
@@ -3214,8 +3214,8 @@ function skillArt(id){
     /* 覇王色の覇気: red-black lightning crackling out from your
        stone, every foe around it pushed away toward the edge */
     haoshoku:
-      '<circle cx="66" cy="46" r="38" fill="rgba(185,28,28,.16)"/>' +
-      '<circle cx="66" cy="46" r="38" fill="none" stroke="rgba(185,28,28,.65)" stroke-width="3" stroke-dasharray="8 6"/>' +
+      '<circle cx="66" cy="46" r="29" fill="rgba(185,28,28,.16)"/>' +
+      '<circle cx="66" cy="46" r="29" fill="none" stroke="rgba(185,28,28,.65)" stroke-width="3" stroke-dasharray="8 6"/>' +
       '<path d="M66 30 L58 14 L68 16 L60 4 M80 36 L96 26 L90 36 L106 30 M80 56 L97 64 L88 66 L102 76 M52 56 L36 66 L45 66 L32 78 M52 36 L37 27 L46 26 L34 15" fill="none" stroke="#7f1d1d" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>' +
       '<path d="M66 30 L58 14 L68 16 L60 4 M80 36 L96 26 L90 36 L106 30 M80 56 L97 64 L88 66 L102 76 M52 56 L36 66 L45 66 L32 78 M52 36 L37 27 L46 26 L34 15" fill="none" stroke="#ef4444" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>' +
       me(66, 46, 15) +
@@ -5049,7 +5049,7 @@ function updateOdm(dt){
       o.atfield = false;
       o.godHand = false; // fried: the golden hand is stripped away
       o.hp = null;
-      o.asleep = false;
+      o.asleep = false; o.sleepTurns = 0;
       o.naruCandidate = false;
       o.promoted = false;
       refreshStoneBody(o);
@@ -6499,8 +6499,9 @@ function setAbekobe(color, on, send){
    覇王色の覇気 (epic): every holder stone radiates a red-black
    lightning aura; enemy stones inside HAOU_R are pressed outward
    the whole time the board is in motion, harder the closer they
-   stand, so they are gradually shoved out of the aura — and off
-   the board when they are caught between the aura and the edge.
+   stand, with a sideways swirl so they spiral out like a vortex
+   (and spin as they go) — gradually shoved out of the aura, and
+   off the board when caught between the aura and the edge.
    見聞色の覇気 (common): while the holder has fewer stones than
    the opponent, the first enemy stone about to land a real hit
    is dodged sideways at the last moment, once per round.
@@ -6573,7 +6574,9 @@ function hakiSound(kind){
     o.connect(g); g.connect(masterGain); o.start(t); o.stop(t + 0.24);
   });
 }
-/* 覇王色の覇気 aura: pressed outward while the board moves.
+/* 覇王色の覇気 aura: pressed outward while the board moves, with
+   a tangential swirl (HAOU_SWIRL of the outward press, always the
+   same way round) so a caught foe spirals out while spinning.
    Acceleration fades with distance, so a foe is shoved out to
    roughly where the press balances sliding friction and stops
    there; caught nearer the edge than that, it goes over.
@@ -6581,8 +6584,10 @@ function hakiSound(kind){
    flight, a 龍の舞 loop, the spear, the ODM flight, the hammer
    spinner, the 死亡遊戯 hunter), and a fried stone neither
    radiates nor is pressed. */
-var HAOU_R = 320;      // aura reach, centre to centre
-var HAOU_PEAK = 3400;  // outward acceleration at point blank
+var HAOU_R = 220;      // aura reach, centre to centre (narrowed from 320)
+var HAOU_PEAK = 4200;  // outward accel. at point blank (raised so the
+                       // press up close feels as before at the shorter reach)
+var HAOU_SWIRL = 0.38; // sideways vortex press, as a share of the outward press
 var haouClock = 0;     // seconds of press in this shot resolution
 function haouSourceOk(s){
   return s.alive && !s.kaki && !s.driving && !(s.airT > 0) &&
@@ -6617,7 +6622,11 @@ function applyHaouAura(dt){
       var closeness = 1 - d / HAOU_R;
       var acc = HAOU_PEAK * Math.pow(closeness, 1.5) *
         (1 + 0.35 * Math.max(0, skillCount(src.color, "haoshoku") - 1));
-      ax += dx / d * acc; ay += dy / d * acc;
+      /* outward, plus a sideways swirl the same way round for
+         every source, so the foe spirals out instead of sliding
+         straight away */
+      ax += dx / d * acc - dy / d * acc * HAOU_SWIRL;
+      ay += dy / d * acc + dx / d * acc * HAOU_SWIRL;
     });
     if (!ax && !ay) return;
     var massF = Math.sqrt(Math.max(0.15, Math.min(2, o.mass || 1)));
@@ -6641,6 +6650,12 @@ function applyHaouAura(dt){
         o.vx += pux * raise; o.vy += puy * raise;
       }
     }
+    /* the vortex also spins the stone itself as it spirals out;
+       a faster spin it already carries is never damped down */
+    var spinTarget = Math.min(1, pressMag / 900) * 2.6;
+    if ((o.spin || 0) < spinTarget)
+      o.spin = (o.spin || 0) +
+        (spinTarget - (o.spin || 0)) * Math.min(1, dt * 6);
     o.batLaunch = null; // pressed out by the aura is no home run
   });
 }
@@ -6742,7 +6757,7 @@ function tryKenbunDodge(){
 function drawHaouUnder(t){
   stones.forEach(function(s){
     if (!haouSourceOk(s) || tobariHidden(s)) return;
-    var pulse = reducedMotion ? 0 : Math.sin(t / 300 + s.x * 0.01) * 10;
+    var pulse = reducedMotion ? 0 : Math.sin(t / 300 + s.x * 0.01) * 7;
     var wash = ctx.createRadialGradient(s.x, s.y, (s.r || R),
                                         s.x, s.y, HAOU_R + pulse);
     wash.addColorStop(0, "rgba(185,28,28,.16)");
@@ -6755,6 +6770,16 @@ function drawHaouUnder(t){
     ctx.setLineDash([14, 12]);
     ctx.lineDashOffset = reducedMotion ? 0 : -t / 40;
     ctx.stroke(); ctx.setLineDash([]);
+    /* swirl arcs turning the same way the vortex pushes, so the
+       rotation reads before a foe is caught in it */
+    var swirlA = reducedMotion ? 0.6 : t / 620;
+    for (var w = 0; w < 3; w++){
+      var a0 = swirlA + w * (Math.PI * 2 / 3);
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, HAOU_R * 0.64, a0, a0 + 0.95);
+      ctx.strokeStyle = "rgba(220,38,38,.38)";
+      ctx.lineWidth = 6; ctx.lineCap = "round"; ctx.stroke();
+    }
     var bucket = reducedMotion ? 0 : Math.floor(t / 110);
     var seedBase = (parseInt(s.id.slice(1), 10) || 0) * 131 +
                    (s.color === "white" ? 7919 : 0);
@@ -6833,13 +6858,16 @@ function drawHakiFx(t){
    stone stays put and a tranquilizer needle flies from it along
    the aim line instead, and that ends the turn. The needle hits
    the first non-fried stone on the line: an enemy hit falls
-   asleep for its owner's next turn (Zzz overhead, it cannot be
-   chosen or flicked), an ally in the way just stops the needle,
+   asleep for its owner's next two turns (Zzz overhead, it cannot
+   be chosen or flicked; sleepTurns counts the owner's turns it
+   still has to sleep through), an ally in the way just stops
+   the needle,
    a fried カキフライ stone is passed straight through, and a
    raised ATフィールド or a frontal ゴットハンド refuses it. If
    the sleeping stone is its owner's last one, that owner's turn
    is skipped outright — counted toward the shared 14 — and play
-   comes straight back. A sealed side cannot fire it. The hit is
+   comes straight back, for as many turns as the sleep still has
+   left. A sealed side cannot fire it. The hit is
    judged from the static board at fire time, so CPU, online and
    spectator terminals all land the same needle; the host's
    settled state carries the sleep and the spent use. */
@@ -6962,6 +6990,7 @@ function resolveConanNeedle(){
   if (target && target.alive && target.color !== needle.color &&
       !target.kaki && !needle.blocked){
     target.asleep = true;
+    target.sleepTurns = 2; // sleeps through its owner's next two turns
     conanFx.push({x:target.x, y:target.y, t0:performance.now(),
                   text:"眠った！", kind:"sleep"});
     conanSound("sleep");
@@ -8560,7 +8589,7 @@ function makeStone(id, color, x, y, isChild){
           comboDoomed:false, airT:0, airDur:0,
           naruCandidate:false, promoted:false,
           hp:null, hpHurtT:0, slowed:false, slowTrail:[], chainAnchorStep:0,
-          asleep:false, // 名探偵コナン: slept through its owner's next turn
+          asleep:false, sleepTurns:0, // 名探偵コナン: owner turns left asleep
           batPower:0, batLaunch:null, // set only while a バット hit is carrying this stone
           carStyle:null, carAngle:0, driving:false,
           r:stoneRadius(color), mass:stoneMass(color)};
@@ -14674,7 +14703,7 @@ function stepPhysics(dt){
           kakiDst.atfield = false; // fried: the barrier is stripped away
           kakiDst.godHand = false; // and the golden hand with it
           kakiDst.hp = null;       // and so are any hearts: no effect reaches it
-          kakiDst.asleep = false;  // fried awake: no sleep reaches it either
+          kakiDst.asleep = false; kakiDst.sleepTurns = 0; // fried awake
           kakiDst.naruCandidate = false; // and so is the promotion:
           kakiDst.promoted = false;      // a fried piece is no shogi piece
           refreshStoneBody(kakiDst);
@@ -15231,7 +15260,7 @@ function buildStateMsg(){
       godHandDx:s.godHandDx || 0, godHandDy:s.godHandDy || 0,
       naruCandidate:!!s.naruCandidate,
       hp:s.hp, promoted:!!s.promoted, slowed:!!s.slowed,
-      asleep:!!s.asleep,
+      asleep:!!s.asleep, sleepTurns:s.sleepTurns || 0,
       batPower:s.batPower || 0}; })};
 }
 function sendHostState(){
@@ -15354,10 +15383,13 @@ function finishTurn(){
                         a.color === renseiState.color; })();
   if (!renseiExtra){
     maybeLiftTobari(turn);
-    /* 名探偵コナン: the sleep was for this turn only — the stones
-       wake as their owner's turn ends */
+    /* 名探偵コナン: one of the two sleeping turns is spent as the
+       owner's turn ends; the stone wakes only when none are left */
     stones.forEach(function(s){
-      if (s.color === turn) s.asleep = false;
+      if (s.color === turn && s.asleep){
+        s.sleepTurns = Math.max(0, (s.sleepTurns || 1) - 1);
+        if (!s.sleepTurns) s.asleep = false;
+      }
     });
   }
   if (b === 0 || w === 0){
@@ -15420,7 +15452,9 @@ function finishTurn(){
   }
   /* 名探偵コナン: the side to move has nothing awake — its last
      stone is asleep, so the turn is skipped, counted toward the
-     shared 14, and play comes straight back */
+     shared 14, and play comes straight back. The recursive
+     finishTurn spends one sleeping turn, so with sleep still
+     left the next turn is skipped the same way. */
   if (phase === "aim" && aliveCount(turn) > 0 &&
       stones.every(function(s){
         return s.color !== turn || !s.alive || s.asleep;
@@ -15430,9 +15464,6 @@ function finishTurn(){
     })[0];
     shotsTaken[turn]++;
     lastShooter = turn;
-    stones.forEach(function(s){
-      if (s.color === turn) s.asleep = false;
-    });
     if (gungnirAutoPending === turn){
       gungnirAutoPending = null;
       clearTimeout(gungnirAutoTimer);
@@ -15490,7 +15521,13 @@ function applyState(msg){
     else if (typeof ms.hp === "number" && isFinite(ms.hp))
       s.hp = Math.max(0, Math.min(HP_MAX, ms.hp | 0));
     if (typeof ms.slowed === "boolean") s.slowed = ms.slowed;
-    if (typeof ms.asleep === "boolean") s.asleep = ms.asleep;
+    if (typeof ms.sleepTurns === "number" && isFinite(ms.sleepTurns)){
+      s.sleepTurns = Math.max(0, Math.min(2, ms.sleepTurns | 0));
+      s.asleep = s.sleepTurns > 0;
+    } else if (typeof ms.asleep === "boolean"){
+      s.asleep = ms.asleep;
+      s.sleepTurns = ms.asleep ? 1 : 0; // an older host's one-turn sleep
+    }
     if (typeof ms.batPower === "number" && isFinite(ms.batPower))
       s.batPower = Math.max(0, Math.min(1, ms.batPower));
   });
