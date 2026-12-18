@@ -106,6 +106,21 @@
      badge sits beside them, so both players can see it is live */
   .heldSkill.comboPart{border-color:#d9352c;
     box-shadow:0 0 0 1.5px #f0b429, 0 0 8px rgba(217,53,44,.8);}
+  /* あべこべ: the icon itself carries the switch state for both
+     players — dim and grey while off, teal-lit with an ON sash
+     while the inversion is live */
+  .heldSkill.abekobeOff{opacity:.45; filter:grayscale(.75);}
+  .heldSkill.abekobeOn{border-color:#0d9488;
+    box-shadow:0 0 0 1.5px #5eead4, 0 0 10px rgba(20,184,166,.85);}
+  .heldSkill.abekobeOn::after,.heldSkill.abekobeOff::after{
+    content:"ON"; position:absolute; left:0; right:0; bottom:0; z-index:1;
+    text-align:center; background:#0f766e; color:#ecfdf5;
+    font-size:8px; font-weight:900; line-height:1.35; letter-spacing:.14em;}
+  .heldSkill.abekobeOff::after{content:"OFF"; background:#475569;}
+  /* 宿儺の器: fingers collected so far, pinned to the icon */
+  .heldSkill .sukunaCount{position:absolute; right:1px; bottom:1px; z-index:2;
+    padding:0 4px; border-radius:999px; background:#7f1d1d; color:#fecaca;
+    border:1px solid #ef4444; font-size:9px; font-weight:900; line-height:1.3;}
   .comboBadge{display:inline-flex; align-items:center; flex:none;
     padding:2px 7px; border-radius:999px; white-space:nowrap;
     background:linear-gradient(180deg,#c0271b,#8f1a10); color:#fff3d6;
@@ -243,6 +258,19 @@
   #skillBar button.legend{border-color:#ffd34d;
     box-shadow:0 0 0 2px #b5761f, 0 0 18px rgba(255,190,40,.8), 0 8px 22px rgba(0,0,0,.35);}
   #skillBar button.cancel{color:#cbbfa8; border-color:rgba(255,226,170,.28);}
+  /* あべこべ switch: a real toggle pill, knob slides with the state */
+  #skillBar button.abekobeSwitch{display:inline-flex; align-items:center; gap:.5rem;}
+  #skillBar button.abekobeSwitch .swTrack{position:relative; flex:none;
+    width:2.5rem; height:1.35rem; border-radius:999px;
+    background:rgba(255,244,214,.22); border:2px solid rgba(255,244,214,.55);
+    transition:background .18s ease;}
+  #skillBar button.abekobeSwitch .swKnob{position:absolute; top:50%; left:2px;
+    width:.95rem; height:.95rem; border-radius:50%; background:#f7f1e3;
+    transform:translateY(-50%); transition:left .18s ease, background .18s ease;}
+  #skillBar button.abekobeSwitch.on{border-color:#0f766e; color:#0b5f56; background:#ccfbf1;}
+  #skillBar button.abekobeSwitch.on .swTrack{background:#0f766e; border-color:#5eead4;}
+  #skillBar button.abekobeSwitch.on .swKnob{left:calc(100% - .95rem - 2px); background:#ecfdf5;}
+  #skillBar button.abekobeSwitch:disabled{opacity:.4; filter:grayscale(.7);}
   /* a skill whose condition is not met yet (バースト while not
      behind, グングニル already noticed): shown dim, not tappable */
   #skillBar button.dimmed{opacity:.36; filter:grayscale(.65);
@@ -2056,6 +2084,15 @@ var SKILLS = [
   {id:"tobari", name:"帳", rarity:"epic", weight:3.5,
    tag:"自分の番に発動｜1ラウンド1回",
    desc:"次の相手のターンまで自分の駒の場所を見えなくする。闇より出でて闇より黒く、その穢れを禊ぎ祓え。"},
+  {id:"deathgame", name:"死亡遊戯", rarity:"epic", weight:3.5,
+   tag:"自分の番に発動｜1ラウンド1回",
+   desc:"必ず相手の駒に命中する。俺からは逃げられない。"},
+  {id:"abekobe", name:"あべこべ", rarity:"epic", weight:3.5,
+   tag:"自分のターンにオンオフ切替",
+   desc:"オンにすると、自分に対する攻撃は強いほど弱く、弱いほど強くなる。"},
+  {id:"sukuna", name:"宿儺の器", rarity:"epic", weight:3.5,
+   tag:"自分の番に発動｜1ラウンド1回",
+   desc:"盤面ランダムな位置に当たり判定のない赤い指を3本配置する。自分の駒が触れると回収し、全て集めると集めたターンの終わりに伏魔御厨子を放つ。伏魔御厨子は盤面に素早く20回の斬撃が飛び交う。当たったらノックバック。"},
   /* 天鳳 never comes from the weighted pool: drawOffers rolls it
      separately at exactly 0.001% for every single offer slot */
   {id:"tenhou", name:"天鳳", rarity:"legend", weight:0,
@@ -2576,6 +2613,53 @@ function skillArt(id){
       '<circle cx="72" cy="78" r="10" fill="none" stroke="rgba(255,255,255,.4)" stroke-width="3" stroke-dasharray="5 4"/>' +
       foe(104, 76, 10) +
       burst(20, 20, 7, "#c084fc") + burst(114, 22, 7, "#c084fc"),
+    /* 死亡遊戯: your stone leaves the wrong way, bends in a hard
+       red curve and locks onto the foe inside a crosshair —
+       there is no line it can escape along */
+    deathgame:
+      '<path d="M26 74 Q10 30 52 24 Q96 18 104 44" fill="none" stroke="rgba(217,53,44,.35)" stroke-width="11" stroke-linecap="round"/>' +
+      '<path d="M26 74 Q10 30 52 24 Q96 18 104 44" fill="none" stroke="#d9352c" stroke-width="5" stroke-dasharray="9 7" stroke-linecap="round"/>' +
+      arrow(96, 34, 106, 46, "#d9352c", 5) +
+      me(26, 76, 13) +
+      '<circle cx="104" cy="52" r="24" fill="none" stroke="#d9352c" stroke-width="4.4"/>' +
+      '<circle cx="104" cy="52" r="16.5" fill="none" stroke="#7f1d1d" stroke-width="3" stroke-dasharray="6 5"/>' +
+      '<path d="M104 20 V34 M104 70 V84 M72 52 H86 M122 52 H130" stroke="#d9352c" stroke-width="5" stroke-linecap="round"/>' +
+      foe(104, 52, 12) +
+      burst(104, 52, 19, "#f6c945") +
+      '<path d="M40 84 Q58 90 74 84" fill="none" stroke="' + ink + '" stroke-width="3.4" stroke-linecap="round"/>' +
+      burst(16, 14, 8, "#fca5a5"),
+    /* あべこべ: up and down trade places — the huge red blow
+       from above lands as a tiny nudge, the feeble tap from
+       below launches the stone sky-high, arrows circling */
+    abekobe:
+      '<path d="M30 14 A40 34 0 0 1 102 14" fill="none" stroke="#0d9488" stroke-width="5" stroke-linecap="round"/>' +
+      '<path d="M102 6 l2 14 l-13 -5 Z" fill="#0d9488" stroke="' + ink + '" stroke-width="2.2" stroke-linejoin="round"/>' +
+      '<path d="M102 78 A40 34 0 0 1 30 78" fill="none" stroke="#7c3aed" stroke-width="5" stroke-linecap="round"/>' +
+      '<path d="M30 86 l-2 -14 l13 5 Z" fill="#7c3aed" stroke="' + ink + '" stroke-width="2.2" stroke-linejoin="round"/>' +
+      '<path d="M52 8 h16 l-3 20 h9 L58 52 L46 28 h9 Z" fill="#d9352c" stroke="' + ink + '" stroke-width="3" stroke-linejoin="round"/>' +
+      me(66, 58, 13) +
+      arrow(82, 62, 96, 68, "#17b26a", 3.2) +
+      '<path d="M18 84 h9 l-2 -11 h5 L22 58 L14 73 h5 Z" fill="#f6c945" stroke="' + ink + '" stroke-width="2.6" stroke-linejoin="round"/>' +
+      arrow(30, 66, 46, 34, "#f59e0b", 6) +
+      burst(48, 28, 11, "#f6c945") +
+      foe(112, 40, 10),
+    /* 宿儺の器: three cursed red fingers stabbed into the board,
+       dark nails and black curse marks, your stone reaching for
+       the nearest while slash lines wait behind them */
+    sukuna:
+      '<rect x="4" y="4" width="124" height="84" rx="11" fill="#241318"/>' +
+      '<path d="M8 78 L124 22 M14 88 L128 40 M4 58 L104 6" stroke="rgba(248,113,113,.5)" stroke-width="3" stroke-linecap="round"/>' +
+      '<g stroke="' + ink + '" stroke-width="3" stroke-linejoin="round">' +
+      '<path d="M30 82 L34 34 Q35 22 43 22 Q51 22 51 34 L50 82 Z" fill="#b91c1c"/>' +
+      '<path d="M58 86 L60 26 Q61 12 70 12 Q79 12 79 26 L78 86 Z" fill="#dc2626"/>' +
+      '<path d="M86 82 L88 38 Q89 27 96 27 Q104 27 103 38 L101 82 Z" fill="#991b1b"/></g>' +
+      '<path d="M37 24 Q43 16 49 24 L48 34 Q43 30 38 34 Z" fill="#1f2937"/>' +
+      '<path d="M63 14 Q70 5 77 14 L76 26 Q70 21 64 26 Z" fill="#111827"/>' +
+      '<path d="M91 29 Q96 22 101 29 L100 38 Q96 34 92 38 Z" fill="#1f2937"/>' +
+      '<path d="M34 48 h16 M34 62 h16 M60 44 h18 M60 60 h18 M88 54 h14 M88 68 h14" stroke="#450a0a" stroke-width="3.4" stroke-linecap="round"/>' +
+      '<path d="M42 52 l4 6 l-4 6 M70 48 l4 6 l-4 6 M95 58 l3.4 5 l-3.4 5" fill="none" stroke="#111827" stroke-width="2.8" stroke-linecap="round"/>' +
+      me(20, 70, 11) + foe(114, 70, 10) +
+      burst(70, 8, 8, "#ef4444") + burst(118, 16, 7, "#fca5a5"),
     /* 天鳳: a golden phoenix spreads its wings over the board and
        the round is decided before a single stone is flicked */
     tenhou:
@@ -2705,6 +2789,19 @@ var kaguyaFx = null;     // 大筒木カグヤ transform in progress: {color, sh
 var benFx = null;        // ベんっ shuffle in progress: {color, t, dur, moves:[{id, fromX, fromY, toX, toY}]}
 var tobari = null;       // 帳: {color, memory:{id:{x,y}}, turnsLeft} — the barrier is up; memory is where the CPU last saw the hidden stones, turnsLeft counts opponent turns still to finish (2 at activation)
 var tobariFx = null;     // 帳 chant pop: {color, t0}
+var deathArmed = null;   // 死亡遊戯: {color, stoneId} chosen, awaiting the flick
+var deathShot = null;    // the homing stone in flight {stoneId, color, targetId, hitSpeed, travelSpeed, age, trail}
+var deathFx = [];        // 死亡遊戯 lock-on / hit pops {x, y, t0, text}
+var abekobeOn = {black:false, white:false}; // あべこべ switch, per colour, off at round start
+var abekobeFx = [];      // あべこべ toggle / inversion pops {x, y, t0, text}
+var abekobePairs = {};   // contact episodes already inverted {pairKey:{a:factor,b:factor}}
+var sukunaFingers = [];  // 宿儺の器: {owner, x, y, angle, taken} — no collision, owner stones collect
+var sukunaCollected = {black:0, white:0}; // fingers gathered this round, per colour
+var sukunaSeed = {black:0, white:0}; // shared seed so 伏魔御厨子 slashes match online
+var sukunaPendingShrine = null; // {color, stoneId} 3rd finger taken: shrine at this turn's end
+var shrineFx = null;     // 伏魔御厨子 in progress {color, stoneId, t, slashes:[...], fired}
+var sukunaFx = [];       // finger collect pops {x, y, t0, text}
+var cpuAbekobeKey = "";  // CPU あべこべ decision already made for this turn
 var slowFx = [];         // ノロノロビーム: {x, y, ux, uy, len, hits, t0}
 var odmGasFx = [];       // gas puffs behind the flying stone {x, y, vx, vy, r, t0}
 var atFieldFx = [];      // ATフィールド: {x, y, t0, big} octagonal barrier
@@ -2719,8 +2816,8 @@ var revealTimer = null;
 var pendingShot = null;
 
 function freshSkillUses(){
-  return {black:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, deme:0, kaguya:0, ben:0, tobari:0},
-          white:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, deme:0, kaguya:0, ben:0, tobari:0}};
+  return {black:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0},
+          white:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0}};
 }
 function skillUsesLeft(color, id){
   /* once per round, however many stacks are held — except chain,
@@ -3026,7 +3123,8 @@ function applyGungnirWind(o, perp, speed){
   if (spear.windApplied[o.id]) return false;
   spear.windApplied[o.id] = true;
   var side = gungnirWindSide(perp, o.id, spear.stoneId);
-  var imp = gungnirWindImpulse(Math.abs(perp), speed, o.mass) *
+  var imp = abekobeImpulse(o, spear.color,
+              gungnirWindImpulse(Math.abs(perp), speed, o.mass)) *
             (o.slowed && o.color !== spear.color ? 0.5 : 1);
   /* HP: the gust itself cracks no heart, but a stone blown by it
      into an enemy cracks that enemy's heart on contact */
@@ -4359,7 +4457,8 @@ function updateOdm(dt){
     }
     if (o.alive){
       var massF = Math.sqrt(Math.max(0.15, Math.min(2, o.mass || 1)));
-      var impulse = (430 + 430 * odm.pull) / massF *
+      var impulse = abekobeImpulse(o, stone.color,
+                      (430 + 430 * odm.pull) / massF) *
                     (o.slowed ? 0.5 : 1);
       o.vx += odm.ux * impulse;
       o.vy += odm.uy * impulse;
@@ -4613,7 +4712,10 @@ function drawOdmGuide(s, ux, uy, t){
    shot carries the chain flag and the host's settled state
    carries the links and lengths, so both sides agree. */
 function markKakiSealed(color){
-  if (color === "black" || color === "white") kakiSealed[color] = true;
+  if (color === "black" || color === "white"){
+    kakiSealed[color] = true;
+    abekobeOn[color] = false; // sealed: the switch dies with the benefits
+  }
 }
 /* テレパシー: always on for its holder, unless カキフライ has
    sealed that side's skill benefits for the round */
@@ -5171,6 +5273,28 @@ function drawTelepathyGuide(s, ux, uy, power, t, opts){
   ctx.lineDashOffset = reducedMotion ? 0 : -t / 26;
   ctx.stroke(); ctx.setLineDash([]);
   if (opts.chain) drawStoneBadge(s, "鎖", "#334155", 44);
+  if (opts.death && !s.kaki){
+    /* 死亡遊戯: the holder watches the curve bend onto its prey */
+    var tdSpd = pullSpeed(power * MAX_PULL, s.color, s);
+    var tdOrigin = s, tdLaunch = tdSpd;
+    if (hasSkill(s.color, "ryu") && !s.kaki){
+      var tdGeo = ryuGeometry(s, ux, uy, tdSpd);
+      tdOrigin = {id:s.id, x:tdGeo.exitX, y:tdGeo.exitY, r:s.r,
+                  color:s.color};
+      tdLaunch = ryuLaunchSpeed(tdSpd);
+      ctx.beginPath(); ctx.arc(tdGeo.cx, tdGeo.cy, tdGeo.radius, 0, 6.29);
+      ctx.strokeStyle = "rgba(217,70,239,.7)"; ctx.lineWidth = 4.5;
+      ctx.setLineDash([16, 11]);
+      ctx.lineDashOffset = reducedMotion ? 0 : -t / 26;
+      ctx.stroke(); ctx.setLineDash([]);
+    }
+    var tdTarget = deathTarget(tdOrigin, ux, uy);
+    if (tdTarget && !tobariHidden(tdTarget))
+      drawDeathCurve(tdOrigin, ux, uy, tdLaunch, tdTarget, t, true);
+    drawStoneBadge(s, "死亡遊戯", "#86198f", 44);
+    telepathyPowerBadge(s, power);
+    return;
+  }
   if (opts.odm && !s.kaki){
     /* reflected flight: the first legs, wavy pink */
     var pathLen = odmPathLength(s, Math.max(0.08, power));
@@ -5441,7 +5565,8 @@ function drawTelepathy(t){
           {odm:!!(odmArmed && odmArmed.stoneId === aiming.stone.id),
            burst:!!(burstArmed && burstArmed.color === "white"),
            chain:!!(chainArmed && chainArmed.stoneId === aiming.stone.id),
-           slow:!!(slowArmed && slowArmed.stoneId === aiming.stone.id)});
+           slow:!!(slowArmed && slowArmed.stoneId === aiming.stone.id),
+           death:!!(deathArmed && deathArmed.stoneId === aiming.stone.id)});
     }
     return;
   }
@@ -5492,6 +5617,7 @@ function drawTelepathy(t){
            burst:!!(burstArmed && burstArmed.color === aiming.stone.color),
            chain:!!(chainArmed && chainArmed.stoneId === aiming.stone.id),
            slow:!!(slowArmed && slowArmed.stoneId === aiming.stone.id),
+           death:!!(deathArmed && deathArmed.stoneId === aiming.stone.id),
            gungnir:!!aiming.charge});
     }
   }
@@ -5534,6 +5660,7 @@ function updateTelepathyAimSend(t){
           burst:!!(burstArmed && burstArmed.color === myColor),
           chain:!!(chainArmed && chainArmed.stoneId === aiming.stone.id),
           slow:!!(slowArmed && slowArmed.stoneId === aiming.stone.id),
+          death:!!(deathArmed && deathArmed.stoneId === aiming.stone.id),
           gungnir:!!aiming.charge};
     }
   }
@@ -5581,7 +5708,7 @@ function applyTelepathyAim(msg, sender){
   var clean = {kind:a.kind, stoneId:stone.id, tRecv:performance.now(),
                skillId:typeof a.skillId === "string" ? a.skillId : null,
                odm:!!a.odm, burst:!!a.burst, chain:!!a.chain,
-               slow:!!a.slow,
+               slow:!!a.slow, death:!!a.death,
                gungnir:!!a.gungnir,
                ux:0, uy:0, power:0, path:null};
   if (a.kind === "aim"){
@@ -5604,6 +5731,696 @@ function applyTelepathyAim(msg, sender){
     if (clean.path.length < 2) return;
   } else if (a.kind !== "select") return;
   telepathyRemoteAim = clean;
+}
+
+
+/* ================= 死亡遊戯 / あべこべ / 宿儺の器 =================
+   死亡遊戯: choose a stone and flick it any way you like — the
+   stone bends its path and always strikes the enemy nearest to
+   the flicked direction (smallest angle, then closest). Pull
+   strength alone sets how hard the hit lands. Fried enemies are
+   never targeted, a fried stone cannot carry it, and while
+   カキフライ has sealed the side it cannot be armed at all. An
+   ATフィールド target spends its barrier and bounces the stone
+   off, exactly as a normal hit. The target id travels with the
+   online shot, so both terminals hunt the same stone.
+   あべこべ: a switch, flipped freely on your own turn without
+   spending it, off at the start of every round. While on, every
+   enemy attack against your stones inverts: the stronger the
+   blow the weaker it lands, the weaker the blow the harder it
+   launches. Your own flicks and ally collisions never invert,
+   fried stones feel nothing, and a sealed side cannot switch on.
+   宿儺の器: three cursed red fingers appear at random spots
+   (no collision — stones pass over them). Only the owner's
+   non-fried stones collect them; at the end of the turn the
+   third is taken, 伏魔御厨子 opens and twenty slashes tear
+   across the board, knocking back every stone they touch
+   except the collector. Fried stones are untouched, an
+   ATフィールド spends itself to refuse one slash. Finger
+   spots and the shrine seed travel online, so the collection
+   and every slash land identically on both terminals. */
+function abekobeActive(color){
+  return !!color && !!abekobeOn[color] &&
+         hasSkill(color, "abekobe") && !kakiSealed[color];
+}
+function abekobeInvertSpeed(inSpeed){
+  var v = Math.max(30, inSpeed || 0);
+  return Math.max(175, Math.min(1250, 302500 / v));
+}
+function abekobePop(x, y, text){
+  abekobeFx.push({x:x, y:y, t0:performance.now(), text:text});
+  if (abekobeFx.length > 5) abekobeFx.shift();
+}
+/* one enemy blow landing on a stone: inverted while あべこべ is
+   on, untouched for allies, fried stones and the holder's own
+   attacks. Returns the knockback speed that actually lands. */
+function abekobeImpulse(victim, attackerColor, speed){
+  if (!victim || victim.kaki || attackerColor === victim.color ||
+      !abekobeActive(victim.color)) return speed;
+  var out = abekobeInvertSpeed(speed);
+  if (Math.abs(out - speed) > 60)
+    abekobePop(victim.x, victim.y, "あべこべ！");
+  return out;
+}
+function abekobeSound(on){
+  if (!soundOn) return;
+  var ac = audio(); if (!ac) return;
+  var t = ac.currentTime;
+  [on ? 520 : 880, on ? 880 : 520].forEach(function(fr, i){
+    var o = ac.createOscillator(), g = ac.createGain();
+    o.type = "triangle";
+    o.frequency.setValueAtTime(fr, t + i * 0.09);
+    g.gain.setValueAtTime(0.0001, t + i * 0.09);
+    g.gain.exponentialRampToValueAtTime(0.16, t + i * 0.09 + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.09 + 0.16);
+    o.connect(g); g.connect(masterGain);
+    o.start(t + i * 0.09); o.stop(t + i * 0.09 + 0.2);
+  });
+}
+function setAbekobe(color, on, send){
+  if (!hasSkill(color, "abekobe")) return false;
+  on = !!on;
+  if (on && kakiSealed[color]) return false; // sealed: cannot switch on
+  if (abekobeOn[color] === on) return true;
+  abekobeOn[color] = on;
+  abekobeSound(on);
+  var mine = stones.filter(function(st){
+    return st.alive && st.color === color;
+  });
+  if (mine.length){
+    var cx = 0, cy = 0;
+    mine.forEach(function(st){ cx += st.x; cy += st.y; });
+    abekobePop(cx / mine.length, cy / mine.length,
+               on ? "あべこべ ON" : "あべこべ OFF");
+  }
+  if (send && isOnline() && conn && conn.open)
+    conn.send({type:"abekobe", round:roundNum,
+               shots:shotsTaken[color], on:on});
+  updateStatus();
+  return true;
+}
+function deathSound(hit){
+  if (!soundOn) return;
+  var ac = audio(); if (!ac) return;
+  var t = ac.currentTime;
+  var freqs = hit ? [1560, 1040, 620] : [1180, 1560];
+  freqs.forEach(function(fr, i){
+    var o = ac.createOscillator(), g = ac.createGain();
+    o.type = "square";
+    o.frequency.setValueAtTime(fr, t + i * 0.07);
+    g.gain.setValueAtTime(0.0001, t + i * 0.07);
+    g.gain.exponentialRampToValueAtTime(0.07, t + i * 0.07 + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.07 + 0.09);
+    o.connect(g); g.connect(masterGain);
+    o.start(t + i * 0.07); o.stop(t + i * 0.07 + 0.12);
+  });
+}
+/* the enemy nearest to the flicked direction: smallest angle
+   from the shot line first, closest stone breaks ties */
+function deathTarget(stone, ux, uy){
+  var best = null, bestScore = Infinity;
+  stones.forEach(function(o){
+    if (!o.alive || o.color === stone.color || o.kaki || o.driving)
+      return;
+    var dx = o.x - stone.x, dy = o.y - stone.y;
+    var d = Math.hypot(dx, dy);
+    var score = d < 1 ? -1
+      : Math.acos(Math.max(-1, Math.min(1, (dx * ux + dy * uy) / d))) * 10000 + d;
+    if (score < bestScore){ bestScore = score; best = o; }
+  });
+  return best;
+}
+function deathTravelSpeed(speed){
+  return Math.max(430, Math.min(1250, speed));
+}
+function deathHitSpeed(speed){
+  return Math.max(240, Math.min(1350, speed));
+}
+/* steer one velocity toward the target, bending harder the
+   longer the hunt lasts, and shy away from the fall line (the
+   crater rim included) so the curve stays on the board */
+function deathSteer(x, y, vx, vy, target, dt, age){
+  var dx = target.x - x, dy = target.y - y;
+  var dist = Math.hypot(dx, dy) || 1;
+  var desX = dx / dist, desY = dy / dist;
+  var edge = fieldEdgeDist(x, y);
+  if (edge < 210){
+    var n = fieldNormalAt(x, y);
+    var w = (210 - Math.max(-60, edge)) / 210 * 0.95;
+    if (dist < 240) w *= dist / 240; // the prey stands at the edge: go get it
+    desX -= n.x * w; desY -= n.y * w;
+    var dl = Math.hypot(desX, desY) || 1;
+    desX /= dl; desY /= dl;
+  }
+  var speed = Math.hypot(vx, vy) || 1;
+  var cur = Math.atan2(vy, vx), des = Math.atan2(desY, desX);
+  var diff = Math.atan2(Math.sin(des - cur), Math.cos(des - cur));
+  var turnRate = Math.max(3.4, Math.min(9, 3600 / Math.max(240, speed)));
+  if (age > 2.2) turnRate *= 1.9;
+  var turn = age > 4 ? diff
+    : Math.max(-turnRate * dt, Math.min(turnRate * dt, diff));
+  var ang = cur + turn;
+  return {vx:Math.cos(ang) * speed, vy:Math.sin(ang) * speed};
+}
+/* the exact curve the guide promises: same steering, same edge
+   shy, same clamp the live stone flies */
+function deathGuidePoints(stone, ux, uy, speed, target){
+  var travel = deathTravelSpeed(speed);
+  var x = stone.x, y = stone.y;
+  var vx = ux * travel, vy = uy * travel;
+  var pts = [{x:x, y:y}];
+  var dt = 1 / 90, contact = (stone.r || R) + (target.r || R);
+  for (var i = 0; i < 420; i++){
+    var st = deathSteer(x, y, vx, vy, target, dt, i * dt);
+    vx = st.vx; vy = st.vy;
+    x += vx * dt; y += vy * dt;
+    if (fieldOutside(x, y)){
+      var c = clampToField(x, y, 2);
+      x = c.x; y = c.y;
+      var n = fieldNormalAt(x, y);
+      var vn = vx * n.x + vy * n.y;
+      if (vn > 0){ vx -= 1.6 * vn * n.x; vy -= 1.6 * vn * n.y; }
+      var sp = Math.hypot(vx, vy) || 1;
+      vx *= travel / sp; vy *= travel / sp;
+    }
+    pts.push({x:x, y:y});
+    if (Math.hypot(target.x - x, target.y - y) <= contact + 4) break;
+  }
+  return pts;
+}
+function drawDeathCrosshair(o, t, pink){
+  var pulse = reducedMotion ? 0 : Math.sin(t / 160) * 4;
+  var rr = (o.r || R) + 20 + pulse;
+  ctx.beginPath(); ctx.arc(o.x, o.y, rr, 0, 6.29);
+  ctx.strokeStyle = pink ? "rgba(217,70,239,.95)" : "rgba(217,53,44,.95)";
+  ctx.lineWidth = 5.5; ctx.stroke();
+  ctx.beginPath(); ctx.arc(o.x, o.y, rr - 11, 0, 6.29);
+  ctx.strokeStyle = pink ? "rgba(134,25,143,.9)" : "rgba(127,29,29,.9)";
+  ctx.lineWidth = 3.4;
+  ctx.setLineDash([8, 7]);
+  ctx.lineDashOffset = reducedMotion ? 0 : -t / 24;
+  ctx.stroke(); ctx.setLineDash([]);
+  ctx.beginPath();
+  [[0,-1],[0,1],[-1,0],[1,0]].forEach(function(d){
+    ctx.moveTo(o.x + d[0] * (rr + 4), o.y + d[1] * (rr + 4));
+    ctx.lineTo(o.x + d[0] * (rr + 26), o.y + d[1] * (rr + 26));
+  });
+  ctx.strokeStyle = pink ? "rgba(217,70,239,.95)" : "rgba(217,53,44,.95)";
+  ctx.lineWidth = 6; ctx.lineCap = "round"; ctx.stroke();
+}
+function drawDeathCurve(stone, ux, uy, speed, target, t, pink){
+  if (!target) return;
+  var pts = deathGuidePoints(stone, ux, uy, speed, target);
+  [[13, "rgba(255,250,235,.55)"], [6, pink ? "rgba(217,70,239,.92)"
+                                            : "rgba(217,53,44,.92)"]]
+  .forEach(function(layer){
+    ctx.beginPath();
+    pts.forEach(function(pt, i){
+      if (i === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y);
+    });
+    ctx.strokeStyle = layer[1];
+    ctx.lineWidth = layer[0];
+    ctx.lineCap = "round"; ctx.lineJoin = "round";
+    if (layer[0] === 6){
+      ctx.setLineDash([18, 12]);
+      ctx.lineDashOffset = reducedMotion ? 0 : -t / 22;
+    }
+    ctx.stroke(); ctx.setLineDash([]);
+  });
+  drawDeathCrosshair(target, t, pink);
+  if (target.atfield && !target.kaki)
+    drawStoneBadge(target, "防ぐ", "#c85a10", 52);
+  else if (abekobeActive(target.color) && !target.kaki)
+    drawStoneBadge(target, "あべこべ！", "#0f766e", 52);
+  else
+    drawStoneBadge(target, "命中！", pink ? "#86198f" : "#b32318", 52);
+}
+/* ---- 宿儺の器 ---- */
+function sukunaRng(seed){
+  var a = (seed >>> 0) || 1;
+  return function(){
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    var t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function sukunaPlaceFingers(color, provided){
+  var out = [];
+  if (Array.isArray(provided)){
+    provided.slice(0, 3).forEach(function(f){
+      if (!f || typeof f.x !== "number" || typeof f.y !== "number" ||
+          !isFinite(f.x) || !isFinite(f.y)) return;
+      var c = clampToField(f.x, f.y, 70);
+      out.push({owner:color, x:c.x, y:c.y,
+                angle:(typeof f.angle === "number" && isFinite(f.angle))
+                  ? f.angle : 0, taken:false});
+    });
+    if (out.length === 3) return out;
+    out = [];
+  }
+  var guard = 0;
+  while (out.length < 3 && guard++ < 600){
+    var x = 120 + Math.random() * (BOARD_W - 240);
+    var y = 120 + Math.random() * (BOARD_H - 240);
+    if (!fieldContains(x, y, 95)) continue;
+    var clear = stones.every(function(st){
+      return !st.alive || Math.hypot(st.x - x, st.y - y) > 150;
+    }) && out.every(function(f){
+      return Math.hypot(f.x - x, f.y - y) > 300;
+    });
+    if (!clear && guard < 420) continue;
+    out.push({owner:color, x:x, y:y,
+              angle:Math.random() * Math.PI * 2, taken:false});
+  }
+  return out;
+}
+function sukunaSound(kind){
+  if (!soundOn) return;
+  var ac = audio(); if (!ac) return;
+  var t = ac.currentTime;
+  if (kind === "place"){
+    [196, 147, 98].forEach(function(fr, i){
+      var o = ac.createOscillator(), g = ac.createGain();
+      o.type = "sawtooth";
+      o.frequency.setValueAtTime(fr, t + i * 0.11);
+      g.gain.setValueAtTime(0.0001, t + i * 0.11);
+      g.gain.exponentialRampToValueAtTime(0.13, t + i * 0.11 + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.11 + 0.3);
+      o.connect(g); g.connect(masterGain);
+      o.start(t + i * 0.11); o.stop(t + i * 0.11 + 0.34);
+    });
+    return;
+  }
+  var o2 = ac.createOscillator(), g2 = ac.createGain();
+  o2.type = "triangle";
+  o2.frequency.setValueAtTime(kind === "third" ? 392 : 587, t);
+  o2.frequency.exponentialRampToValueAtTime(kind === "third" ? 98 : 294,
+                                             t + 0.32);
+  g2.gain.setValueAtTime(0.0001, t);
+  g2.gain.exponentialRampToValueAtTime(0.2, t + 0.03);
+  g2.gain.exponentialRampToValueAtTime(0.001, t + 0.4);
+  o2.connect(g2); g2.connect(masterGain);
+  o2.start(t); o2.stop(t + 0.44);
+}
+function activateSukuna(color, send, provided, seed){
+  if (phase !== "aim" || turn !== color || renseiState) return false;
+  if (kakiSealed[color]) return false;
+  if (skillUsesLeft(color, "sukuna") <= 0) return false;
+  var fingers = sukunaPlaceFingers(color, provided);
+  if (fingers.length < 3) return false;
+  skillUses[color].sukuna++;
+  skillSelect = null; aiming = null;
+  sukunaFingers = sukunaFingers.filter(function(f){
+    return f.owner !== color;
+  }).concat(fingers);
+  sukunaCollected[color] = 0;
+  sukunaSeed[color] = (typeof seed === "number" && isFinite(seed))
+    ? (seed >>> 0)
+    : Math.floor(Math.random() * 4294967296) >>> 0;
+  sukunaFx.push({x:BOARD_W / 2,
+                 y:color === "black" ? BOARD_H - 300 : 300,
+                 t0:performance.now(), text:"宿儺の指が現れた…", big:true});
+  if (sukunaFx.length > 5) sukunaFx.shift();
+  sukunaSound("place");
+  if (!reducedMotion)
+    shakeFx = {t0:performance.now(), mag:0.7, seed:Math.random() * 6.283};
+  if (send && isOnline() && conn && conn.open)
+    conn.send({type:"sukuna", round:roundNum, shots:shotsTaken[color],
+               seed:sukunaSeed[color],
+               fingers:fingers.map(function(f){
+                 return {x:Math.round(f.x), y:Math.round(f.y),
+                         angle:f.angle};
+               })});
+  updateStatus();
+  return true;
+}
+function checkSukunaFingers(){
+  if (!sukunaFingers.length) return;
+  if (phase === "draft" || phase === "rope" || phase === "over" ||
+      mode === "menu") return;
+  sukunaFingers.forEach(function(f){
+    if (f.taken) return;
+    var collector = null;
+    stones.forEach(function(st){
+      if (collector || !st.alive || st.color !== f.owner || st.kaki)
+        return;
+      if (Math.hypot(st.x - f.x, st.y - f.y) <= (st.r || R) + 38)
+        collector = st;
+    });
+    if (!collector) return;
+    f.taken = true;
+    sukunaCollected[f.owner] = Math.min(3,
+      (sukunaCollected[f.owner] || 0) + 1);
+    var n = sukunaCollected[f.owner];
+    sukunaFx.push({x:f.x, y:f.y, t0:performance.now(),
+                   text:n >= 3 ? "指を3本集めた！"
+                               : "指を回収！ " + n + "/3",
+                   big:n >= 3});
+    if (sukunaFx.length > 5) sukunaFx.shift();
+    sukunaSound(n >= 3 ? "third" : "collect");
+    if (n >= 3 && !sukunaPendingShrine)
+      sukunaPendingShrine = {color:f.owner, stoneId:collector.id};
+    updateStatus();
+  });
+}
+/* 伏魔御厨子: twenty slashes, planned from the shared seed so
+   both online terminals cut the board in exactly the same way */
+function startShrine(){
+  var pending = sukunaPendingShrine;
+  sukunaPendingShrine = null;
+  if (!pending) return false;
+  var rng = sukunaRng((sukunaSeed[pending.color] ^
+    Math.imul(roundNum + 1, 2654435761) ^
+    Math.imul(totalShots() + 1, 40503)) >>> 0);
+  var slashes = [];
+  for (var i = 0; i < 20; i++){
+    slashes.push({
+      angle:rng() * Math.PI,
+      offset:(rng() * 2 - 1) * 560,
+      power:520 + rng() * 280,
+      side:rng() < 0.5 ? -1 : 1,
+      fired:false, firedAt:0
+    });
+  }
+  shrineFx = {color:pending.color, stoneId:pending.stoneId,
+              t:0, slashes:slashes, t0:performance.now()};
+  phase = "shrine";
+  sukunaSound("third");
+  if (!reducedMotion)
+    shakeFx = {t0:performance.now(), mag:1.1, seed:Math.random() * 6.283};
+  try{ if (navigator.vibrate) navigator.vibrate([50, 40, 90]); }catch(e){}
+  updateStatus();
+  return true;
+}
+function applyShrineSlash(slash){
+  var collector = stoneById(shrineFx.stoneId);
+  var ux = Math.cos(slash.angle), uy = Math.sin(slash.angle);
+  var nx = -uy, ny = ux; // slash normal: the knockback direction
+  var cx = BOARD_W / 2 + nx * slash.offset;
+  var cy = BOARD_H / 2 + ny * slash.offset;
+  stones.forEach(function(st){
+    if (!st.alive || st.kaki || st.driving || st.airT > 0) return;
+    if (st.id === shrineFx.stoneId) return; // the collector is spared
+    var dx = st.x - cx, dy = st.y - cy;
+    var along = dx * ux + dy * uy;
+    var perp = dx * nx + dy * ny;
+    if (Math.abs(along) > 880 || Math.abs(perp) > (st.r || R) + 20)
+      return;
+    if (st.atfield){
+      triggerAtField(st); // the barrier refuses one slash
+      return;
+    }
+    var side = Math.abs(perp) > 6 ? (perp > 0 ? 1 : -1) : slash.side;
+    var imp = abekobeImpulse(st, shrineFx.color, slash.power) *
+              (st.slowed && st.color !== shrineFx.color ? 0.5 : 1);
+    hpHit(collector, st);
+    if (!st.alive) return;
+    st.vx += nx * side * imp;
+    st.vy += ny * side * imp;
+    var sp = Math.hypot(st.vx, st.vy);
+    if (sp > 1420){ st.vx *= 1420 / sp; st.vy *= 1420 / sp; }
+    st.spin = (st.spin || 0) + side * 4;
+    st.batLaunch = null;
+  });
+  clack(0.85, 0.9);
+}
+function updateShrine(dt){
+  if (!shrineFx){
+    if (phase === "shrine"){ phase = "moving"; updateStatus(); }
+    return;
+  }
+  shrineFx.t += dt;
+  var interval = reducedMotion ? 0.028 : 0.058;
+  shrineFx.slashes.forEach(function(slash, i){
+    if (!slash.fired && shrineFx.t >= 0.42 + i * interval){
+      slash.fired = true;
+      slash.firedAt = performance.now();
+      applyShrineSlash(slash);
+    }
+  });
+  if (shrineFx.t >= 0.42 + 20 * interval + 0.34){
+    shrineFx = null;
+    phase = "moving"; // knockbacks settle, then the turn ends
+    updateStatus();
+  }
+}
+function drawSukunaFinger(f, t){
+  var pulse = reducedMotion ? 0.5 : 0.5 + Math.sin(t / 280 + f.x) * 0.5;
+  ctx.save();
+  ctx.translate(f.x, f.y);
+  /* cursed aura + owner ring: black owner dark, white owner pale */
+  var glow = ctx.createRadialGradient(0, 0, 8, 0, 0, 74 + pulse * 14);
+  glow.addColorStop(0, "rgba(220,38,38,.42)");
+  glow.addColorStop(1, "rgba(220,38,38,0)");
+  ctx.beginPath(); ctx.arc(0, 0, 74 + pulse * 14, 0, 6.29);
+  ctx.fillStyle = glow; ctx.fill();
+  ctx.beginPath(); ctx.arc(0, 0, 52 + pulse * 4, 0, 6.29);
+  ctx.strokeStyle = f.owner === "black"
+    ? "rgba(30,20,24,.92)" : "rgba(255,250,235,.95)";
+  ctx.lineWidth = 5;
+  ctx.setLineDash([11, 8]);
+  ctx.lineDashOffset = reducedMotion ? 0 : -t / 30;
+  ctx.stroke(); ctx.setLineDash([]);
+  ctx.rotate(f.angle + (reducedMotion ? 0 : Math.sin(t / 700 + f.y) * 0.06));
+  /* the finger itself: long, red, segmented, black nail */
+  ctx.beginPath();
+  ctx.moveTo(-17, 46);
+  ctx.quadraticCurveTo(-20, -18, -13, -42);
+  ctx.quadraticCurveTo(-8, -56, 0, -56);
+  ctx.quadraticCurveTo(9, -56, 13, -42);
+  ctx.quadraticCurveTo(20, -16, 17, 46);
+  ctx.quadraticCurveTo(0, 54, -17, 46);
+  ctx.closePath();
+  var g = ctx.createLinearGradient(-18, 0, 18, 0);
+  g.addColorStop(0, "#7f1d1d");
+  g.addColorStop(0.45, "#dc2626");
+  g.addColorStop(1, "#991b1b");
+  ctx.fillStyle = g; ctx.fill();
+  ctx.strokeStyle = "#2b0d12"; ctx.lineWidth = 4; ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(-11, -34);
+  ctx.quadraticCurveTo(0, -50, 11, -34);
+  ctx.quadraticCurveTo(0, -27, -11, -34);
+  ctx.closePath();
+  ctx.fillStyle = "#17121c"; ctx.fill();
+  ctx.strokeStyle = "rgba(255,205,205,.55)"; ctx.lineWidth = 2.4;
+  ctx.stroke();
+  ctx.beginPath();
+  [-16, 2, 20, 36].forEach(function(yy){
+    ctx.moveTo(-16, yy);
+    ctx.quadraticCurveTo(0, yy + 6, 16, yy);
+  });
+  ctx.strokeStyle = "rgba(69,10,10,.85)"; ctx.lineWidth = 3.6;
+  ctx.stroke();
+  /* black curse marks crawling up the finger */
+  ctx.beginPath();
+  ctx.moveTo(-6, -8); ctx.lineTo(3, 2); ctx.lineTo(-5, 12);
+  ctx.moveTo(7, 16); ctx.lineTo(-2, 26); ctx.lineTo(6, 36);
+  ctx.strokeStyle = "#140a12"; ctx.lineWidth = 3.4;
+  ctx.lineCap = "round"; ctx.stroke();
+  ctx.restore();
+}
+function drawSukunaUnder(t){
+  sukunaFingers.forEach(function(f){
+    if (!f.taken) drawSukunaFinger(f, t);
+  });
+}
+function drawSukunaOver(t){
+  /* collect pops */
+  sukunaFx = sukunaFx.filter(function(fx){ return t - fx.t0 < 1150; });
+  sukunaFx.forEach(function(fx){
+    var prog = Math.min(1, (t - fx.t0) / 1150);
+    ctx.save();
+    ctx.globalAlpha = (prog < 0.72 ? 1 : 1 - (prog - 0.72) / 0.28) * 0.97;
+    ctx.beginPath(); ctx.arc(fx.x, fx.y, 30 + prog * 74, 0, 6.29);
+    ctx.strokeStyle = "#dc2626"; ctx.lineWidth = 7 - prog * 4; ctx.stroke();
+    ctx.beginPath(); ctx.arc(fx.x, fx.y, 18 + prog * 46, 0, 6.29);
+    ctx.strokeStyle = "#17121c"; ctx.lineWidth = 4; ctx.stroke();
+    var pop = reducedMotion ? 1 : 0.62 + Math.min(1, prog * 3) * 0.5;
+    ctx.translate(Math.max(250, Math.min(BOARD_W - 250, fx.x)),
+                  Math.max(60, Math.min(BOARD_H - 60,
+                    fx.y - viewSign() * (76 + prog * 26))));
+    if (viewFlipped()) ctx.rotate(Math.PI);
+    ctx.scale(pop, pop);
+    ctx.font = "900 " + (fx.big ? 60 : 48) +
+               "px 'M PLUS Rounded 1c',sans-serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.lineWidth = 10; ctx.strokeStyle = "rgba(24,8,14,.94)";
+    ctx.strokeText(fx.text, 0, 0);
+    ctx.fillStyle = "#fecaca";
+    ctx.fillText(fx.text, 0, 0);
+    ctx.restore();
+  });
+  if (!shrineFx) return;
+  var age = shrineFx.t;
+  var fadeIn = Math.min(1, age / 0.32);
+  ctx.save();
+  /* the domain: the board darkens under a black-red sky */
+  ctx.globalAlpha = 0.52 * fadeIn;
+  ctx.fillStyle = "#12060d";
+  ctx.fillRect(-80, -80, BOARD_W + 160, BOARD_H + 160);
+  ctx.globalAlpha = 1;
+  var cx = BOARD_W / 2, cy = BOARD_H / 2;
+  /* black curse-mark rings turning behind the shrine */
+  [560, 430, 305].forEach(function(rr, ri){
+    ctx.beginPath(); ctx.arc(cx, cy, rr, 0, 6.29);
+    ctx.strokeStyle = ri === 1 ? "rgba(220,38,38,.55)"
+                               : "rgba(10,6,12,.8)";
+    ctx.lineWidth = ri === 1 ? 5 : 10;
+    ctx.setLineDash([26, 18]);
+    ctx.lineDashOffset = reducedMotion ? 0
+      : (ri % 2 ? 1 : -1) * t / (26 + ri * 14);
+    ctx.stroke(); ctx.setLineDash([]);
+  });
+  /* the shrine silhouette: horned roof, pillars, hanging mouth */
+  ctx.save();
+  ctx.translate(cx, cy - viewSign() * 430);
+  if (viewFlipped()) ctx.rotate(Math.PI);
+  ctx.globalAlpha = 0.92 * fadeIn;
+  ctx.fillStyle = "#170a12";
+  ctx.strokeStyle = "rgba(248,113,113,.75)";
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(-330, -60);
+  ctx.quadraticCurveTo(-180, -150, 0, -118);
+  ctx.quadraticCurveTo(180, -150, 330, -60);
+  ctx.quadraticCurveTo(210, -88, 150, -52);
+  ctx.lineTo(150, 130); ctx.lineTo(96, 130); ctx.lineTo(96, -30);
+  ctx.lineTo(-96, -30); ctx.lineTo(-96, 130); ctx.lineTo(-150, 130);
+  ctx.lineTo(-150, -52);
+  ctx.quadraticCurveTo(-210, -88, -330, -60);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  /* horns */
+  ctx.beginPath();
+  ctx.moveTo(-300, -72); ctx.quadraticCurveTo(-368, -150, -330, -196);
+  ctx.quadraticCurveTo(-292, -140, -238, -96);
+  ctx.moveTo(300, -72); ctx.quadraticCurveTo(368, -150, 330, -196);
+  ctx.quadraticCurveTo(292, -140, 238, -96);
+  ctx.strokeStyle = "#170a12"; ctx.lineWidth = 30;
+  ctx.lineCap = "round"; ctx.stroke();
+  /* the mouth in the dark, teeth and all */
+  ctx.beginPath();
+  ctx.ellipse(0, 34, 74, 40, 0, 0, 6.29);
+  ctx.fillStyle = "#2b0d16"; ctx.fill();
+  ctx.strokeStyle = "rgba(254,202,202,.85)"; ctx.lineWidth = 3.4;
+  ctx.stroke();
+  ctx.fillStyle = "#f8e8d8";
+  for (var ti = -3; ti <= 3; ti++){
+    ctx.beginPath();
+    ctx.moveTo(ti * 19 - 8, 8);
+    ctx.lineTo(ti * 19 + 8, 8);
+    ctx.lineTo(ti * 19, 34);
+    ctx.closePath(); ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(ti * 19 - 8, 60);
+    ctx.lineTo(ti * 19 + 8, 60);
+    ctx.lineTo(ti * 19, 38);
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+  /* the twenty slashes themselves: white-hot lines, red wake */
+  shrineFx.slashes.forEach(function(slash){
+    if (!slash.fired) return;
+    var sAge = (t - slash.firedAt) / 1000;
+    if (sAge > 0.34) return;
+    var alpha = Math.max(0, 1 - sAge / 0.34);
+    var ux = Math.cos(slash.angle), uy = Math.sin(slash.angle);
+    var nx = -uy, ny = ux;
+    var sx = cx + nx * slash.offset, sy = cy + ny * slash.offset;
+    [[17, "rgba(220,38,38," + (0.5 * alpha) + ")"],
+     [7, "rgba(255,120,110," + (0.85 * alpha) + ")"],
+     [3, "rgba(255,250,240," + alpha + ")"]].forEach(function(layer){
+      ctx.beginPath();
+      ctx.moveTo(sx - ux * 900, sy - uy * 900);
+      ctx.lineTo(sx + ux * 900, sy + uy * 900);
+      ctx.strokeStyle = layer[1];
+      ctx.lineWidth = layer[0];
+      ctx.lineCap = "round";
+      ctx.stroke();
+    });
+  });
+  /* domain name */
+  var pop2 = reducedMotion ? 1 : 0.7 + Math.min(1, age * 2.4) * 0.42;
+  ctx.save();
+  ctx.globalAlpha = fadeIn;
+  ctx.translate(cx, cy + viewSign() * 470);
+  if (viewFlipped()) ctx.rotate(Math.PI);
+  ctx.scale(pop2, pop2);
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.font = "900 44px 'M PLUS Rounded 1c',sans-serif";
+  ctx.lineWidth = 9; ctx.strokeStyle = "rgba(18,6,13,.95)";
+  ctx.strokeText("領域展開", 0, -58);
+  ctx.fillStyle = "#fca5a5";
+  ctx.fillText("領域展開", 0, -58);
+  ctx.font = "900 92px 'M PLUS Rounded 1c',sans-serif";
+  ctx.lineWidth = 14;
+  ctx.strokeText("伏魔御厨子", 0, 26);
+  ctx.fillStyle = "#fff1f2";
+  ctx.fillText("伏魔御厨子", 0, 26);
+  ctx.restore();
+  ctx.restore();
+}
+function drawDeathOver(t){
+  if (deathShot){
+    var stone = stoneById(deathShot.stoneId);
+    var target = stoneById(deathShot.targetId);
+    if (stone && stone.alive && deathShot.trail.length > 1){
+      ctx.beginPath();
+      deathShot.trail.forEach(function(pt, i){
+        if (i === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y);
+      });
+      ctx.strokeStyle = "rgba(217,53,44,.55)";
+      ctx.lineWidth = 7; ctx.lineCap = "round"; ctx.lineJoin = "round";
+      ctx.stroke();
+    }
+    if (target && target.alive && !tobariHidden(target))
+      drawDeathCrosshair(target, t, false);
+  }
+  deathFx = deathFx.filter(function(fx){ return t - fx.t0 < 900; });
+  deathFx.forEach(function(fx){
+    var prog = Math.min(1, (t - fx.t0) / 900);
+    ctx.save();
+    ctx.globalAlpha = (prog < 0.7 ? 1 : 1 - (prog - 0.7) / 0.3) * 0.97;
+    ctx.beginPath(); ctx.arc(fx.x, fx.y, 26 + prog * 62, 0, 6.29);
+    ctx.strokeStyle = "#d9352c"; ctx.lineWidth = 6 - prog * 3; ctx.stroke();
+    var pop = reducedMotion ? 1 : 0.62 + Math.min(1, prog * 3) * 0.5;
+    ctx.translate(Math.max(230, Math.min(BOARD_W - 230, fx.x)),
+                  Math.max(56, Math.min(BOARD_H - 56,
+                    fx.y - viewSign() * (72 + prog * 24))));
+    if (viewFlipped()) ctx.rotate(Math.PI);
+    ctx.scale(pop, pop);
+    ctx.font = "900 56px 'M PLUS Rounded 1c',sans-serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.lineWidth = 10; ctx.strokeStyle = "rgba(70,10,10,.92)";
+    ctx.strokeText(fx.text, 0, 0);
+    ctx.fillStyle = "#ffe4e0";
+    ctx.fillText(fx.text, 0, 0);
+    ctx.restore();
+  });
+  abekobeFx = abekobeFx.filter(function(fx){ return t - fx.t0 < 950; });
+  abekobeFx.forEach(function(fx){
+    var prog = Math.min(1, (t - fx.t0) / 950);
+    ctx.save();
+    ctx.globalAlpha = (prog < 0.7 ? 1 : 1 - (prog - 0.7) / 0.3) * 0.97;
+    ctx.beginPath(); ctx.arc(fx.x, fx.y, 24 + prog * 56, 0, 6.29);
+    ctx.strokeStyle = "#0d9488"; ctx.lineWidth = 6 - prog * 3; ctx.stroke();
+    ctx.beginPath(); ctx.arc(fx.x, fx.y, 15 + prog * 38, 0, 6.29);
+    ctx.strokeStyle = "#7c3aed"; ctx.lineWidth = 4; ctx.stroke();
+    var pop = reducedMotion ? 1 : 0.62 + Math.min(1, prog * 3) * 0.5;
+    ctx.translate(Math.max(230, Math.min(BOARD_W - 230, fx.x)),
+                  Math.max(56, Math.min(BOARD_H - 56,
+                    fx.y - viewSign() * (70 + prog * 22))));
+    if (viewFlipped()) ctx.rotate(Math.PI);
+    ctx.scale(pop, pop);
+    ctx.font = "900 50px 'M PLUS Rounded 1c',sans-serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.lineWidth = 10; ctx.strokeStyle = "rgba(8,47,46,.92)";
+    ctx.strokeText(fx.text, 0, 0);
+    ctx.fillStyle = "#ccfbf1";
+    ctx.fillText(fx.text, 0, 0);
+    ctx.restore();
+  });
 }
 
 /* ノロノロビーム: once per round, choose an ally and flick it;
@@ -6044,6 +6861,13 @@ function resetStones(){
   demeFx = null; cpuDemePreview = null;
   kaguyaFx = null; benFx = null; fieldShape = "square";
   tobari = null; tobariFx = null;
+  deathArmed = null; deathShot = null; deathFx = [];
+  abekobeOn = {black:false, white:false}; // あべこべ starts off every round
+  abekobeFx = []; abekobePairs = {};
+  sukunaFingers = []; sukunaCollected = {black:0, white:0};
+  sukunaSeed = {black:0, white:0};
+  sukunaPendingShrine = null; shrineFx = null; sukunaFx = [];
+  cpuAbekobeKey = "";
   kakiSealed = {black:false, white:false};
   telepathyRemoteAim = null;
   telepathyCharge = {black:null, white:null};
@@ -6211,7 +7035,8 @@ function applyBurstBlast(stone, bux, buy){
   burstVictims(stone, bux, buy).forEach(function(o){
     var dx = o.x - stone.x, dy = o.y - stone.y;
     var side = dx * -buy + dy * bux; // signed offset from the line
-    var power = 1080 / Math.pow(Math.max(0.12, o.mass || 1), 0.35) *
+    var power = abekobeImpulse(o, stone.color,
+                  1080 / Math.pow(Math.max(0.12, o.mass || 1), 0.35)) *
                 (o.slowed && o.color !== stone.color ? 0.5 : 1);
     /* HP: the beam itself is a hit on every stone it catches,
        ally or enemy (first time only attaches) */
@@ -7809,6 +8634,7 @@ function drawStone(s, t){
        (!odmArmed || odmArmed.stoneId === s.id) &&
        (!chainArmed || chainArmed.stoneId === s.id) &&
        (!slowArmed || slowArmed.stoneId === s.id) &&
+       (!deathArmed || deathArmed.stoneId === s.id) &&
        (!renseiState || renseiState.stoneId === s.id)) ||
       ropeSelectable || skillSelectable){
     var pr = (s.r || R) + 9 + Math.sin(t / 340) * 3.5;
@@ -7979,6 +8805,34 @@ function drawSkillMarks(t){
     ctx.lineDashOffset = reducedMotion ? 0 : -t / 30;
     ctx.stroke(); ctx.setLineDash([]);
     drawStoneBadge(s, "鎖", "#334155", 44);
+  }
+  if (deathArmed && deathArmed.stoneId === s.id && s.alive && !s.kaki){
+    drawDeathCrosshair(s, t, false);
+    drawStoneBadge(s, "死亡遊戯", "#b32318", 52);
+  }
+  if (abekobeActive(s.color) && !s.kaki){
+    /* あべこべ live on every holder stone: teal/violet counter
+       arrows circling the stone, badge overhead */
+    var abr = (s.r || R) + 12;
+    var a0 = reducedMotion ? 0.6 : t / 420;
+    [[a0, "#0d9488"], [a0 + Math.PI, "#7c3aed"]].forEach(function(pair){
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, abr, pair[0], pair[0] + 2.1);
+      ctx.strokeStyle = pair[1]; ctx.lineWidth = 5;
+      ctx.lineCap = "round"; ctx.stroke();
+      var ea = pair[0] + 2.1;
+      var ex = s.x + Math.cos(ea) * abr, ey = s.y + Math.sin(ea) * abr;
+      var ta = ea + Math.PI / 2;
+      ctx.beginPath();
+      ctx.moveTo(ex + Math.cos(ta) * 15, ey + Math.sin(ta) * 15);
+      ctx.lineTo(ex - Math.cos(ta - 0.55) * 13,
+                 ey - Math.sin(ta - 0.55) * 13);
+      ctx.lineTo(ex - Math.cos(ta + 0.55) * 13,
+                 ey - Math.sin(ta + 0.55) * 13);
+      ctx.closePath();
+      ctx.fillStyle = pair[1]; ctx.fill();
+    });
+    drawStoneBadge(s, "あべこべ", "#0f766e", 46);
   }
   if (slowArmed && slowArmed.stoneId === s.id && s.alive && !s.kaki){
     var slr = (s.r || R) + 12 + (reducedMotion ? 0 : Math.sin(t / 240) * 3);
@@ -9345,7 +10199,31 @@ function drawAim(t){
       else drawStoneBadge(o, "ノロノロ", "#be185d", 44);
     });
   }
-  if (!odmGuide){
+  var deathGuide = !!(deathArmed && deathArmed.color === s.color &&
+                      deathArmed.stoneId === s.id && !s.kaki &&
+                      len >= MIN_PULL);
+  if (deathGuide){
+    /* 死亡遊戯: the bending curve to the locked target, exactly
+       as it will fly; the jet exhaust still blasts allies behind */
+    var dSpd = pullSpeed(eff, s.color, s);
+    var dOrigin = s, dLaunch = dSpd;
+    if (hasSkill(s.color, "ryu") && !s.kaki){
+      var dGeo = ryuGeometry(s, ux, uy, dSpd);
+      dOrigin = {id:s.id, x:dGeo.exitX, y:dGeo.exitY, r:s.r,
+                 color:s.color};
+      dLaunch = ryuLaunchSpeed(dSpd);
+      ctx.beginPath(); ctx.arc(dGeo.cx, dGeo.cy, dGeo.radius, 0, 6.29);
+      ctx.strokeStyle = "rgba(217,53,44,.65)"; ctx.lineWidth = 4;
+      ctx.setLineDash([16, 11]);
+      ctx.lineDashOffset = reducedMotion ? 0 : -(t || 0) / 26;
+      ctx.stroke(); ctx.setLineDash([]);
+    }
+    var dTarget = deathTarget(dOrigin, ux, uy);
+    if (dTarget && !tobariHidden(dTarget))
+      drawDeathCurve(dOrigin, ux, uy, dLaunch, dTarget, t || 0, false);
+    drawJetVictims({stone:s, ux:ux, uy:uy, len:len, eff:eff}, t || 0);
+  }
+  if (!odmGuide && !deathGuide){
   // trajectory: predicted slide under wood friction, ending at the
   // first stone it would meet (or where it would stop)
   var spd = pullSpeed(eff, s.color, s);
@@ -9455,6 +10333,10 @@ function drawAim(t){
       var ma = s.mass || 1, mb = o.mass || 1;
       var imp = (1 + rest) * vn / (1 / ma + 1 / mb);
       var targetSpd = imp / mb;
+      /* あべこべ: the guide promises the inverted knockback too */
+      if (o.color !== s.color && !o.kaki && !o.atfield &&
+          abekobeActive(o.color) && vn > 30)
+        targetSpd *= abekobeInvertSpeed(vn) / vn;
       var targetSlide = targetSpd * targetSpd /
         (2 * FRICTION_DECEL * frictionMul(o.color, o));
       var ex = o.x + nx * targetSlide, ey = o.y + ny * targetSlide;
@@ -10781,6 +11663,7 @@ function render(t){
     ctx.setTransform(scaleX, 0, 0, scaleY, shakeX * dpr, shakeY * dpr);
   drawBoard(t);
   drawNaruZones(t);
+  drawSukunaUnder(t); // cursed fingers lie on the board, no collision
   // jet guide wash + plume sit under the stones
   var aimNow = currentAim();
   if (aimNow) drawJetZone(aimNow, t);
@@ -10839,6 +11722,8 @@ function render(t){
   drawKaguyaFx(t);
   drawBenFx(t);
   drawTobariFx(t);
+  drawDeathOver(t);
+  drawSukunaOver(t);
   // 成る: ring burst and a popping 成 where a stone just flipped
   naruFx = naruFx.filter(function(fx){ return t - fx.t0 < 780; });
   naruFx.forEach(function(fx){
@@ -10946,6 +11831,51 @@ function dragRopePartners(axisStone){
   }
   if (dragged){ clack(0.7); updateStatus(); }
 }
+/* 死亡遊戯 in flight: steer the stone onto its locked target
+   every step, holding the travel speed until the last moment,
+   when the pull's own speed takes over for the hit itself */
+function updateDeathShot(dt){
+  if (!deathShot) return;
+  var stone = stoneById(deathShot.stoneId);
+  if (!stone || !stone.alive || stone.kaki){ deathShot = null; return; }
+  var target = stoneById(deathShot.targetId);
+  if (!target || !target.alive || target.kaki || target.driving){
+    var spd0 = Math.hypot(stone.vx, stone.vy);
+    target = spd0 > 1
+      ? deathTarget(stone, stone.vx / spd0, stone.vy / spd0) : null;
+    if (!target){ deathShot = null; return; }
+    deathShot.targetId = target.id;
+  }
+  if (isRyuOrbiting(stone)) return; // dance first, hunt after launch
+  deathShot.age += dt;
+  var last = deathShot.trail[deathShot.trail.length - 1];
+  if (!last || Math.hypot(stone.x - last.x, stone.y - last.y) > 24){
+    deathShot.trail.push({x:stone.x, y:stone.y});
+    if (deathShot.trail.length > 90) deathShot.trail.shift();
+  }
+  var dx = target.x - stone.x, dy = target.y - stone.y;
+  var dist = Math.hypot(dx, dy) || 1;
+  var contact = (stone.r || R) + (target.r || R);
+  if (dist <= contact + 48){
+    /* final approach: dead at the target, at the pull's speed */
+    stone.vx = dx / dist * deathShot.hitSpeed;
+    stone.vy = dy / dist * deathShot.hitSpeed;
+    return;
+  }
+  var cur = Math.hypot(stone.vx, stone.vy);
+  if (cur < 1){
+    stone.vx = dx / dist * deathShot.travelSpeed;
+    stone.vy = dy / dist * deathShot.travelSpeed;
+    return;
+  }
+  var st = deathSteer(stone.x, stone.y, stone.vx, stone.vy,
+                      target, dt, deathShot.age);
+  var want = dist <= contact + 150 ? deathShot.hitSpeed
+                                   : deathShot.travelSpeed;
+  var sp = Math.hypot(st.vx, st.vy) || 1;
+  stone.vx = st.vx / sp * want;
+  stone.vy = st.vy / sp * want;
+}
 function stepPhysics(dt){
   physicsStep++;
   /* グングニル: the spiral drill flies dead straight and its one
@@ -11010,6 +11940,7 @@ function stepPhysics(dt){
      edge-checked below, so a loop off the board drops it
      mid-dance */
   updateRyuOrbit(dt);
+  updateDeathShot(dt);
   /* 100均の紐: once the rope is taut it hauls the partner back
      toward the anchor stone. The anchor itself is not dragged. */
   ropes.forEach(function(rope){
@@ -11021,6 +11952,7 @@ function stepPhysics(dt){
     if (axis.kaki || partner.kaki) return; // fried: the rope no longer helps
     if (axis.driving || partner.driving) return;
     if (isOdmStone(axis) || isOdmStone(partner)) return;
+    if (deathShot && partner.id === deathShot.stoneId) return;
     if (isRyuOrbiting(axis) || isRyuOrbiting(partner)) return;
     if (axis.airT > 0 || partner.airT > 0) return; // flying over the rope
     if (isSkewered(partner)) return; // riding the spear: the shaft wins
@@ -11101,6 +12033,19 @@ function stepPhysics(dt){
       if (Math.abs(s.spin) < 0.02) s.spin = 0;
     }
     if (fieldOutside(s.x, s.y)){
+      /* 死亡遊戯: the hunting stone never falls mid-hunt — it
+         clings to the fall line and curves back in after its prey */
+      if (deathShot && s.id === deathShot.stoneId){
+        var dc = clampToField(s.x, s.y, 2);
+        s.x = dc.x; s.y = dc.y;
+        var dn = fieldNormalAt(s.x, s.y);
+        var dvn = s.vx * dn.x + s.vy * dn.y;
+        if (dvn > 0){
+          s.vx -= 1.6 * dvn * dn.x;
+          s.vy -= 1.6 * dvn * dn.y;
+        }
+        return;
+      }
       /* 律する小指の鎖: a chained stone that reaches the fall
          line is never pulled back in by its links — it falls,
          and everyone connected to it is dragged off with it
@@ -11223,14 +12168,37 @@ function stepPhysics(dt){
          separates and hits again in the same turn counts again. */
       var pairKey = a.id + "|" + b.id;
       var sepDist = min + HP_SEP;
-      if (d2 >= sepDist * sepDist){ delete hpPairs[pairKey]; continue; }
+      if (d2 >= sepDist * sepDist){
+        delete hpPairs[pairKey]; delete abekobePairs[pairKey]; continue;
+      }
       if (d2 >= min * min || d2 === 0) continue;
       if (a.airT > 0 || b.airT > 0){ // home-run flight passes over
-        delete hpPairs[pairKey]; continue;
+        delete hpPairs[pairKey]; delete abekobePairs[pairKey]; continue;
       }
       if (isRyuOrbiting(a) || isRyuOrbiting(b)){
-        delete hpPairs[pairKey]; // mid-dance ghost: hits nothing
-        continue;
+        delete hpPairs[pairKey]; delete abekobePairs[pairKey];
+        continue; // mid-dance ghost: hits nothing
+      }
+      /* 死亡遊戯: the hunting stone passes through every stone
+         except its locked target, which it strikes normally —
+         ATフィールド and all */
+      if (deathShot &&
+          (a.id === deathShot.stoneId || b.id === deathShot.stoneId)){
+        var deathOther = a.id === deathShot.stoneId ? b : a;
+        if (deathOther.id !== deathShot.targetId){
+          delete hpPairs[pairKey]; delete abekobePairs[pairKey];
+          continue;
+        }
+        var deathStone = a.id === deathShot.stoneId ? a : b;
+        var dApproach = deathStone === a ? a.vx * nx + a.vy * ny
+                                         : -(b.vx * nx + b.vy * ny);
+        if (dApproach > 0){
+          deathFx.push({x:deathOther.x, y:deathOther.y,
+                        t0:performance.now(), text:"命中！"});
+          if (deathFx.length > 4) deathFx.shift();
+          deathSound(true);
+          deathShot = null; // the hit lands as a normal collision
+        }
       }
       var hpNewContact = !hpPairs[pairKey];
       hpPairs[pairKey] = true;
@@ -11305,8 +12273,40 @@ function stepPhysics(dt){
                      vn < 0 && aApproach > 0.5);
       if (aWall) triggerAtField(a);
       if (bWall) triggerAtField(b);
-      var ima = (aWall || aSpear) ? 0 : 1 / ma,
-          imb = (bWall || bSpear) ? 0 : 1 / mb;
+      /* あべこべ: an enemy blow landing on a holder's stone
+         inverts on first contact — strong lands weak, weak
+         launches hard. For the rest of that contact the holder
+         stone stands like a wall, so a strong charge cannot
+         keep pushing through after its one inverted hit. Ally
+         collisions and the holder's own charge never invert,
+         and an ATフィールド contact is the barrier's business. */
+      var abStored = abekobePairs[pairKey] || null;
+      var abAFactor = 0, abBFactor = 0, abAWall = false, abBWall = false;
+      if (!aWall && a.color !== b.color && !a.kaki &&
+          abekobeActive(a.color) && bApproach > 30 &&
+          bApproach > aApproach + 15){
+        if (hpNewContact)
+          abAFactor = Math.max(0.08, Math.min(8,
+            abekobeInvertSpeed(bApproach) / bApproach));
+        else if (abStored && abStored.a) abAWall = true;
+      }
+      if (!bWall && b.color !== a.color && !b.kaki &&
+          abekobeActive(b.color) && aApproach > 30 &&
+          aApproach > bApproach + 15){
+        if (hpNewContact)
+          abBFactor = Math.max(0.08, Math.min(8,
+            abekobeInvertSpeed(aApproach) / aApproach));
+        else if (abStored && abStored.b) abBWall = true;
+      }
+      if (hpNewContact && (abAFactor || abBFactor)){
+        abekobePairs[pairKey] = {a:abAFactor, b:abBFactor};
+        if (Math.abs(abAFactor - 1) > 0.3 && abAFactor)
+          abekobePop(a.x, a.y, "あべこべ！");
+        if (Math.abs(abBFactor - 1) > 0.3 && abBFactor)
+          abekobePop(b.x, b.y, "あべこべ！");
+      }
+      var ima = (aWall || aSpear || abAWall) ? 0 : 1 / ma,
+          imb = (bWall || bSpear || abBWall) ? 0 : 1 / mb;
       var overlap = min - d;
       if (ima + imb > 0){
         a.x -= nx * overlap * (ima / (ima + imb));
@@ -11334,15 +12334,25 @@ function stepPhysics(dt){
           jt = Math.max(-maxJt, Math.min(maxJt, jt));
           a.vx -= jt * ima * tx; a.vy -= jt * ima * ty;
           b.vx += jt * imb * tx; b.vy += jt * imb * ty;
-          if (!aWall)
+          if (!aWall && !abAWall)
             a.spin = (a.spin || 0) - jt * ima / Math.max(20, a.r || R) * 0.55;
-          if (!bWall)
+          if (!bWall && !abBWall)
             b.spin = (b.spin || 0) - jt * imb / Math.max(20, b.r || R) * 0.55;
         }
         [a, b].forEach(function(st){
           var sp2 = Math.hypot(st.vx, st.vy);
           if (sp2 > 1350){ st.vx *= 1350 / sp2; st.vy *= 1350 / sp2; }
         });
+        /* あべこべ: scale the holder stone's velocity change by
+           the inverted factor — this is where weak becomes strong */
+        if (abAFactor){
+          a.vx = aVx0 + (a.vx - aVx0) * abAFactor;
+          a.vy = aVy0 + (a.vy - aVy0) * abAFactor;
+        }
+        if (abBFactor){
+          b.vx = bVx0 + (b.vx - bVx0) * abBFactor;
+          b.vy = bVy0 + (b.vy - bVy0) * abBFactor;
+        }
         /* ノロノロ: knockback received from an enemy stone halves;
            a slowed stone charging in (or bumped by an ally) keeps
            the full rebound its own charge earns */
@@ -11432,8 +12442,10 @@ function stepPhysics(dt){
               atk.comboDoomed = true;
               def.comboDoomed = true;
               cancelLoveFor(atk); // the trade is final: no gum return
-              def.vx = cnx * 1860 * (def.slowed ? 0.5 : 1);
-              def.vy = cny * 1860 * (def.slowed ? 0.5 : 1);
+              var comboBlast = abekobeImpulse(def, atk.color, 1860) *
+                               (def.slowed ? 0.5 : 1);
+              def.vx = cnx * comboBlast;
+              def.vy = cny * comboBlast;
               atk.vx = cnx * 1730;
               atk.vy = cny * 1730;
               atk.spin = (atk.spin || 0) + 7;
@@ -11506,10 +12518,12 @@ function stepPhysics(dt){
   // along. A promoted 成る stone has the same pull on its allies.
   for (var mi = 0; mi < stones.length; mi++){
     var ma2 = stones[mi];
-    if (!ma2.alive || ma2.kaki || ma2.driving || ma2.airT > 0 || isSpearMember(ma2) || isRyuOrbiting(ma2) || isOdmStone(ma2)) continue;
+    if (!ma2.alive || ma2.kaki || ma2.driving || ma2.airT > 0 || isSpearMember(ma2) || isRyuOrbiting(ma2) || isOdmStone(ma2) ||
+        (deathShot && ma2.id === deathShot.stoneId)) continue;
     for (var mj = mi + 1; mj < stones.length; mj++){
       var mb2 = stones[mj];
       if (!mb2.alive || mb2.kaki || mb2.driving || mb2.airT > 0 || isSpearMember(mb2) || isRyuOrbiting(mb2) || isOdmStone(mb2) ||
+          (deathShot && mb2.id === deathShot.stoneId) ||
           mb2.color !== ma2.color) continue;
       if (!hasSkill(ma2.color, "mashi") && !ma2.promoted && !mb2.promoted)
         continue;
@@ -11572,11 +12586,12 @@ var lastT = performance.now(), acc = 0;
 function loop(t){
   requestAnimationFrame(loop);
   var dt = Math.min(0.05, (t - lastT) / 1000); lastT = t;
-  if (phase === "moving" || phase === "sync"){
+  if (phase === "moving" || phase === "sync" || phase === "shrine"){
     acc += dt;
     var h = 1 / 240;
     while (acc >= h){ stepPhysics(h); acc -= h; }
-    if (!batSwings.length && !odm && allStopped()){
+    if (phase === "shrine") updateShrine(dt);
+    if (phase !== "shrine" && !batSwings.length && !odm && allStopped()){
       /* バット: the shot is over without a swing — before the turn
          passes, the stone that was shot swings at any enemy still
          nearby (the fallback for a shot that never connected) */
@@ -11597,6 +12612,7 @@ function loop(t){
   if (phase === "burstCharge") updateBurstCharge(dt);
   if (phase === "hammer") updateHammer(dt);
   if (phase === "drive") updateDrive(dt);
+  checkSukunaFingers();
   updateAimCharge(dt);
   updateTelepathyAimSend(t);
   render(t);
@@ -11629,7 +12645,19 @@ function fire(stone, vx, vy, fromRemote, opts){
     hasSkill(stone.color, "slowbeam") &&
     skillUsesLeft(stone.color, "slowbeam") > 0 &&
     Math.hypot(vx, vy) > 0);
-  chainArmed = null; slowArmed = null;
+  /* 死亡遊戯: armed on the chosen stone, spent by this flick.
+     A fried stone cannot carry it and a sealed side cannot use
+     it; the locked target is chosen below from the final flight
+     direction (after any 酔拳 deviation), or taken from the
+     online shot so both terminals hunt the same stone. */
+  var deathFired = !!(opts.death && !stone.kaki &&
+    !kakiSealed[stone.color] &&
+    hasSkill(stone.color, "deathgame") &&
+    skillUsesLeft(stone.color, "deathgame") > 0 &&
+    Math.hypot(vx, vy) > 0);
+  chainArmed = null; slowArmed = null; deathArmed = null;
+  abekobePairs = {}; // a new shot: fresh contact episodes
+  deathShot = null;
   if (chainFired){
     skillUses[stone.color].chain++;
     chainShot = {stoneId:stone.id, color:stone.color};
@@ -11654,6 +12682,25 @@ function fire(stone, vx, vy, fromRemote, opts){
   if (slowFired && Math.hypot(vx, vy) > 0){
     var slowSpd = Math.hypot(vx, vy);
     fireSlowBeam(stone, vx / slowSpd, vy / slowSpd);
+  }
+  if (deathFired && Math.hypot(vx, vy) > 0){
+    var dSpd = Math.hypot(vx, vy);
+    var dTarget = opts.deathTargetId ? stoneById(opts.deathTargetId) : null;
+    if (!dTarget || !dTarget.alive || dTarget.color === stone.color ||
+        dTarget.kaki)
+      dTarget = deathTarget(stone, vx / dSpd, vy / dSpd);
+    if (dTarget){
+      skillUses[stone.color].deathgame++;
+      deathShot = {stoneId:stone.id, color:stone.color,
+                   targetId:dTarget.id,
+                   hitSpeed:deathHitSpeed(dSpd),
+                   travelSpeed:deathTravelSpeed(dSpd),
+                   age:0, trail:[{x:stone.x, y:stone.y}]};
+      deathFx.push({x:stone.x, y:stone.y, t0:performance.now(),
+                    text:"死亡遊戯！"});
+      if (deathFx.length > 4) deathFx.shift();
+      deathSound(false);
+    }
   }
   /* 人体錬成: the actor shoots twice this turn; the first shot counts
      toward the shared 14-turn limit, the second is the extra action */
@@ -11799,6 +12846,7 @@ function fire(stone, vx, vy, fromRemote, opts){
     conn.send({type:"shot", id:stone.id, vx:vx, vy:vy,
                burst:burstFired, gungnir:gungnirFired,
                chain:chainFired, slow:slowFired,
+               death:deathShot ? deathShot.targetId : null,
                love:loveShot ? {x:loveShot.x, y:loveShot.y} : null});
   }
   if (pendingBurst){
@@ -11811,6 +12859,23 @@ function fire(stone, vx, vy, fromRemote, opts){
 }
 
 function onSettled(){
+  /* 伏魔御厨子: the third finger was taken this turn, so the
+     domain opens now — after the bat and the gum, before the
+     turn passes or is judged. A 人体錬成 extra shot still to
+     come means the turn has not ended yet; a side already wiped
+     out means the round is decided and the domain stays shut. */
+  if (sukunaPendingShrine && !shrineFx &&
+      aliveCount("black") > 0 && aliveCount("white") > 0 &&
+      !(renseiState && renseiState.shotsLeft === 1 &&
+        renseiState.color === turn &&
+        (function(){ var a = stoneById(renseiState.stoneId);
+                     return a && a.alive &&
+                            a.color === renseiState.color; })())){
+    if (startShrine()) return;
+  }
+  if (sukunaPendingShrine &&
+      (aliveCount("black") === 0 || aliveCount("white") === 0))
+    sukunaPendingShrine = null;
   hpPairs = {}; // next turn starts with fresh contact episodes
   if (mode === "guest"){
     // wait for host's authoritative state
@@ -11845,6 +12910,14 @@ function sendHostState(){
         })};
     }),
     kakiSealed:kakiSealed, fieldShape:fieldShape,
+    abekobeOn:{black:!!abekobeOn.black, white:!!abekobeOn.white},
+    sukuna:{collected:{black:sukunaCollected.black,
+                       white:sukunaCollected.white},
+            seed:{black:sukunaSeed.black, white:sukunaSeed.white},
+            fingers:sukunaFingers.map(function(f){
+              return {owner:f.owner, x:f.x, y:f.y,
+                      angle:f.angle, taken:!!f.taken};
+            })},
     tobari:tobari ? {color:tobari.color, turnsLeft:tobari.turnsLeft} : null,
     ropes:ropes.map(function(r){
       return {axisId:r.axisId, partnerId:r.partnerId,
@@ -11899,6 +12972,8 @@ function resolveTenhou(color){
   dotonShot = null;
   loveShot = null; loveReturn = null; odmArmed = null; odm = null;
   chainArmed = null; slowArmed = null; chainShot = null;
+  deathArmed = null; deathShot = null; abekobePairs = {};
+  sukunaPendingShrine = null; shrineFx = null;
   telepathyRemoteAim = null; cpuWildPreview = null;
   $("draftOverlay").hidden = true;
   if (!scoreCounted)
@@ -11923,6 +12998,8 @@ function resolveDoubleTenhou(){
   dotonShot = null;
   loveShot = null; loveReturn = null; odmArmed = null; odm = null;
   chainArmed = null; slowArmed = null; chainShot = null;
+  deathArmed = null; deathShot = null; abekobePairs = {};
+  sukunaPendingShrine = null; shrineFx = null;
   telepathyRemoteAim = null; cpuWildPreview = null;
   $("draftOverlay").hidden = true;
   if (tenhouScoreSnapshot){
@@ -11942,6 +13019,7 @@ function finishTurn(){
   gungnirArmed = null;
   odmArmed = null; odm = null;
   chainArmed = null; slowArmed = null; chainShot = null;
+  deathArmed = null; deathShot = null; abekobePairs = {};
   telepathyRemoteAim = null; cpuWildPreview = null;
   loveShot = null; loveReturn = null; // the gum belonged to that attack
   dotonShot = null; // the wall belongs to the shot that just ended
@@ -12061,6 +13139,7 @@ function applyState(msg){
   gungnirArmed = null; spear = null; dotonShot = null;
   loveShot = null; loveReturn = null; odmArmed = null; odm = null;
   chainArmed = null; slowArmed = null; chainShot = null;
+  deathArmed = null; deathShot = null; abekobePairs = {};
   boogieFx = null; cpuBoogiePreview = null; pendingBurst = null;
   demeFx = null; cpuDemePreview = null;
   kaguyaFx = null; benFx = null;
@@ -12084,7 +13163,7 @@ function applyState(msg){
     ["black", "white"].forEach(function(c){
       var mu = msg.skillUses[c];
       if (!mu || typeof mu !== "object") return;
-      ["hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "kin", "odm", "chain", "slowbeam", "boogie", "deme", "kaguya", "ben", "tobari"].forEach(function(id){
+      ["hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "kin", "odm", "chain", "slowbeam", "boogie", "deme", "kaguya", "ben", "tobari", "deathgame", "sukuna"].forEach(function(id){
         if (typeof mu[id] === "number" && isFinite(mu[id]))
           skillUses[c][id] = Math.max(0, Math.min(9, mu[id] | 0));
       });
@@ -12148,6 +13227,40 @@ function applyState(msg){
                   white:!!msg.kakiSealed.white};
   }
   stones.forEach(function(st){ if (st.kaki) markKakiSealed(st.color); });
+  if (msg.abekobeOn && typeof msg.abekobeOn === "object"){
+    ["black", "white"].forEach(function(c){
+      abekobeOn[c] = !!msg.abekobeOn[c] && hasSkill(c, "abekobe") &&
+                     !kakiSealed[c];
+    });
+  }
+  if (msg.sukuna && typeof msg.sukuna === "object"){
+    var sk = msg.sukuna;
+    if (sk.collected && typeof sk.collected === "object")
+      ["black", "white"].forEach(function(c){
+        if (typeof sk.collected[c] === "number" &&
+            isFinite(sk.collected[c]))
+          sukunaCollected[c] = Math.max(0,
+            Math.min(3, sk.collected[c] | 0));
+      });
+    if (sk.seed && typeof sk.seed === "object")
+      ["black", "white"].forEach(function(c){
+        if (typeof sk.seed[c] === "number" && isFinite(sk.seed[c]))
+          sukunaSeed[c] = sk.seed[c] >>> 0;
+      });
+    if (Array.isArray(sk.fingers)){
+      sukunaFingers = sk.fingers.slice(0, 6).filter(function(f){
+        return f && (f.owner === "black" || f.owner === "white") &&
+               typeof f.x === "number" && typeof f.y === "number" &&
+               isFinite(f.x) && isFinite(f.y);
+      }).map(function(f){
+        var c = clampToField(f.x, f.y, 40);
+        return {owner:f.owner, x:c.x, y:c.y,
+                angle:(typeof f.angle === "number" &&
+                       isFinite(f.angle)) ? f.angle : 0,
+                taken:!!f.taken};
+      });
+    }
+  }
   if (Array.isArray(msg.chains)){
     chains = [];
     msg.chains.slice(0, 4).forEach(function(net){
@@ -13101,7 +14214,7 @@ function showResult(){
    100均の紐. Online, the choice is sent to the opponent and both
    terminals apply the same thing; the host's settled state then
    confirms skill uses, fried stones and the double action. */
-var ACTIVE_SKILLS = ["hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "odm", "chain", "slowbeam", "boogie", "deme", "kaguya", "ben", "tobari"]; // バット / 龍の舞 / 酔拳 / HP / 土遁・土流壁 / 伸縮自在の愛 are passive: always on
+var ACTIVE_SKILLS = ["hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "odm", "chain", "slowbeam", "boogie", "deme", "kaguya", "ben", "tobari", "deathgame", "sukuna"]; // あべこべ is a switch, not a once-per-round activation // バット / 龍の舞 / 酔拳 / HP / 土遁・土流壁 / 伸縮自在の愛 are passive: always on
 var skillBarSig = "";
 function ownSelectable(color){
   return stones.filter(function(s){
@@ -13331,6 +14444,19 @@ function availableActiveSkills(color){
              stones.some(function(s){
                return s.alive && s.color === other(color) && !s.kaki;
              });
+    if (id === "deathgame")
+      /* choose a non-fried ally and flick it any way at all; it
+         will hunt the enemy nearest the flicked direction. A
+         sealed side cannot arm it, fried foes are never prey. */
+      return !kakiSealed[color] &&
+             ownSelectable(color).length >= 1 &&
+             stones.some(function(s){
+               return s.alive && s.color === other(color) && !s.kaki;
+             });
+    if (id === "sukuna")
+      /* scatter the three fingers, then flick as normal; a
+         sealed side cannot call them */
+      return !kakiSealed[color];
     return false;
   });
 }
@@ -13367,6 +14493,9 @@ function guidanceText(){
       return "龍の舞：大きく回ってからグングニル突進！";
     return "龍の舞：大きく回ってからまっすぐ飛ぶ！";
   }
+  if (phase === "shrine") return "伏魔御厨子：斬撃が飛び交う！";
+  if (sukunaPendingShrine && phase === "moving")
+    return "伏魔御厨子はターンの終わりに放たれる…";
   if (phase === "boogie") return "不義遊戯：パンッ！";
   if (phase === "deme") return "デメちゃん：吸い寄せてる！";
   if (phase === "kaguya")
@@ -13394,6 +14523,10 @@ function guidanceText(){
     var sWho = mode === "local" ? displayName(slowArmed.color) + "：" : "";
     return sWho + "ノロノロビーム：弾いた方向へ細いビーム！";
   }
+  if (deathArmed){
+    var dWho = mode === "local" ? displayName(deathArmed.color) + "：" : "";
+    return dWho + "死亡遊戯：どの方向に弾いても必ず命中する";
+  }
   if (batSwings.length) return "バットを振る！カキーンと飛ばせ！";
   if (phase === "drive" && drive)
     return carSpec(drive.style).name + "が走ってる！";
@@ -13416,6 +14549,8 @@ function guidanceText(){
       return who + "鎖を出すコマをタップ";
     if (skillSelect.skillId === "slowbeam")
       return who + "ビームを撃つコマをタップ";
+    if (skillSelect.skillId === "deathgame")
+      return who + "狙うコマをタップ";
     if (skillSelect.skillId === "boogie")
       return who + (skillSelect.stage
         ? "入れ替える相手のコマをタップ（自分のコマで選び直し）"
@@ -13445,6 +14580,12 @@ function guidanceText(){
         : "グングニル予告中！次の番に勝手に飛ぶ");
     }
   }
+  if (phase === "aim" && sukunaFingers.some(function(f){
+        return f.owner === turn && !f.taken;
+      }))
+    return "宿儺の指 " + sukunaCollected[turn] + "/3：自分のコマで触れて回収";
+  if (phase === "aim" && abekobeActive(other(turn)))
+    return "あべこべON：強い攻撃ほど弱く、弱いほど強くなる";
   if (phase === "aim" && hasSkill(turn, "ryu"))
     return "龍の舞：大きく回ってからまっすぐ飛ぶ";
   if (phase === "aim" && hasSkill(turn, "bat"))
@@ -13465,23 +14606,51 @@ function guidanceText(){
     return "断捨離コンボ：70%以上で当てると相打ち";
   return "";
 }
+/* あべこべ switch, shown on the holder's own turn beside
+   whatever else the bar holds; flipping it never spends the
+   turn, and a sealed side cannot switch it on */
+function appendAbekobeSwitch(bar){
+  if (!hasSkill(turn, "abekobe")) return;
+  var on = !!abekobeOn[turn];
+  var b = document.createElement("button");
+  b.type = "button";
+  b.className = "epic abekobeSwitch" + (on ? " on" : "");
+  b.setAttribute("role", "switch");
+  b.setAttribute("aria-checked", on ? "true" : "false");
+  b.disabled = !on && kakiSealed[turn];
+  b.setAttribute("aria-label", "あべこべは" + (on ? "オン" : "オフ") +
+    (b.disabled ? "。カキフライで封印されているのでオンにできない"
+                : "。タップで切り替え、ターンは消費しない"));
+  b.innerHTML = "<span>あべこべ " + (on ? "ON" : "OFF") + "</span>" +
+    '<span class="swTrack" aria-hidden="true">' +
+    '<span class="swKnob"></span></span>';
+  b.addEventListener("click", function(){
+    audio();
+    if (phase !== "aim" || !myTurn() || aiming) return;
+    if (setAbekobe(turn, !abekobeOn[turn], true)) tick(1, on ? 620 : 980);
+    else tick(1, 420);
+    updateStatus();
+  });
+  bar.appendChild(b);
+}
 function updateSkillBar(){
   var bar = $("skillBar");
   if (!bar) return;
   var show = mode !== "menu" && phase === "aim" && myTurn() &&
              !aiming && !renseiState && !gungnirAutoPending;
-  var avail = show && !skillSelect && !burstArmed && !odmArmed && !chainArmed && !slowArmed &&
+  var avail = show && !skillSelect && !burstArmed && !odmArmed && !chainArmed && !slowArmed && !deathArmed &&
               !gungnirCharging
     ? availableActiveSkills(turn) : [];
+  var showSwitch = show && hasSkill(turn, "abekobe");
   /* グングニル's slot holds the 予告 button (press it, then secretly
      charge a stone); バースト's slot stays visible but dim while
      its holder is not behind. Both keep the bar up even when
      nothing is activatable right now. (show already excludes
      人体錬成's double action, where noticing is not allowed.) */
   var noticeState = gungnirNoticeState(turn);
-  var showNoticeBtn = show && !skillSelect && !burstArmed && !odmArmed && !chainArmed && !slowArmed && !gungnirCharging &&
+  var showNoticeBtn = show && !skillSelect && !burstArmed && !odmArmed && !chainArmed && !slowArmed && !deathArmed && !gungnirCharging &&
     hasSkill(turn, "gungnir") && skillUsesLeft(turn, "gungnir") > 0;
-  var showDimBurst = show && !skillSelect && !burstArmed && !odmArmed && !chainArmed && !slowArmed && !gungnirCharging &&
+  var showDimBurst = show && !skillSelect && !burstArmed && !odmArmed && !chainArmed && !slowArmed && !deathArmed && !gungnirCharging &&
     hasSkill(turn, "burst") && skillUsesLeft(turn, "burst") > 0 &&
     avail.indexOf("burst") < 0;
   var sig = [show, skillSelect ? skillSelect.skillId : "",
@@ -13489,6 +14658,9 @@ function updateSkillBar(){
              odmArmed ? odmArmed.color + odmArmed.stoneId : "",
              chainArmed ? chainArmed.color + chainArmed.stoneId : "",
              slowArmed ? slowArmed.color + slowArmed.stoneId : "",
+             deathArmed ? deathArmed.color + deathArmed.stoneId : "",
+             showSwitch ? "abekobe:" + (abekobeOn[turn] ? "on" : "off") +
+                          (kakiSealed[turn] ? ":sealed" : "") : "",
              gungnirCharging || "", gungnirAutoPending || "",
              avail.join(","),
              avail.map(function(id){ return skillUsesLeft(turn, id); }).join(","),
@@ -13499,8 +14671,9 @@ function updateSkillBar(){
   skillBarSig = sig;
   bar.innerHTML = "";
   if (!show || (!skillSelect && !burstArmed && !odmArmed &&
-                !chainArmed && !slowArmed && !gungnirCharging &&
-                !avail.length && !showNoticeBtn && !showDimBurst)){
+                !chainArmed && !slowArmed && !deathArmed && !gungnirCharging &&
+                !avail.length && !showNoticeBtn && !showDimBurst &&
+                !showSwitch)){
     bar.style.display = "none";
     return;
   }
@@ -13517,6 +14690,7 @@ function updateSkillBar(){
       updateStatus();
     });
     bar.appendChild(uncharge);
+    appendAbekobeSwitch(bar);
     return;
   }
   if (burstArmed){
@@ -13531,6 +14705,7 @@ function updateSkillBar(){
       updateStatus();
     });
     bar.appendChild(disarm);
+    appendAbekobeSwitch(bar);
     return;
   }
   if (odmArmed){
@@ -13545,20 +14720,23 @@ function updateSkillBar(){
       updateStatus();
     });
     bar.appendChild(disarmOdm);
+    appendAbekobeSwitch(bar);
     return;
   }
-  if (chainArmed || slowArmed){
+  if (chainArmed || slowArmed || deathArmed){
     var disarmCS = document.createElement("button");
     disarmCS.type = "button";
     disarmCS.className = "cancel";
-    disarmCS.textContent = (chainArmed ? "律する小指の鎖" : "ノロノロビーム") + "をやめる";
+    disarmCS.textContent = (chainArmed ? "律する小指の鎖"
+      : slowArmed ? "ノロノロビーム" : "死亡遊戯") + "をやめる";
     disarmCS.addEventListener("click", function(){
       audio();
-      chainArmed = null; slowArmed = null;
+      chainArmed = null; slowArmed = null; deathArmed = null;
       tick(1, 900);
       updateStatus();
     });
     bar.appendChild(disarmCS);
+    appendAbekobeSwitch(bar);
     return;
   }
   if (skillSelect){
@@ -13577,6 +14755,7 @@ function updateSkillBar(){
       updateStatus();
     });
     bar.appendChild(cancel);
+    appendAbekobeSwitch(bar);
     return;
   }
   ACTIVE_SKILLS.forEach(function(id){
@@ -13648,6 +14827,11 @@ function updateSkillBar(){
       } else if (id === "tobari"){
         activateTobari(turn, true);
         return;
+      } else if (id === "sukuna"){
+        /* no choice at all: the fingers scatter, then the
+           normal flick turn, unspent */
+        activateSukuna(turn, true);
+        return;
       } else {
         skillSelect = {skillId:id, stage:0, firstId:null, hint:"",
                        point:null, dragging:false, pointerId:null};
@@ -13657,6 +14841,7 @@ function updateSkillBar(){
     });
     bar.appendChild(b);
   });
+  appendAbekobeSwitch(bar);
 }
 function handleSkillTap(p){
   if (!skillSelect || phase !== "aim") return;
@@ -13784,9 +14969,10 @@ function handleSkillTap(p){
     updateStatus();
     return;
   }
-  if (id === "chain" || id === "slowbeam"){
+  if (id === "chain" || id === "slowbeam" || id === "deathgame"){
     if (id === "chain") chainArmed = {color:turn, stoneId:best.id};
-    else slowArmed = {color:turn, stoneId:best.id};
+    else if (id === "slowbeam") slowArmed = {color:turn, stoneId:best.id};
+    else deathArmed = {color:turn, stoneId:best.id};
     skillSelect = null;
     clack(0.9);
     updateStatus();
@@ -14551,7 +15737,8 @@ function firePendingShot(){
   if (ps.burst) burstArmed = {color:turn};
   if (ps.gungnir) gungnirArmed = {color:turn};
   fire(s, ps.vx, ps.vy, true,
-       {loveOrigin:ps.love, chain:!!ps.chain, slow:!!ps.slow});
+       {loveOrigin:ps.love, chain:!!ps.chain, slow:!!ps.slow,
+        death:!!ps.death, deathTargetId:ps.death});
   return true;
 }
 function updateDeme(dt){
@@ -15556,7 +16743,8 @@ function applyBatHit(sw){
     /* a gentle flick swings weakly (0.35x), a full-power flick
        launches at 1.10x the base home-run speed */
     var swingPower = typeof sw.power === "number" ? sw.power : 0.67;
-    var speed = batLaunchSpeed(o.mass) * (0.35 + 0.75 * swingPower) *
+    var speed = abekobeImpulse(o, batter.color,
+                  batLaunchSpeed(o.mass) * (0.35 + 0.75 * swingPower)) *
                 (o.slowed ? 0.5 : 1);
     o.vx = dx / d * speed;
     o.vy = dy / d * speed;
@@ -15968,8 +17156,9 @@ function explodeCar(){
     var ux, uy;
     if (d < 1){ ux = Math.cos(drive.angle); uy = Math.sin(drive.angle); }
     else { ux = dx / d; uy = dy / d; }
-    var blast = (280 + 980 * Math.pow(1 - d / spec.blastR, 1.15)) *
-                spec.blast *
+    var blast = abekobeImpulse(s, stone ? stone.color : null,
+                  (280 + 980 * Math.pow(1 - d / spec.blastR, 1.15)) *
+                  spec.blast) *
                 (s.slowed && stone && s.color !== stone.color ? 0.5 : 1);
     /* HP: the explosion itself is a hit on every stone it catches,
        ally or enemy (first time only attaches) */
@@ -16080,6 +17269,18 @@ function applyRemoteSkillAction(msg, sender){
     activateTobari(sender, false);
     return true;
   }
+  if (msg.type === "abekobe"){
+    if (phase !== "aim" || turn !== sender) return false;
+    setAbekobe(sender, !!msg.on, false);
+    return true;
+  }
+  if (msg.type === "sukuna"){
+    if (phase !== "aim" || turn !== sender) return false;
+    /* finger spots and the shrine seed travel with the action,
+       so collection and slashes match on both terminals */
+    activateSukuna(sender, false, msg.fingers, msg.seed);
+    return true;
+  }
   if (msg.type === "odm"){
     if (phase !== "aim" || turn !== sender) return false;
     var odmStone = stoneById(msg.stoneId);
@@ -16132,7 +17333,7 @@ function processPendingRemoteActions(){
     if (!applyRemoteSkillAction(head.msg, head.sender)) break;
     pendingRemoteActions.shift();
     if (phase === "moving" || phase === "love" || phase === "over" ||
-        phase === "deme" || phase === "boogie" ||
+        phase === "deme" || phase === "boogie" || phase === "shrine" ||
         phase === "kaguya" || phase === "ben") break;
   }
   processPendingRemoteActions._busy = false;
@@ -16148,7 +17349,8 @@ function processPendingRemoteActions(){
 var CPU_SKILL_VALUE = {
   tenhou:1000, hidden:96, burst:92, gungnir:90, jet:88, wild:84, lifeline:80,
   rensei:78, atfield:76, naru:74, hammer:72, ryu:74, bat:82, suiken:80, hp:72, doton:86, bungee:90, odm:89, mashi:66, kaki:56,
-  brake:44, danshari:18, kin:76, chain:88, telepathy:76, slowbeam:87, boogie:88, deme:90, kaguya:88, ben:84, tobari:86
+  brake:44, danshari:18, kin:76, chain:88, telepathy:76, slowbeam:87, boogie:88, deme:90, kaguya:88, ben:84, tobari:86,
+  deathgame:91, abekobe:85, sukuna:89
 };
 function cpuSkillValue(id){
   var v = CPU_SKILL_VALUE[id] || 50;
@@ -16808,6 +18010,165 @@ function cpuBen(){
   return true;
 }
 
+/* あべこべ: the CPU flips its switch once a turn, judging the
+   board — on when its stones stand near the fall line or the
+   player carries heavy blows （グングニル予告中 above all), off
+   when it stands safe in the middle against a weak hand, since
+   a feeble tap would then launch its stones. Returns true when
+   it flipped, so the caller can pause and let the player see. */
+function cpuMaybeAbekobe(){
+  if (renseiState) return false;
+  if (!hasSkill("white", "abekobe") || kakiSealed.white) return false;
+  var key = roundEpoch + ":" + roundNum + ":" + shotsTaken.white;
+  if (cpuAbekobeKey === key) return false;
+  cpuAbekobeKey = key;
+  var mine = stones.filter(function(st){
+    return st.alive && st.color === "white" && !st.kaki;
+  });
+  if (!mine.length) return false;
+  var minEdge = Math.min.apply(null, mine.map(function(st){
+    return fieldEdgeDist(st.x, st.y);
+  }));
+  var score = 0;
+  if (minEdge < 260) score += 2;
+  else if (minEdge < 430) score += 1;
+  if (minEdge > 540) score -= 2;
+  ["jet", "suiken", "bat", "burst", "wild", "hammer"].forEach(function(id){
+    if (hasSkill("black", id)) score += 1;
+  });
+  if (hasSkill("black", "deathgame") &&
+      skillUsesLeft("black", "deathgame") > 0) score += 2;
+  if (gungnirNoticeState("black") !== "none") score += 3;
+  if (remainingTurns() <= 4) score += 1;
+  if (aliveCount("white") > aliveCount("black")) score += 1;
+  score += Math.random() * 1.2 - 0.6;
+  var want = score >= 2 ? true : score <= -1 ? false : abekobeOn.white;
+  if (want === abekobeOn.white) return false;
+  return setAbekobe("white", want, false);
+}
+/* 死亡遊戯: a guaranteed hit, aimed at the foe nearest an edge;
+   against あべこべ the CPU pulls feebly on purpose, since the
+   weak blow is the one that launches */
+function cpuDeathPlan(){
+  var mine = ownSelectable("white");
+  var foes = stones.filter(function(st){
+    return st.color === "black" && st.alive && !st.kaki;
+  });
+  if (!mine.length || !foes.length) return null;
+  var best = null;
+  mine.forEach(function(m){
+    foes.forEach(function(f){
+      var dist = Math.hypot(f.x - m.x, f.y - m.y);
+      var score = fieldEdgeDist(f.x, f.y) + dist * 0.32 +
+                  (f.atfield ? 520 : 0) + Math.random() * 46;
+      if (!best || score < best.score)
+        best = {stone:m, foe:f, dist:dist, score:score,
+                angle:Math.atan2(f.y - m.y, f.x - m.x)};
+    });
+  });
+  return best;
+}
+function cpuDeath(plan){
+  if (!plan) return false;
+  var stone = plan.stone;
+  var speed;
+  if (abekobeActive("black") && !plan.foe.atfield){
+    speed = 320; // feeble on purpose: あべこべ makes it launch
+  } else {
+    var foeSpeed = Math.sqrt(2 * FRICTION_DECEL *
+      frictionMul("black", plan.foe) *
+      Math.max(50, fieldEdgeDist(plan.foe.x, plan.foe.y))) * 1.16;
+    speed = Math.max(430, Math.min(MAX_SPEED * powerMul("white", stone),
+                                   foeSpeed / 0.79));
+  }
+  if (hasSkill("white", "ryu") && !stone.kaki)
+    speed = Math.max(170, (speed - 80) / 1.3);
+  deathArmed = {color:"white", stoneId:stone.id};
+  aiming = {stone:stone, sx:stone.x, sy:stone.y,
+    cx:stone.x - Math.cos(plan.angle) * Math.min(MAX_PULL,
+      MAX_PULL * Math.pow(speed / (MAX_SPEED * powerMul("white", stone)),
+                          1 / PULL_CURVE)),
+    cy:stone.y - Math.sin(plan.angle) * Math.min(MAX_PULL,
+      MAX_PULL * Math.pow(speed / (MAX_SPEED * powerMul("white", stone)),
+                          1 / PULL_CURVE)), cpu:true};
+  updateStatus();
+  var epoch = roundEpoch;
+  setTimeout(function(){
+    if (epoch !== roundEpoch) return;
+    aiming = null;
+    if (mode !== "cpu" || phase !== "aim" || turn !== "white" ||
+        !stone.alive){
+      deathArmed = null; updateStatus(); return;
+    }
+    fire(stone, Math.cos(plan.angle) * speed,
+         Math.sin(plan.angle) * speed, false, {death:true});
+  }, cpuAimDelay());
+  return true;
+}
+/* 宿儺の器: shoot a stone straight through the nearest finger,
+   metered to stop just past it rather than off the board */
+function cpuSukunaCollectPlan(){
+  var mine = ownSelectable("white");
+  var fingers = sukunaFingers.filter(function(f){
+    return f.owner === "white" && !f.taken;
+  });
+  if (!mine.length || !fingers.length) return null;
+  var best = null;
+  mine.forEach(function(m){
+    fingers.forEach(function(f){
+      var dx = f.x - m.x, dy = f.y - m.y;
+      var dist = Math.hypot(dx, dy);
+      if (dist < 70) return;
+      var ux = dx / dist, uy = dy / dist;
+      var room = rayEdgeDist(m.x, m.y, ux, uy) - dist;
+      var score = dist - Math.min(320, Math.max(0, room)) * 0.35 +
+                  (room < 70 ? 260 : 0) + Math.random() * 40;
+      /* a foe standing beyond the finger is a bonus target */
+      stones.forEach(function(o){
+        if (!o.alive || o.color !== "black") return;
+        var along = (o.x - m.x) * ux + (o.y - m.y) * uy;
+        var perp = Math.abs((o.x - m.x) * -uy + (o.y - m.y) * ux);
+        if (along > dist && along < dist + 520 && perp < 90)
+          score -= 150;
+      });
+      if (!best || score < best.score)
+        best = {stone:m, finger:f, dist:dist, room:room,
+                angle:Math.atan2(dy, dx), score:score};
+    });
+  });
+  return best;
+}
+function cpuSukunaCollect(plan){
+  if (!plan) return false;
+  var stone = plan.stone;
+  var decel = FRICTION_DECEL * frictionMul("white", stone);
+  var beyond = plan.room > 260 ? 210 : plan.room > 120 ? 110 : 36;
+  var speed = Math.sqrt(2 * decel * (plan.dist + beyond)) * 1.02;
+  speed = Math.max(360, Math.min(MAX_SPEED * powerMul("white", stone),
+                                 speed));
+  if (hasSkill("white", "ryu") && !stone.kaki)
+    speed = Math.max(170, (speed - 80) / 1.3);
+  aiming = {stone:stone, sx:stone.x, sy:stone.y,
+    cx:stone.x - Math.cos(plan.angle) * Math.min(MAX_PULL,
+      MAX_PULL * Math.pow(speed / (MAX_SPEED * powerMul("white", stone)),
+                          1 / PULL_CURVE)),
+    cy:stone.y - Math.sin(plan.angle) * Math.min(MAX_PULL,
+      MAX_PULL * Math.pow(speed / (MAX_SPEED * powerMul("white", stone)),
+                          1 / PULL_CURVE)), cpu:true};
+  updateStatus();
+  var epoch = roundEpoch;
+  setTimeout(function(){
+    if (epoch !== roundEpoch) return;
+    aiming = null;
+    if (mode !== "cpu" || phase !== "aim" || turn !== "white" ||
+        !stone.alive){
+      updateStatus(); return;
+    }
+    fire(stone, Math.cos(plan.angle) * speed,
+         Math.sin(plan.angle) * speed, false);
+  }, cpuAimDelay());
+  return true;
+}
 function cpuShot(){
   if (mode !== "cpu" || phase !== "aim" || turn !== "white") return;
   if (gungnirAutoPending) return; // the charged stone flies by itself
@@ -16824,6 +18185,12 @@ function cpuShot(){
     mine = mine.filter(function(s){ return s.id === renseiState.stoneId; });
   var foes = stones.filter(function(s){ return s.color === "black" && s.alive; });
   if (!mine.length || !foes.length) return;
+  /* あべこべ: judge the switch first, and let a flip land
+     visibly before the CPU does anything else */
+  if (cpuMaybeAbekobe()){
+    cpuTimer = setTimeout(cpuShot, 760);
+    return;
+  }
   /* 帳: the player's stones are invisible — aim at where they
      stood when the veil fell, and skip the targeted skills */
   var veilUp = !!(tobari && tobari.color === "black");
@@ -16876,6 +18243,18 @@ function cpuShot(){
         return ["kaguya", "ben", "tobari", "atfield", "naru",
                 "kaki"].indexOf(id) >= 0;
       });
+    if (avail.indexOf("sukuna") >= 0 &&
+        Math.random() < (remainingTurns() >= 3 ? 0.95 : 0.55) &&
+        activateSukuna("white", false)){
+      avail = availableActiveSkills("white");
+    }
+    if (!veilUp && sukunaFingers.some(function(f){
+          return f.owner === "white" && !f.taken;
+        }) &&
+        (sukunaCollected.white >= 2 || Math.random() < 0.74)){
+      var collectPlan = cpuSukunaCollectPlan();
+      if (collectPlan && cpuSukunaCollect(collectPlan)) return;
+    }
     if (avail.indexOf("rensei") >= 0 &&
         aliveCount("white") >= 4 &&
         aliveCount("black") <= 2 && remainingTurns() > 1 &&
@@ -16930,6 +18309,13 @@ function cpuShot(){
       var chainPlan = cpuChainPlan();
       if (chainPlan && chainPlan.block < 1 &&
           Math.random() < 0.88 && cpuChain(chainPlan)) return;
+    }
+    if (avail.indexOf("deathgame") >= 0 && !veilUp){
+      var deathPlan = cpuDeathPlan();
+      if (deathPlan &&
+          (fieldEdgeDist(deathPlan.foe.x, deathPlan.foe.y) < 350 ||
+           remainingTurns() <= 5 || Math.random() < 0.55) &&
+          cpuDeath(deathPlan)) return;
     }
     if (avail.indexOf("slowbeam") >= 0){
       var slowPlan = cpuSlowPlan();
@@ -17015,6 +18401,10 @@ function cpuShot(){
   var transfer = (1 + REST) * (best.m.mass || 1) /
                  ((best.m.mass || 1) + (best.f.mass || 1));
   var arrive = foeSpeed / Math.max(0.3, transfer);
+  /* あべこべ: arrive feebly on purpose — the weak blow is the
+     one that launches the holder's stone */
+  if (abekobeActive("black") && !best.f.kaki && !best.f.atfield)
+    arrive = Math.min(arrive, 225);
   var need = Math.sqrt(arrive * arrive + 2 * decel * best.dist);
   var speed = Math.min(MAX_SPEED * powerMul("white", best.m), need) * (0.96 + Math.random() * 0.08);
   if (remainingTurns() === 1 && aliveCount("white") < aliveCount("black"))
@@ -17225,7 +18615,8 @@ canvas.addEventListener("pointerdown", function(e){
       (!renseiState || s.id === renseiState.stoneId) &&
       (!odmArmed || s.id === odmArmed.stoneId) &&
       (!chainArmed || s.id === chainArmed.stoneId) &&
-      (!slowArmed || s.id === slowArmed.stoneId);
+      (!slowArmed || s.id === slowArmed.stoneId) &&
+      (!deathArmed || s.id === deathArmed.stoneId);
   });
   var best = null, bd = 1e9;
   cands.forEach(function(s){
@@ -17313,7 +18704,9 @@ function endAim(e, fireIt){
        {chain:!!(chainArmed && chainArmed.color === stone.color &&
                  chainArmed.stoneId === stone.id),
         slow:!!(slowArmed && slowArmed.color === stone.color &&
-                slowArmed.stoneId === stone.id)});
+                slowArmed.stoneId === stone.id),
+        death:!!(deathArmed && deathArmed.color === stone.color &&
+                 deathArmed.stoneId === stone.id)});
 }
 function finishDemePoint(e, fireIt){
   if (!skillSelect || skillSelect.skillId !== "deme" ||
@@ -17420,10 +18813,21 @@ function renderHeldSkills(color){
     return id === "gungnir" && !spent(id) &&
            gungnirNoticeState(color) !== "none";
   }
+  function abekobeState(id){
+    return id === "abekobe" ? (abekobeActive(color) ? ":on" : ":off") : "";
+  }
+  function sukunaState(id){
+    return id === "sukuna"
+      ? ":" + sukunaCollected[color] + "/" +
+        sukunaFingers.filter(function(f){
+          return f.owner === color && !f.taken;
+        }).length : "";
+  }
   var sig = displayName(color) + "|" + (combo ? "combo|" : "") +
     order.map(function(id){
       return id + "x" + counts[id] + (spent(id) ? ":used" : "") +
-             (noticed(id) ? ":notice" : "");
+             (noticed(id) ? ":notice" : "") +
+             abekobeState(id) + sukunaState(id);
     }).join(",");
   if (sig === heldSkillsSig[color]) return;
   heldSkillsSig[color] = sig;
@@ -17431,17 +18835,31 @@ function renderHeldSkills(color){
     (order.length ? order.map(function(id){
       return SKILL_MAP[id].name +
         (counts[id] > 1 ? "×" + counts[id] : "") +
-        (spent(id) ? "（使用済み）" : noticed(id) ? "（予告中）" : "");
+        (spent(id) ? "（使用済み）" : noticed(id) ? "（予告中）" :
+         id === "abekobe" ? (abekobeActive(color) ? "（オン）" : "（オフ）") :
+         id === "sukuna" ? "（指" + sukunaCollected[color] + "/3）" : "");
     }).join("、") + (combo ? "。断捨離コンボ発動中" : "") : "なし"));
   el.innerHTML = order.length ? order.map(function(id){
     var skill = SKILL_MAP[id];
     return '<span class="heldSkill ' + skill.rarity +
       (spent(id) ? " used" : "") +
       (noticed(id) ? " noticePulse" : "") +
+      (id === "abekobe"
+        ? (abekobeActive(color) ? " abekobeOn" : " abekobeOff") : "") +
       (combo && (id === "danshari" || id === "brake" || id === "kin")
         ? " comboPart" : "") + '" data-skill-id="' + esc(id) +
-      '" data-skill-name="' + esc(skill.name) + '">' +
+      '" data-skill-name="' + esc(skill.name +
+        (id === "abekobe"
+          ? (abekobeActive(color) ? "（ON）" : "（OFF）")
+          : id === "sukuna"
+            ? "（指" + sukunaCollected[color] + "/3）" : "")) + '">' +
       skillArt(id) +
+      (id === "sukuna" &&
+       (sukunaCollected[color] > 0 || sukunaFingers.some(function(f){
+          return f.owner === color;
+        }))
+        ? '<span class="sukunaCount">指' + sukunaCollected[color] +
+          "/3</span>" : "") +
       (counts[id] > 1
         ? '<span class="heldCount">×' + counts[id] + "</span>" : "") +
       "</span>";
@@ -17666,8 +19084,10 @@ function updateStatus(){
     else if (phase === "hammer") tt = "ハンマー投げ";
     else if (phase === "drive") tt = "ワイルド・スピード";
     else if (odm) tt = "立体機動装置";
+    else if (phase === "shrine") tt = "伏魔御厨子";
     else if (chainArmed) tt = "律する小指の鎖";
     else if (slowArmed) tt = "ノロノロビーム";
+    else if (deathArmed) tt = "死亡遊戯";
     else if (phase === "love") tt = "伸縮自在の愛";
     else if (phase === "boogie") tt = "不義遊戯";
     else if (phase === "deme") tt = "デメちゃん";
@@ -17980,7 +19400,8 @@ function bindConn(c, asHost){
              msg.type === "atfield" || msg.type === "naru" ||
              msg.type === "boogie" || msg.type === "deme" ||
              msg.type === "kaguya" || msg.type === "ben" ||
-             msg.type === "tobari" ||
+             msg.type === "tobari" || msg.type === "abekobe" ||
+             msg.type === "sukuna" ||
              msg.type === "odm" ||
              msg.type === "gungnirNotice" ||
              msg.type === "gungnirFizzle" ||
@@ -18005,7 +19426,8 @@ function bindConn(c, asHost){
         if (msg.gungnir) gungnirArmed = {color:senderColor};
         telepathyRemoteAim = null;
         fire(s, msg.vx, msg.vy, true,
-             {loveOrigin:msg.love, chain:!!msg.chain, slow:!!msg.slow});
+             {loveOrigin:msg.love, chain:!!msg.chain, slow:!!msg.slow,
+              death:!!msg.death, deathTargetId:msg.death});
       }
     }
     else if (msg.type === "state" && !asHost){
