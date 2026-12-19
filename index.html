@@ -97,7 +97,12 @@
     background:#7c3aed; color:#f5f3ff; font-size:8px; font-weight:900;
     line-height:1.35; letter-spacing:.1em;}
   .copyChoice .skillArt svg{transform:scaleX(-1);}
-  .copyList{flex-wrap:wrap;}
+  .copyList{flex-wrap:wrap; justify-content:center;}
+  /* every held skill is a candidate now, so the cards keep a
+     readable width and wrap instead of squeezing into one row */
+  @media (orientation:landscape){
+    .copyList .copyChoice{flex:1 1 190px; max-width:260px;}
+  }
   .copyCancel{margin:12px auto 0; display:block; padding:10px 28px;
     border-radius:999px; font-weight:900; font-size:.95rem;
     background:#e8eef7; color:var(--sub);
@@ -369,7 +374,7 @@
   .modeNote{font-size:.8rem; line-height:1.5; margin:.1rem 0 .3rem;}
   #roomModeRow{margin-top:10px;}
   #roomModeRow .modeSeg{margin-bottom:2px;}
-  #roomModeNote{font-size:.8rem; line-height:1.5; margin:.15rem 0 0;}
+  #roomModeNote,#roomRarityNote{font-size:.8rem; line-height:1.5; margin:.15rem 0 0;}
   /* グングニル予告: orange-rimmed, throbbing like its icon */
   #skillBar button.noticeBtn{border-color:#e8843c;
     box-shadow:0 0 0 1.5px rgba(240,180,41,.8), 0 8px 22px rgba(0,0,0,.35);}
@@ -1969,6 +1974,11 @@
             <button type="button" id="segModeSimul" aria-pressed="false">同時発射モード</button>
           </div>
           <p class="modeNote" id="modeNote">ターン交代で交互に弾くいつもの対戦。</p>
+          <div class="seg modeSeg" role="group" aria-label="高レアリティモード">
+            <button type="button" id="segRarityNormal" class="active" aria-pressed="true">通常の確率</button>
+            <button type="button" id="segRarityHigh" aria-pressed="false">高レアリティモード</button>
+          </div>
+          <p class="modeNote" id="rarityNote">スキルの出現確率は通常通り（コモンが出やすい）。</p>
           <div class="col">
             <button class="primary" data-goto="viewOnline">オンライン対戦</button>
             <button id="btnLocal">同じ端末で2人対戦</button>
@@ -2120,6 +2130,7 @@
               <ul class="rulesSkills" id="rulesSkills"></ul>
             </li>
             <li><b>同時発射モード</b>：CPU戦とオンライン戦で選べる（同じ端末の2人対戦では選べない。オンラインは部屋のホストが決める）。ターン交代ではなく、両者が同時に狙いを決める。30秒以内に自分のコマを引っ張って狙いを決め、「発射準備OK」を押そう。相手の狙いは見えない（テレパシー保有者だけ相手のガイドが見える）。両者OKになるか時間切れで、カウントダウン（3・2・1）の後に両者のコマが同時に発射される。時間切れで準備OKを押していない場合はその回は発射なし（パス）。スキルは発射準備の前に構える／発動できて、重ねがけもそのまま使える。同時発射は10回までで、終わったら残り数→中心までの距離合計で判定。先に相手を全滅させたら勝ちで、3ラウンド先取は通常通り。ターン制のスキルは同時発射用に読み替える（コナンの睡眠は次の発射でそのコマが選べない、Daiske Holiは次の発射で相手だけ発射なし→その次は自分だけ発射なし、Ctrl+Zは直前の同時発射を巻き戻す、先輩の変換は1回の発射で1回までで、変換されたコマは次の発射で使えてその後に戻る、SHOW TIMEの打ち返しは相手の発射コマが触れた時に働く、Chipi Chapaはラウンド中ずっと揺れる）。ハンマー投げ・ワイルド・スピード・人体錬成は同時発射では出ない</li>
+            <li><b>高レアリティモード</b>：対戦メニューでオンにすると、スキルの出現確率が上下ひっくり返る。レジェンドが一番出やすく、次にエピック、レア、コモンが一番出にくくなる。通常モード／同時発射モードとは別に組み合わせられて、CPU戦・同じ端末の2人対戦・オンライン戦で使える（オンラインは部屋のホストが決めて、部屋画面に表示される）。天鳳だけは対象外で、出現確率は今まで通り0.001%。スキルのお試しには影響しない</li>
             <li><b>オンライン</b>：合言葉で部屋を作る／入る。対戦席の2人が準備完了で対戦開始、観戦席から観戦もできる。招待リンクでも入れる。名前とコマの見た目はみんなに見える</li>
           </ul>
           <div class="col">
@@ -2144,6 +2155,11 @@
             <button type="button" id="roomModeSimul" aria-pressed="false">同時発射モード</button>
           </div>
           <p id="roomModeNote"></p>
+          <div class="seg modeSeg" role="group" aria-label="高レアリティモード">
+            <button type="button" id="roomRarityNormal" class="active" aria-pressed="true">通常の確率</button>
+            <button type="button" id="roomRarityHigh" aria-pressed="false">高レアリティモード</button>
+          </div>
+          <p id="roomRarityNote"></p>
         </div>
         <div class="roomSeats">
           <div class="seatCard" id="seatBlack"></div>
@@ -2862,6 +2878,12 @@ var SIMUL_LIMIT = 10;      // simultaneous launches per round
 var SIMUL_TIME_MS = 30000; // aim time per launch
 var menuSimul = false;     // battle-menu selection
 var simulMode = false;     // the running match is simultaneous
+/* 高レアリティモード: the draft weights flip upside down —
+   legend commonest, common rarest — while 天鳳 stays at its
+   own 0.001% roll, untouched. Combinable with 同時発射;
+   CPU, same-device and online (the room host picks). */
+var menuHighRarity = false; // battle-menu selection
+var highRarityMode = false; // the running match is flipped
 var simul = null;          // per-round simultaneous state
 var jetFx = [];            // short-lived exhaust bursts after a jet shot
 var impactFx = [];         // short-lived rings/sparks where stones collide
@@ -3898,32 +3920,67 @@ function skillArt(id){
       '<path d="M40 36 Q44 38.4 48 36" fill="none" stroke="' + ink + '" stroke-width="2.6" stroke-linecap="round"/>' +
       '<path d="M34 44 h5" stroke="#b5764f" stroke-width="2.4" stroke-linecap="round"/>' +
       burst(122, 30, 9, "#f6c945"),
-    /* ライダーキック: henshin rings and belt light behind him,
-       one leg extended with a glowing foot, stones scattering
-       from the landing point below */
+    /* ライダーキック: Kuuga himself in detail — gold stag horns,
+       red compound eyes, silver mouth guard, red chest armour
+       with gold trim, the Arcle belt — kicking through the
+       henshin rings, with Decade, W and Ex-Aid peeking in above
+       for the other nineteen it might be */
     riderkick:
       '<rect x="2" y="2" width="128" height="92" rx="8" fill="#1e2433"/>' +
-      '<circle cx="52" cy="42" r="34" fill="none" stroke="#f6c945" stroke-width="4" stroke-dasharray="12 8"/>' +
-      '<circle cx="52" cy="42" r="25" fill="none" stroke="#e84393" stroke-width="3.4" stroke-dasharray="9 7"/>' +
-      '<path d="M40 58 Q28 70 30 84 M48 58 Q58 72 72 84" fill="none" stroke="' + ink + '" stroke-width="11" stroke-linecap="round"/>' +
-      '<path d="M40 58 Q28 70 30 84" fill="none" stroke="#1a1a1a" stroke-width="7" stroke-linecap="round"/>' +
-      '<path d="M48 58 Q58 72 72 84" fill="none" stroke="#d92323" stroke-width="7" stroke-linecap="round"/>' +
-      '<circle cx="78" cy="87" r="8" fill="#fff7cc" stroke="' + ink + '" stroke-width="2.6"/>' +
-      '<circle cx="78" cy="87" r="13" fill="none" stroke="rgba(246,201,69,.9)" stroke-width="3.4"/>' +
-      '<path d="M38 26 L62 26 L58 60 L42 60Z" fill="#d92323" stroke="' + ink + '" stroke-width="3" stroke-linejoin="round"/>' +
-      '<path d="M50 26 L62 26 L58 60 L50 60Z" fill="#1a1a1a" opacity=".55"/>' +
-      '<path d="M60 32 Q76 24 84 12 M40 32 Q26 40 20 54" fill="none" stroke="' + ink + '" stroke-width="10" stroke-linecap="round"/>' +
-      '<path d="M60 32 Q76 24 84 12" fill="none" stroke="#d92323" stroke-width="6" stroke-linecap="round"/>' +
-      '<path d="M40 32 Q26 40 20 54" fill="none" stroke="#1a1a1a" stroke-width="6" stroke-linecap="round"/>' +
-      '<rect x="40" y="52" width="22" height="8" fill="#2b323d" stroke="' + ink + '" stroke-width="2.4"/>' +
-      '<circle cx="51" cy="56" r="4.6" fill="#f6c945" stroke="' + ink + '" stroke-width="2"/>' +
-      '<circle cx="51" cy="15" r="14" fill="#d92323" stroke="' + ink + '" stroke-width="3"/>' +
-      '<path d="M46 3 Q40 -6 32 -9 M56 3 Q62 -6 70 -9" fill="none" stroke="' + ink + '" stroke-width="3.4" stroke-linecap="round" transform="translate(0 8)"/>' +
-      '<ellipse cx="45" cy="14" rx="5" ry="6.6" fill="#e11d48" stroke="' + ink + '" stroke-width="2.2" transform="rotate(18 45 14)"/>' +
-      '<ellipse cx="57" cy="14" rx="5" ry="6.6" fill="#e11d48" stroke="' + ink + '" stroke-width="2.2" transform="rotate(-18 57 14)"/>' +
-      foe(102, 66, 9) + me(116, 44, 8) +
-      '<path d="M92 80 L108 72 M96 88 L114 86" stroke="#f6c945" stroke-width="3.4" stroke-linecap="round"/>' +
-      burst(88, 84, 10, "#f6c945"),
+      '<circle cx="46" cy="46" r="37" fill="none" stroke="#f6c945" stroke-width="4" stroke-dasharray="12 8"/>' +
+      '<circle cx="46" cy="46" r="28" fill="none" stroke="#e84393" stroke-width="3.4" stroke-dasharray="9 7"/>' +
+      '<path d="M38 62 Q26 72 27 86 M52 62 Q62 72 74 81" fill="none" stroke="' + ink + '" stroke-width="11" stroke-linecap="round"/>' +
+      '<path d="M38 62 Q26 72 27 86" fill="none" stroke="#26262e" stroke-width="7" stroke-linecap="round"/>' +
+      '<path d="M52 62 Q62 72 74 81" fill="none" stroke="#26262e" stroke-width="7" stroke-linecap="round"/>' +
+      '<path d="M62 71 Q68 76 74 81" fill="none" stroke="#c8102e" stroke-width="7.4" stroke-linecap="round"/>' +
+      '<circle cx="79" cy="84" r="7.6" fill="#fff7cc" stroke="' + ink + '" stroke-width="2.6"/>' +
+      '<circle cx="79" cy="84" r="12.4" fill="none" stroke="rgba(246,201,69,.9)" stroke-width="3.4"/>' +
+      '<path d="M33 40 Q20 46 15 60 M59 40 Q71 34 79 24" fill="none" stroke="' + ink + '" stroke-width="10" stroke-linecap="round"/>' +
+      '<path d="M33 40 Q20 46 15 60" fill="none" stroke="#26262e" stroke-width="6.4" stroke-linecap="round"/>' +
+      '<path d="M59 40 Q71 34 79 24" fill="none" stroke="#26262e" stroke-width="6.4" stroke-linecap="round"/>' +
+      '<path d="M24 52 Q19 56 15 60 M68 31 Q74 27 79 24" fill="none" stroke="#c8102e" stroke-width="6.8" stroke-linecap="round"/>' +
+      '<circle cx="14" cy="62" r="5" fill="#26262e" stroke="' + ink + '" stroke-width="2.4"/>' +
+      '<circle cx="81" cy="22" r="5.2" fill="#26262e" stroke="' + ink + '" stroke-width="2.4"/>' +
+      '<path d="M31 36 L61 36 L57 63 L35 63Z" fill="#c8102e" stroke="' + ink + '" stroke-width="3" stroke-linejoin="round"/>' +
+      '<path d="M46 36 L61 36 L57 63 L46 63Z" fill="#8f0b21" opacity=".65"/>' +
+      '<path d="M33 44 Q46 50 59 44 M35 57 Q46 61 57 57" fill="none" stroke="#f5b921" stroke-width="2.8" stroke-linecap="round"/>' +
+      '<circle cx="46" cy="50" r="3.6" fill="#f5b921" stroke="' + ink + '" stroke-width="2"/>' +
+      '<circle cx="31" cy="38" r="7" fill="#c8102e" stroke="' + ink + '" stroke-width="2.6"/>' +
+      '<circle cx="61" cy="38" r="7" fill="#a50d26" stroke="' + ink + '" stroke-width="2.6"/>' +
+      '<rect x="34" y="59" width="24" height="8" rx="2.4" fill="#444a54" stroke="' + ink + '" stroke-width="2.4"/>' +
+      '<circle cx="46" cy="63" r="4.8" fill="#d7dbe0" stroke="' + ink + '" stroke-width="2.2"/>' +
+      '<circle cx="46" cy="63" r="2.9" fill="#e11d2e"/>' +
+      '<path d="M41 14 Q33 6 27 1 Q35 4 40 9 Q43 11 44 13Z M51 14 Q59 6 65 1 Q57 4 52 9 Q49 11 48 13Z" fill="#f5b921" stroke="' + ink + '" stroke-width="2.4" stroke-linejoin="round"/>' +
+      '<circle cx="46" cy="24" r="13.5" fill="#c8102e" stroke="' + ink + '" stroke-width="3"/>' +
+      '<path d="M46 10.5 A13.5 13.5 0 0 1 46 37.5Z" fill="#8f0b21" opacity=".55"/>' +
+      '<path d="M38 15 Q46 12 54 15" fill="none" stroke="#f5b921" stroke-width="2.6" stroke-linecap="round"/>' +
+      '<ellipse cx="40.5" cy="23" rx="4.4" ry="6" fill="#ff2438" stroke="' + ink + '" stroke-width="2.2" transform="rotate(16 40.5 23)"/>' +
+      '<ellipse cx="51.5" cy="23" rx="4.4" ry="6" fill="#ff2438" stroke="' + ink + '" stroke-width="2.2" transform="rotate(-16 51.5 23)"/>' +
+      '<circle cx="39.4" cy="20.6" r="1.3" fill="#ffffff"/><circle cx="50.4" cy="20.6" r="1.3" fill="#ffffff"/>' +
+      '<circle cx="41.6" cy="25.4" r=".95" fill="rgba(255,255,255,.65)"/><circle cx="52.6" cy="25.4" r=".95" fill="rgba(255,255,255,.65)"/>' +
+      '<path d="M40 30.5 L52 30.5 L50 36.5 L42 36.5Z" fill="#d7dbe0" stroke="' + ink + '" stroke-width="2.2" stroke-linejoin="round"/>' +
+      '<path d="M43.4 31.4 V35.4 M46 31.4 V35.8 M48.6 31.4 V35.4" stroke="rgba(23,32,46,.55)" stroke-width="1.7" stroke-linecap="round"/>' +
+      '<g><circle cx="93" cy="16" r="10" fill="#e0218a" stroke="' + ink + '" stroke-width="2.6"/>' +
+      '<path d="M86 8.5 h3.4 v8 h-3.4Z M91.4 7.4 h2.4 v9.6 h-2.4Z M95.8 8.2 h3.6 v8.4 h-3.6Z" fill="#14141a"/>' +
+      '<ellipse cx="89.6" cy="18.4" rx="2.7" ry="3.6" fill="#39d353" stroke="' + ink + '" stroke-width="1.8" transform="rotate(14 89.6 18.4)"/>' +
+      '<ellipse cx="96.4" cy="18.4" rx="2.7" ry="3.6" fill="#39d353" stroke="' + ink + '" stroke-width="1.8" transform="rotate(-14 96.4 18.4)"/>' +
+      '<path d="M89.6 23.6 L96.4 23.6 L95.4 26.6 L90.6 26.6Z" fill="#e8ecf0" stroke="' + ink + '" stroke-width="1.7" stroke-linejoin="round"/></g>' +
+      '<g><circle cx="112" cy="16" r="10" fill="#0a9b4d" stroke="' + ink + '" stroke-width="2.6"/>' +
+      '<path d="M112 6 A10 10 0 0 1 112 26Z" fill="#1d1d24"/>' +
+      '<path d="M106.4 9.4 L109.2 14.6 L112 10.8 L114.8 14.6 L117.6 9.4" fill="none" stroke="' + ink + '" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<path d="M106.4 9.4 L109.2 14.6 L112 10.8 L114.8 14.6 L117.6 9.4" fill="none" stroke="#d7dbe0" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<ellipse cx="108.6" cy="18.4" rx="2.7" ry="3.6" fill="#ff2438" stroke="' + ink + '" stroke-width="1.8" transform="rotate(14 108.6 18.4)"/>' +
+      '<ellipse cx="115.4" cy="18.4" rx="2.7" ry="3.6" fill="#ff2438" stroke="' + ink + '" stroke-width="1.8" transform="rotate(-14 115.4 18.4)"/>' +
+      '<path d="M108.6 23.6 L115.4 23.6 L114.4 26.6 L109.6 26.6Z" fill="#d7dbe0" stroke="' + ink + '" stroke-width="1.7" stroke-linejoin="round"/></g>' +
+      '<path d="M121 33 L118 24 L124 28 L126 19 L129 27 L131 22 L130 35 Q125 38 121 33Z" fill="#ff5da2" stroke="' + ink + '" stroke-width="2.2" stroke-linejoin="round"/>' +
+      '<circle cx="125.6" cy="33" r="7.6" fill="#fff0f6" stroke="' + ink + '" stroke-width="2.4"/>' +
+      '<circle cx="122.8" cy="32.4" r="2.9" fill="#ffffff" stroke="' + ink + '" stroke-width="1.7"/><circle cx="128.4" cy="32.4" r="2.9" fill="#ffffff" stroke="' + ink + '" stroke-width="1.7"/>' +
+      '<circle cx="123" cy="32.6" r="1.7" fill="#35d3ff"/><circle cx="128.6" cy="32.6" r="1.7" fill="#35d3ff"/>' +
+      '<circle cx="123" cy="32.6" r=".8" fill="#17202e"/><circle cx="128.6" cy="32.6" r=".8" fill="#17202e"/>' +
+      foe(108, 68, 9) + me(121, 52, 8) +
+      '<path d="M94 82 L106 74 M98 89 L114 87" stroke="#f6c945" stroke-width="3.4" stroke-linecap="round"/>' +
+      burst(90, 86, 9, "#f6c945"),
+
     /* 武装色の覇気: your stone coated glossy black, the foe's
        charge bouncing off it barely moving it */
     busoshoku:
@@ -4266,8 +4323,9 @@ var kinFalls = {black:0, white:0}; // 100禁の術: eligible falls this round, p
    spent once, it stayed spent for every later match). */
 var MATCH_ONCE_SKILLS = ["goemon", "anzai", "eclipse"];
 var skillUses = freshSkillUses(); // uses spent, per colour (MATCH_ONCE_SKILLS: this match)
-/* パーフェクトコピー: the skill copied for this turn only, per
-   colour. hasSkill / skillCount read it as held, so every passive
+/* パーフェクトコピー: the skill copied for this turn only
+   (狩りの祭典 alone lasts the whole round), per colour.
+   hasSkill / skillCount read it as held, so every passive
    and active rule of the original applies unchanged; the copied
    skill's use counter is reset on copy and the holder's own
    counter (copiedSaved) is restored when the copy expires at the
@@ -4522,6 +4580,16 @@ function skillCount(color, id){
   return skills[color].filter(function(x){ return x === id; }).length +
     (copiedSkill[color] === id ? 1 : 0);
 }
+/* draft weight of one skill: normally common 10 / rare 6 /
+   epic 3.5 / legend 1.75; 高レアリティモード mirrors it.
+   天鳳 is never in this pool — its 0.001% roll in drawOffers
+   is the same in both modes. */
+var HIGH_RARITY_WEIGHT = {common:1.75, rare:3.5, epic:6, legend:10};
+function draftWeight(skill){
+  return highRarityMode
+    ? (HIGH_RARITY_WEIGHT[skill.rarity] || skill.weight)
+    : skill.weight;
+}
 function drawOffers(color){
   var owned = color ? skills[color] : [];
   /* 天鳳 is rolled independently for every slot at 0.001%, whether or
@@ -4542,9 +4610,13 @@ function drawOffers(color){
       out.push(SKILL_MAP.tenhou);
       continue;
     }
-    var total = pool.reduce(function(a, s){ return a + s.weight; }, 0);
+    var total = pool.reduce(function(a, s){
+      return a + draftWeight(s);
+    }, 0);
     var roll = Math.random() * total, idx = 0;
-    while (idx < pool.length - 1 && roll > pool[idx].weight){ roll -= pool[idx].weight; idx++; }
+    while (idx < pool.length - 1 && roll > draftWeight(pool[idx])){
+      roll -= draftWeight(pool[idx]); idx++;
+    }
     out.push(pool.splice(idx, 1)[0]);
   }
   return out;
@@ -4580,20 +4652,26 @@ function comboActiveForStone(s){
    and at the end of the turn the copy vanishes. The opponent's
    skill and use count never move; the copy's own limit is counted
    fresh, even if the opponent (or you) already spent the original.
-   天鳳 never sits in the held list, and パーフェクトコピー itself,
-   狩りの祭典 (one round only) and あきらめたら… (one match
-   insurance) cannot be copied. A copied グングニル is the one
-   exception to the vanishing: declaring it ends the turn and the
-   charged stone flies at the start of the next, so the copy stays
-   until that flight's turn ends — otherwise it could never be
-   used at all. Results of using the copy (a raised ATフィールド,
+   Every held skill can be copied, the four special ones
+   included: 天鳳 wins the round on the spot with its phoenix
+   (it stays in the hand after the round it ended, so it can
+   be mirrored in a later round); 狩りの祭典 works for the
+   copier for the rest of the round, like the original;
+   あきらめたら… revives one stone if the copier is wiped
+   out during the copied turn, power boost and all; and
+   パーフェクトコピー itself simply lets the copier choose
+   again. A copied グングニル is the one other exception to
+   the vanishing: declaring it ends the turn and the charged
+   stone flies at the start of the next, so the copy stays
+   until that flight's turn ends — otherwise it could never
+   be used at all. Results of using the copy (a raised
+   ATフィールド,
    grass blocks, a chain, the 帳 veil…) stay, exactly as the
    original's would. */
-var COPY_EXCLUDED = {tenhou:1, perfectcopy:1, matsuri:1, anzai:1};
 function copyableSkills(color){
   var seen = {}, out = [];
   visibleSkillIds(other(color)).forEach(function(id){
-    if (!SKILL_MAP[id] || COPY_EXCLUDED[id] || seen[id]) return;
+    if (!SKILL_MAP[id] || seen[id]) return;
     if (simulMode && (id === "hammer" || id === "wild" ||
                       id === "rensei")) return;
     seen[id] = 1;
@@ -4620,10 +4698,16 @@ function activatePerfectCopy(color, id, send, opts){
   opts = opts || {};
   if (phase !== "aim" || turn !== color || renseiState) return false;
   if (kakiSealed[color]) return false; // sealed: the mirror stays dark
-  if (skillUsesLeft(color, "perfectcopy") <= 0) return false;
-  if (copiedSkill[color]) return false;
+  /* copying パーフェクトコピー itself: the mirror is already
+     live, so this activation is the second choice it grants —
+     the original use stays spent, the new copy replaces it */
+  var repick = copiedSkill[color] === "perfectcopy";
+  if (copiedSkill[color] && !repick) return false;
+  if (!repick && skillUsesLeft(color, "perfectcopy") <= 0)
+    return false;
   if (copyableSkills(color).indexOf(id) < 0) return false;
-  skillUses[color].perfectcopy++;
+  if (repick) expireCopiedSkill(color);
+  else skillUses[color].perfectcopy++;
   copiedSaved[color] = {id:id, uses:(skillUses[color][id] || 0),
                         abekobe:!!abekobeOn[color],
                         bungee:!!bungeeOn[color]};
@@ -4702,6 +4786,7 @@ function activatePerfectCopy(color, id, send, opts){
   stones.forEach(function(st){
     if (st.color === color) refreshStoneBody(st);
   });
+  if (id === "matsuri") maybeMatsuriFx(); // the festival opens
   copyFx = {color:color, id:id, t0:performance.now()};
   copySound();
   if (mode === "local" || color === myColor){
@@ -4721,6 +4806,9 @@ function activatePerfectCopy(color, id, send, opts){
   }
   skillSelect = null;
   updateStatus();
+  /* a copied 天鳳 wins this round on the spot, phoenix and
+     all — the message above already told every other terminal */
+  if (id === "tenhou") resolveTenhou(color);
   return true;
 }
 /* the copy vanishes: onset effects undone, the holder's own use
@@ -4795,7 +4883,7 @@ function applyCopiedState(raw){
   if (!raw || typeof raw !== "object" || !raw.skill) return;
   ["black", "white"].forEach(function(c){
     var id = raw.skill[c];
-    if (!id || !SKILL_MAP[id] || COPY_EXCLUDED[id]) id = null;
+    if (!id || !SKILL_MAP[id]) id = null;
     if (copiedSkill[c] && copiedSkill[c] !== id)
       expireCopiedSkill(c); // the host says the copy is gone
     if (!id) return;
@@ -19330,7 +19418,12 @@ function finishSimulLaunch(){
   /* パーフェクトコピー lives for this launch only, both sides */
   var copiedMashi = {black:copiedSkill.black === "mashi",
                      white:copiedSkill.white === "mashi"};
-  if (expireCopiedSkill("black") || expireCopiedSkill("white")){
+  var copyExpired = false;
+  ["black", "white"].forEach(function(c){
+    if (copiedSkill[c] !== "matsuri" && expireCopiedSkill(c))
+      copyExpired = true;
+  });
+  if (copyExpired){
     b = aliveCount("black"); w = aliveCount("white");
     if ((b === 0 || w === 0) && anzaiCheckRevives()){
       b = aliveCount("black"); w = aliveCount("white");
@@ -19628,6 +19721,7 @@ function buildStateMsg(extra){
                                  performance.now())) : 0
     } : null,
     skillUses:skillUses, kinFalls:kinFalls, renseiState:renseiState,
+    highRarity:highRarityMode,
     /* パーフェクトコピー: whose copy is live (a deferred copied
        グングニル outlives the declaration state), its saved
        counter and onset extras, so guest and spectators expire
@@ -19778,6 +19872,7 @@ function resolveTenhou(color){
     tenhouScoreSnapshot = {score:{black:score.black, white:score.white},
                            streak:streak, lastWinner:lastWinner};
   clearCopiedSkills();
+  if (simulMode && simul){ simul.state = "over"; stopSimulTimers(); }
   winner = color; judgeReason = "tenhou"; phase = "over";
   countWin(); showResult(); updateStatus();
   return true;
@@ -19813,6 +19908,7 @@ function resolveDoubleTenhou(){
   }
   scoreCounted = false;
   clearCopiedSkills();
+  if (simulMode && simul){ simul.state = "over"; stopSimulTimers(); }
   winner = "draw"; judgeReason = "tenhou"; phase = "over";
   countWin(); showResult(); updateStatus();
   return true;
@@ -19869,7 +19965,10 @@ function finishTurn(){
      turn-limit judgement below. The opponent's deferred copied
      グングニル (declared, waiting to fly) is untouched. */
   var copiedMashi = copiedSkill[turn] === "mashi";
-  if (!renseiExtra && expireCopiedSkill(turn)){
+  /* a copied 狩りの祭典 lasts the whole round, like the
+     original: it is cleared with the round, not the turn */
+  if (!renseiExtra && copiedSkill[turn] !== "matsuri" &&
+      expireCopiedSkill(turn)){
     b = aliveCount("black"); w = aliveCount("white");
     if ((b === 0 || w === 0) && anzaiCheckRevives()){
       b = aliveCount("black"); w = aliveCount("white");
@@ -20053,6 +20152,8 @@ function finishTurn(){
 
 function applyState(msg){
   clearTimeout(syncTimer);
+  if (typeof msg.highRarity === "boolean")
+    highRarityMode = msg.highRarity;
   /* a copied 隠し子 child exists only on terminals that saw the
      copy land; create it here, and prune one the host no longer
      lists (the copy expired on their side) */
@@ -20548,6 +20649,11 @@ function startGame(newMode, color, firstTurn, opts){
   else if (!opts.keepScore)
     simulMode = false;
   if (newMode === "local" || trialSkill) simulMode = false;
+  if (opts.highRarity !== undefined)
+    highRarityMode = !!opts.highRarity && !trialSkill;
+  else if (!opts.keepScore && !opts.keepProfiles)
+    highRarityMode = false;
+  if (trialSkill) highRarityMode = false; // the trial is unaffected
   if (!opts.keepScore){
     score = {black:0, white:0}; streak = 0; lastWinner = null;
     if (opts.keepProfiles){ /* new match, same players */ }
@@ -20578,10 +20684,11 @@ function startGame(newMode, color, firstTurn, opts){
   if (!opts.keepScore) skills = trialSkill
     ? {black:trialSkills.slice(),
        /* the copy trial needs something to copy: an active, a
-          passive, and the two uncopyable ones to see them left
-          out of the choice list */
+          passive, and the four special ones — 狩りの祭典,
+          あきらめたら…, パーフェクトコピー itself and 天鳳 */
        white:trialSkills.indexOf("perfectcopy") >= 0
-         ? ["hammer", "jet", "matsuri", "anzai"] : []}
+         ? ["hammer", "jet", "matsuri", "anzai",
+            "perfectcopy", "tenhou"] : []}
     : {black:[], white:[]};            // rematch: skills keep stacking
   newlyPicked = {black:trialSkill, white:null};
   stopDraftSync();
@@ -20797,11 +20904,13 @@ function advanceToOpponentRound(targetRound){
   if (!isOnline() || phase !== "over") return false;
   var next = other(startTurn);
   if (targetRound === 1 && matchWinnerColor()){
-    startGame(mode, myColor, next, {keepProfiles:true}); // new match
+    startGame(mode, myColor, next,
+              {keepProfiles:true, highRarity:highRarityMode});
     return true;
   }
   if (targetRound === roundNum + 1){
-    startGame(mode, myColor, next, {keepScore:true}); // next round
+    startGame(mode, myColor, next,
+              {keepScore:true, highRarity:highRarityMode});
     return true;
   }
   return false;
@@ -20815,7 +20924,11 @@ function maybeFollowOpponent(){
     var sRematch = pendingRematch;
     pendingRematch = null;
     startGame("spectator", null, sRematch.startTurn || other(startTurn),
-              sRematch.newMatch ? {keepProfiles:true} : {keepScore:true});
+              sRematch.newMatch
+                ? {keepProfiles:true,
+                   highRarity:!!sRematch.highRarity}
+                : {keepScore:true,
+                   highRarity:!!sRematch.highRarity});
     return;
   }
   if (!isOnline() || phase !== "over") return;
@@ -20823,7 +20936,9 @@ function maybeFollowOpponent(){
     var rematch = pendingRematch;
     pendingRematch = null;
     startGame(mode, myColor, rematch.startTurn || other(startTurn),
-              rematch.newMatch ? {keepProfiles:true} : {keepScore:true});
+              rematch.newMatch
+                ? {keepProfiles:true, highRarity:!!rematch.highRarity}
+                : {keepScore:true, highRarity:!!rematch.highRarity});
     return;
   }
   if (pendingSkillPicks[roundNum + 1])
@@ -21923,7 +22038,8 @@ function declareGungnirNotice(color, send, charge){
         smsg.telepathyCharge = clean;
       conn.send(smsg);
     }
-    if (copiedSkill[color] && copiedSkill[color] !== "gungnir")
+    if (copiedSkill[color] && copiedSkill[color] !== "gungnir" &&
+        copiedSkill[color] !== "matsuri")
       expireCopiedSkill(color);
     aiming = null; skillSelect = null;
     simul.plans[color] = {color:color, pass:true};
@@ -21972,7 +22088,8 @@ function declareGungnirNotice(color, send, charge){
   /* パーフェクトコピー: declaring ends the turn, so a copy of
      anything else vanishes now; a copied グングニル stays until
      its flight turn ends, or it could never fly at all */
-  if (copiedSkill[color] && copiedSkill[color] !== "gungnir")
+  if (copiedSkill[color] && copiedSkill[color] !== "gungnir" &&
+      copiedSkill[color] !== "matsuri")
     expireCopiedSkill(color);
   /* the declaration spends the turn: it counts toward the shared
      14, no stone is flicked, and play passes to the opponent */
@@ -22257,7 +22374,9 @@ function availableActiveSkills(color){
       /* copy one of the opponent's visible held skills for this
          turn; a sealed side cannot, and with nothing copyable
          held across the board there is nothing to mirror */
-      return !kakiSealed[color] && !copiedSkill[color] &&
+      return !kakiSealed[color] &&
+             (!copiedSkill[color] ||
+              copiedSkill[color] === "perfectcopy") &&
              copyableSkills(color).length >= 1;
     if (id === "long3p")
       /* arc one ally anywhere inside the field; a sealed side
@@ -22529,9 +22648,13 @@ function guidanceTextInner(){
         : "グングニル予告中！次の番に勝手に飛ぶ");
     }
   }
-  if (phase === "aim" && copiedSkill[turn] && !aiming)
+  if (phase === "aim" && copiedSkill[turn] && !aiming){
+    if (copiedSkill[turn] === "perfectcopy")
+      return "パーフェクトコピー：もう一度相手のスキルを選んでコピーできる";
     return "パーフェクトコピー：" + SKILL_MAP[copiedSkill[turn]].name +
-      "をコピー中（このターンだけ使える）";
+      "をコピー中" + (copiedSkill[turn] === "matsuri"
+        ? "（このラウンド中ずっと）" : "（このターンだけ使える）");
+  }
   if (phase === "aim" && sukunaFingers.some(function(f){
         return f.owner === turn && !f.taken;
       }))
@@ -26181,8 +26304,9 @@ function drawHecateFx(t){
 /* ---- 寸勁 ----
    Rare, once per round, armed before the flick like 野々村竜太郎
    and カキフライ, and it stacks with the other armed skills.
-   The flicked stone must stop touching an enemy stone — softly
-   rolled up against it, not bounced away — and at the moment
+   The flicked stone must stop touching an enemy stone, or a
+   hair short of it — softly rolled up against it, not bounced
+   away — and at the moment
    everything settles the one-inch punch blows every enemy it
    is touching hard away from it. Stop short, or hit and rebound
    apart, and nothing happens; the use is spent either way. A
@@ -26190,7 +26314,7 @@ function drawHecateFx(t){
    refuse the punch, and a sealed side cannot arm it. The
    strike is judged at settle time from the shared board, so
    online, spectators and 同時発射 all punch the same stones. */
-var SUNKEI_TOUCH = 7;    // touching: centres within r+r+this
+var SUNKEI_TOUCH = 15;   // touching, or a hair short: r+r+this
 var SUNKEI_POWER = 1280; // 大きく吹っ飛ばす
 function sunkeiVictims(stone){
   return stones.filter(function(o){
@@ -26406,32 +26530,138 @@ function cpuSunkei(plan){
    Landing spends the turn (in 同時発射 it stands in for that
    launch). Online the point and the Rider's index travel, so
    every terminal transforms into the same Rider and lands the
-   same kick. The figure is drawn from silhouette and image
-   colours only — compound eyes, antennae, belt — never a
-   photograph. */
+   same kick. Each Rider is drawn in the game from his own
+   design — crest, compound eyes, chest armour, belt and
+   colours — never a photograph. */
+/* Each Rider is drawn from his own design sheet, not recoloured:
+   helmet and crest shape, compound-eye shape and colour, chest
+   armour pattern, belt and buckle, and the suit colours limb by
+   limb (split halves for W and Build, tiger arms and grasshopper
+   legs for OOO, and so on). */
 var HEISEI_RIDERS = [
-  {name:"クウガ",     main:"#d92323", sub:"#1a1a1a", eye:"#e11d48"},
-  {name:"アギト",     main:"#d4a017", sub:"#1a1a1a", eye:"#e11d48"},
-  {name:"龍騎",       main:"#c1272d", sub:"#c0c6ce", eye:"#facc15"},
-  {name:"555",        main:"#1a1a1a", sub:"#dc2626", eye:"#facc15"},
-  {name:"ブレイド",   main:"#c0c6ce", sub:"#1e3a5f", eye:"#e11d48"},
-  {name:"響鬼",       main:"#6b21a8", sub:"#b91c1c", eye:"#4ade80"},
-  {name:"カブト",     main:"#b91c1c", sub:"#c0c6ce", eye:"#38bdf8"},
-  {name:"電王",       main:"#d92323", sub:"#f8fafc", eye:"#e11d48"},
-  {name:"キバ",       main:"#facc15", sub:"#1a1a1a", eye:"#4ade80"},
-  {name:"ディケイド", main:"#e84393", sub:"#1a1a1a", eye:"#4ade80"},
-  {name:"W",          main:"#16a34a", sub:"#1a1a1a", eye:"#e11d48"},
-  {name:"オーズ",     main:"#dc2626", sub:"#facc15", eye:"#4ade80"},
-  {name:"フォーゼ",   main:"#f8fafc", sub:"#f97316", eye:"#fb923c"},
-  {name:"ウィザード", main:"#b91c1c", sub:"#1a1a1a", eye:"#e11d48"},
-  {name:"鎧武",       main:"#f97316", sub:"#1e3a5f", eye:"#fb923c"},
-  {name:"ドライブ",   main:"#dc2626", sub:"#1a1a1a", eye:"#38bdf8"},
-  {name:"ゴースト",   main:"#1f2430", sub:"#f97316", eye:"#fb923c"},
-  {name:"エグゼイド", main:"#ec4899", sub:"#4ade80", eye:"#f9a8d4"},
-  {name:"ビルド",     main:"#dc2626", sub:"#2563eb", eye:"#e11d48"},
-  {name:"ジオウ",     main:"#f8fafc", sub:"#ec4899", eye:"#f472b6"}
+  {name:"クウガ", suit:"#26262e", armor:"#c8102e", armor2:"#a50d26",
+   head:"#c8102e", face:"#d7dbe0", eye:"#ff2438", eyeShape:"oval",
+   crest:"kuuga", chest:"kuuga", trim:"#f5b921",
+   belt:"#444a54", buckle:"#e11d2e", buckleShape:"gem",
+   shL:"#c8102e", shinL:"#c8102e", shinR:"#c8102e"},
+  {name:"アギト", suit:"#1d1d24", armor:"#d9a514", armor2:"#b8860b",
+   head:"#d9a514", face:"#d7dbe0", eye:"#ff2438", eyeShape:"oval",
+   crest:"agito", chest:"agito", trim:"#fff0b8",
+   belt:"#c7ccd4", buckle:"#d9a514", buckleShape:"oval",
+   shL:"#d9a514", shinL:"#2a2a33", shinR:"#2a2a33"},
+  {name:"龍騎", suit:"#a3122a", armor:"#c9ced6", armor2:"#98a1ac",
+   head:"#b3122e", face:"#c9ced6", eye:"#ffb300", eyeShape:"grille",
+   crest:"ryuki", chest:"ryuki", trim:"#e11d2e",
+   belt:"#26262e", buckle:"#c9ced6", buckleShape:"rect",
+   dots:["#e11d2e"],
+   shL:"#c9ced6", shinL:"#c9ced6", shinR:"#c9ced6"},
+  {name:"555", suit:"#17171d", armor:"#cfd4da", armor2:"#a7aeb8",
+   head:"#17171d", face:"#cfd4da", eye:"#ffd21a", eyeShape:"oval",
+   crest:"faiz", chest:"faiz", trim:"#ff2a3c", line:"#ff2a3c",
+   belt:"#2b2f36", buckle:"#cfd4da", buckleShape:"rect",
+   dots:["#ff2a3c"],
+   shL:"#cfd4da", shinL:"#17171d", shinR:"#17171d"},
+  {name:"ブレイド", suit:"#1c2f57", armor:"#c9ced6", armor2:"#98a1ac",
+   head:"#c9ced6", face:"#8f99a6", eye:"#ff2438", eyeShape:"sharp",
+   crest:"blade", chest:"blade", trim:"#f5b921",
+   belt:"#c7ccd4", buckle:"#1c2f57", buckleShape:"rect",
+   dots:["#f5b921"],
+   shL:"#c9ced6", shinL:"#c9ced6", shinR:"#c9ced6"},
+  {name:"響鬼", suit:"#341a56", armor:"#5e2590", armor2:"#471b70",
+   head:"#d7dbe0", face:"#c3c9d1", eye:"#39d353", eyeShape:"small",
+   crest:"hibiki", chest:"hibiki", trim:"#f5b921",
+   belt:"#26262e", buckle:"#f5b921", buckleShape:"disc",
+   shL:"#5e2590", shinL:"#341a56", shinR:"#341a56"},
+  {name:"カブト", suit:"#1d1d24", armor:"#c9ced6", armor2:"#98a1ac",
+   head:"#c8102e", face:"#d7dbe0", eye:"#35b6ff", eyeShape:"oval",
+   crest:"kabuto", chest:"kabuto", trim:"#e11d2e",
+   belt:"#c7ccd4", buckle:"#c8102e", buckleShape:"rect",
+   dots:["#d7dbe0"],
+   shL:"#c8102e", shinL:"#c8102e", shinR:"#c8102e"},
+  {name:"電王", suit:"#26262e", armor:"#e8ecf0", armor2:"#c3c9d1",
+   head:"#e8ecf0", face:"#c3c9d1", eye:"#ff2438", eyeShape:"peach",
+   crest:"deno", chest:"deno", trim:"#e11d2e",
+   belt:"#26262e", buckle:"#c7ccd4", buckleShape:"rect",
+   dots:["#e11d2e"],
+   shL:"#c8102e", shinL:"#e8ecf0", shinR:"#c8102e"},
+  {name:"キバ", suit:"#26262e", armor:"#3a3f47", armor2:"#26262e",
+   head:"#f7c948", head2:"#26262e", face:"#d7dbe0",
+   eye:"#39d353", eyeShape:"sharp",
+   crest:"kiva", chest:"kiva", trim:"#f7c948",
+   belt:"#26262e", buckle:"#f5b921", buckleShape:"bat",
+   shL:"#f7c948", shR:"#26262e", shinL:"#f7c948", shinR:"#26262e"},
+  {name:"ディケイド", suit:"#1d1d24", armor:"#e0218a", armor2:"#1d1d24",
+   head:"#e0218a", face:"#e8ecf0", eye:"#39d353", eyeShape:"oval",
+   crest:"decade", chest:"decade", trim:"#ffffff",
+   belt:"#e8ecf0", buckle:"#e0218a", buckleShape:"rect",
+   dots:["#1d1d24"],
+   shL:"#e0218a", shR:"#1d1d24", shinL:"#e0218a", shinR:"#1d1d24"},
+  {name:"W", suit:"#1d1d24", armor:"#0a9b4d", armor2:"#1d1d24",
+   head:"#0a9b4d", head2:"#1d1d24", face:"#d7dbe0",
+   eye:"#ff2438", eyeShape:"oval",
+   crest:"w", chest:"w", trim:"#d7dbe0",
+   belt:"#c8102e", buckle:"#d7dbe0", buckleShape:"rect",
+   dots:["#0a9b4d", "#1d1d24"],
+   armL:"#0a9b4d", armR:"#1d1d24", legL:"#0a9b4d", legR:"#1d1d24",
+   shL:"#0a9b4d", shR:"#1d1d24", shinL:"#0a9b4d", shinR:"#1d1d24"},
+  {name:"オーズ", suit:"#1d1d24", armor:"#23232b", armor2:"#17171d",
+   head:"#d21034", face:"#f5b921", eye:"#39d353", eyeShape:"oval",
+   crest:"ooo", chest:"ooo", trim:"#f5b921",
+   belt:"#26262e", buckle:"#f5b921", buckleShape:"rect",
+   dots:["#e11d2e", "#f5b921", "#39d353"],
+   armL:"#f5b921", armR:"#f5b921", legL:"#0a9b4d", legR:"#0a9b4d",
+   shL:"#d21034", shinL:"#0a9b4d", shinR:"#0a9b4d"},
+  {name:"フォーゼ", suit:"#eef1f4", armor:"#f7f9fb", armor2:"#d7dde3",
+   head:"#f7f9fb", face:"#3a3f47", eye:"#ff7a1a", eyeShape:"oval",
+   crest:"fourze", chest:"fourze", trim:"#ff7a1a",
+   belt:"#8f99a6", buckle:"#c7ccd4", buckleShape:"rect",
+   dots:["#ff7a1a", "#35b6ff", "#ffd21a", "#3a3f47"],
+   shL:"#f7f9fb", shinL:"#eef1f4", shinR:"#eef1f4"},
+  {name:"ウィザード", suit:"#1d1d24", armor:"#2a2a33", armor2:"#1d1d24",
+   head:"#c8102e", face:"#d7dbe0", eye:"#ffd21a", eyeShape:"small",
+   crest:"wizard", chest:"wizard", trim:"#d7dbe0", coat:"#1d1d24",
+   belt:"#c7ccd4", buckle:"#d7dbe0", buckleShape:"hand",
+   shL:"#c8102e", shinL:"#1d1d24", shinR:"#1d1d24"},
+  {name:"鎧武", suit:"#1c3f77", armor:"#f97316", armor2:"#d95d0a",
+   head:"#f97316", face:"#d7dbe0", eye:"#ff8a1a", eyeShape:"sharp",
+   crest:"gaim", chest:"gaim", trim:"#f5b921",
+   belt:"#26262e", buckle:"#f97316", buckleShape:"lock",
+   shL:"#f97316", shinL:"#f97316", shinR:"#f97316"},
+  {name:"ドライブ", suit:"#1d1d24", armor:"#d21034", armor2:"#a50d26",
+   head:"#d21034", face:"#d7dbe0", eye:"#35b6ff", eyeShape:"oval",
+   crest:"drive", chest:"drive", trim:"#d7dbe0",
+   belt:"#c7ccd4", buckle:"#26262e", buckleShape:"rect",
+   dots:["#e11d2e"],
+   shL:"#d21034", shinL:"#d21034", shinR:"#1d1d24"},
+  {name:"ゴースト", suit:"#1d1d24", armor:"#23232b", armor2:"#17171d",
+   head:"#1d1d24", face:"#ff7a1a", eye:"#1d1d24", eyeShape:"slit",
+   crest:"ghost", chest:"ghost", trim:"#ff7a1a", line:"#ff7a1a",
+   coat:"#1d1d24",
+   belt:"#c7ccd4", buckle:"#ff7a1a", buckleShape:"rect",
+   dots:["#1d1d24"],
+   shL:"#23232b", shinL:"#1d1d24", shinR:"#1d1d24"},
+  {name:"エグゼイド", suit:"#23232b", armor:"#ff5da2", armor2:"#e84393",
+   head:"#fff0f6", face:"#ffd7e8", eye:"#35d3ff", eyeShape:"game",
+   crest:"exaid", chest:"exaid", trim:"#39d353",
+   belt:"#39d353", buckle:"#ff5da2", buckleShape:"rect",
+   dots:["#39d353"],
+   armL:"#ff5da2", armR:"#ff5da2", legL:"#ff5da2", legR:"#23232b",
+   shL:"#ff5da2", shinL:"#ff5da2", shinR:"#39d353"},
+  {name:"ビルド", suit:"#26262e", armor:"#d21034", armor2:"#2456c8",
+   head:"#d21034", head2:"#2456c8", face:"#d7dbe0",
+   eye:"#ff2438", eye2:"#35b6ff", eyeShape:"sharp",
+   crest:"build", chest:"build", trim:"#d7dbe0",
+   belt:"#8f99a6", buckle:"#c7ccd4", buckleShape:"rect",
+   dots:["#e11d2e", "#2456c8"],
+   armL:"#d21034", armR:"#2456c8", legL:"#d21034", legR:"#2456c8",
+   shL:"#d21034", shR:"#2456c8", shinL:"#d21034", shinR:"#2456c8"},
+  {name:"ジオウ", suit:"#1d1d24", armor:"#d7dbe0", armor2:"#ff5da2",
+   head:"#e8ecf0", face:"#c3c9d1", eye:"#ff5da2", eyeShape:"oval",
+   crest:"zio", chest:"zio", trim:"#ff5da2",
+   belt:"#c7ccd4", buckle:"#ff5da2", buckleShape:"watch",
+   shL:"#d7dbe0", shR:"#ff5da2", shinL:"#d7dbe0", shinR:"#1d1d24"}
 ];
-var RIDER_R = 305;       // landing shockwave reach
+var RIDER_R = 260;       // landing shockwave reach
 var RIDER_MAX = 1080;    // impulse at the centre, fading to the rim
 function riderHenshinSound(){ // belt whine + a rising chime
   if (!soundOn) return;
@@ -26574,103 +26804,1153 @@ function updateRiderKick(dt){
     onSettled();
   }
 }
-/* the Rider himself: compound eyes, antennae, belt, one leg
-   extended for the kick — silhouette and image colours */
+/* the Rider himself, drawn from his own design: crest and
+   antennae, compound eyes with facets, chest armour pattern,
+   belt and buckle, split colours where he has them. Henshin
+   pose stands him at the belt; the kick pose throws one leg
+   out with the foot glowing. */
+function rShade(hex, f){
+  var n = parseInt(hex.slice(1), 16);
+  var r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+  if (f <= 1){ r *= f; g *= f; b *= f; }
+  else{
+    var k = Math.min(1, f - 1);
+    r += (255 - r) * k; g += (255 - g) * k; b += (255 - b) * k;
+  }
+  return "rgb(" + (r | 0) + "," + (g | 0) + "," + (b | 0) + ")";
+}
+function rLimb(x1, y1, x2, y2, x3, y3, w, color, ink, line){
+  ctx.lineCap = "round"; ctx.lineJoin = "round";
+  ctx.beginPath();
+  ctx.moveTo(x1, y1); ctx.quadraticCurveTo(x2, y2, x3, y3);
+  ctx.strokeStyle = ink; ctx.lineWidth = w + 7; ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(x1, y1); ctx.quadraticCurveTo(x2, y2, x3, y3);
+  ctx.strokeStyle = color; ctx.lineWidth = w; ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(x1, y1 - w * 0.22);
+  ctx.quadraticCurveTo(x2, y2 - w * 0.22, x3, y3 - w * 0.22);
+  ctx.strokeStyle = "rgba(255,255,255,.16)";
+  ctx.lineWidth = w * 0.34; ctx.stroke();
+  if (line){
+    ctx.beginPath();
+    ctx.moveTo(x1, y1); ctx.quadraticCurveTo(x2, y2, x3, y3);
+    ctx.strokeStyle = line; ctx.lineWidth = 3.4; ctx.stroke();
+  }
+}
+function rSeg(x1, y1, x2, y2, w, color, ink){
+  ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
+  ctx.strokeStyle = ink; ctx.lineWidth = w + 6; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
+  ctx.strokeStyle = color; ctx.lineWidth = w; ctx.stroke();
+}
+function rEyePath(shape){
+  ctx.beginPath();
+  if (shape === "peach"){
+    ctx.moveTo(0, -16);
+    ctx.quadraticCurveTo(12, -4, 9, 8);
+    ctx.quadraticCurveTo(5, 15, 0, 14);
+    ctx.quadraticCurveTo(-5, 15, -9, 8);
+    ctx.quadraticCurveTo(-12, -4, 0, -16);
+  } else if (shape === "sharp"){
+    ctx.moveTo(-11, 6);
+    ctx.quadraticCurveTo(-9, -12, 3, -14);
+    ctx.quadraticCurveTo(12, -10, 11, 4);
+    ctx.quadraticCurveTo(4, 13, -4, 12);
+    ctx.quadraticCurveTo(-10, 11, -11, 6);
+  } else if (shape === "small"){
+    ctx.ellipse(0, 0, 8.5, 10.5, 0, 0, 6.29);
+  } else if (shape === "game"){
+    ctx.ellipse(0, 0, 11.5, 12.5, 0, 0, 6.29);
+  } else {
+    ctx.ellipse(0, 0, 10.5, 13.5, 0, 0, 6.29);
+  }
+  ctx.closePath();
+}
+function rEye(cx, cy, dir, color, shape, ink){
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(dir, 1);
+  ctx.rotate(0.3);
+  if (shape === "slit"){
+    ctx.beginPath();
+    ctx.moveTo(-12, -3); ctx.lineTo(11, -8);
+    ctx.lineTo(9, 1); ctx.lineTo(-10, 5); ctx.closePath();
+    ctx.fillStyle = color; ctx.fill();
+    ctx.restore();
+    return;
+  }
+  rEyePath(shape);
+  ctx.fillStyle = shape === "game" ? "#ffffff" : color;
+  ctx.fill();
+  ctx.save();
+  rEyePath(shape);
+  ctx.clip();
+  if (shape === "game"){
+    ctx.beginPath(); ctx.arc(1, 1, 7.6, 0, 6.29);
+    ctx.fillStyle = color; ctx.fill();
+    ctx.beginPath(); ctx.arc(1, 1, 3.6, 0, 6.29);
+    ctx.fillStyle = "#17202e"; ctx.fill();
+  } else {
+    /* compound-eye facets */
+    ctx.fillStyle = "rgba(255,255,255,.34)";
+    for (var gy = -11; gy <= 11; gy += 5.4)
+      for (var gx = -9; gx <= 9; gx += 5.4){
+        ctx.beginPath();
+        ctx.arc(gx + ((gy / 5.4) % 2 ? 2.4 : 0), gy, 1.55, 0, 6.29);
+        ctx.fill();
+      }
+    ctx.fillStyle = "rgba(0,0,0,.20)";
+    ctx.fillRect(-13, 4, 26, 12);
+    ctx.fillStyle = "rgba(255,255,255,.30)";
+    ctx.fillRect(-13, -16, 26, 7);
+  }
+  if (shape === "grille"){
+    ctx.strokeStyle = "#8f99a6"; ctx.lineWidth = 3;
+    [-6, 0, 6].forEach(function(gx){
+      ctx.beginPath(); ctx.moveTo(gx, -15); ctx.lineTo(gx, 15);
+      ctx.stroke();
+    });
+  }
+  ctx.restore();
+  rEyePath(shape);
+  ctx.strokeStyle = ink; ctx.lineWidth = 3.6; ctx.stroke();
+  ctx.beginPath();
+  ctx.ellipse(-3.4, -6, 3.2, 4.6, 0.3, 0, 6.29);
+  ctx.fillStyle = "rgba(255,255,255,.85)"; ctx.fill();
+  ctx.restore();
+}
+function rHelmetPath(){
+  ctx.beginPath();
+  ctx.moveTo(-29, -52);
+  ctx.quadraticCurveTo(-31, -88, 0, -93);
+  ctx.quadraticCurveTo(31, -88, 29, -52);
+  ctx.quadraticCurveTo(27, -34, 14, -28);
+  ctx.quadraticCurveTo(0, -24, -14, -28);
+  ctx.quadraticCurveTo(-27, -34, -29, -52);
+  ctx.closePath();
+}
+function rArmorPath(){
+  ctx.beginPath();
+  ctx.moveTo(-27, -35);
+  ctx.quadraticCurveTo(0, -44, 27, -35);
+  ctx.lineTo(20, 31);
+  ctx.quadraticCurveTo(0, 38, -20, 31);
+  ctx.closePath();
+}
+function rCrestBack(r, ink){
+  var gold = "#f5b921", silver = "#d7dbe0";
+  ctx.lineJoin = "round"; ctx.lineCap = "round";
+  function horn(sign, color){
+    ctx.beginPath();
+    ctx.moveTo(sign * 9, -84);
+    ctx.quadraticCurveTo(sign * 30, -102, sign * 41, -126);
+    ctx.quadraticCurveTo(sign * 25, -112, sign * 17, -95);
+    ctx.quadraticCurveTo(sign * 12, -87, sign * 5, -86);
+    ctx.closePath();
+    ctx.fillStyle = color; ctx.fill();
+    ctx.strokeStyle = ink; ctx.lineWidth = 3.6; ctx.stroke();
+  }
+  function fin(sign, color){
+    ctx.beginPath();
+    ctx.moveTo(sign * 23, -74);
+    ctx.quadraticCurveTo(sign * 45, -82, sign * 49, -104);
+    ctx.quadraticCurveTo(sign * 33, -95, sign * 26, -85);
+    ctx.closePath();
+    ctx.fillStyle = color; ctx.fill();
+    ctx.strokeStyle = ink; ctx.lineWidth = 3.6; ctx.stroke();
+  }
+  switch (r.crest){
+    case "kuuga":
+      horn(-1, gold); horn(1, gold);
+      ctx.beginPath();
+      ctx.moveTo(0, -104); ctx.lineTo(7, -90);
+      ctx.lineTo(0, -82); ctx.lineTo(-7, -90); ctx.closePath();
+      ctx.fillStyle = gold; ctx.fill();
+      ctx.strokeStyle = ink; ctx.lineWidth = 3.2; ctx.stroke();
+      break;
+    case "agito":
+      horn(-1, gold); horn(1, gold);
+      ctx.beginPath();
+      ctx.moveTo(-7, -86); ctx.lineTo(0, -124); ctx.lineTo(7, -86);
+      ctx.closePath();
+      ctx.fillStyle = gold; ctx.fill();
+      ctx.strokeStyle = ink; ctx.lineWidth = 3.6; ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(-16, -104); ctx.lineTo(16, -104);
+      ctx.strokeStyle = gold; ctx.lineWidth = 6; ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(-16, -104); ctx.lineTo(16, -104);
+      ctx.strokeStyle = ink; ctx.lineWidth = 1.8; ctx.stroke();
+      break;
+    case "ryuki":
+      fin(-1, "#b3122e"); fin(1, "#b3122e");
+      ctx.beginPath();
+      ctx.moveTo(-6, -86);
+      ctx.quadraticCurveTo(0, -118, 6, -86);
+      ctx.quadraticCurveTo(0, -92, -6, -86);
+      ctx.closePath();
+      ctx.fillStyle = silver; ctx.fill();
+      ctx.strokeStyle = ink; ctx.lineWidth = 3.4; ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, -98, 3.4, 0, 6.29);
+      ctx.fillStyle = "#e11d2e"; ctx.fill();
+      break;
+    case "faiz":
+      [-1, 1].forEach(function(s){
+        ctx.beginPath();
+        ctx.moveTo(s * 7, -88);
+        ctx.quadraticCurveTo(s * 16, -102, s * 21, -114);
+        ctx.strokeStyle = ink; ctx.lineWidth = 7.5; ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(s * 7, -88);
+        ctx.quadraticCurveTo(s * 16, -102, s * 21, -114);
+        ctx.strokeStyle = silver; ctx.lineWidth = 4; ctx.stroke();
+        ctx.beginPath(); ctx.arc(s * 21, -114, 4, 0, 6.29);
+        ctx.fillStyle = "#ff2a3c"; ctx.fill();
+        ctx.strokeStyle = ink; ctx.lineWidth = 2.6; ctx.stroke();
+      });
+      break;
+    case "blade":
+      fin(-1, silver); fin(1, silver);
+      ctx.beginPath();
+      ctx.moveTo(0, -126);
+      ctx.quadraticCurveTo(15, -108, 9, -95);
+      ctx.quadraticCurveTo(4, -88, 0, -93);
+      ctx.quadraticCurveTo(-4, -88, -9, -95);
+      ctx.quadraticCurveTo(-15, -108, 0, -126);
+      ctx.closePath();
+      ctx.fillStyle = gold; ctx.fill();
+      ctx.strokeStyle = ink; ctx.lineWidth = 3.6; ctx.stroke();
+      ctx.fillStyle = gold;
+      ctx.fillRect(-2.4, -96, 4.8, 10);
+      ctx.strokeStyle = ink; ctx.lineWidth = 2.4;
+      ctx.strokeRect(-2.4, -96, 4.8, 10);
+      break;
+    case "hibiki":
+      [-1, 1].forEach(function(s){
+        ctx.beginPath();
+        ctx.moveTo(s * 20, -82);
+        ctx.lineTo(s * 27, -108);
+        ctx.lineTo(s * 9, -88);
+        ctx.closePath();
+        ctx.fillStyle = gold; ctx.fill();
+        ctx.strokeStyle = ink; ctx.lineWidth = 3.4; ctx.stroke();
+      });
+      break;
+    case "kabuto":
+      ctx.beginPath();
+      ctx.moveTo(-8, -84);
+      ctx.quadraticCurveTo(-5, -118, 7, -134);
+      ctx.quadraticCurveTo(11, -112, 9, -84);
+      ctx.quadraticCurveTo(0, -90, -8, -84);
+      ctx.closePath();
+      ctx.fillStyle = silver; ctx.fill();
+      ctx.strokeStyle = ink; ctx.lineWidth = 3.8; ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(0, -88);
+      ctx.quadraticCurveTo(1, -112, 6, -128);
+      ctx.strokeStyle = "#c8102e"; ctx.lineWidth = 3.4; ctx.stroke();
+      break;
+    case "deno":
+      [-1, 1].forEach(function(s){
+        ctx.beginPath();
+        ctx.moveTo(s * 5, -86);
+        ctx.quadraticCurveTo(s * 30, -110, s * 46, -105);
+        ctx.quadraticCurveTo(s * 32, -87, s * 12, -80);
+        ctx.closePath();
+        ctx.fillStyle = "#e11d2e"; ctx.fill();
+        ctx.strokeStyle = ink; ctx.lineWidth = 3.6; ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(s * 10, -85);
+        ctx.quadraticCurveTo(s * 28, -99, s * 41, -102);
+        ctx.strokeStyle = "rgba(255,255,255,.55)";
+        ctx.lineWidth = 3; ctx.stroke();
+      });
+      ctx.beginPath();
+      ctx.moveTo(-9, -86);
+      ctx.quadraticCurveTo(0, -110, 9, -86);
+      ctx.quadraticCurveTo(0, -92, -9, -86);
+      ctx.closePath();
+      ctx.fillStyle = "#ff8fa3"; ctx.fill();
+      ctx.strokeStyle = ink; ctx.lineWidth = 3.4; ctx.stroke();
+      break;
+    case "kiva":
+      [-1, 1].forEach(function(s){
+        ctx.beginPath();
+        ctx.moveTo(s * 25, -72);
+        ctx.lineTo(s * 40, -110);
+        ctx.lineTo(s * 11, -88);
+        ctx.closePath();
+        ctx.fillStyle = "#f7c948"; ctx.fill();
+        ctx.strokeStyle = ink; ctx.lineWidth = 3.8; ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(s * 24, -80);
+        ctx.lineTo(s * 33, -100);
+        ctx.lineTo(s * 17, -87);
+        ctx.closePath();
+        ctx.fillStyle = "#26262e"; ctx.fill();
+      });
+      break;
+    case "ooo":
+      [-1, 1].forEach(function(s){
+        for (var i = 0; i < 3; i++){
+          ctx.beginPath();
+          ctx.moveTo(s * 24, -66 - i * 9);
+          ctx.quadraticCurveTo(s * (44 + i * 3), -72 - i * 12,
+                               s * (47 + i * 3), -90 - i * 11);
+          ctx.quadraticCurveTo(s * 33, -82 - i * 10,
+                               s * 26, -76 - i * 9);
+          ctx.closePath();
+          ctx.fillStyle = i === 1 ? "#f5b921" : "#d21034";
+          ctx.fill();
+          ctx.strokeStyle = ink; ctx.lineWidth = 3.2; ctx.stroke();
+        }
+      });
+      break;
+    case "fourze":
+      ctx.beginPath();
+      ctx.moveTo(-21, -82);
+      ctx.quadraticCurveTo(-12, -122, 0, -136);
+      ctx.quadraticCurveTo(12, -122, 21, -82);
+      ctx.quadraticCurveTo(0, -92, -21, -82);
+      ctx.closePath();
+      ctx.fillStyle = "#f7f9fb"; ctx.fill();
+      ctx.strokeStyle = ink; ctx.lineWidth = 3.8; ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, -124, 7.5, 0, 6.29);
+      ctx.fillStyle = "#ff7a1a"; ctx.fill();
+      ctx.strokeStyle = ink; ctx.lineWidth = 3; ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(-14, -102); ctx.quadraticCurveTo(0, -96, 14, -102);
+      ctx.strokeStyle = "#ff7a1a"; ctx.lineWidth = 5; ctx.stroke();
+      break;
+    case "wizard":
+      fin(-1, silver); fin(1, silver);
+      break;
+    case "gaim":
+      ctx.beginPath();
+      ctx.moveTo(-30, -112);
+      ctx.quadraticCurveTo(0, -86, 30, -112);
+      ctx.quadraticCurveTo(30, -96, 16, -88);
+      ctx.quadraticCurveTo(0, -80, -16, -88);
+      ctx.quadraticCurveTo(-30, -96, -30, -112);
+      ctx.closePath();
+      ctx.fillStyle = gold; ctx.fill();
+      ctx.strokeStyle = ink; ctx.lineWidth = 3.6; ctx.stroke();
+      break;
+    case "drive":
+      ctx.beginPath();
+      ctx.moveTo(-28, -86);
+      ctx.quadraticCurveTo(0, -106, 28, -86);
+      ctx.lineTo(23, -74);
+      ctx.quadraticCurveTo(0, -88, -23, -74);
+      ctx.closePath();
+      ctx.fillStyle = "#d21034"; ctx.fill();
+      ctx.strokeStyle = ink; ctx.lineWidth = 3.6; ctx.stroke();
+      ctx.beginPath(); ctx.arc(-29, -60, 11, 0, 6.29);
+      ctx.fillStyle = "#1d1d24"; ctx.fill();
+      ctx.strokeStyle = ink; ctx.lineWidth = 3.2; ctx.stroke();
+      ctx.beginPath(); ctx.arc(-29, -60, 5, 0, 6.29);
+      ctx.fillStyle = silver; ctx.fill();
+      break;
+    case "ghost":
+      ctx.beginPath();
+      ctx.ellipse(0, -56, 39, 43, 0, 0, 6.29);
+      ctx.fillStyle = "#1d1d24"; ctx.fill();
+      ctx.strokeStyle = ink; ctx.lineWidth = 4; ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(0, -56, 33, 37, 0, Math.PI * 1.08, Math.PI * 1.92);
+      ctx.strokeStyle = "#ff7a1a"; ctx.lineWidth = 4.4; ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(-8, -90); ctx.lineTo(0, -120); ctx.lineTo(8, -90);
+      ctx.closePath();
+      ctx.fillStyle = "#ff7a1a"; ctx.fill();
+      ctx.strokeStyle = ink; ctx.lineWidth = 3.6; ctx.stroke();
+      break;
+    case "exaid":
+      ctx.beginPath();
+      var spikes = [[-30,-50],[-42,-68],[-29,-71],[-36,-93],
+        [-21,-84],[-19,-108],[-7,-90],[1,-114],[8,-90],
+        [20,-106],[22,-84],[35,-93],[28,-71],[42,-68],[30,-50]];
+      ctx.moveTo(spikes[0][0], spikes[0][1]);
+      for (var i = 1; i < spikes.length; i++)
+        ctx.lineTo(spikes[i][0], spikes[i][1]);
+      ctx.quadraticCurveTo(0, -38, -30, -50);
+      ctx.closePath();
+      ctx.fillStyle = "#ff5da2"; ctx.fill();
+      ctx.strokeStyle = ink; ctx.lineWidth = 3.8; ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(-24, -78); ctx.lineTo(-14, -92); ctx.lineTo(-12, -76);
+      ctx.moveTo(14, -92); ctx.lineTo(24, -78); ctx.lineTo(12, -76);
+      ctx.strokeStyle = "rgba(255,255,255,.6)";
+      ctx.lineWidth = 3.4; ctx.stroke();
+      break;
+    case "build":
+      ctx.save();
+      ctx.translate(-17, -108); ctx.rotate(-0.22);
+      ctx.beginPath(); ctx.ellipse(0, 0, 8.5, 27, 0, 0, 6.29);
+      ctx.fillStyle = "#d21034"; ctx.fill();
+      ctx.strokeStyle = ink; ctx.lineWidth = 3.6; ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(0, 2, 4, 19, 0, 0, 6.29);
+      ctx.fillStyle = "#ffb3c2"; ctx.fill();
+      ctx.restore();
+      ctx.beginPath();
+      ctx.moveTo(12, -86); ctx.lineTo(20, -112); ctx.lineTo(27, -86);
+      ctx.closePath();
+      ctx.fillStyle = "#2456c8"; ctx.fill();
+      ctx.strokeStyle = ink; ctx.lineWidth = 3.6; ctx.stroke();
+      ctx.fillStyle = "#1d1d24";
+      ctx.fillRect(15, -104, 17, 9);
+      ctx.strokeStyle = ink; ctx.lineWidth = 2.8;
+      ctx.strokeRect(15, -104, 17, 9);
+      ctx.fillStyle = "#d7dbe0";
+      [19, 24, 29].forEach(function(x){
+        ctx.beginPath(); ctx.arc(x, -99.5, 2, 0, 6.29); ctx.fill();
+      });
+      break;
+    case "zio":
+      [-1, 1].forEach(function(s){
+        ctx.fillStyle = "#ff5da2";
+        ctx.fillRect(s > 0 ? 26 : -34, -72, 8, 22);
+        ctx.strokeStyle = ink; ctx.lineWidth = 3;
+        ctx.strokeRect(s > 0 ? 26 : -34, -72, 8, 22);
+      });
+      break;
+  }
+}
+function rCrestFront(r, ink){
+  var gold = "#f5b921", silver = "#d7dbe0";
+  ctx.lineJoin = "round"; ctx.lineCap = "round";
+  switch (r.crest){
+    case "faiz":
+      ctx.fillStyle = "#ff2a3c";
+      ctx.fillRect(-2.6, -92, 5.2, 30);
+      ctx.strokeStyle = ink; ctx.lineWidth = 2.2;
+      ctx.strokeRect(-2.6, -92, 5.2, 30);
+      break;
+    case "hibiki":
+      ctx.strokeStyle = "#c8102e"; ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(-20, -52); ctx.quadraticCurveTo(-14, -44, -20, -36);
+      ctx.moveTo(20, -52); ctx.quadraticCurveTo(14, -44, 20, -36);
+      ctx.moveTo(0, -90); ctx.lineTo(0, -78);
+      ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, -84, 4.4, 0, 6.29);
+      ctx.fillStyle = gold; ctx.fill();
+      ctx.strokeStyle = ink; ctx.lineWidth = 2.6; ctx.stroke();
+      break;
+    case "decade":
+      ctx.save();
+      rHelmetPath(); ctx.clip();
+      ctx.fillStyle = "#14141a";
+      [[-23,7,34],[-14,4,42],[-7,8,38],[3,4,44],[10,7,36],[19,5,30]]
+        .forEach(function(b){
+          ctx.fillRect(b[0], -96, b[1], b[2]);
+        });
+      ctx.restore();
+      ctx.beginPath(); ctx.arc(0, -52, 4.6, 0, 6.29);
+      ctx.fillStyle = "#39d353"; ctx.fill();
+      ctx.strokeStyle = ink; ctx.lineWidth = 2.6; ctx.stroke();
+      break;
+    case "w":
+      var wpts = [[-14,-94],[-7,-76],[0,-88],[7,-76],[14,-94]];
+      ctx.beginPath();
+      ctx.moveTo(wpts[0][0], wpts[0][1]);
+      for (var i = 1; i < wpts.length; i++)
+        ctx.lineTo(wpts[i][0], wpts[i][1]);
+      ctx.strokeStyle = ink; ctx.lineWidth = 10; ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(wpts[0][0], wpts[0][1]);
+      for (var j = 1; j < wpts.length; j++)
+        ctx.lineTo(wpts[j][0], wpts[j][1]);
+      ctx.strokeStyle = silver; ctx.lineWidth = 6; ctx.stroke();
+      break;
+    case "wizard":
+      ctx.beginPath();
+      ctx.ellipse(0, -82, 19, 15, 0, 0, 6.29);
+      ctx.fillStyle = "#e0113a"; ctx.fill();
+      ctx.strokeStyle = silver; ctx.lineWidth = 4.4; ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(-19, -82); ctx.lineTo(19, -82);
+      ctx.moveTo(0, -97); ctx.lineTo(0, -67);
+      ctx.strokeStyle = "rgba(255,255,255,.55)";
+      ctx.lineWidth = 2.6; ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(-6, -88, 5, 3.4, -0.5, 0, 6.29);
+      ctx.fillStyle = "rgba(255,255,255,.8)"; ctx.fill();
+      break;
+    case "gaim":
+      ctx.beginPath(); ctx.arc(0, -84, 10, 0, 6.29);
+      ctx.fillStyle = "#ffb03a"; ctx.fill();
+      ctx.strokeStyle = ink; ctx.lineWidth = 3.2; ctx.stroke();
+      ctx.strokeStyle = "#fff3d6"; ctx.lineWidth = 2.4;
+      for (var a = 0; a < 6; a++){
+        ctx.beginPath();
+        ctx.moveTo(0, -84);
+        ctx.lineTo(Math.cos(a * 1.047) * 9,
+                   -84 + Math.sin(a * 1.047) * 9);
+        ctx.stroke();
+      }
+      break;
+    case "zio":
+      ctx.strokeStyle = "#ff5da2"; ctx.lineWidth = 3.4;
+      for (var k = 0; k < 12; k++){
+        var ang = k * Math.PI / 6;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(ang) * 30, -60 + Math.sin(ang) * 33);
+        ctx.lineTo(Math.cos(ang) * 34.5, -60 + Math.sin(ang) * 37.5);
+        ctx.stroke();
+      }
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(0, -82); ctx.lineTo(0, -99);
+      ctx.moveTo(0, -82); ctx.lineTo(11, -89);
+      ctx.strokeStyle = ink; ctx.lineWidth = 8.4; ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(0, -82); ctx.lineTo(0, -99);
+      ctx.moveTo(0, -82); ctx.lineTo(11, -89);
+      ctx.strokeStyle = "#ff5da2"; ctx.lineWidth = 5; ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, -82, 4.2, 0, 6.29);
+      ctx.fillStyle = "#ff5da2"; ctx.fill();
+      ctx.strokeStyle = ink; ctx.lineWidth = 2.6; ctx.stroke();
+      break;
+    case "build":
+      ctx.beginPath();
+      ctx.moveTo(0, -93); ctx.lineTo(5, -78); ctx.lineTo(-5, -78);
+      ctx.closePath();
+      ctx.fillStyle = silver; ctx.fill();
+      ctx.strokeStyle = ink; ctx.lineWidth = 2.8; ctx.stroke();
+      break;
+    case "kuuga":
+    case "agito":
+      ctx.beginPath();
+      ctx.moveTo(-18, -80); ctx.quadraticCurveTo(0, -86, 18, -80);
+      ctx.strokeStyle = gold; ctx.lineWidth = 4; ctx.stroke();
+      break;
+  }
+}
+function rChest(r, ink){
+  ctx.lineJoin = "round"; ctx.lineCap = "round";
+  ctx.save();
+  rArmorPath(); ctx.clip();
+  /* pec shading and the centre seam */
+  ctx.beginPath();
+  ctx.moveTo(-26, -18);
+  ctx.quadraticCurveTo(-12, -8, 0, -16);
+  ctx.quadraticCurveTo(12, -8, 26, -18);
+  ctx.strokeStyle = "rgba(23,32,46,.4)"; ctx.lineWidth = 3.4;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(0, -40); ctx.lineTo(0, 36);
+  ctx.strokeStyle = "rgba(23,32,46,.28)"; ctx.lineWidth = 3;
+  ctx.stroke();
+  var trim = r.trim || "#f5b921";
+  switch (r.chest){
+    case "kuuga":
+      ctx.strokeStyle = trim; ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(-24, -30); ctx.quadraticCurveTo(0, -20, 24, -30);
+      ctx.moveTo(-20, 22); ctx.quadraticCurveTo(0, 30, 20, 22);
+      ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 2, 7, 0, 6.29);
+      ctx.fillStyle = trim; ctx.fill();
+      ctx.strokeStyle = ink; ctx.lineWidth = 3; ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 2, 3.2, 0, 6.29);
+      ctx.fillStyle = "#c8102e"; ctx.fill();
+      break;
+    case "agito":
+      ctx.strokeStyle = "rgba(255,240,184,.85)"; ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(-24, -28); ctx.quadraticCurveTo(0, -14, 24, -28);
+      ctx.moveTo(-18, 18); ctx.quadraticCurveTo(0, 27, 18, 18);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(0, -12); ctx.lineTo(8, 2); ctx.lineTo(0, 16);
+      ctx.lineTo(-8, 2); ctx.closePath();
+      ctx.fillStyle = "#e11d2e"; ctx.fill();
+      ctx.strokeStyle = ink; ctx.lineWidth = 3; ctx.stroke();
+      break;
+    case "ryuki":
+      ctx.strokeStyle = "#e11d2e"; ctx.lineWidth = 4.4;
+      ctx.beginPath();
+      ctx.moveTo(-24, -26); ctx.quadraticCurveTo(0, -12, 24, -26);
+      ctx.moveTo(-20, 20); ctx.quadraticCurveTo(0, 29, 20, 20);
+      ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 1, 9, 0, 6.29);
+      ctx.fillStyle = "#b3122e"; ctx.fill();
+      ctx.strokeStyle = ink; ctx.lineWidth = 3.2; ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 1, 4.4, 0, 6.29);
+      ctx.fillStyle = "#ffb300"; ctx.fill();
+      break;
+    case "faiz":
+      ctx.strokeStyle = "#ff2a3c"; ctx.lineWidth = 4.6;
+      ctx.beginPath();
+      ctx.moveTo(-14, -40); ctx.lineTo(-10, 34);
+      ctx.moveTo(14, -40); ctx.lineTo(10, 34);
+      ctx.moveTo(-26, -12); ctx.lineTo(26, -12);
+      ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, -24, 6.4, 0, 6.29);
+      ctx.fillStyle = "#ff2a3c"; ctx.fill();
+      ctx.strokeStyle = ink; ctx.lineWidth = 3; ctx.stroke();
+      break;
+    case "blade":
+      ctx.beginPath();
+      ctx.moveTo(0, -22);
+      ctx.quadraticCurveTo(15, -4, 8, 8);
+      ctx.quadraticCurveTo(4, 14, 0, 9);
+      ctx.quadraticCurveTo(-4, 14, -8, 8);
+      ctx.quadraticCurveTo(-15, -4, 0, -22);
+      ctx.closePath();
+      ctx.fillStyle = "#1c2f57"; ctx.fill();
+      ctx.strokeStyle = trim; ctx.lineWidth = 3.4; ctx.stroke();
+      ctx.fillStyle = "#1c2f57";
+      ctx.fillRect(-2.6, 8, 5.2, 11);
+      ctx.strokeStyle = trim; ctx.lineWidth = 2.4;
+      ctx.strokeRect(-2.6, 8, 5.2, 11);
+      break;
+    case "hibiki":
+      ctx.fillStyle = "#b3122e";
+      [-1, 1].forEach(function(s){
+        ctx.beginPath();
+        ctx.moveTo(s * 4, 24);
+        ctx.quadraticCurveTo(s * 24, 12, s * 20, -16);
+        ctx.quadraticCurveTo(s * 13, -2, s * 15, 8);
+        ctx.quadraticCurveTo(s * 9, 0, s * 8, 12);
+        ctx.quadraticCurveTo(s * 4, 16, s * 4, 24);
+        ctx.closePath(); ctx.fill();
+      });
+      ctx.beginPath(); ctx.arc(0, -4, 10, 0, 6.29);
+      ctx.fillStyle = trim; ctx.fill();
+      ctx.strokeStyle = ink; ctx.lineWidth = 3.2; ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, -4, 5, 0, 6.29);
+      ctx.fillStyle = "#b3122e"; ctx.fill();
+      break;
+    case "kabuto":
+      ctx.strokeStyle = "#c8102e"; ctx.lineWidth = 4.4;
+      ctx.beginPath();
+      ctx.moveTo(-25, -30); ctx.lineTo(-4, -2);
+      ctx.moveTo(25, -30); ctx.lineTo(4, -2);
+      ctx.moveTo(-20, 24); ctx.lineTo(-4, 6);
+      ctx.moveTo(20, 24); ctx.lineTo(4, 6);
+      ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 2, 7.4, 0, 6.29);
+      ctx.fillStyle = "#35b6ff"; ctx.fill();
+      ctx.strokeStyle = ink; ctx.lineWidth = 3.2; ctx.stroke();
+      break;
+    case "deno":
+      ctx.fillStyle = "#e11d2e";
+      ctx.beginPath();
+      ctx.moveTo(-27, -35); ctx.lineTo(-6, -38); ctx.lineTo(-9, 34);
+      ctx.lineTo(-20, 31); ctx.closePath(); ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(27, -35); ctx.lineTo(6, -38); ctx.lineTo(9, 34);
+      ctx.lineTo(20, 31); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.arc(0, -6, 8, 0, 6.29);
+      ctx.fillStyle = "#ffb3c2"; ctx.fill();
+      ctx.strokeStyle = ink; ctx.lineWidth = 3.2; ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(0, -14); ctx.quadraticCurveTo(3, -6, 0, 2);
+      ctx.strokeStyle = "#e11d2e"; ctx.lineWidth = 3; ctx.stroke();
+      break;
+    case "kiva":
+      ctx.strokeStyle = "#c9ced6"; ctx.lineWidth = 4.6;
+      ctx.setLineDash([7, 5]);
+      ctx.beginPath();
+      ctx.moveTo(-26, -28); ctx.lineTo(22, 26);
+      ctx.moveTo(26, -28); ctx.lineTo(-22, 26);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.beginPath(); ctx.arc(0, -2, 9.4, 0, 6.29);
+      ctx.fillStyle = "#b3122e"; ctx.fill();
+      ctx.strokeStyle = trim; ctx.lineWidth = 3.6; ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, -2, 4.2, 0, 6.29);
+      ctx.fillStyle = "#39d353"; ctx.fill();
+      break;
+    case "decade":
+      ctx.fillStyle = "#14141a";
+      ctx.beginPath();
+      ctx.moveTo(-27, 6); ctx.lineTo(27, -24); ctx.lineTo(27, -6);
+      ctx.lineTo(-27, 24); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 3.4;
+      ctx.beginPath();
+      ctx.moveTo(-27, 6); ctx.lineTo(27, -24);
+      ctx.moveTo(-27, 24); ctx.lineTo(27, -6);
+      ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 14, 6.6, 0, 6.29);
+      ctx.fillStyle = "#39d353"; ctx.fill();
+      ctx.strokeStyle = ink; ctx.lineWidth = 3; ctx.stroke();
+      break;
+    case "w":
+      ctx.strokeStyle = "#d7dbe0"; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(0, -42); ctx.lineTo(0, 36);
+      ctx.stroke();
+      ctx.strokeStyle = "rgba(215,219,224,.75)"; ctx.lineWidth = 3.4;
+      ctx.beginPath();
+      ctx.moveTo(-24, -24); ctx.quadraticCurveTo(-12, -16, -2, -22);
+      ctx.moveTo(24, -24); ctx.quadraticCurveTo(12, -16, 2, -22);
+      ctx.stroke();
+      break;
+    case "ooo":
+      ctx.beginPath(); ctx.arc(0, -2, 17, 0, 6.29);
+      ctx.fillStyle = "#17171d"; ctx.fill();
+      ctx.strokeStyle = trim; ctx.lineWidth = 4; ctx.stroke();
+      [["#e11d2e", -13], ["#f5b921", -2], ["#39d353", 9]]
+        .forEach(function(c){
+          ctx.beginPath(); ctx.arc(0, c[1], 5.6, 0, 6.29);
+          ctx.fillStyle = c[0]; ctx.fill();
+          ctx.strokeStyle = ink; ctx.lineWidth = 2.6; ctx.stroke();
+        });
+      break;
+    case "fourze":
+      ctx.strokeStyle = "#ff7a1a"; ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(-25, -26); ctx.quadraticCurveTo(0, -14, 25, -26);
+      ctx.stroke();
+      ctx.strokeStyle = "#3a3f47"; ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(-21, 16); ctx.quadraticCurveTo(0, 25, 21, 16);
+      ctx.stroke();
+      [["#ff7a1a", -13], ["#35b6ff", -4.5],
+       ["#ffd21a", 4.5], ["#3a3f47", 13]].forEach(function(c){
+        ctx.beginPath(); ctx.arc(c[1], 0, 4, 0, 6.29);
+        ctx.fillStyle = c[0]; ctx.fill();
+        ctx.strokeStyle = ink; ctx.lineWidth = 2.4; ctx.stroke();
+      });
+      break;
+    case "wizard":
+      [-1, 1].forEach(function(s){
+        ctx.beginPath();
+        ctx.moveTo(s * 3, -30);
+        ctx.quadraticCurveTo(s * 24, -26, s * 22, -4);
+        ctx.quadraticCurveTo(s * 20, 14, s * 5, 20);
+        ctx.quadraticCurveTo(s * 1, 0, s * 3, -30);
+        ctx.closePath();
+        ctx.fillStyle = "#c8102e"; ctx.fill();
+        ctx.strokeStyle = "#d7dbe0"; ctx.lineWidth = 3.6; ctx.stroke();
+        ctx.beginPath();
+        ctx.ellipse(s * 12, -16, 5, 8, s * 0.4, 0, 6.29);
+        ctx.fillStyle = "rgba(255,255,255,.4)"; ctx.fill();
+      });
+      break;
+    case "gaim":
+      ctx.strokeStyle = "rgba(23,32,46,.45)"; ctx.lineWidth = 3.6;
+      [-22, -8, 6, 20].forEach(function(y){
+        ctx.beginPath();
+        ctx.moveTo(-27, y); ctx.quadraticCurveTo(0, y + 9, 27, y);
+        ctx.stroke();
+      });
+      ctx.strokeStyle = trim; ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(-24, -30); ctx.quadraticCurveTo(0, -20, 24, -30);
+      ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 0, 8.4, 0, 6.29);
+      ctx.fillStyle = "#ffb03a"; ctx.fill();
+      ctx.strokeStyle = ink; ctx.lineWidth = 3.2; ctx.stroke();
+      ctx.strokeStyle = "#fff3d6"; ctx.lineWidth = 2.2;
+      for (var a = 0; a < 6; a++){
+        ctx.beginPath(); ctx.moveTo(0, 0);
+        ctx.lineTo(Math.cos(a * 1.047) * 7.6,
+                   Math.sin(a * 1.047) * 7.6);
+        ctx.stroke();
+      }
+      break;
+    case "drive":
+      ctx.save();
+      ctx.translate(0, -2); ctx.rotate(-0.62);
+      ctx.fillStyle = "#17171d";
+      ctx.fillRect(-42, -11, 84, 22);
+      ctx.strokeStyle = "#3a3f47"; ctx.lineWidth = 3;
+      for (var x = -38; x <= 38; x += 9.5){
+        ctx.beginPath(); ctx.moveTo(x, -11); ctx.lineTo(x + 5, 11);
+        ctx.stroke();
+      }
+      ctx.restore();
+      ctx.beginPath(); ctx.arc(0, -24, 6.6, 0, 6.29);
+      ctx.fillStyle = "#35b6ff"; ctx.fill();
+      ctx.strokeStyle = ink; ctx.lineWidth = 3; ctx.stroke();
+      break;
+    case "ghost":
+      ctx.strokeStyle = "#ff7a1a"; ctx.lineWidth = 4.2;
+      ctx.beginPath();
+      ctx.moveTo(-24, -28); ctx.quadraticCurveTo(0, -16, 24, -28);
+      ctx.moveTo(-13, -38); ctx.lineTo(-9, 34);
+      ctx.moveTo(13, -38); ctx.lineTo(9, 34);
+      ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, -2, 11, 0, 6.29);
+      ctx.fillStyle = "#ff7a1a"; ctx.fill();
+      ctx.strokeStyle = ink; ctx.lineWidth = 3.4; ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, -2, 5.4, 0, 6.29);
+      ctx.fillStyle = "#1d1d24"; ctx.fill();
+      ctx.beginPath(); ctx.arc(0, -2, 2.2, 0, 6.29);
+      ctx.fillStyle = "#ffffff"; ctx.fill();
+      break;
+    case "exaid":
+      ctx.strokeStyle = "#39d353"; ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(-25, -27); ctx.quadraticCurveTo(0, -16, 25, -27);
+      ctx.stroke();
+      ctx.fillStyle = "#23232b";
+      ctx.fillRect(-17, -8, 34, 13);
+      ctx.strokeStyle = ink; ctx.lineWidth = 3;
+      ctx.strokeRect(-17, -8, 34, 13);
+      [["#39d353", -15.5, 12], ["#ffd21a", -2, 9],
+       ["#ff2438", 8.5, 7]].forEach(function(c){
+        ctx.fillStyle = c[0];
+        ctx.fillRect(c[1], -5.5, c[2], 8);
+      });
+      ctx.beginPath(); ctx.arc(0, 17, 6.4, 0, 6.29);
+      ctx.fillStyle = "#35d3ff"; ctx.fill();
+      ctx.strokeStyle = ink; ctx.lineWidth = 3; ctx.stroke();
+      break;
+    case "build":
+      ctx.strokeStyle = "#d7dbe0"; ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(8, -42); ctx.lineTo(-10, 36);
+      ctx.stroke();
+      ctx.beginPath(); ctx.arc(-11, -18, 6.2, 0, 6.29);
+      ctx.fillStyle = "#ff8fa3"; ctx.fill();
+      ctx.strokeStyle = ink; ctx.lineWidth = 3; ctx.stroke();
+      ctx.beginPath(); ctx.arc(12, 8, 6.2, 0, 6.29);
+      ctx.fillStyle = "#7db4ff"; ctx.fill();
+      ctx.strokeStyle = ink; ctx.lineWidth = 3; ctx.stroke();
+      break;
+    case "zio":
+      ctx.fillStyle = "#1d1d24";
+      ctx.beginPath();
+      ctx.moveTo(-27, 12); ctx.lineTo(27, -18); ctx.lineTo(27, 2);
+      ctx.lineTo(-27, 30); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.arc(0, -12, 12.5, 0, 6.29);
+      ctx.fillStyle = "#e8ecf0"; ctx.fill();
+      ctx.strokeStyle = "#ff5da2"; ctx.lineWidth = 4; ctx.stroke();
+      ctx.strokeStyle = "#ff5da2"; ctx.lineWidth = 2.6;
+      for (var k = 0; k < 12; k++){
+        var ang = k * Math.PI / 6;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(ang) * 9, -12 + Math.sin(ang) * 9);
+        ctx.lineTo(Math.cos(ang) * 11.6, -12 + Math.sin(ang) * 11.6);
+        ctx.stroke();
+      }
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(0, -12); ctx.lineTo(0, -21);
+      ctx.moveTo(0, -12); ctx.lineTo(6.4, -8);
+      ctx.strokeStyle = "#ff5da2"; ctx.lineWidth = 3.6; ctx.stroke();
+      break;
+  }
+  ctx.restore();
+}
+function rBelt(r, ink){
+  ctx.lineJoin = "round"; ctx.lineCap = "round";
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(-25, 29, 50, 18, 5);
+  else ctx.rect(-25, 29, 50, 18);
+  ctx.fillStyle = r.belt; ctx.fill();
+  ctx.strokeStyle = ink; ctx.lineWidth = 3.8; ctx.stroke();
+  ctx.fillStyle = rShade(r.belt, 0.72);
+  ctx.fillRect(-24, 32.5, 9, 11);
+  ctx.fillRect(15, 32.5, 9, 11);
+  ctx.strokeStyle = ink; ctx.lineWidth = 2.4;
+  ctx.strokeRect(-24, 32.5, 9, 11);
+  ctx.strokeRect(15, 32.5, 9, 11);
+  var b = r.buckle;
+  switch (r.buckleShape){
+    case "gem":
+      ctx.beginPath(); ctx.arc(0, 38, 10, 0, 6.29);
+      ctx.fillStyle = "#d7dbe0"; ctx.fill();
+      ctx.strokeStyle = ink; ctx.lineWidth = 3.2; ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 38, 6.4, 0, 6.29);
+      ctx.fillStyle = b; ctx.fill();
+      ctx.beginPath(); ctx.arc(-2, 35.6, 2.2, 0, 6.29);
+      ctx.fillStyle = "rgba(255,255,255,.9)"; ctx.fill();
+      break;
+    case "oval":
+      ctx.beginPath(); ctx.ellipse(0, 38, 13, 9, 0, 0, 6.29);
+      ctx.fillStyle = b; ctx.fill();
+      ctx.strokeStyle = ink; ctx.lineWidth = 3.2; ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(0, 38, 6.4, 4.4, 0, 0, 6.29);
+      ctx.fillStyle = "#e11d2e"; ctx.fill();
+      break;
+    case "disc":
+      ctx.beginPath(); ctx.arc(0, 38, 10.4, 0, 6.29);
+      ctx.fillStyle = b; ctx.fill();
+      ctx.strokeStyle = ink; ctx.lineWidth = 3.2; ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 38, 5.6, 0, 6.29);
+      ctx.fillStyle = "#b3122e"; ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(0, 38); ctx.lineTo(0, 26);
+      ctx.strokeStyle = b; ctx.lineWidth = 4; ctx.stroke();
+      break;
+    case "bat":
+      ctx.beginPath();
+      ctx.moveTo(0, 31);
+      ctx.quadraticCurveTo(7, 28, 15, 33);
+      ctx.quadraticCurveTo(10, 35, 12, 41);
+      ctx.quadraticCurveTo(6, 38, 3, 44);
+      ctx.lineTo(0, 40); ctx.lineTo(-3, 44);
+      ctx.quadraticCurveTo(-6, 38, -12, 41);
+      ctx.quadraticCurveTo(-10, 35, -15, 33);
+      ctx.quadraticCurveTo(-7, 28, 0, 31);
+      ctx.closePath();
+      ctx.fillStyle = b; ctx.fill();
+      ctx.strokeStyle = ink; ctx.lineWidth = 3; ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 36.4, 3.4, 0, 6.29);
+      ctx.fillStyle = "#b3122e"; ctx.fill();
+      break;
+    case "hand":
+      ctx.beginPath(); ctx.arc(0, 38, 10.4, 0, 6.29);
+      ctx.fillStyle = b; ctx.fill();
+      ctx.strokeStyle = ink; ctx.lineWidth = 3.2; ctx.stroke();
+      ctx.strokeStyle = ink; ctx.lineWidth = 2.6;
+      [-5, -1.7, 1.7, 5].forEach(function(x){
+        ctx.beginPath();
+        ctx.moveTo(x, 43); ctx.lineTo(x, 34.5);
+        ctx.stroke();
+      });
+      ctx.beginPath(); ctx.arc(0, 40.6, 3, 0, 6.29);
+      ctx.fillStyle = "#e0113a"; ctx.fill();
+      break;
+    case "lock":
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(-9, 29.5, 18, 17, 4);
+      else ctx.rect(-9, 29.5, 18, 17);
+      ctx.fillStyle = b; ctx.fill();
+      ctx.strokeStyle = ink; ctx.lineWidth = 3.2; ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 38, 5.6, 0, 6.29);
+      ctx.fillStyle = "#ffb03a"; ctx.fill();
+      ctx.strokeStyle = ink; ctx.lineWidth = 2.6; ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(0, 29.5); ctx.lineTo(0, 24);
+      ctx.strokeStyle = "#d7dbe0"; ctx.lineWidth = 4.4; ctx.stroke();
+      break;
+    case "watch":
+      ctx.beginPath(); ctx.arc(0, 38, 11, 0, 6.29);
+      ctx.fillStyle = "#e8ecf0"; ctx.fill();
+      ctx.strokeStyle = b; ctx.lineWidth = 4.6; ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 38, 11, 0, 6.29);
+      ctx.strokeStyle = ink; ctx.lineWidth = 2.2; ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(0, 38); ctx.lineTo(0, 31);
+      ctx.moveTo(0, 38); ctx.lineTo(5, 41);
+      ctx.strokeStyle = b; ctx.lineWidth = 3.4; ctx.stroke();
+      break;
+    default: /* rect driver with its memories / medals / switches */
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(-14, 30, 28, 16, 3.5);
+      else ctx.rect(-14, 30, 28, 16);
+      ctx.fillStyle = b; ctx.fill();
+      ctx.strokeStyle = ink; ctx.lineWidth = 3.2; ctx.stroke();
+      var dots = r.dots || [];
+      dots.forEach(function(c, i){
+        var x = dots.length === 1 ? 0 :
+          -8.4 + i * (16.8 / (dots.length - 1));
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(x - 3.4, 33, 6.8, 10, 2);
+        else ctx.rect(x - 3.4, 33, 6.8, 10);
+        ctx.fillStyle = c; ctx.fill();
+        ctx.strokeStyle = ink; ctx.lineWidth = 2.2; ctx.stroke();
+      });
+      break;
+  }
+}
 function drawRiderFigure(x, y, scale, alpha, rider, kick){
   ctx.save();
   ctx.globalAlpha = alpha;
   ctx.translate(x, y);
   ctx.scale(scale, scale);
   ctx.lineJoin = "round"; ctx.lineCap = "round";
-  var ink2 = "#26303c";
-  /* trailing leg, bent */
-  ctx.beginPath();
-  ctx.moveTo(-6, 34);
-  ctx.quadraticCurveTo(-34, 52, -30, 84);
-  ctx.strokeStyle = ink2; ctx.lineWidth = 21; ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(-6, 34);
-  ctx.quadraticCurveTo(-34, 52, -30, 84);
-  ctx.strokeStyle = rider.sub; ctx.lineWidth = 14; ctx.stroke();
-  /* kicking leg, extended down-forward, foot glowing */
-  var kx = kick ? 52 : 26, ky = kick ? 96 : 78;
-  ctx.beginPath();
-  ctx.moveTo(8, 34);
-  ctx.quadraticCurveTo(26, 62, kx, ky);
-  ctx.strokeStyle = ink2; ctx.lineWidth = 21; ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(8, 34);
-  ctx.quadraticCurveTo(26, 62, kx, ky);
-  ctx.strokeStyle = rider.main; ctx.lineWidth = 14; ctx.stroke();
-  ctx.beginPath(); ctx.arc(kx + 8, ky + 6, kick ? 17 : 12, 0, 6.29);
-  ctx.fillStyle = kick ? "#fff7cc" : rider.sub; ctx.fill();
-  ctx.strokeStyle = ink2; ctx.lineWidth = 4; ctx.stroke();
-  if (kick){
-    ctx.beginPath(); ctx.arc(kx + 8, ky + 6, 27, 0, 6.29);
-    ctx.strokeStyle = "rgba(246,201,69,.85)";
-    ctx.lineWidth = 6; ctx.stroke();
+  var ink = "#232a35";
+  var r = rider;
+  var suit = r.suit, armor = r.armor;
+  var armor2 = r.armor2 || armor;
+  var head = r.head || armor, face = r.face || "#d7dbe0";
+  var armL = r.armL || suit, armR = r.armR || suit;
+  var legL = r.legL || suit, legR = r.legR || suit;
+  var shL = r.shL || armor, shR = r.shR || shL;
+  var shinL = r.shinL || armor, shinR = r.shinR || shinL;
+  /* coat tails behind him (Wizard, Ghost) */
+  if (r.coat){
+    [-1, 1].forEach(function(s){
+      ctx.beginPath();
+      ctx.moveTo(s * 8, 34);
+      ctx.quadraticCurveTo(s * 34, 58, s * 38, 104);
+      ctx.quadraticCurveTo(s * 20, 96, s * 12, 104);
+      ctx.quadraticCurveTo(s * 8, 66, s * 4, 40);
+      ctx.closePath();
+      ctx.fillStyle = r.coat; ctx.fill();
+      ctx.strokeStyle = ink; ctx.lineWidth = 3.8; ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(s * 34, 62);
+      ctx.quadraticCurveTo(s * 37, 86, s * 38, 102);
+      ctx.strokeStyle = r.trim || "#d7dbe0";
+      ctx.lineWidth = 3.4; ctx.stroke();
+    });
   }
-  /* torso in the image colours, split down the middle */
+  /* back arm, swept behind */
+  rLimb(-22, -24, -50, -8, -60, 20, 16, armL, ink, r.line);
+  rSeg(-50, -8, -60, 20, 13.5, shL, ink);
+  ctx.beginPath(); ctx.arc(-61, 24, 10, 0, 6.29);
+  ctx.fillStyle = armL; ctx.fill();
+  ctx.strokeStyle = ink; ctx.lineWidth = 3.6; ctx.stroke();
+  /* trailing leg, bent under him */
+  var tFoot = kick ? {x:-34, y:92} : {x:-27, y:96};
+  rLimb(-9, 38, -36, 60, tFoot.x, tFoot.y, 19, legL, ink, r.line);
+  rSeg(-36, 60, tFoot.x, tFoot.y, 15.5, shinL, ink);
+  ctx.save();
+  ctx.translate(tFoot.x - 3, tFoot.y + 7); ctx.rotate(0.5);
+  ctx.beginPath(); ctx.ellipse(0, 0, 15, 8.5, 0, 0, 6.29);
+  ctx.fillStyle = rShade(shinL, 0.8); ctx.fill();
+  ctx.strokeStyle = ink; ctx.lineWidth = 3.6; ctx.stroke();
+  ctx.restore();
+  /* kicking leg, thrown out with the foot glowing */
+  var kFoot = kick ? {x:58, y:100} : {x:31, y:96};
+  var kKnee = kick ? {x:32, y:64} : {x:26, y:64};
+  rLimb(9, 38, kKnee.x, kKnee.y, kFoot.x, kFoot.y, 19,
+        legR, ink, r.line);
+  rSeg(kKnee.x, kKnee.y, kFoot.x, kFoot.y, 15.5, shinR, ink);
+  ctx.save();
+  ctx.translate(kFoot.x + 7, kFoot.y + 6);
+  ctx.rotate(kick ? 0.85 : 0.35);
+  ctx.beginPath(); ctx.ellipse(0, 0, 16.5, 9.5, 0, 0, 6.29);
+  ctx.fillStyle = kick ? "#fff3b0" : rShade(shinR, 0.8);
+  ctx.fill();
+  ctx.strokeStyle = ink; ctx.lineWidth = 3.8; ctx.stroke();
+  ctx.restore();
+  if (kick){
+    ctx.beginPath();
+    ctx.arc(kFoot.x + 10, kFoot.y + 8, 27, 0, 6.29);
+    ctx.strokeStyle = "rgba(246,201,69,.9)";
+    ctx.lineWidth = 6.5; ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(kFoot.x + 10, kFoot.y + 8, 36, 0, 6.29);
+    ctx.strokeStyle = "rgba(246,201,69,.4)";
+    ctx.lineWidth = 4; ctx.stroke();
+    ctx.strokeStyle = "rgba(255,247,204,.95)";
+    ctx.lineWidth = 4.4;
+    for (var i = 0; i < 6; i++){
+      var ang = i * 1.047 + 0.4;
+      ctx.beginPath();
+      ctx.moveTo(kFoot.x + 10 + Math.cos(ang) * 30,
+                 kFoot.y + 8 + Math.sin(ang) * 30);
+      ctx.lineTo(kFoot.x + 10 + Math.cos(ang) * 44,
+                 kFoot.y + 8 + Math.sin(ang) * 44);
+      ctx.stroke();
+    }
+  }
+  /* torso: undersuit, then the chest armour in his colours */
   ctx.beginPath();
-  ctx.moveTo(-24, -34); ctx.lineTo(24, -34);
-  ctx.lineTo(18, 40); ctx.lineTo(-18, 40); ctx.closePath();
-  ctx.fillStyle = rider.main; ctx.fill();
-  ctx.strokeStyle = ink2; ctx.lineWidth = 4.5; ctx.stroke();
+  ctx.moveTo(-24, -38); ctx.lineTo(24, -38);
+  ctx.lineTo(18, 42); ctx.lineTo(-18, 42); ctx.closePath();
+  ctx.fillStyle = suit; ctx.fill();
+  ctx.strokeStyle = ink; ctx.lineWidth = 4.2; ctx.stroke();
+  rArmorPath();
+  ctx.fillStyle = armor; ctx.fill();
+  ctx.save();
+  rArmorPath(); ctx.clip();
+  if (armor2 !== armor){
+    ctx.fillStyle = armor2;
+    if (r.chest === "build"){
+      ctx.beginPath();
+      ctx.moveTo(8, -44); ctx.lineTo(30, -44); ctx.lineTo(30, 40);
+      ctx.lineTo(-10, 40); ctx.closePath(); ctx.fill();
+    } else if (r.chest === "decade" || r.chest === "zio"){
+      ctx.fillRect(0, -44, 30, 84);
+    } else {
+      ctx.fillRect(0, -44, 30, 84);
+      ctx.fillStyle = "rgba(0,0,0,.14)";
+      ctx.fillRect(0, -44, 30, 84);
+    }
+  }
+  ctx.fillStyle = "rgba(255,255,255,.16)";
   ctx.beginPath();
-  ctx.moveTo(0, -34); ctx.lineTo(24, -34);
-  ctx.lineTo(18, 40); ctx.lineTo(0, 40); ctx.closePath();
-  ctx.fillStyle = rider.sub; ctx.globalAlpha = alpha * 0.55;
-  ctx.fill(); ctx.globalAlpha = alpha;
-  /* arms: one punched forward, one swept back */
+  ctx.ellipse(-13, -24, 10, 15, 0.4, 0, 6.29); ctx.fill();
+  ctx.restore();
+  rArmorPath();
+  ctx.strokeStyle = ink; ctx.lineWidth = 4.2; ctx.stroke();
+  rChest(r, ink);
+  /* the belt over the hips */
+  rBelt(r, ink);
+  /* front arm: punched skyward for the kick, at the belt to
+     transform */
+  if (kick){
+    rLimb(22, -24, 52, -42, 74, -60, 16, armR, ink, r.line);
+    rSeg(52, -42, 74, -60, 13.5, shR, ink);
+    ctx.beginPath(); ctx.arc(77, -63, 10.5, 0, 6.29);
+    ctx.fillStyle = armR; ctx.fill();
+    ctx.strokeStyle = ink; ctx.lineWidth = 3.6; ctx.stroke();
+  } else {
+    rLimb(22, -24, 50, -6, 27, 27, 16, armR, ink, r.line);
+    rSeg(50, -6, 27, 27, 13.5, shR, ink);
+    ctx.beginPath(); ctx.arc(25, 30, 10, 0, 6.29);
+    ctx.fillStyle = armR; ctx.fill();
+    ctx.strokeStyle = ink; ctx.lineWidth = 3.6; ctx.stroke();
+  }
+  /* shoulder pads */
+  [[-25, shL, -0.5], [25, shR, 0.5]].forEach(function(p){
+    ctx.save();
+    ctx.translate(p[0], -31); ctx.rotate(p[2]);
+    ctx.beginPath(); ctx.ellipse(0, 0, 14.5, 10.5, 0, 0, 6.29);
+    ctx.fillStyle = p[1]; ctx.fill();
+    ctx.strokeStyle = ink; ctx.lineWidth = 3.8; ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(-3, -3.4, 7, 3.6, -0.3, 0, 6.29);
+    ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.fill();
+    ctx.restore();
+  });
+  /* head: crest behind, helmet, face guard, compound eyes,
+     then the front crest over the forehead */
+  rCrestBack(r, ink);
+  rHelmetPath();
+  ctx.fillStyle = head; ctx.fill();
+  if (r.head2){
+    ctx.save();
+    rHelmetPath(); ctx.clip();
+    ctx.fillStyle = r.head2;
+    ctx.fillRect(0, -96, 34, 76);
+    ctx.restore();
+  }
+  ctx.save();
+  rHelmetPath(); ctx.clip();
+  ctx.fillStyle = "rgba(255,255,255,.20)";
   ctx.beginPath();
-  ctx.moveTo(20, -24);
-  ctx.quadraticCurveTo(52, -34, 72, -52);
-  ctx.strokeStyle = ink2; ctx.lineWidth = 18; ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(20, -24);
-  ctx.quadraticCurveTo(52, -34, 72, -52);
-  ctx.strokeStyle = rider.main; ctx.lineWidth = 12; ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(-20, -24);
-  ctx.quadraticCurveTo(-48, -8, -58, 18);
-  ctx.strokeStyle = ink2; ctx.lineWidth = 18; ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(-20, -24);
-  ctx.quadraticCurveTo(-48, -8, -58, 18);
-  ctx.strokeStyle = rider.sub; ctx.lineWidth = 12; ctx.stroke();
-  /* the belt, glowing at its centre */
-  ctx.beginPath();
-  ctx.rect(-22, 30, 44, 15);
-  ctx.fillStyle = "#2b323d"; ctx.fill();
-  ctx.strokeStyle = ink2; ctx.lineWidth = 3.5; ctx.stroke();
-  ctx.beginPath(); ctx.arc(0, 37.5, 8.5, 0, 6.29);
-  ctx.fillStyle = "#f6c945"; ctx.fill();
-  ctx.strokeStyle = ink2; ctx.lineWidth = 3; ctx.stroke();
-  ctx.beginPath(); ctx.arc(0, 37.5, 3.6, 0, 6.29);
-  ctx.fillStyle = "#fff7cc"; ctx.fill();
-  /* head: compound eyes and antennae */
-  ctx.beginPath(); ctx.arc(0, -58, 27, 0, 6.29);
-  ctx.fillStyle = rider.main; ctx.fill();
-  ctx.strokeStyle = ink2; ctx.lineWidth = 4.5; ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(-8, -82);
-  ctx.quadraticCurveTo(-20, -108, -34, -116);
-  ctx.moveTo(8, -82);
-  ctx.quadraticCurveTo(20, -108, 34, -116);
-  ctx.strokeStyle = ink2; ctx.lineWidth = 6; ctx.stroke();
-  ctx.beginPath(); ctx.ellipse(-12, -60, 10, 13, 0.35, 0, 6.29);
-  ctx.fillStyle = rider.eye; ctx.fill();
-  ctx.strokeStyle = ink2; ctx.lineWidth = 3.5; ctx.stroke();
-  ctx.beginPath(); ctx.ellipse(12, -60, 10, 13, -0.35, 0, 6.29);
-  ctx.fillStyle = rider.eye; ctx.fill();
-  ctx.strokeStyle = ink2; ctx.lineWidth = 3.5; ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(0, -84); ctx.lineTo(0, -40);
-  ctx.strokeStyle = "rgba(38,48,60,.55)"; ctx.lineWidth = 4;
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(-9, -38); ctx.quadraticCurveTo(0, -33, 9, -38);
-  ctx.strokeStyle = ink2; ctx.lineWidth = 3.5; ctx.stroke();
+  ctx.ellipse(-13, -76, 11, 15, 0.45, 0, 6.29); ctx.fill();
+  ctx.fillStyle = "rgba(0,0,0,.16)";
+  ctx.fillRect(16, -96, 18, 76);
+  ctx.restore();
+  rHelmetPath();
+  ctx.strokeStyle = ink; ctx.lineWidth = 4.4; ctx.stroke();
+  if (r.crest === "ghost"){
+    /* the orange faceplate inside the hood */
+    ctx.beginPath();
+    ctx.ellipse(0, -58, 23, 27, 0, 0, 6.29);
+    ctx.fillStyle = face; ctx.fill();
+    ctx.strokeStyle = ink; ctx.lineWidth = 3.6; ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-8, -38); ctx.quadraticCurveTo(0, -34, 8, -38);
+    ctx.strokeStyle = ink; ctx.lineWidth = 3.4; ctx.stroke();
+  } else {
+    /* mouth guard with its vents */
+    ctx.beginPath();
+    ctx.moveTo(-13.5, -43); ctx.lineTo(13.5, -43);
+    ctx.lineTo(10.5, -28.5);
+    ctx.quadraticCurveTo(0, -25, -10.5, -28.5);
+    ctx.closePath();
+    ctx.fillStyle = face; ctx.fill();
+    ctx.strokeStyle = ink; ctx.lineWidth = 3.4; ctx.stroke();
+    ctx.strokeStyle = "rgba(23,32,46,.55)"; ctx.lineWidth = 2.6;
+    [-6.5, 0, 6.5].forEach(function(vx){
+      ctx.beginPath();
+      ctx.moveTo(vx, -41); ctx.lineTo(vx * 0.8, -30.5);
+      ctx.stroke();
+    });
+    /* nose ridge between the eyes */
+    ctx.beginPath();
+    ctx.moveTo(0, -80); ctx.lineTo(0, -46);
+    ctx.strokeStyle = "rgba(23,32,46,.4)"; ctx.lineWidth = 3.4;
+    ctx.stroke();
+  }
+  rEye(-14, -63, -1, r.eye, r.eyeShape, ink);
+  rEye(14, -63, 1, r.eye2 || r.eye, r.eyeShape, ink);
+  rCrestFront(r, ink);
   ctx.restore();
 }
 function drawRiderSelect(t){
@@ -26748,12 +28028,12 @@ function drawRiderFx(t){
     ctx.beginPath(); ctx.arc(fx.x, fx.y - 120, 190, 0, 6.29);
     ctx.fill();
     ctx.restore();
-    drawRiderFigure(fx.x, fx.y - 120, 0.55 + q * 0.5,
+    drawRiderFigure(fx.x, fx.y - 120, 0.62 + q * 0.72,
                     Math.min(1, q * 2.4), rider, false);
     ctx.save();
     ctx.translate(Math.max(300, Math.min(BOARD_W - 300, fx.x)),
                   Math.max(80, Math.min(BOARD_H - 80,
-                    fx.y - viewSign() * 330)));
+                    fx.y - viewSign() * 390)));
     if (viewFlipped()) ctx.rotate(Math.PI);
     var pop = reducedMotion ? 1 : 0.6 + Math.min(1, q * 3) * 0.55;
     ctx.scale(pop, pop);
@@ -26786,7 +28066,7 @@ function drawRiderFx(t){
       ctx.stroke();
     }
     ctx.restore();
-    drawRiderFigure(rx, ry, 1.05 + e * 0.55, 1, rider, true);
+    drawRiderFigure(rx, ry, 1.2 + e * 0.65, 1, rider, true);
     ctx.save();
     ctx.beginPath(); ctx.arc(fx.x, fx.y, 52, 0, 6.29);
     ctx.strokeStyle = "rgba(220,38,38,.9)";
@@ -26811,14 +28091,14 @@ function drawRiderFx(t){
     ctx.beginPath(); ctx.arc(fx.x, fx.y, 120, 0, 6.29);
     ctx.fillStyle = "#fff7cc"; ctx.fill();
     ctx.restore();
-    drawRiderFigure(fx.x - 30, fx.y - 150, 1.35,
+    drawRiderFigure(fx.x - 30, fx.y - 140, 1.55,
                     Math.max(0, 1 - sq * 1.1), rider, true);
     if (sq < 0.75){
       ctx.save();
       ctx.globalAlpha = Math.min(1, (0.75 - sq) * 3.4);
       ctx.translate(Math.max(320, Math.min(BOARD_W - 320, fx.x)),
                     Math.max(80, Math.min(BOARD_H - 80,
-                      fx.y - viewSign() * 360)));
+                      fx.y - viewSign() * 420)));
       if (viewFlipped()) ctx.rotate(Math.PI);
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
       ctx.font = "900 64px 'M PLUS Rounded 1c',sans-serif";
@@ -35589,6 +36869,8 @@ function cpuResumeAfterAnimation(){
 function cpuCopyChoice(veilUp){
   var best = null;
   copyableSkills("white").forEach(function(id){
+    if (id === "perfectcopy" &&
+        copiedSkill.white === "perfectcopy") return;
     var v = cpuSkillValue(id);
     if (id === "burst" &&
         aliveCount("white") >= aliveCount("black")) v *= 0.25;
@@ -35601,6 +36883,10 @@ function cpuCopyChoice(veilUp){
         }).length < 2) v *= 0.3;
     if (id === "daiske" && remainingTurns() < 4) v *= 0.4;
     if (id === "ctrlz" && !canCtrlZ("white")) v *= 0.3;
+    /* copying the mirror only re-opens the same list, and
+       あきらめたら… pays only if this turn wipes the CPU out */
+    if (id === "perfectcopy") v *= 0.2;
+    if (id === "anzai" && aliveCount("white") > 1) v *= 0.35;
     /* these pay out on the opponent's turn, after the copy has
        vanished: worth little for one turn */
     if (id === "telepathy" || id === "abekobe" ||
@@ -37033,7 +38319,9 @@ function renderHeldSkills(color){
          id === "sukuna" ? "（指" + sukunaCollected[color] + "/3）" : "");
     }).join("、") +
       (copied ? (order.length ? "、" : "") +
-        SKILL_MAP[copied].name + "（コピー中・このターンだけ）" : "") +
+        SKILL_MAP[copied].name + (copied === "matsuri"
+          ? "（コピー中・このラウンド中）"
+          : "（コピー中・このターンだけ）") : "") +
       (combo ? "。断捨離コンボ発動中" : "") : "なし"));
   el.innerHTML = (order.length || copied) ? order.map(function(id){
     var skill = SKILL_MAP[id];
@@ -37889,10 +39177,13 @@ function handleGameMessage(msg, fromSeat, fromName){
         if (fromRound !== null && fromRound !== roundNum) return;
         startGame("spectator", null, msg.startTurn,
                   msg.newMatch
-                    ? {keepProfiles:true, simul:!!msg.simul}
-                    : {keepScore:true, simul:!!msg.simul});
+                    ? {keepProfiles:true, simul:!!msg.simul,
+                       highRarity:!!msg.highRarity}
+                    : {keepScore:true, simul:!!msg.simul,
+                       highRarity:!!msg.highRarity});
       } else if (phase !== "draft"){
-        pendingRematch = {newMatch:!!msg.newMatch, startTurn:msg.startTurn};
+        pendingRematch = {newMatch:!!msg.newMatch, startTurn:msg.startTurn,
+                          highRarity:!!msg.highRarity};
       }
       return;
     }
@@ -37900,10 +39191,12 @@ function handleGameMessage(msg, fromSeat, fromName){
       if (fromRound !== null && fromRound !== roundNum) return; // stale
       if (msg.newMatch){
         startGame(mode, myColor, msg.startTurn,
-                  {keepProfiles:true, simul:!!msg.simul});
+                  {keepProfiles:true, simul:!!msg.simul,
+                   highRarity:!!msg.highRarity});
       } else {
         startGame(mode, myColor, msg.startTurn,
-                  {keepScore:true, simul:!!msg.simul});
+                  {keepScore:true, simul:!!msg.simul,
+                   highRarity:!!msg.highRarity});
       }
     } else if (phase !== "draft" &&
                (fromRound !== null ? fromRound === roundNum
@@ -37911,7 +39204,8 @@ function handleGameMessage(msg, fromSeat, fromName){
                      phase === "sync")){
       /* our round has not quite ended here yet: remember it and
          follow as soon as it does, instead of dropping it */
-      pendingRematch = {newMatch:!!msg.newMatch, startTurn:msg.startTurn};
+      pendingRematch = {newMatch:!!msg.newMatch, startTurn:msg.startTurn,
+                          highRarity:!!msg.highRarity};
     }
   }
   else if (msg.type === "stamp"){
@@ -37948,11 +39242,13 @@ function advanceSpectatorRound(targetRound){
   if (mode !== "spectator" || phase !== "over") return false;
   var next = other(startTurn);
   if (targetRound === 1 && matchWinnerColor()){
-    startGame("spectator", null, next, {keepProfiles:true});
+    startGame("spectator", null, next,
+              {keepProfiles:true, highRarity:highRarityMode});
     return true;
   }
   if (targetRound === roundNum + 1){
-    startGame("spectator", null, next, {keepScore:true});
+    startGame("spectator", null, next,
+              {keepScore:true, highRarity:highRarityMode});
     return true;
   }
   return false;
@@ -37991,6 +39287,7 @@ function applySpectatorPick(color, skillId, round){
 function roomStatePayload(){
   return {phase:room.phase, matchBlack:room.matchBlack,
           matchWhite:room.matchWhite, simul:!!room.simul,
+          highRarity:!!room.highRarity,
           members:room.members.map(function(m){
             return {id:m.id, profile:m.profile, seat:m.seat,
                     ready:!!m.ready, host:!!m.host};
@@ -38014,6 +39311,7 @@ function applyRoomState(state, notice){
   room.matchBlack = state.matchBlack || null;
   room.matchWhite = state.matchWhite || null;
   room.simul = !!state.simul;
+  room.highRarity = !!state.highRarity;
   /* one entry per person, one person per battle seat: even if a
      state somehow carried a duplicate, nobody is ever listed in
      a battle seat and the spectator seats at the same time */
@@ -38142,6 +39440,24 @@ function renderRoom(){
     if (!room.isHost)
       $("roomModeNote").textContent += "モードはホストが決めるよ。";
   }
+  var rarityNormal = $("roomRarityNormal"),
+      rarityHigh = $("roomRarityHigh");
+  if (rarityNormal && rarityHigh){
+    rarityNormal.classList.toggle("active", !room.highRarity);
+    rarityHigh.classList.toggle("active", !!room.highRarity);
+    rarityNormal.setAttribute("aria-pressed",
+      room.highRarity ? "false" : "true");
+    rarityHigh.setAttribute("aria-pressed",
+      room.highRarity ? "true" : "false");
+    var canPickRarity = room.isHost && !playing;
+    rarityNormal.disabled = !canPickRarity;
+    rarityHigh.disabled = !canPickRarity;
+    $("roomRarityNote").textContent = room.highRarity
+      ? "高レアリティモード：レジェンド・エピックが出やすく、コモンが出にくい（天鳳は0.001%のまま）。"
+      : "通常の確率：コモンが出やすい。";
+    if (!room.isHost)
+      $("roomRarityNote").textContent += "ホストが決めるよ。";
+  }
   $("roomNotice").textContent = roomNoticeText || "";
   var leave = $("btnLeaveRoom");
   if (roomClosing){
@@ -38204,7 +39520,8 @@ function checkStartMatch(){
     var c = roomConns[id];
     if (c && c.open){
       try{ c.send({type:"roomStart", profiles:profs,
-                   simul:!!room.simul}); }catch(e){}
+                   simul:!!room.simul,
+                   highRarity:!!room.highRarity}); }catch(e){}
     }
   });
   broadcastRoomState("対戦開始！");
@@ -38215,9 +39532,10 @@ function enterMatch(profs){
   if (!me) return;
   specPendingPicks = {black:null, white:null};
   var simulOpt = !!(room && room.simul);
-  if (me.seat === "black") startGame("host", "black", "black", {profiles:profs, simul:simulOpt});
-  else if (me.seat === "white") startGame("guest", "white", "black", {profiles:profs, simul:simulOpt});
-  else if (me.seat === "spec") startGame("spectator", null, "black", {profiles:profs, simul:simulOpt});
+  var rarityOpt = !!(room && room.highRarity);
+  if (me.seat === "black") startGame("host", "black", "black", {profiles:profs, simul:simulOpt, highRarity:rarityOpt});
+  else if (me.seat === "white") startGame("guest", "white", "black", {profiles:profs, simul:simulOpt, highRarity:rarityOpt});
+  else if (me.seat === "spec") startGame("spectator", null, "black", {profiles:profs, simul:simulOpt, highRarity:rarityOpt});
   else renderRoom(); // standing: stay in the lobby while they play
   updateRoomBadge();
 }
@@ -38368,6 +39686,7 @@ function enterSpectatorSnapshot(snap){
   roundEpoch++;
   trialSkill = null; trialSkills = [];
   simulMode = !!(snap.state && snap.state.simul);
+  highRarityMode = !!(snap.state && snap.state.highRarity);
   mode = "spectator"; myColor = null;
   profiles.black = cleanProfile(snap.profiles && snap.profiles.black);
   profiles.white = cleanProfile(snap.profiles && snap.profiles.white);
@@ -38444,7 +39763,8 @@ function createRoom(pass){
                     profile:cleanProfile(myProfile),
                     seat:null, ready:false, host:true,
                     lastSeen:Date.now()}],
-          matchBlack:null, matchWhite:null, simul:menuSimul};
+          matchBlack:null, matchWhite:null, simul:menuSimul,
+          highRarity:menuHighRarity};
   startRoomHeartbeat(epoch);
   refreshConnShim();
   roomNoticeText = "部屋を作りました。席に座って、フレンドを待とう。";
@@ -38486,7 +39806,8 @@ function joinRoom(pass){
   teardownPeer();
   var epoch = roomEpoch;
   room = {isHost:false, myId:null, phase:"lobby", members:[],
-          matchBlack:null, matchWhite:null, simul:false};
+          matchBlack:null, matchWhite:null, simul:false,
+          highRarity:false};
   lastHostMsgAt = Date.now();
   startRoomHeartbeat(epoch);
   refreshConnShim();
@@ -38764,6 +40085,7 @@ function bindHostConn(c, epoch){
     else if (msg.type === "roomStart"){
       room.phase = "playing";
       room.simul = !!msg.simul;
+      room.highRarity = !!msg.highRarity;
       enterMatch(msg.profiles);
     }
     else if (msg.type === "roomGame")
@@ -38804,9 +40126,9 @@ $("passInput").addEventListener("input", function(){
   $("menuErr").textContent = "";
   saveSettings();
 });
-$("btnLocal").addEventListener("click", function(){ audio(); startGame("local", null, "black"); });
+$("btnLocal").addEventListener("click", function(){ audio(); startGame("local", null, "black", {highRarity:menuHighRarity}); });
 $("btnCpu").addEventListener("click", function(){
-  audio(); startGame("cpu", "black", "black", {simul:menuSimul});
+  audio(); startGame("cpu", "black", "black", {simul:menuSimul, highRarity:menuHighRarity});
 });
 /* 同時発射モード selection: CPU and online only — the same-device
    2P button greys out while it is chosen */
@@ -38824,12 +40146,27 @@ function renderMenuMode(){
   $("modeNote").textContent = menuSimul
     ? "30秒で狙いを決めて「発射準備OK」。カウントダウンで両者同時に発射、10回まで。CPU戦とオンライン戦（部屋ではホストが決める）で遊べる。"
     : "ターン交代で交互に弾くいつもの対戦。";
+  $("segRarityNormal").classList.toggle("active", !menuHighRarity);
+  $("segRarityHigh").classList.toggle("active", menuHighRarity);
+  $("segRarityNormal").setAttribute("aria-pressed",
+    menuHighRarity ? "false" : "true");
+  $("segRarityHigh").setAttribute("aria-pressed",
+    menuHighRarity ? "true" : "false");
+  $("rarityNote").textContent = menuHighRarity
+    ? "高レアリティモード：出現確率が逆転してレジェンド・エピックが出やすく、コモンが出にくい。天鳳は今まで通り0.001%。"
+    : "スキルの出現確率は通常通り（コモンが出やすい）。";
 }
 $("segModeNormal").addEventListener("click", function(){
   audio(); menuSimul = false; renderMenuMode();
 });
 $("segModeSimul").addEventListener("click", function(){
   audio(); menuSimul = true; renderMenuMode();
+});
+$("segRarityNormal").addEventListener("click", function(){
+  audio(); menuHighRarity = false; renderMenuMode();
+});
+$("segRarityHigh").addEventListener("click", function(){
+  audio(); menuHighRarity = true; renderMenuMode();
 });
 renderMenuMode();
 $("btnSimulReady").addEventListener("click", function(){
@@ -38849,6 +40186,22 @@ $("roomModeNormal").addEventListener("click", function(){
 });
 $("roomModeSimul").addEventListener("click", function(){
   pickRoomMode(true);
+});
+/* room lobby: only the host flips the rarity weights, before
+   the match; the choice shows on every member's room screen */
+function pickRoomRarity(highPick){
+  audio();
+  if (!room || !room.isHost || room.phase === "playing") return;
+  room.highRarity = !!highPick;
+  broadcastRoomState(highPick
+    ? "高レアリティモードになりました。"
+    : "通常の確率になりました。");
+}
+$("roomRarityNormal").addEventListener("click", function(){
+  pickRoomRarity(false);
+});
+$("roomRarityHigh").addEventListener("click", function(){
+  pickRoomRarity(true);
 });
 /* trial skill names for the result screen, duplicates folded
    into a ×n suffix: 「A×2・B」 */
@@ -39092,9 +40445,11 @@ $("btnRematch").addEventListener("click", function(){
       var nextRound = other(startTurn);
       if (conn && conn.open)
         conn.send({type:"rematch", startTurn:nextRound, newMatch:false,
-                   fromRound:roundNum, simul:simulMode});
+                   fromRound:roundNum, simul:simulMode,
+                   highRarity:highRarityMode});
       startGame(mode, myColor, nextRound,
-                {keepScore:true, simul:simulMode});
+                {keepScore:true, simul:simulMode,
+                 highRarity:highRarityMode});
     }
     return;
   }
@@ -39102,11 +40457,14 @@ $("btnRematch").addEventListener("click", function(){
   var newMatch = !!matchWinnerColor(); // match decided: reset score and skills
   if (isOnline() && conn && conn.open)
     conn.send({type:"rematch", startTurn:next, newMatch:newMatch,
-               fromRound:roundNum, simul:simulMode});
+               fromRound:roundNum, simul:simulMode,
+               highRarity:highRarityMode});
   if (newMatch) startGame(mode, myColor, next,
-                          {keepProfiles:true, simul:simulMode});
+                          {keepProfiles:true, simul:simulMode,
+                           highRarity:highRarityMode});
   else startGame(mode, myColor, next,
-                 {keepScore:true, simul:simulMode});
+                 {keepScore:true, simul:simulMode,
+                  highRarity:highRarityMode});
 });
 /* in-game menu: opening and closing it never touches the connection.
    Only the confirmed quit (quitMatch) sends "bye" and disconnects. */
