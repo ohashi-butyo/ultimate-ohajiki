@@ -1697,6 +1697,50 @@
     .trialList{grid-template-columns:repeat(2,minmax(0,1fr));}
     #btnTrialPickStart{font-size:.78rem; padding:.3rem .5rem;}
   }
+  /* phones, either way up: however many skills are held, the
+     skill bar is one row that scrolls sideways inside the
+     screen — buttons never wrap up over the board, slide off
+     the edge, or hide under the stamp buttons. The あべこべ /
+     伸縮自在の愛 switches lead the row (updateSkillBar appends
+     them first), so they are always in reach without scrolling;
+     やめる / 決定 stay ahead of them while selecting. */
+  @media (max-width:640px),
+         (orientation:landscape) and (max-height:560px){
+    #skillBar{left:calc(8px + env(safe-area-inset-left,0px));
+      right:calc(8px + env(safe-area-inset-right,0px));
+      max-width:none; flex-wrap:nowrap;
+      overflow-x:auto; overflow-y:hidden;
+      touch-action:pan-x; overscroll-behavior:contain;
+      padding:2px 2px 7px; scrollbar-width:thin;
+      scrollbar-color:rgba(37,48,74,.35) transparent;}
+    #skillBar::-webkit-scrollbar{height:4px;}
+    #skillBar::-webkit-scrollbar-thumb{
+      background:rgba(37,48,74,.35); border-radius:999px;}
+    #skillBar.grassPlacing{flex-direction:row; align-items:center;}
+    #skillBar button{flex:none; white-space:nowrap;
+      min-height:2.35rem; font-size:.78rem; padding:.32rem .7rem;}
+    #skillBar button.cancel{order:-4;}
+    #skillBar button.grassConfirm{order:-3;}
+    #skillBar button.abekobeSwitch,
+    #skillBar button.bungeeSwitch{gap:.4rem;}
+    #skillBar button.abekobeSwitch .swTrack,
+    #skillBar button.bungeeSwitch .swTrack{
+      width:2.1rem; height:1.15rem;}
+    /* the stamps move above the skill row so they never cover
+       its buttons; in 同時発射 they keep the bottom corner and
+       the row stops short of them instead */
+    #stamps{bottom:calc(60px + max(env(safe-area-inset-bottom,0px),
+        var(--bottom-padding,0px)));
+      max-width:calc(100% - 16px);}
+    #stamps button{font-size:.72rem; padding:.25rem .55rem;
+      min-height:2rem;}
+    body.simulMode #skillBar{
+      right:calc(186px + env(safe-area-inset-right,0px));
+      max-width:none;}
+    body.simulMode #stamps{
+      bottom:calc(10px + max(env(safe-area-inset-bottom,0px),
+        var(--bottom-padding,0px)));}
+  }
 </style>
 </head>
 <body class="menuMode">
@@ -22073,7 +22117,10 @@ function appendAbekobeSwitch(bar){
     '<span class="swKnob"></span></span>';
   b.addEventListener("click", function(){
     audio();
-    if (phase !== "aim" || !myTurn() || (aiming && !aiming.locked)) return;
+    /* the switch flips any time on the holder's own aim turn —
+       passive skills held, other skills armed, or a pull already
+       in progress never block it (only カキフライ sealing does) */
+    if (phase !== "aim" || !myTurn()) return;
     if (setAbekobe(turn, !abekobeOn[turn], true)) tick(1, on ? 620 : 980);
     else tick(1, 420);
     updateStatus();
@@ -22103,7 +22150,9 @@ function appendBungeeSwitch(bar){
     '<span class="swKnob"></span></span>';
   b.addEventListener("click", function(){
     audio();
-    if (phase !== "aim" || !myTurn() || (aiming && !aiming.locked)) return;
+    /* same free toggle as あべこべ: any time on the holder's own
+       aim turn, whatever else is held, armed or being pulled */
+    if (phase !== "aim" || !myTurn()) return;
     setBungee(turn, !bungeeOn[turn]);
     updateStatus();
   });
@@ -22117,13 +22166,19 @@ function updateSkillBar(){
   var bar = $("skillBar");
   if (!bar) return;
   var show = mode !== "menu" && phase === "aim" && myTurn() &&
-             (!aiming || aiming.locked) && !gungnirAutoPending;
+             !gungnirAutoPending;
+  /* while a pull is in progress the active-skill buttons step
+     aside so they never cover the aim, but the あべこべ /
+     伸縮自在の愛 switches stay up and tappable (second finger):
+     flipping them is free at any point of your own aim turn,
+     whatever passives you hold or skills you have armed */
+  var aimingOnly = !!(aiming && !aiming.locked && !gungnirCharging);
   /* 重ねがけ: arming one skill never hides the others — every
      button stays pressable, armed ones glow with a check, and
      tapping an armed button disarms only that one. Selecting
      a stone for one skill likewise leaves the rest pressable;
      pressing another skill switches the selection. */
-  var avail = show && !gungnirCharging
+  var avail = show && !gungnirCharging && !aimingOnly
     ? availableActiveSkills(turn) : [];
   var armed = armedIds(turn);
   var selectingId = skillSelect ? skillSelect.skillId : "";
@@ -22135,7 +22190,7 @@ function updateSkillBar(){
      nothing is activatable right now. */
   var noticeState = (simulMode && simul && simul.gungnir[turn])
     ? "pending" : gungnirNoticeState(turn);
-  var dimBase = show && !gungnirCharging && !renseiState;
+  var dimBase = show && !gungnirCharging && !renseiState && !aimingOnly;
   var showNoticeBtn = dimBase &&
     hasSkill(turn, "gungnir") && skillUsesLeft(turn, "gungnir") > 0 &&
     armed.indexOf("gungnir") < 0;
@@ -22156,7 +22211,7 @@ function updateSkillBar(){
     hasSkill(turn, "perfectcopy") &&
     skillUsesLeft(turn, "perfectcopy") > 0 &&
     avail.indexOf("perfectcopy") < 0;
-  var sig = [show, selectingId,
+  var sig = [show, aimingOnly ? "aimingOnly" : "", selectingId,
              skillSelect ? skillSelect.stage + ":" +
                (skillSelect.firstId || "") + ":" +
                (skillSelect.cells || []).length : "",
@@ -22181,9 +22236,17 @@ function updateSkillBar(){
              turn, mode].join("|");
   if (sig === skillBarSig) return;
   skillBarSig = sig;
+  /* on phones the bar is one sideways-scrolling row (see the
+     narrow-screen CSS): keep the scroll spot across rebuilds so
+     a far button stays in reach after tapping its neighbour,
+     but start from the switches whenever the bar reappears or
+     a pull begins */
+  var keepScroll = bar.style.display === "flex" && !aimingOnly
+    ? bar.scrollLeft : 0;
   bar.classList.toggle("grassPlacing", false);
   bar.innerHTML = "";
-  if (!show || (!skillSelect && !armed.length && !gungnirCharging &&
+  if (!show || (!skillSelect && !(armed.length && !aimingOnly) &&
+                !gungnirCharging &&
                 !avail.length && !showNoticeBtn && !showDimBurst &&
                 !showDimCtrlZ && !showDimReborn && !showDimCopy &&
                 !showSwitch)){
@@ -22191,6 +22254,12 @@ function updateSkillBar(){
     return;
   }
   bar.style.display = "flex";
+  if (aimingOnly){
+    if (!showSwitch){ bar.style.display = "none"; return; }
+    appendSwitches(bar);
+    bar.scrollLeft = 0;
+    return;
+  }
   if (gungnirCharging){
     var uncharge = document.createElement("button");
     uncharge.type = "button";
@@ -22204,6 +22273,7 @@ function updateSkillBar(){
     });
     bar.appendChild(uncharge);
     appendSwitches(bar);
+    bar.scrollLeft = keepScroll;
     return;
   }
   if (skillSelect){
@@ -22226,7 +22296,7 @@ function updateSkillBar(){
       var gLeft = GRASS_MAX - gCells.length;
       var confirm = document.createElement("button");
       confirm.type = "button";
-      confirm.className = "epic";
+      confirm.className = "epic grassConfirm";
       confirm.textContent = "決定（あと" + gLeft + "個）";
       confirm.disabled = !gCells.length;
       confirm.setAttribute("aria-label",
@@ -22247,6 +22317,10 @@ function updateSkillBar(){
       bar.appendChild(confirm);
     }
   }
+  /* the switches lead the bar: with many skills held they must
+     never end up last — wrapped under the stamp buttons on a
+     wide screen, or scrolled off the end of the row on a phone */
+  appendSwitches(bar);
   ACTIVE_SKILLS.forEach(function(id){
     var skill = SKILL_MAP[id];
     if (armed.indexOf(id) >= 0){
@@ -22447,7 +22521,7 @@ function updateSkillBar(){
     });
     bar.appendChild(b);
   });
-  appendSwitches(bar);
+  bar.scrollLeft = keepScroll;
 }
 function handleSkillTap(p){
   if (!skillSelect || phase !== "aim") return;
