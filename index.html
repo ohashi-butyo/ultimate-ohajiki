@@ -328,6 +328,44 @@
      behind, グングニル already noticed): shown dim, not tappable */
   #skillBar button.dimmed{opacity:.36; filter:grayscale(.65);
     box-shadow:none; pointer-events:none;}
+  /* ---- 同時発射モード: ready button + timer over the board ---- */
+  body.simulMode #skillBar{max-width:calc(100% - 196px);}
+  #simulBar{position:absolute; z-index:5; display:flex; flex-direction:column;
+    align-items:flex-end; gap:6px;
+    right:calc(10px + env(safe-area-inset-right,0px));
+    bottom:calc(58px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));}
+  #simulBar[hidden]{display:none;}
+  #simulInfo{background:rgba(22,16,10,.86); color:#f7f1e3; font-weight:900;
+    font-size:.85rem; line-height:1.35; text-align:right;
+    border:1px solid rgba(255,226,170,.42); border-radius:14px;
+    padding:.4rem .8rem; box-shadow:0 8px 22px rgba(0,0,0,.35);}
+  #simulInfo .simulTime{color:#f2c14e; font-size:1.05rem;}
+  #simulInfo .simulTime.low{color:#ff8a7a;}
+  #btnSimulReady{border-radius:999px; font-size:1rem; font-weight:900;
+    padding:.65rem 1.3rem; min-height:3rem; color:#fff6e0;
+    background:linear-gradient(180deg,#e8590c,#c2410c);
+    border:2px solid #ffd9a8; box-shadow:0 6px 0 #7c2d12, 0 12px 26px rgba(0,0,0,.4);}
+  #btnSimulReady:active{transform:translateY(4px); box-shadow:0 2px 0 #7c2d12, 0 8px 18px rgba(0,0,0,.4);}
+  #btnSimulReady:disabled{opacity:.45; filter:grayscale(.6);}
+  #btnSimulReady.done{background:linear-gradient(180deg,#17b26a,#0f766e);
+    box-shadow:0 6px 0 #064e3b, 0 12px 26px rgba(0,0,0,.4); opacity:1; filter:none;}
+  #simulCount{position:absolute; z-index:6; inset:0; display:flex;
+    align-items:center; justify-content:center; pointer-events:none;
+    font-family:"M PLUS Rounded 1c",sans-serif; font-weight:900;
+    font-size:min(34vw,190px); color:#fff6e0;
+    text-shadow:0 6px 0 rgba(124,45,18,.9), 0 14px 44px rgba(0,0,0,.55);}
+  #simulCount[hidden]{display:none;}
+  @media (prefers-reduced-motion:no-preference){
+    #simulCount.pop{animation:simulPop .55s ease-out;}
+  }
+  @keyframes simulPop{0%{transform:scale(1.45); opacity:.4;}
+    100%{transform:scale(1); opacity:1;}}
+  /* battle-menu / room mode selector */
+  .modeSeg{margin:0 0 4px;}
+  .modeNote{font-size:.8rem; line-height:1.5; margin:.1rem 0 .3rem;}
+  #roomModeRow{margin-top:10px;}
+  #roomModeRow .modeSeg{margin-bottom:2px;}
+  #roomModeNote{font-size:.8rem; line-height:1.5; margin:.15rem 0 0;}
   /* グングニル予告: orange-rimmed, throbbing like its icon */
   #skillBar button.noticeBtn{border-color:#e8843c;
     box-shadow:0 0 0 1.5px rgba(240,180,41,.8), 0 8px 22px rgba(0,0,0,.35);}
@@ -1620,6 +1658,12 @@
       bottom:calc(50px + max(env(safe-area-inset-bottom,0px),
         var(--bottom-padding,0px)));}
     #ropeHint{font-size:.82rem; padding:.35rem .85rem;}
+    #simulBar{bottom:calc(48px + max(env(safe-area-inset-bottom,0px),
+      var(--bottom-padding,0px))); gap:4px;}
+    #simulInfo{font-size:.74rem; padding:.28rem .6rem; border-radius:11px;}
+    #simulInfo .simulTime{font-size:.92rem;}
+    #btnSimulReady{font-size:.88rem; min-height:2.5rem; padding:.45rem 1rem;}
+    body.simulMode #skillBar{max-width:calc(100% - 168px);}
 
     /* draft / versus / result cards fit without scrolling */
     #draftOverlay .card{padding:6px;}
@@ -1695,6 +1739,11 @@
       <div class="hmTrack"><div class="hmFill" id="hmFill"></div><div class="hmTicks"></div></div>
     </div>
     <div id="skillBar" aria-label="使えるスキル"></div>
+    <div id="simulBar" hidden>
+      <div id="simulInfo" aria-live="polite"></div>
+      <button type="button" id="btnSimulReady">発射準備OK</button>
+    </div>
+    <div id="simulCount" hidden aria-live="assertive"></div>
     <div id="donchanUI" hidden>
       <div id="donJudge" class="donJudge" aria-live="polite"></div>
       <div id="donCount">0 ドン</div>
@@ -1770,6 +1819,11 @@
             <span class="settingsTitle">対戦</span>
             <button type="button" class="ghost" data-goto="viewMain">← もどる</button>
           </div>
+          <div class="seg modeSeg" role="group" aria-label="対戦モード">
+            <button type="button" id="segModeNormal" class="active" aria-pressed="true">通常モード</button>
+            <button type="button" id="segModeSimul" aria-pressed="false">同時発射モード</button>
+          </div>
+          <p class="modeNote" id="modeNote">ターン交代で交互に弾くいつもの対戦。</p>
           <div class="col">
             <button class="primary" data-goto="viewOnline">オンライン対戦</button>
             <button id="btnLocal">同じ端末で2人対戦</button>
@@ -1920,6 +1974,7 @@
             <li><b>スキル一覧</b>
               <ul class="rulesSkills" id="rulesSkills"></ul>
             </li>
+            <li><b>同時発射モード</b>：CPU戦とオンライン戦で選べる（同じ端末の2人対戦では選べない。オンラインは部屋のホストが決める）。ターン交代ではなく、両者が同時に狙いを決める。30秒以内に自分のコマを引っ張って狙いを決め、「発射準備OK」を押そう。相手の狙いは見えない（テレパシー保有者だけ相手のガイドが見える）。両者OKになるか時間切れで、カウントダウン（3・2・1）の後に両者のコマが同時に発射される。時間切れで準備OKを押していない場合はその回は発射なし（パス）。スキルは発射準備の前に構える／発動できて、重ねがけもそのまま使える。同時発射は10回までで、終わったら残り数→中心までの距離合計で判定。先に相手を全滅させたら勝ちで、3ラウンド先取は通常通り。ターン制のスキルは同時発射用に読み替える（コナンの睡眠は次の発射でそのコマが選べない、Daiske Holiは次の発射で相手だけ発射なし→その次は自分だけ発射なし、Ctrl+Zは直前の同時発射を巻き戻す、先輩の変換は1回の発射で1回まで、SHOW TIMEの打ち返しは相手の発射コマが触れた時に働く、Chipi Chapaはラウンド中ずっと揺れる）。ハンマー投げ・ワイルド・スピード・人体錬成は同時発射では出ない</li>
             <li><b>オンライン</b>：合言葉で部屋を作る／入る。対戦席の2人が準備完了で対戦開始、観戦席から観戦もできる。招待リンクでも入れる。名前とコマの見た目はみんなに見える</li>
           </ul>
           <div class="col">
@@ -1938,6 +1993,13 @@
         </div>
         <div id="roomCode">------</div>
         <p id="roomHint"></p>
+        <div id="roomModeRow">
+          <div class="seg modeSeg" role="group" aria-label="対戦モード">
+            <button type="button" id="roomModeNormal" class="active" aria-pressed="true">通常モード</button>
+            <button type="button" id="roomModeSimul" aria-pressed="false">同時発射モード</button>
+          </div>
+          <p id="roomModeNote"></p>
+        </div>
         <div class="roomSeats">
           <div class="seatCard" id="seatBlack"></div>
           <div class="roomVs" aria-hidden="true">VS</div>
@@ -2644,6 +2706,18 @@ var tenhouScoreSnapshot = null; // score before a 天鳳 win, to undo it if both
 var tenhouSoundKey = null;      // one phoenix fanfare per 天鳳 result
 var lastShooter = null;
 var aiming = null;         // {stone, sx, sy, cx, cy}
+/* 同時発射モード: both sides aim in secret for 30s, press
+   発射準備OK, then a 3-2-1 countdown launches both stones at
+   once. Ten launches per round, then count -> centre judgement.
+   CPU and online only (the room host picks for online); the
+   same-device 2P game stays turn-based. During the aim phase
+   `turn` is simply the local player's colour, so the existing
+   input / skill bar / guidance keep working unchanged. */
+var SIMUL_LIMIT = 10;      // simultaneous launches per round
+var SIMUL_TIME_MS = 30000; // aim time per launch
+var menuSimul = false;     // battle-menu selection
+var simulMode = false;     // the running match is simultaneous
+var simul = null;          // per-round simultaneous state
 var jetFx = [];            // short-lived exhaust bursts after a jet shot
 var impactFx = [];         // short-lived rings/sparks where stones collide
 var lastImpactFx = 0, lastImpactMag = 0, lastBuzz = 0;
@@ -2886,7 +2960,7 @@ var SKILLS = [
   {id:"anzai", name:"あきらめたらそこで試合終了ですよ", rarity:"legend", weight:1.75,
    tag:"常時｜1試合1回",
    desc:"自身のコマがなくなった瞬間、監督の助言により１つだけ駒を復活させる。復活した駒は威力が30%上昇"},
-  {id:"chipi", name:"Chipi Chapa", rarity:"rare", weight:6,
+  {id:"chipi", name:"Chipi Chapa", rarity:"epic", weight:3.5,
    tag:"自分の番に発動｜1ラウンド1回",
    desc:"自分の駒一つ選び駒三つ分の範囲で揺れ始める。揺れているコマ自体も弾けて、止まった場所が新しい中心になる。元ネタの効果音も入れちゃおう"},
   {id:"nonomura", name:"野々村竜太郎", rarity:"epic", weight:3.5,
@@ -3979,7 +4053,7 @@ var ryokoTrail = [];     // Ryoko Hirosue speed-line trail points {x, y, t0}
 var ryokoFx = [];        // Ryoko Hirosue hit pops {x, y, t0, blocked}
 var showtimeArmed = null; // SHOW TIME: {color} armed, next flick goes 165
 var showtimeGuard = null; // SHOW TIME: {color} bat waiting for the next opponent turn
-var chipi = null;       // Chipi Chapa: {color, stoneId, cx, cy, amp, t, flying, follow, vx, vy, nextNoteAt}
+var chipi = null;       // Chipi Chapa: {color, stoneId, cx, cy, amp, t, flying, follow, vx, vy}
 var chipiFx = [];       // Chipi Chapa note / blow pops {x, y, t0, text}
 var nonomuraArmed = null; // 野々村竜太郎: {color} armed, next flick wails
 var nonomuraShot = null;  // 野々村竜太郎 live wail: {stoneId, color, trailId}
@@ -4075,7 +4149,13 @@ function drawOffers(color){
   /* 天鳳 is rolled independently for every slot at 0.001%, whether or
      not it is already held; the other skills keep their weighted,
      no-duplicate draw from the skills not yet owned */
-  var normal = SKILLS.filter(function(s){ return s.id !== "tenhou"; });
+  var normal = SKILLS.filter(function(s){
+    if (s.id === "tenhou") return false;
+    /* 同時発射: shot-replacing skills do not appear */
+    if (simulMode && (s.id === "hammer" || s.id === "wild" ||
+                      s.id === "rensei")) return false;
+    return true;
+  });
   var pool = normal.filter(function(s){ return owned.indexOf(s.id) < 0; });
   if (pool.length < 3) pool = normal.slice(); // everything owned: repeats stack further
   var out = [];
@@ -4136,6 +4216,8 @@ function copyableSkills(color){
   var seen = {}, out = [];
   visibleSkillIds(other(color)).forEach(function(id){
     if (!SKILL_MAP[id] || COPY_EXCLUDED[id] || seen[id]) return;
+    if (simulMode && (id === "hammer" || id === "wild" ||
+                      id === "rensei")) return;
     seen[id] = 1;
     out.push(id);
   });
@@ -6281,6 +6363,7 @@ function odmSound(kind){ // gas hiss, wire zing, sword slash
 }
 function launchOdm(color, stone, ux, uy, pull, opts){
   opts = opts || {};
+  if (simulMode && simul && simul.state !== "moving") return false;
   if (phase !== "aim" || turn !== color) return false;
   if (!stone || !stone.alive || stone.color !== color) return false;
   if (stone.kaki || ropeConnected(stone)) return false;
@@ -6807,6 +6890,7 @@ function drawOdmGuide(s, ux, uy, t){
    carries the links and lengths, so both sides agree. */
 function markKakiSealed(color){
   if (color === "black" || color === "white"){
+    var wasSealed = kakiSealed[color];
     kakiSealed[color] = true;
     abekobeOn[color] = false; // sealed: the switch dies with the benefits
     /* SHOW TIME: sealing kills the arming and the waiting bat */
@@ -6814,9 +6898,11 @@ function markKakiSealed(color){
       showtimeArmed = null;
     if (showtimeGuard && showtimeGuard.color === color)
       showtimeGuard = null;
-    /* Chipi Chapa: sealing stops the dance where it stands;
-       野々村竜太郎 cannot be armed while sealed */
-    if (chipi && chipi.color === color) endChipi(true);
+    /* Chipi Chapa: sealing suspends the sway where it stands
+       (it resumes if the seal lifts); 野々村竜太郎 cannot be
+       armed while sealed */
+    if (!wasSealed && chipi && chipi.color === color)
+      suspendChipi();
     if (nonomuraArmed && nonomuraArmed.color === color)
       nonomuraArmed = null;
   }
@@ -7685,7 +7771,10 @@ function drawTelepathy(t){
     var ra = telepathyRemoteAim;
     if (!ra || !telepathyActive(myColor)) return;
     if (t - ra.tRecv > 420 || phase !== "aim" ||
-        turn === myColor){ telepathyRemoteAim = null; return; }
+        (turn === myColor && !(simulMode && simul &&
+                               simul.state === "aim"))){
+      telepathyRemoteAim = null; return;
+    }
     if (ra.kind === "deme"){ drawDemePoint(ra.x, ra.y, t, true); return; }
     var rs = stoneById(ra.stoneId);
     if (!rs || !rs.alive || rs.color === myColor) return;
@@ -7752,6 +7841,16 @@ function drawTelepathy(t){
                                     (MAX_SPEED * powerMul("white", spinner))),
                            t, {});
       }
+    }
+    if (simulMode && simul && simul.cpuGuide &&
+        simul.state === "aim"){
+      var ga = simul.cpuGuide;
+      var gdx = ga.sx - ga.cx, gdy = ga.sy - ga.cy;
+      var glen = Math.hypot(gdx, gdy);
+      if (glen >= 4 && ga.stone.alive)
+        drawTelepathyGuide(ga.stone, gdx / glen, gdy / glen,
+          Math.min(MAX_PULL, glen + (ga.bonus || 0)) / MAX_PULL,
+          t, {});
     }
     if (aiming && aiming.cpu && aiming.stone.color === "white"){
       var cdx = aiming.sx - aiming.cx, cdy = aiming.sy - aiming.cy;
@@ -7847,6 +7946,21 @@ function updateTelepathyAimSend(t){
     } else if (skillSelect && skillSelect.firstId){
       payload = {kind:"select", stoneId:skillSelect.firstId,
                  skillId:skillSelect.skillId};
+    } else if (simulMode && simul && simul.ready[myColor] &&
+               simul.plans[myColor] &&
+               !simul.plans[myColor].pass){
+      var sp = simul.plans[myColor];
+      var sspd = Math.hypot(sp.vx, sp.vy) || 1;
+      payload = {kind:"aim", stoneId:sp.stoneId,
+        ux:sp.vx / sspd, uy:sp.vy / sspd,
+        power:Math.min(1, sspd / MAX_SPEED),
+        odm:!!(sp.flags && sp.flags.odm),
+        burst:!!(sp.flags && sp.flags.burst),
+        chain:!!(sp.flags && sp.flags.chain),
+        slow:!!(sp.flags && sp.flags.slow),
+        conan:!!(sp.flags && sp.flags.conan),
+        death:!!(sp.flags && sp.flags.death),
+        gungnir:!!(sp.flags && sp.flags.gungnir)};
     } else if (aiming && !aiming.cpu &&
                aiming.stone.color === myColor){
       var dx = aiming.sx - aiming.cx, dy = aiming.sy - aiming.cy;
@@ -7889,7 +8003,8 @@ function applyTelepathyAim(msg, sender){
     return;
   }
   if (!msg.active || msg.round !== roundNum || phase !== "aim" ||
-      turn !== sender){
+      (turn !== sender && !(simulMode && simul &&
+                            simul.state === "aim"))){
     telepathyRemoteAim = null;
     return;
   }
@@ -8578,6 +8693,7 @@ function startConanNeedle(stone, ux, uy, power){
 }
 function fireConan(stone, ux, uy, power, opts){
   opts = opts || {};
+  if (simulMode && simul && simul.state !== "moving") return false;
   if (phase !== "aim" || !stone || !stone.alive || stone.kaki ||
       stone.asleep || turn !== stone.color) return false;
   if (!hasSkill(stone.color, "conan") || kakiSealed[stone.color] ||
@@ -10240,6 +10356,14 @@ function viewFlipped(){
 function viewSign(){ return viewFlipped() ? -1 : 1; }
 function myTurn(){
   if (phase !== "aim") return false;
+  if (simulMode && simul){
+    if (simul.state !== "aim") return false;
+    if (mode === "cpu")
+      return turn === "black" && !simul.ready.black;
+    if (isOnline())
+      return turn === myColor && !simul.ready[myColor];
+    return false;
+  }
   if (mode === "local") return true;
   if (mode === "cpu") return turn === "black";
   if (isOnline()) return turn === myColor;
@@ -10468,6 +10592,9 @@ function resetStones(){
   shotsTaken = {black:0, white:0}; judgeReason = null; lastShooter = null;
   tenhouScoreSnapshot = null; tenhouSoundKey = null;
   impactFx = []; jetFx = []; shakeFx = null;
+  stopSimulTimers();
+  simul = simulMode ? newSimulState() : null;
+  var sc = $("simulCount"); if (sc) sc.hidden = true;
 }
 resetStones();
 
@@ -10665,6 +10792,11 @@ function updateBurstCharge(dt){
     applyBurstBlast(stone, ux, uy);
   }
   pendingBurst = null;
+  if (simulMode && simul && simul.burstQueue){
+    pendingBurst = simul.burstQueue;
+    simul.burstQueue = null;
+    pendingBurst.t = 0;
+  }
   /* a stacked beam can land mid-drive / mid-needle: only the
      charge phase itself hands over to moving */
   if (phase === "burstCharge" || phase === "conan")
@@ -17128,19 +17260,15 @@ function loop(t){
     if (phase !== "love") acc = 0;
   }
   /* Chipi Chapa: outside the physics phases the dance clock
-     runs on frame time (the shot message re-syncs it online),
-     and the chant loops while the stone dances */
+     runs on frame time (the shot message re-syncs it online).
+     The melody plays at activation only; the notes keep
+     bobbing for as long as the sway lasts. */
   if (chipi && phase !== "moving" && phase !== "sync" &&
       phase !== "shrine" && phase !== "goemon" && phase !== "rift" &&
       phase !== "love" && phase !== "drive" && phase !== "ctrlz" &&
       phase !== "long3pSettle" &&
       phase !== "over" && phase !== "menu" && phase !== "draft")
     updateChipi(dt);
-  if (chipi && phase !== "over" && phase !== "menu" &&
-      t >= (chipi.nextNoteAt || 0)){
-    chipi.nextNoteAt = t + 3400;
-    chipiMelodySound();
-  }
   if (phase === "long3p") updateLong3p(dt);
   if (phase === "long3pSettle"){
     acc += dt;
@@ -17207,7 +17335,11 @@ function physicalCount(c){
   }).length;
 }
 function totalShots(){ return shotsTaken.black + shotsTaken.white; }
-function remainingTurns(){ return Math.max(0, TURN_LIMIT - totalShots()); }
+function remainingTurns(){
+  if (simulMode && simul)
+    return Math.max(0, SIMUL_LIMIT - simul.count);
+  return Math.max(0, TURN_LIMIT - totalShots());
+}
 function centerDistSum(c){
   return stones.reduce(function(sum, st){
     return st.color === c && st.alive
@@ -17219,6 +17351,17 @@ function centerDistSum(c){
 function fire(stone, vx, vy, fromRemote, opts){
   opts = opts || {};
   if (phase !== "aim" || !stone || !stone.alive) return false;
+  /* 同時発射: the CPU's flick is captured as its secret plan,
+     not launched — both stones fly at the countdown's end */
+  if (simulMode && simul && simul.cpuCapture &&
+      stone.color === "white" && simul.state === "aim"){
+    simulCaptureCpuPlan(stone, vx, vy, opts);
+    return true;
+  }
+  /* 同時発射: nothing fires during the aim phase itself — a
+     stray CPU telegraph timer must not launch a stone early */
+  if (simulMode && simul && simul.state !== "moving")
+    return false;
   if (!isFinite(vx) || !isFinite(vy)) return false;
   /* Chipi Chapa online: the shooter's dance clock rides with
      the shot, so the sway meets the same stones on both sides.
@@ -17350,6 +17493,8 @@ function fire(stone, vx, vy, fromRemote, opts){
   if (showtimeFired){
     skillUses[stone.color].showtime++;
     showtimeGuard = {color:stone.color};
+    if (simulMode && simul)
+      simul.guards[stone.color] = simul.count + 1;
   }
   /* 野々村竜太郎: armed, then the flick wails and soaks its path */
   var nonomuraFired = !!((opts.nonomura ||
@@ -17596,6 +17741,617 @@ function fire(stone, vx, vy, fromRemote, opts){
   return true;
 }
 
+/* ================= 同時発射モード =================
+   Both sides aim in secret for 30 seconds, press 発射準備OK,
+   and a 3-2-1 countdown launches both stones in the same tick.
+   Ten launches, then the usual count -> centre judgement.
+   `turn` during the aim phase is the local player's colour, so
+   pointer input, the skill bar and guidance work unchanged;
+   the CPU / remote side is planned by briefly swapping `turn`.
+   Online, a plan is only ever sent to the black seat (the host
+   of the launch): the guest's plan goes player-to-player and
+   is never relayed to spectators, and neither plan is revealed
+   until the host broadcasts the confirmed launch. */
+function simulLocalColor(){
+  if (mode === "cpu") return "black";
+  if (isOnline()) return myColor;
+  return "black"; // spectator / menu: no input, black is the frame
+}
+function newSimulState(){
+  return {count:0,            // launches finished this round
+          state:"idle",       // idle | aim | countdown | moving | over
+          deadline:0, timer:null, tick:null, countTimer:null,
+          plans:{black:null, white:null},   // confirmed plans / passes
+          ready:{black:false, white:false},
+          locked:null,        // local aim decided, not yet OK
+          cpuCapture:false, cpuGuide:null, cpuThinkTimer:null,
+          daiske:{black:0, white:0}, // 1: foe passes this launch,
+                                     // 2: self passes the next
+          gungnir:{black:null, white:null}, // charge flying next launch
+          guards:{black:0, white:0}, // SHOW TIME guard launch no.
+          shotStones:[],      // stones launched this resolution
+          aimSnap:null, prevSnap:null, keepPrevSnap:false,
+          epoch:roundEpoch};
+}
+function stopSimulTimers(){
+  if (!simul) return;
+  clearTimeout(simul.timer); clearTimeout(simul.tick);
+  clearTimeout(simul.countTimer); clearTimeout(simul.cpuThinkTimer);
+  simul.timer = simul.tick = simul.countTimer = null;
+  simul.cpuThinkTimer = null;
+}
+function simulForcedPass(color){
+  if (!simul) return null;
+  if (simul.daiske[other(color)] === 1) return "daiske";
+  if (simul.daiske[color] === 2) return "daiskeRest";
+  if (simul.gungnir[color] && simul.gungnir[color].declaredAt ===
+      simul.count) return "gungnir";
+  return null;
+}
+function simulEligible(color){
+  return stones.some(function(s){
+    return s.alive && s.color === color && !s.asleep &&
+      !(s.ryokoRest === 1 && physicalCount(color) > 1);
+  });
+}
+function simulPlanFromAim(color, stone, vx, vy){
+  var flags = armedStackFlags(color);
+  var dev = suikenDeviate(stone, vx, vy, SIMUL_LIMIT - simul.count);
+  if (dev.dev) suikenLaunchFx(stone, dev.vx, dev.vy, dev.dev);
+  return {color:color, stoneId:stone.id, vx:dev.vx, vy:dev.vy,
+          flags:flags,
+          love:bungeeActive(color) ? {x:stone.x, y:stone.y} : null,
+          chipiT:chipi ? chipi.t : null, pass:false};
+}
+function cleanSimulPlan(raw, color){
+  if (!raw || typeof raw !== "object" || raw.pass)
+    return {color:color, pass:true};
+  var stone = stoneById(raw.stoneId);
+  if (!stone || stone.color !== color ||
+      typeof raw.vx !== "number" || !isFinite(raw.vx) ||
+      typeof raw.vy !== "number" || !isFinite(raw.vy))
+    return {color:color, pass:true};
+  var flags = {};
+  if (raw.flags && typeof raw.flags === "object")
+    ["burst","odm","chain","slow","conan","sengiri","ryoko",
+     "showtime","nonomura","gungnir"].forEach(function(k){
+      if (raw.flags[k]) flags[k] = true;
+    });
+  if (typeof raw.flags === "object" && raw.flags &&
+      typeof raw.flags.death === "string" &&
+      stoneById(raw.flags.death))
+    flags.death = raw.flags.death;
+  else if (raw.flags && raw.flags.death) flags.death = true;
+  return {color:color, stoneId:stone.id,
+          vx:Math.max(-2600, Math.min(2600, raw.vx)),
+          vy:Math.max(-2600, Math.min(2600, raw.vy)),
+          flags:flags,
+          love:(raw.love && isFinite(raw.love.x) &&
+                isFinite(raw.love.y))
+            ? {x:raw.love.x, y:raw.love.y} : null,
+          chipiT:(typeof raw.chipiT === "number" &&
+                  isFinite(raw.chipiT)) ? raw.chipiT : null,
+          pass:false};
+}
+function startSimulAim(){
+  if (!simulMode || !simul) return;
+  stopSimulTimers();
+  simul.state = "aim";
+  simul.plans = {black:null, white:null};
+  simul.ready = {black:false, white:false};
+  simul.locked = null;
+  simul.cpuCapture = false; simul.cpuGuide = null;
+  simul.shotStones = [];
+  simul.epoch = roundEpoch;
+  turn = simulLocalColor();
+  phase = "aim";
+  aiming = null; skillSelect = null;
+  senpaiConverted = {black:false, white:false}; // 先輩: once per launch
+  /* Ctrl+Z rewinds the previous simultaneous launch: the board
+     recorded at the start of the launch just finished stays
+     available through this aim phase */
+  if (!simul.keepPrevSnap) simul.prevSnap = simul.aimSnap;
+  simul.keepPrevSnap = false;
+  simul.aimSnap = captureUndoState();
+  undoSnap.black = simul.prevSnap || simul.aimSnap;
+  undoSnap.white = undoSnap.black;
+  /* a グングニル charged last launch flies by itself now */
+  ["black", "white"].forEach(function(color){
+    var g = simul.gungnir[color];
+    if (g && g.declaredAt < simul.count){
+      var stone = stoneById(g.stoneId);
+      if (stone && stone.alive && stone.color === color &&
+          !stone.kaki && hasSkill(color, "gungnir") &&
+          skillUsesLeft(color, "gungnir") > 0 &&
+          typeof g.angle === "number" &&
+          typeof g.power === "number"){
+        var speed = pullSpeed(g.power * MAX_PULL, color, stone);
+        var gflags = g.flags || {};
+        gflags.gungnir = true;
+        simul.plans[color] = {color:color, stoneId:stone.id,
+          vx:Math.cos(g.angle) * speed,
+          vy:Math.sin(g.angle) * speed,
+          flags:gflags, love:null,
+          chipiT:chipi ? chipi.t : null, pass:false,
+          gungnirAuto:true};
+        simul.ready[color] = true;
+      } else {
+        simul.plans[color] = {color:color, pass:true};
+        simul.ready[color] = true;
+        /* a display-only charge (the line is secret on this
+           terminal) is not a fizzle: the confirmed launch
+           broadcast carries the real plan */
+        if (typeof g.angle === "number"){
+          spearFx.push({x:BOARD_W / 2, y:BOARD_H / 2,
+                        t0:performance.now(),
+                        text:"グングニル不発…", big:true});
+          if (spearFx.length > 5) spearFx.shift();
+        }
+      }
+      simul.gungnir[color] = null;
+    }
+  });
+  simul.deadline = performance.now() + SIMUL_TIME_MS;
+  simul.timer = setTimeout(simulTimeout, SIMUL_TIME_MS);
+  simulTick();
+  processPendingRemoteActions();
+  if (mode === "cpu" && simul.state === "aim" &&
+      !simul.ready.white)
+    scheduleSimulCpu(2600 + Math.random() * 2600);
+  updateStatus();
+  simulMaybeCountdown();
+}
+function simulTick(){
+  if (!simul || simul.state !== "aim") return;
+  if (!$("pauseOverlay").hidden){
+    /* the clock waits while the menu is open */
+    simul.deadline += 200;
+    clearTimeout(simul.timer);
+    simul.timer = setTimeout(simulTimeout,
+      Math.max(50, simul.deadline - performance.now()));
+  }
+  if (phase === "aim" && !simul.cpuCapture &&
+      turn !== simulLocalColor()){
+    turn = simulLocalColor();
+    updateStatus();
+  }
+  if (phase === "aim" && simul.locked && !aiming){
+    var keepStone = stoneById(simul.locked.stoneId);
+    if (keepStone && keepStone.alive)
+      aiming = {stone:keepStone, sx:keepStone.x, sy:keepStone.y,
+        cx:keepStone.x - simul.locked.vx / 6,
+        cy:keepStone.y - simul.locked.vy / 6,
+        bonus:0, locked:true, pointerId:-1};
+  }
+  updateSimulBar();
+  simul.tick = setTimeout(simulTick, 200);
+}
+function simulTimeout(){
+  if (!simulMode || !simul || simul.state !== "aim") return;
+  if (phase !== "aim"){
+    /* a skill animation is still playing out: give it a beat,
+       the deadline only bites once aiming is possible again */
+    simul.timer = setTimeout(simulTimeout, 400);
+    return;
+  }
+  if (mode === "guest"){
+    /* the black seat owns the clock; locally we just stop aiming
+       and wait for the confirmed launch */
+    aiming = null; skillSelect = null;
+    updateStatus();
+    return;
+  }
+  ["black", "white"].forEach(function(color){
+    if (!simul.ready[color]){
+      simul.plans[color] = {color:color, pass:true};
+      simul.ready[color] = true;
+    }
+  });
+  simulMaybeCountdown(true);
+}
+function simulLocalReady(){
+  if (!simulMode || !simul || simul.state !== "aim") return;
+  var color = simulLocalColor();
+  if (mode === "spectator" || simul.ready[color]) return;
+  var forced = simulForcedPass(color);
+  var plan;
+  if (forced || !simulEligible(color)){
+    plan = {color:color, pass:true};
+  } else if (simul.locked){
+    var stone = stoneById(simul.locked.stoneId);
+    if (!stone || !stone.alive || stone.color !== color ||
+        stone.asleep){
+      simul.locked = null; aiming = null;
+      updateStatus();
+      return;
+    }
+    plan = simulPlanFromAim(color, stone,
+                            simul.locked.vx, simul.locked.vy);
+  } else return; // no aim decided yet: the button stays disabled
+  simul.plans[color] = plan;
+  simul.ready[color] = true;
+  simul.locked = null;
+  aiming = null; skillSelect = null;
+  clack(0.9);
+  if (mode === "guest" && conn && conn.open){
+    /* the plan goes to the black seat only; the room relay
+       never shows it to spectators (see hostRelayGame) */
+    conn.send({type:"simulReady", round:roundNum,
+               count:simul.count, plan:plan});
+  } else if (mode === "host" && conn && conn.open){
+    conn.send({type:"simulReadyState", round:roundNum,
+               count:simul.count, color:color, ready:true});
+  }
+  updateStatus();
+  simulMaybeCountdown();
+}
+function simulApplyReady(color, rawPlan){
+  if (!simulMode || !simul || simul.state !== "aim") return;
+  if (simul.ready[color]) return;
+  simul.plans[color] = simulForcedPass(color) ||
+      !simulEligible(color)
+    ? {color:color, pass:true}
+    : cleanSimulPlan(rawPlan, color);
+  simul.ready[color] = true;
+  if (mode === "host" && conn && conn.open)
+    conn.send({type:"simulReadyState", round:roundNum,
+               count:simul.count, color:color, ready:true});
+  updateStatus();
+  simulMaybeCountdown();
+}
+function simulMaybeCountdown(force){
+  if (!simulMode || !simul || simul.state !== "aim") return;
+  if (mode === "guest" || mode === "spectator") return;
+  if (!force && !(simul.ready.black && simul.ready.white)) return;
+  if (phase !== "aim"){
+    /* both ready during a skill animation: count down as soon
+       as the board is back to aiming */
+    clearTimeout(simul.timer);
+    simul.timer = setTimeout(function(){
+      simulMaybeCountdown(true);
+    }, 350);
+    return;
+  }
+  stopSimulTimers();
+  simul.state = "countdown";
+  aiming = null; skillSelect = null;
+  if (mode === "host" && conn && conn.open){
+    /* both plans are public only now, in the confirmed launch */
+    conn.send({type:"simulLaunch", round:roundNum,
+               count:simul.count,
+               plans:{black:simul.plans.black,
+                      white:simul.plans.white}});
+  }
+  simulCountdown(3);
+  updateStatus();
+}
+function simulCountdown(n){
+  var el = $("simulCount");
+  if (n <= 0){
+    el.hidden = true;
+    simulLaunchBoth();
+    return;
+  }
+  el.hidden = false;
+  el.textContent = String(n);
+  el.classList.remove("pop");
+  void el.offsetWidth; // restart the pop animation
+  el.classList.add("pop");
+  tick(1, 660 + (3 - n) * 220);
+  simul.countTimer = setTimeout(function(){
+    simulCountdown(n - 1);
+  }, 650);
+}
+function simulLaunchBoth(){
+  if (!simul) return;
+  simul.state = "moving";
+  simul.cpuGuide = null;
+  simul.shotStones = [];
+  /* alternate who fires first each launch, so neither side
+     keeps the first-strike edge of the instant effects */
+  var order = simul.count % 2 === 0
+    ? ["black", "white"] : ["white", "black"];
+  var savedBurst = null;
+  order.forEach(function(color){
+    var plan = simul.plans[color];
+    if (!plan || plan.pass) return;
+    var stone = stoneById(plan.stoneId);
+    if (!stone || !stone.alive || stone.color !== color) return;
+    phase = "aim"; // fire() and its routes expect the aim phase
+    turn = color;
+    var deathId = applyStackFlags(plan.flags, color, stone.id);
+    simul.shotStones.push({id:stone.id, color:color});
+    fire(stone, plan.vx, plan.vy, true,
+         {loveOrigin:plan.love, chipiT:plan.chipiT,
+          chain:!!(plan.flags && plan.flags.chain),
+          slow:!!(plan.flags && plan.flags.slow),
+          sengiri:!!(plan.flags && plan.flags.sengiri),
+          ryoko:!!(plan.flags && plan.flags.ryoko),
+          showtime:!!(plan.flags && plan.flags.showtime),
+          nonomura:!!(plan.flags && plan.flags.nonomura),
+          death:!!(plan.flags && plan.flags.death),
+          deathTargetId:deathId});
+    if (pendingBurst && !savedBurst) savedBurst = pendingBurst;
+    else if (pendingBurst && savedBurst &&
+             pendingBurst !== savedBurst){
+      /* both sides burst: queue the second charge behind the
+         first instead of overwriting it */
+      simul.burstQueue = pendingBurst;
+      pendingBurst = savedBurst;
+    }
+  });
+  turn = simulLocalColor();
+  if (!simul.shotStones.length){
+    /* both passed: the launch is spent, judge / move on */
+    phase = "moving";
+    setTimeout(function(){
+      if (simulMode && simul && simul.state === "moving")
+        onSettled();
+    }, 350);
+  } else if (phase === "aim" || phase === "burstCharge"){
+    phase = "moving";
+  }
+  updateStatus();
+}
+function finishSimulLaunch(){
+  if (!simul) return;
+  haouClock = 0; movingT = 0;
+  if (chipi && chipi.flying) landChipi();
+  if (chipiSuspended()) parkChipi();
+  stones.forEach(function(s){ s.kenbunGhost = false; });
+  clearArmedStack("black"); clearArmedStack("white");
+  nonomuraShot = null; sengiriShot = null; sengiriBanner = null;
+  shotStone = null; odm = null; chainShot = null;
+  deathShot = null; spearGuard = null; abekobePairs = {};
+  conanNeedle = null; telepathyRemoteAim = null;
+  cpuWildPreview = null;
+  loveShot = null; loveReturn = null; dotonShot = null;
+  endSpear(); ryuOrbit = null;
+  batSwings = []; batPending = null;
+  stones.forEach(function(s){
+    s.airT = 0; s.batLaunch = null; s.kakiShield = false;
+    s.comboDoomed = false;
+  });
+  comboShot = null;
+  var launched = {black:false, white:false};
+  simul.shotStones.forEach(function(ss){ launched[ss.color] = true; });
+  simul.count++;
+  /* Daiske Holi: 1 (foe passed) becomes 2 (self passes next),
+     then the debt is paid */
+  ["black", "white"].forEach(function(color){
+    if (simul.daiske[color] === 1) simul.daiske[color] = 2;
+    else if (simul.daiske[color] === 2) simul.daiske[color] = 0;
+  });
+  /* SHOW TIME: the guard answers the opponent's launch stone;
+     it lapses once the opponent has launched against it */
+  ["black", "white"].forEach(function(color){
+    if (simul.guards[color] &&
+        (launched[other(color)] ||
+         simul.count > simul.guards[color] + 1)){
+      simul.guards[color] = 0;
+      if (showtimeGuard && showtimeGuard.color === color)
+        showtimeGuard = null;
+    }
+  });
+  var b = aliveCount("black"), w = aliveCount("white");
+  if ((b === 0 || w === 0) && anzaiCheckRevives()){
+    b = aliveCount("black"); w = aliveCount("white");
+  }
+  /* パーフェクトコピー lives for this launch only, both sides */
+  var copiedMashi = {black:copiedSkill.black === "mashi",
+                     white:copiedSkill.white === "mashi"};
+  if (expireCopiedSkill("black") || expireCopiedSkill("white")){
+    b = aliveCount("black"); w = aliveCount("white");
+    if ((b === 0 || w === 0) && anzaiCheckRevives()){
+      b = aliveCount("black"); w = aliveCount("white");
+    }
+  }
+  maybeLiftTobari("black"); maybeLiftTobari("white");
+  /* 名探偵コナン: sleepTurns 2 at the hit, one spent as this
+     launch settles, so the stone misses exactly the next launch */
+  stones.forEach(function(s){
+    if (s.asleep){
+      s.sleepTurns = Math.max(0, (s.sleepTurns || 1) - 1);
+      if (!s.sleepTurns) s.asleep = false;
+    }
+  });
+  spendDonPowerTurn("black"); spendDonPowerTurn("white");
+  endRyokoRest("black"); endRyokoRest("white");
+  if (b === 0 || w === 0 || simul.count >= SIMUL_LIMIT){
+    clearCopiedSkills();
+    endChipi(true);
+    renseiState = null; hammer = null; skillSelect = null;
+    drive = null; donPower = null;
+    daiskeState = {black:null, white:null};
+    showtimeGuard = null;
+    simul.guards = {black:0, white:0};
+    simul.state = "over";
+    stopSimulTimers();
+    if (b === 0 || w === 0){
+      winner = (b === 0 && w === 0) ? "draw"
+        : (b === 0 ? "white" : "black");
+      judgeReason = null;
+    } else {
+      var blackFailed = (hasSkill("black", "mashi") ||
+                         copiedMashi.black) && w > 0;
+      var whiteFailed = (hasSkill("white", "mashi") ||
+                         copiedMashi.white) && b > 0;
+      if (blackFailed || whiteFailed){
+        winner = (blackFailed && whiteFailed) ? "draw"
+          : (blackFailed ? "white" : "black");
+        judgeReason = "allmight";
+      } else if (b !== w){
+        winner = b > w ? "black" : "white";
+        judgeReason = "count";
+      } else {
+        var distB = centerDistSum("black"),
+            distW = centerDistSum("white");
+        winner = Math.abs(distB - distW) < 1 ? "draw"
+          : (distB < distW ? "black" : "white");
+        judgeReason = "center";
+      }
+    }
+    phase = "over";
+    countWin();
+    showResult();
+    updateStatus();
+    return;
+  }
+  startSimulAim();
+}
+/* CPU: think a little, then decide. cpuShot plans as white with
+   `turn` swapped; its fire() is captured as the plan instead of
+   launching (see fire), and the player's armed stack / aim are
+   put back afterwards. Instant skills the CPU fires while
+   planning land visibly, exactly as a human's would. */
+function scheduleSimulCpu(delay){
+  if (!simul) return;
+  clearTimeout(simul.cpuThinkTimer);
+  simul.cpuThinkTimer = setTimeout(simulCpuPlan, delay);
+}
+function simulCpuPlan(){
+  if (!simulMode || !simul || simul.state !== "aim" ||
+      mode !== "cpu" || simul.ready.white) return;
+  if (phase !== "aim" || !$("pauseOverlay").hidden){
+    scheduleSimulCpu(600);
+    return;
+  }
+  if (simulForcedPass("white") || !simulEligible("white")){
+    simul.plans.white = {color:"white", pass:true};
+    simul.ready.white = true;
+    updateStatus();
+    simulMaybeCountdown();
+    return;
+  }
+  var savedArmed = {};
+  ARMED_SKILL_IDS.concat(["gungnir"]).forEach(function(id){
+    savedArmed[id] = getArmed(id);
+  });
+  var savedAiming = aiming, savedSelect = skillSelect;
+  simul.cpuSaved = {armed:savedArmed, aiming:savedAiming,
+                    select:savedSelect};
+  simul.cpuCapture = true;
+  turn = "white";
+  cpuShot();
+  simulCpuAfterPlan();
+}
+function simulCpuAfterPlan(){
+  if (!simul || !simul.cpuCapture) return;
+  if (simul.ready.white){
+    simul.cpuCapture = false;
+    simulCpuRestore();
+    updateStatus();
+    simulMaybeCountdown();
+    return;
+  }
+  if (phase !== "aim" || aiming && aiming.cpu){
+    /* an instant skill animation (or the aim telegraph) is
+       still running; cpuShot will be rescheduled by it, and
+       the capture stays armed until its fire() lands */
+    if (aiming && aiming.cpu){
+      /* extract the telegraphed plan now so the player is not
+         blocked for the whole telegraph; the guide itself is
+         only shown to a テレパシー holder */
+      var a = aiming, stone = a.stone;
+      var dx = a.sx - a.cx, dy = a.sy - a.cy;
+      var len = Math.hypot(dx, dy) || 1;
+      var speed = pullSpeed(Math.min(MAX_PULL, len), "white", stone);
+      simul.cpuGuide = a;
+      simulCaptureCpuPlan(stone, dx / len * speed, dy / len * speed,
+                          {});
+      return;
+    }
+    setTimeout(simulCpuAfterPlan, 300);
+    return;
+  }
+  /* cpuShot decided nothing (e.g. it declared グングニル, which
+     readies a pass, or it is waiting on a timer): check again
+     shortly, and never let the CPU stall the launch */
+  if (simul.deadline - performance.now() < 2500){
+    simul.plans.white = {color:"white", pass:true};
+    simul.ready.white = true;
+    simul.cpuCapture = false;
+    simulCpuRestore();
+    updateStatus();
+    simulMaybeCountdown();
+    return;
+  }
+  setTimeout(simulCpuAfterPlan, 400);
+}
+function simulCaptureCpuPlan(stone, vx, vy, opts){
+  var flags = armedStackFlags("white");
+  if (opts.chain) flags.chain = true;
+  if (opts.slow) flags.slow = true;
+  if (opts.death) flags.death = opts.deathTargetId || true;
+  var dev = suikenDeviate(stone, vx, vy, SIMUL_LIMIT - simul.count);
+  simul.plans.white = {color:"white", stoneId:stone.id,
+    vx:dev.vx, vy:dev.vy, flags:flags,
+    love:bungeeActive("white") ? {x:stone.x, y:stone.y} : null,
+    chipiT:chipi ? chipi.t : null, pass:false};
+  simul.ready.white = true;
+  clearArmedStack("white");
+  simul.cpuCapture = false;
+  simulCpuRestore();
+  updateStatus();
+  simulMaybeCountdown();
+}
+function simulCpuRestore(){
+  if (!simul || !simul.cpuSaved) { turn = simulLocalColor(); return; }
+  var saved = simul.cpuSaved;
+  simul.cpuSaved = null;
+  ARMED_SKILL_IDS.concat(["gungnir"]).forEach(function(id){
+    var cur = getArmed(id);
+    if (!cur || cur.color === "white") setArmed(id, saved.armed[id]);
+  });
+  aiming = saved.aiming;
+  skillSelect = saved.select;
+  turn = simulLocalColor();
+}
+function updateSimulBar(){
+  var bar = $("simulBar");
+  if (!bar) return;
+  var show = simulMode && simul && mode !== "menu" &&
+    (simul.state === "aim" || simul.state === "countdown") &&
+    phase !== "over" && phase !== "draft" && phase !== "rope";
+  bar.hidden = !show;
+  if (!show) return;
+  var color = simulLocalColor(), foe = other(color);
+  var remain = Math.max(0,
+    Math.ceil((simul.deadline - performance.now()) / 1000));
+  var info = "同時発射 " + Math.min(simul.count + 1, SIMUL_LIMIT) +
+    " / " + SIMUL_LIMIT + "回目";
+  if (simul.state === "aim")
+    info += '　<span class="simulTime' +
+      (remain <= 5 ? " low" : "") + '">残り' + remain + "秒</span>";
+  info += "<br>" + esc(displayName(color)) + "：" +
+    (simul.ready[color] ? "準備OK" : "狙い中…") + "　" +
+    esc(displayName(foe)) + "：" +
+    (simul.ready[foe] ? "準備OK" : "狙い中…");
+  var forced = simulForcedPass(color);
+  if (forced && !simul.ready[color])
+    info += "<br>" + (forced === "gungnir"
+      ? "グングニル予告中：この回は発射なし"
+      : "この回は発射なし（パス）");
+  $("simulInfo").innerHTML = info;
+  var btn = $("btnSimulReady");
+  if (mode === "spectator"){
+    btn.hidden = true;
+    return;
+  }
+  btn.hidden = false;
+  if (simul.ready[color]){
+    btn.textContent = "準備OK！";
+    btn.disabled = true;
+    btn.classList.add("done");
+  } else {
+    btn.classList.remove("done");
+    btn.textContent = (forced || !simulEligible(color))
+      ? "パスで準備OK" : "発射準備OK";
+    btn.disabled = simul.state !== "aim" ||
+      (!forced && simulEligible(color) && !simul.locked);
+  }
+}
+
 function onSettled(){
   if (phase === "over") return; // decided by 先輩 mid-slide
   /* 伏魔御厨子: the third finger was taken this turn, so the
@@ -17646,7 +18402,26 @@ function buildStateMsg(extra){
     shotsTaken:shotsTaken, judgeReason:judgeReason,
     /* Ctrl+Z: the board before the last turn, charge-stripped,
        so the guest and any spectator can rewind along */
-    undo:sanitizedUndoSnap(undoSnap[other(turn)]),
+    undo:sanitizedUndoSnap(simulMode && simul
+      ? (simul.prevSnap || simul.aimSnap)
+      : undoSnap[other(turn)]),
+    /* 同時発射: launch count and public debts; the secret plans
+       and gungnir lines never ride in the settled state */
+    simul:(simulMode && simul) ? {
+      count:simul.count,
+      daiske:{black:simul.daiske.black, white:simul.daiske.white},
+      guards:{black:simul.guards.black, white:simul.guards.white},
+      ready:{black:!!simul.ready.black,
+             white:!!simul.ready.white},
+      gungnirStone:{
+        black:simul.gungnir.black
+          ? simul.gungnir.black.stoneId : null,
+        white:simul.gungnir.white
+          ? simul.gungnir.white.stoneId : null},
+      remainMs:simul.state === "aim"
+        ? Math.max(0, Math.round(simul.deadline -
+                                 performance.now())) : 0
+    } : null,
     skillUses:skillUses, kinFalls:kinFalls, renseiState:renseiState,
     /* パーフェクトコピー: whose copy is live (a deferred copied
        グングニル outlives the declaration state), its saved
@@ -17833,8 +18608,10 @@ function resolveDoubleTenhou(){
 }
 function finishTurn(){
   if (phase === "over") return; // decided by 先輩 mid-slide
+  if (simulMode && simul){ finishSimulLaunch(); return; }
   haouClock = 0; movingT = 0;
   if (chipi && chipi.flying) landChipi(); // settled: centre is final
+  if (chipiSuspended()) parkChipi(); // sealed: centre is where it stands
   stones.forEach(function(s){ s.kenbunGhost = false; });
   /* arming lasts for the turn it was pressed on — except a
      stack armed before a グングニル declaration, which rides
@@ -17976,9 +18753,8 @@ function finishTurn(){
     spendDonPowerTurn(turn); // one of its two turns is spent
     if (showtimeGuard && other(showtimeGuard.color) === turn)
       showtimeGuard = null; // the waited-for opponent turn is over
-    /* Chipi Chapa: the opponent's turn just ended, so the sway
-       stops and the dancer stands back where it started */
-    if (chipi && chipi.color !== turn) endChipi(true);
+    /* Chipi Chapa keeps swaying for the whole round: the
+       opponent's turn ending does not stop the dance */
     endRyokoRest(turn);
     turn = other(turn);
     /* Daiske Holi: the bill comes due — a resting side skips
@@ -17989,8 +18765,7 @@ function finishTurn(){
            restGuard++ < 2){
       if (showtimeGuard && other(showtimeGuard.color) === turn)
         showtimeGuard = null; // their turn passed, bat unswung
-      if (chipi && chipi.color !== turn)
-        endChipi(true); // the rested turn still ends the dance
+      /* a rested (skipped) turn does not stop Chipi Chapa either */
       daiskeState[turn] = null;
       daiskeRestFx = {color:turn, t0:performance.now()};
       daiskeRestSound();
@@ -18274,6 +19049,12 @@ function applyState(msg){
   else if (msg.showtimeGuard === null ||
            msg.showtimeGuard === undefined)
     showtimeGuard = null;
+  /* the seal lands before the dance syncs, so a suspended
+     dancer arrives parked where it stands, never sway-snapped */
+  if (msg.kakiSealed && typeof msg.kakiSealed === "object"){
+    kakiSealed = {black:!!msg.kakiSealed.black,
+                  white:!!msg.kakiSealed.white};
+  }
   /* Chipi Chapa / 野々村竜太郎: the host's dance, trails and wet
      levels are the settled truth for guest and spectator */
   chipi = cleanChipi(msg.chipi);
@@ -18315,17 +19096,14 @@ function applyState(msg){
   }
   if (msg.roundNum) roundNum = msg.roundNum;
   if (msg.shotsTaken) shotsTaken = {
-    black:Math.min(TURN_LIMIT, msg.shotsTaken.black|0),
-    white:Math.min(TURN_LIMIT, msg.shotsTaken.white|0)};
+    black:Math.min(SIMUL_LIMIT + TURN_LIMIT, msg.shotsTaken.black|0),
+    white:Math.min(SIMUL_LIMIT + TURN_LIMIT, msg.shotsTaken.white|0)};
   judgeReason = (msg.judgeReason === "count" || msg.judgeReason === "center" ||
                  msg.judgeReason === "allmight" ||
                  msg.judgeReason === "senpai" ||
                  msg.judgeReason === "tenhou") ? msg.judgeReason : null;
-  if (msg.kakiSealed && typeof msg.kakiSealed === "object"){
-    kakiSealed = {black:!!msg.kakiSealed.black,
-                  white:!!msg.kakiSealed.white};
-  }
   stones.forEach(function(st){ if (st.kaki) markKakiSealed(st.color); });
+  if (chipiSuspended()) parkChipi(); // centre is where it stands
   if (msg.abekobeOn && typeof msg.abekobeOn === "object"){
     ["black", "white"].forEach(function(c){
       abekobeOn[c] = !!msg.abekobeOn[c] && hasSkill(c, "abekobe") &&
@@ -18414,14 +19192,83 @@ function applyState(msg){
       if (typeof mr.copy === "boolean") r.copy = mr.copy;
     });
   }
+  if (msg.simul && typeof msg.simul === "object"){
+    simulMode = true;
+    if (!simul) simul = newSimulState();
+    simul.count = Math.max(0, Math.min(SIMUL_LIMIT,
+                                       msg.simul.count | 0));
+    if (msg.simul.daiske)
+      simul.daiske = {
+        black:Math.max(0, Math.min(2, msg.simul.daiske.black | 0)),
+        white:Math.max(0, Math.min(2, msg.simul.daiske.white | 0))};
+    if (msg.simul.guards)
+      simul.guards = {
+        black:Math.max(0, Math.min(SIMUL_LIMIT + 1,
+                                   msg.simul.guards.black | 0)),
+        white:Math.max(0, Math.min(SIMUL_LIMIT + 1,
+                                   msg.simul.guards.white | 0))};
+    if (msg.simul.gungnirStone)
+      ["black", "white"].forEach(function(c){
+        var sid = msg.simul.gungnirStone[c];
+        if (typeof sid === "string" && stoneById(sid) &&
+            !(simul.gungnir[c] &&
+              typeof simul.gungnir[c].angle === "number"))
+          simul.gungnir[c] = {stoneId:sid, angle:null,
+                              power:null,
+                              declaredAt:Math.max(0,
+                                simul.count - 1), flags:{}};
+        else if (sid === null &&
+                 !(simul.gungnir[c] &&
+                   simul.gungnir[c].declaredAt === simul.count))
+          simul.gungnir[c] = null;
+      });
+  }
   if (msg.undo){
     var cleanedUndo = cleanUndoSnap(msg.undo);
-    if (cleanedUndo && cleanedUndo.round === roundNum)
-      undoSnap[other(turn)] = preserveUndoCharge(cleanedUndo, other(turn));
+    if (cleanedUndo && cleanedUndo.round === roundNum){
+      if (simulMode && simul){
+        var kept = preserveUndoCharge(cleanedUndo, "black");
+        undoSnap.black = kept; undoSnap.white = kept;
+        if (typeof kept.simulCount === "number" &&
+            kept.simulCount < simul.count){
+          simul.prevSnap = kept;
+          simul.keepPrevSnap = true;
+        }
+      } else
+        undoSnap[other(turn)] =
+          preserveUndoCharge(cleanedUndo, other(turn));
+    }
   }
   if (msg.winner){
     winner = msg.winner; phase = "over"; renseiState = null;
+    if (simulMode && simul){
+      simul.state = "over"; stopSimulTimers();
+    }
     countWin(); showResult();
+  } else if (simulMode && simul){
+    var wasAiming = simul.state === "aim";
+    var keepLocked = (msg.ctrlz && wasAiming) ? simul.locked : null;
+    var keepDeadline = (msg.ctrlz && wasAiming)
+      ? simul.deadline : 0;
+    startSimulAim();
+    if (keepLocked){
+      simul.locked = keepLocked;
+      simul.deadline = keepDeadline;
+      clearTimeout(simul.timer);
+      simul.timer = setTimeout(simulTimeout,
+        Math.max(50, keepDeadline - performance.now()));
+    }
+    if (mode === "spectator" && msg.simul && msg.simul.ready){
+      simul.ready = {black:!!msg.simul.ready.black,
+                     white:!!msg.simul.ready.white};
+      if (typeof msg.simul.remainMs === "number" &&
+          msg.simul.remainMs > 0){
+        simul.deadline = performance.now() + msg.simul.remainMs;
+        clearTimeout(simul.timer);
+        simul.timer = setTimeout(simulTimeout,
+                                 msg.simul.remainMs);
+      }
+    }
   } else {
     phase = "aim";
     recordUndoSnapshot(turn); // Ctrl+Z: this turn begins here
@@ -18450,6 +19297,11 @@ function startGame(newMode, color, firstTurn, opts){
     .filter(function(id){ return SKILL_MAP[id]; }).slice(0, 5);
   trialSkill = trialSkills.length ? trialSkills[0] : null;
   mode = newMode; myColor = color;
+  if (opts.simul !== undefined)
+    simulMode = !!opts.simul && newMode !== "local" && !trialSkill;
+  else if (!opts.keepScore)
+    simulMode = false;
+  if (newMode === "local" || trialSkill) simulMode = false;
   if (!opts.keepScore){
     score = {black:0, white:0}; streak = 0; lastWinner = null;
     if (opts.keepProfiles){ /* new match, same players */ }
@@ -18983,6 +19835,7 @@ function ropeGuidance(){
 }
 function startAimPhase(){
   ropeSetup = null;
+  if (simulMode && simul){ startSimulAim(); return; }
   phase = "aim";
   recordUndoSnapshot(turn); // Ctrl+Z: the first turn begins here
   updateStatus();
@@ -19747,6 +20600,12 @@ function gungnirNoticeState(color){
   return "none"; // that turn came and went unused
 }
 function canDeclareGungnirNotice(color){
+  if (simulMode && simul)
+    return hasSkill(color, "gungnir") &&
+           skillUsesLeft(color, "gungnir") > 0 &&
+           !simul.gungnir[color] &&
+           simul.count < SIMUL_LIMIT - 1 &&
+           simul.state === "aim" && !simul.ready[color];
   return hasSkill(color, "gungnir") &&
          skillUsesLeft(color, "gungnir") > 0 &&
          !renseiState &&
@@ -19768,7 +20627,46 @@ function cleanGungnirCharge(raw, color){
 function declareGungnirNotice(color, send, charge){
   if (phase !== "aim" || turn !== color) return false;
   if (!canDeclareGungnirNotice(color)) return false;
-  if (chipi && chipi.color !== color) endChipi(true);
+  if (simulMode && simul){
+    var clean = cleanGungnirCharge(charge, color);
+    var flags = armedStackFlags(color);
+    clearArmedStack(color);
+    simul.gungnir[color] = {
+      stoneId:clean ? clean.stoneId : null,
+      angle:clean ? clean.angle : null,
+      power:clean ? clean.power : null,
+      declaredAt:simul.count, flags:flags};
+    gungnirCharge[color] = clean; // charging ring stays public
+    gungnirNoticeFx.push({color:color, t0:performance.now()});
+    if (gungnirNoticeFx.length > 2) gungnirNoticeFx.shift();
+    gungnirNoticeSound();
+    if (!reducedMotion)
+      shakeFx = {t0:performance.now(), mag:0.75,
+                 seed:Math.random() * 6.283};
+    try{ if (navigator.vibrate) navigator.vibrate(30); }catch(e){}
+    if (send && isOnline() && conn && conn.open){
+      var smsg = {type:"gungnirNotice", round:roundNum,
+                  shots:shotsTaken[color],
+                  stoneId:clean ? clean.stoneId : null};
+      if (mode === "guest" && clean) smsg.charge = clean;
+      if (telepathyActive(other(color)) && clean)
+        smsg.telepathyCharge = clean;
+      conn.send(smsg);
+    }
+    if (copiedSkill[color] && copiedSkill[color] !== "gungnir")
+      expireCopiedSkill(color);
+    aiming = null; skillSelect = null;
+    simul.plans[color] = {color:color, pass:true};
+    simul.ready[color] = true;
+    if (mode === "host" && conn && conn.open)
+      conn.send({type:"simulReadyState", round:roundNum,
+                 count:simul.count, color:color, ready:true});
+    if (!(mode === "cpu" && simul.cpuCapture))
+      turn = simulLocalColor();
+    updateStatus();
+    simulMaybeCountdown();
+    return true;
+  }
   gungnirNotice[color] = shotsTaken[color];
   gungnirCharge[color] = cleanGungnirCharge(charge, color);
   /* 重ねがけ: a stack armed before declaring rides through
@@ -19897,6 +20795,8 @@ function availableActiveSkills(color){
   if (renseiState) return []; // no stacking activations inside a double action
   return ACTIVE_SKILLS.filter(function(id){
     if (skillUsesLeft(color, id) <= 0) return false;
+    if (simulMode && (id === "hammer" || id === "wild" ||
+                      id === "rensei")) return false;
     if (id === "hammer") return hammerPairExists(color);
     if (id === "rensei") return ownSelectable(color).length >= 2;
     if (id === "kaki")
@@ -20076,6 +20976,20 @@ function guidanceText(){
 }
 function guidanceTextInner(){
   if (phase === "rope") return ropeGuidance();
+  if (simulMode && simul && phase === "aim" &&
+      simul.state === "aim" && !skillSelect &&
+      !armedIds(turn).length){
+    var me = simulLocalColor();
+    if (mode === "spectator")
+      return "同時発射：2人が狙いを決めています…";
+    if (simul.ready[me])
+      return "準備OK！相手の準備を待っています…";
+    if (simulForcedPass(me))
+      return "この回は発射なし。スキルは使えるよ。準備OKを押してね";
+    if (simul.locked)
+      return "狙い決定！スキルを構えてもいいし、引き直しもできる。よければ発射準備OK";
+    return "引っ張って狙いを決めて、発射準備OKを押してね（相手の狙いは見えない）";
+  }
   if (hammer){
     if (hammer.controller === "me"){
       var rot = Math.min(6, Math.floor(hammer.total / (Math.PI * 2)) + 1);
@@ -20111,9 +21025,11 @@ function guidanceTextInner(){
     return "「この日本……世の中を変えたいッ！」";
   if (anzaiFx && performance.now() - anzaiFx.t0 < 2100)
     return "あきらめたらそこで試合終了ですよ";
-  if (chipi && phase === "aim" && turn === chipi.color && !skillSelect)
+  if (chipi && !chipiSuspended() && phase === "aim" &&
+      turn === chipi.color && !skillSelect)
     return "Chipi Chapa♪ 揺れてるコマ自体も弾けるよ。止まった場所が新しい中心になる";
-  if (chipi && phase === "aim" && turn !== chipi.color)
+  if (chipi && !chipiSuspended() && phase === "aim" &&
+      turn !== chipi.color)
     return "Chipi Chapa♪ 揺れてるコマにぶつかると吹き飛ぶよ";
   if (burstArmed && burstArmed.color === turn && !skillSelect){
     var bWho = mode === "local" ? displayName(burstArmed.color) + "：" : "";
@@ -20351,7 +21267,7 @@ function appendAbekobeSwitch(bar){
     '<span class="swKnob"></span></span>';
   b.addEventListener("click", function(){
     audio();
-    if (phase !== "aim" || !myTurn() || aiming) return;
+    if (phase !== "aim" || !myTurn() || (aiming && !aiming.locked)) return;
     if (setAbekobe(turn, !abekobeOn[turn], true)) tick(1, on ? 620 : 980);
     else tick(1, 420);
     updateStatus();
@@ -20381,7 +21297,7 @@ function appendBungeeSwitch(bar){
     '<span class="swKnob"></span></span>';
   b.addEventListener("click", function(){
     audio();
-    if (phase !== "aim" || !myTurn() || aiming) return;
+    if (phase !== "aim" || !myTurn() || (aiming && !aiming.locked)) return;
     setBungee(turn, !bungeeOn[turn]);
     updateStatus();
   });
@@ -20395,7 +21311,7 @@ function updateSkillBar(){
   var bar = $("skillBar");
   if (!bar) return;
   var show = mode !== "menu" && phase === "aim" && myTurn() &&
-             !aiming && !gungnirAutoPending;
+             (!aiming || aiming.locked) && !gungnirAutoPending;
   /* 重ねがけ: arming one skill never hides the others — every
      button stays pressable, armed ones glow with a check, and
      tapping an armed button disarms only that one. Selecting
@@ -20411,7 +21327,8 @@ function updateSkillBar(){
      charge a stone); バースト's slot stays visible but dim while
      its holder is not behind. Both keep the bar up even when
      nothing is activatable right now. */
-  var noticeState = gungnirNoticeState(turn);
+  var noticeState = (simulMode && simul && simul.gungnir[turn])
+    ? "pending" : gungnirNoticeState(turn);
   var dimBase = show && !gungnirCharging && !renseiState;
   var showNoticeBtn = dimBase &&
     hasSkill(turn, "gungnir") && skillUsesLeft(turn, "gungnir") > 0 &&
@@ -20511,7 +21428,7 @@ function updateSkillBar(){
         "通常通り弾くターンに進む。あと" + gLeft + "個置ける");
       confirm.addEventListener("click", function(){
         audio();
-        if (phase !== "aim" || !myTurn() || aiming) return;
+        if (phase !== "aim" || !myTurn() || (aiming && !aiming.locked)) return;
         if (!skillSelect || skillSelect.skillId !== "grass") return;
         var cells = (skillSelect.cells || []).slice();
         if (!cells.length) return;
@@ -20538,7 +21455,7 @@ function updateSkillBar(){
         "タップでこのスキルだけ解除");
       ab.addEventListener("click", function(){
         audio();
-        if (phase !== "aim" || !myTurn() || aiming) return;
+        if (phase !== "aim" || !myTurn() || (aiming && !aiming.locked)) return;
         setArmed(id, null);
         tick(1, 900);
         updateStatus();
@@ -20556,7 +21473,7 @@ function updateSkillBar(){
         "を選択中。タップで選択をやめる");
       sb.addEventListener("click", function(){
         audio();
-        if (phase !== "aim" || !myTurn() || aiming) return;
+        if (phase !== "aim" || !myTurn() || (aiming && !aiming.locked)) return;
         cancelSkillSelect();
         tick(1, 900);
         updateStatus();
@@ -20574,21 +21491,25 @@ function updateSkillBar(){
           nb.disabled = true;
           nb.setAttribute("aria-label",
             "グングニル予告済み。次の自分の番に勝手に飛ぶ");
-        } else if (noticeState === "ready" || remainingTurns() < 3){
+        } else if (noticeState === "ready" ||
+                   (simulMode ? !canDeclareGungnirNotice(turn)
+                              : remainingTurns() < 3)){
           nb.className = "epic dimmed";
           nb.textContent = "グングニル予告";
           nb.disabled = true;
           nb.setAttribute("aria-label", "グングニルは今は予告できない");
         } else {
           nb.className = "epic noticeBtn";
-          nb.textContent = "グングニル予告（ターン終了）";
+          nb.textContent = simulMode
+            ? "グングニル予告（この回パス・次に発射）"
+            : "グングニル予告（ターン終了）";
           nb.setAttribute("aria-label",
             "グングニルを予告する。コマと方向と強さをこっそり決めて" +
             "チャージするとこの番は終了し、次の自分の番に勝手に飛ぶ。" +
             "相手には予告とチャージ中のコマだけが伝わる");
           nb.addEventListener("click", function(){
             audio();
-            if (phase !== "aim" || !myTurn() || aiming) return;
+            if (phase !== "aim" || !myTurn() || (aiming && !aiming.locked)) return;
             if (!canDeclareGungnirNotice(turn)) return;
             cancelSkillSelect();
             gungnirCharging = turn;
@@ -20649,7 +21570,7 @@ function updateSkillBar(){
       (skill.desc ? "。効果：" + skill.desc : ""));
     b.addEventListener("click", function(){
       audio();
-      if (phase !== "aim" || !myTurn() || aiming) return;
+      if (phase !== "aim" || !myTurn() || (aiming && !aiming.locked)) return;
       /* arming a no-choice skill keeps any stone selection in
          progress, so 立体機動装置を選んでいる最中に
          野々村竜太郎も構えられる */
@@ -23869,6 +24790,27 @@ function activateDaiske(color, send){
   if (skillUsesLeft(color, "daiske") <= 0) return false;
   if (daiskeState[color]) return false;
   if (ownSelectable(color).length < 1) return false;
+  if (simulMode && simul){
+    if (simul.daiske[color]) return false;
+    skillUses[color].daiske++;
+    skillSelect = null;
+    if (aiming && aiming.stone.color === color &&
+        !(aiming.locked)) aiming = null;
+    simul.daiske[color] = 1; // foe passes this launch, self next
+    /* a foe who already readied a plan loses it to the micro-sleep */
+    var foe = other(color);
+    if (simul.ready[foe] && simul.plans[foe] &&
+        !simul.plans[foe].pass)
+      simul.plans[foe] = {color:foe, pass:true};
+    daiskeFx = {color:color, t:0};
+    phase = "daiske";
+    if (send && isOnline() && conn && conn.open)
+      conn.send({type:"daiske", round:roundNum,
+                 shots:shotsTaken[color]});
+    daiskeSleepSound();
+    updateStatus();
+    return true;
+  }
   skillUses[color].daiske++;
   skillSelect = null; aiming = null;
   daiskeState[color] = {extra:true, rest:false};
@@ -23891,6 +24833,16 @@ function updateDaiske(dt){
     daiskeFx = null;
     daiskeAlarmSound();
     phase = "aim"; // flick now, and again straight after
+    if (simulMode && simul){
+      if (!(mode === "cpu" && simul.cpuCapture))
+        turn = simulLocalColor();
+      processPendingRemoteActions();
+      if (mode === "cpu" && simul.cpuCapture)
+        cpuTimer = setTimeout(cpuShot, 500);
+      updateStatus();
+      simulMaybeCountdown();
+      return;
+    }
     processPendingRemoteActions();
     firePendingShot();
     if (mode === "cpu" && turn === "white" && phase === "aim" &&
@@ -25170,7 +26122,8 @@ var shotStone = null;   // the stone flicked this turn {id, color}
 var showtimeFx = [];    // {x, y, t0, text, kind} speed pops + bat swing
 var showtimeTrail = []; // returned stone's trail {x, y, t0, stoneId}
 function showtimeGuardActive(color){
-  return !!(showtimeGuard && showtimeGuard.color === color &&
+  return !!(((showtimeGuard && showtimeGuard.color === color) ||
+             (simulMode && simul && simul.guards[color])) &&
             hasSkill(color, "showtime") && !kakiSealed[color]);
 }
 function showtimeThrowSpeed(s){
@@ -25185,9 +26138,14 @@ function showtimeThrowSpeed(s){
 function tryShowtimeReturn(a, b, aApproach, bApproach,
                            aWall, bWall, hpNewContact,
                            aVx0, aVy0, bVx0, bVy0){
-  if (!shotStone || phase === "love" || !hpNewContact) return false;
-  var atk = shotStone.id === a.id ? a :
-            shotStone.id === b.id ? b : null;
+  if (phase === "love" || !hpNewContact) return false;
+  var shotIds = [];
+  if (shotStone) shotIds.push(shotStone.id);
+  if (simulMode && simul)
+    simul.shotStones.forEach(function(ss){ shotIds.push(ss.id); });
+  if (!shotIds.length) return false;
+  var atk = shotIds.indexOf(a.id) >= 0 ? a :
+            shotIds.indexOf(b.id) >= 0 ? b : null;
   if (!atk || !atk.alive || atk.kaki) return false;
   var holder = atk === a ? b : a;
   if (!holder.alive || holder.kaki) return false;
@@ -25202,6 +26160,7 @@ function tryShowtimeReturn(a, b, aApproach, bApproach,
     /* the incoming stone's barrier is spent to refuse the bat,
        and the bat's one swing is spent with it */
     showtimeGuard = null;
+    if (simulMode && simul) simul.guards[holder.color] = 0;
     triggerAtField(atk);
     showtimeFx.push({x:atk.x, y:atk.y, t0:performance.now(),
                      text:"防いだ！", kind:"block"});
@@ -25214,6 +26173,7 @@ function tryShowtimeReturn(a, b, aApproach, bApproach,
   if (ispd < 60) return false;
   /* straight back the way it came, at 200km/h — the one swing */
   showtimeGuard = null;
+  if (simulMode && simul) simul.guards[holder.color] = 0;
   atk.vx = -ivx / ispd * SHOW_RETURN_SPEED;
   atk.vy = -ivy / ispd * SHOW_RETURN_SPEED;
   atk.spin = (atk.spin || 0) + 9;
@@ -25823,39 +26783,95 @@ function drawSenpaiFx(t){
 }
 
 /* ---- Chipi Chapa ----
-   Rare, once per round, on your own turn: choose one of your
+   Epic, once per round, on your own turn: choose one of your
    stones and it starts swaying side to side, three stone-widths
    across (a stone and a half each way from where it stood),
-   notes flying, the chant synthesized with Web Audio. It keeps
-   dancing through your flick and the opponent's whole next
-   turn; any stone that bumps into it — ally or enemy, fried
-   stones excepted — is blown away, and the dancer itself is
-   never blown and never falls. The dancer itself can be
-   flicked like any other stone — even on the activation turn,
-   even as the side's only stone: it flies still swaying, its
-   dance centre travelling with the flick's velocity under the
-   ordinary friction, and where the centre stops becomes the
-   new centre of the sway. A special flight (龍の舞, 神千斬り,
-   Ryoko, 死亡遊戯, グングニル, バースト charge, バット air
-   time, the gum ride home) carries the centre along instead,
-   and the sway resumes from where that flight ends. Skill
-   selections still cannot choose the dancer. When the
-   opponent's turn ends the dance stops and the stone stands
-   at its (possibly new) centre. An
-   ATフィールド still refuses the blow, あべこべ inverts it,
-   武装色 and ノロノロ soften it, and an enemy blown away takes
-   the HP hit a direct strike would land. Online the chosen
-   stone, centre and amplitude travel with the action, every
-   shot carries the dance clock so both terminals sway in step
-   through the physics, and the host's settled state carries
-   the whole dance; Ctrl+Z snapshots carry it too. */
+   notes flying, the chant synthesized with Web Audio — the
+   melody plays at activation only, never on loop. The sway
+   then lasts the whole round, through every later turn of
+   both sides, until the round is judged; any stone that bumps
+   into it — ally or enemy, fried stones excepted — is blown
+   away, and the dancer itself is never blown and never falls.
+   The dancer itself can be flicked like any other stone —
+   even on the activation turn, even as the side's only stone:
+   it flies still swaying, its dance centre travelling with
+   the flick's velocity under the ordinary friction, and where
+   the centre stops becomes the new centre of the sway. A
+   special flight (龍の舞, 神千斬り, Ryoko, 死亡遊戯,
+   グングニル, バースト charge, バット air time, the gum ride
+   home) carries the centre along instead, and the sway
+   resumes from where that flight ends. Skill selections still
+   cannot choose the dancer. カキフライ sealing the dancer's
+   side suspends the sway: the stone stands (or slides out its
+   travelling centre's velocity) as an ordinary stone — it can
+   be blown, chosen and dropped like any other — and if the
+   seal lifts (a Ctrl+Z rewind past the fry) the sway resumes
+   from where it stands; a dancer fried itself never sways
+   again. An ATフィールド still refuses the blow, あべこべ
+   inverts it, 武装色 and ノロノロ soften it, and an enemy
+   blown away takes the HP hit a direct strike would land.
+   Online the chosen stone, centre and amplitude travel with
+   the action, every shot carries the dance clock so both
+   terminals sway in step through the physics, and the host's
+   settled state carries the whole dance, seal included;
+   Ctrl+Z snapshots carry it too. */
 var CHIPI_PERIOD = 0.9; // one full left-right-left sway, seconds
 /* チピチピ チャパチャパ ドゥビドゥビ ダバダバ: sixteen syllables,
    one bright note each, synthesized — no audio file */
 var CHIPI_MELODY = [659, 784, 659, 784, 880, 784, 659, 587,
                     659, 784, 659, 784, 880, 988, 880, 784];
-function isChipiDancer(s){
+function isChipiStone(s){
+  /* the chosen stone itself, swaying or sealed still */
   return !!(chipi && s && chipi.stoneId === s.id);
+}
+function chipiSuspended(){
+  /* カキフライ has sealed the dancer's side: the sway and
+     everything it grants are off until the seal lifts */
+  return !!(chipi && kakiSealed[chipi.color]);
+}
+function isChipiDancer(s){
+  /* actively swaying: every protection and the blow key off
+     this, so a sealed dancer is an ordinary stone */
+  return isChipiStone(s) && !s.kaki && !kakiSealed[chipi.color];
+}
+function parkChipi(){
+  /* the sealed dancer stands where it is: that spot is the
+     centre the sway resumes from, clock reset so nothing
+     jumps, amplitude re-clamped to the room around it */
+  if (!chipi) return null;
+  var s = stoneById(chipi.stoneId);
+  if (!s || !s.alive || s.kaki || s.color !== chipi.color){
+    chipi = null;
+    return null;
+  }
+  chipi.cx = s.x; chipi.cy = s.y;
+  chipi.amp = Math.max(0, Math.min((s.r || R) * 3,
+                                   fieldEdgeDist(s.x, s.y) - 6));
+  chipi.t = 0;
+  chipi.flying = false; chipi.follow = false;
+  chipi.vx = 0; chipi.vy = 0;
+  return s;
+}
+function suspendChipi(){
+  /* the seal just landed: the sway stops where the stone
+     stands. A travelling centre hands its velocity to the
+     stone, which then slides (and can fall) as an ordinary
+     stone; a scripted flight keeps its own velocity and
+     rules. The dance itself is kept, ready to resume. */
+  if (!chipi) return false;
+  var s = stoneById(chipi.stoneId);
+  if (!s || !s.alive || s.kaki || s.color !== chipi.color){
+    chipi = null; // fried itself: no more dance, ever
+    return false;
+  }
+  if (chipi.flying && !chipi.follow){
+    s.vx = chipi.vx; s.vy = chipi.vy;
+  } else if (!chipi.follow){
+    s.vx = 0; s.vy = 0; // the sway's own speed does not launch it
+  }
+  parkChipi();
+  updateStatus();
+  return true;
 }
 function chipiAmpFor(stone){
   /* three stone-widths across: a diameter and a half each way,
@@ -25890,6 +26906,7 @@ function syncChipiStone(){
     chipi = null;
     return null;
   }
+  if (chipiSuspended()) return parkChipi(); // sealed: no sway
   if (chipi.follow){
     /* the special flight sets the stone; the centre rides along */
     chipi.cx = s.x; chipi.cy = s.y;
@@ -25919,9 +26936,12 @@ function chipiSettled(){
   /* an in-place dancer never holds the settle open; a flying
      one does until its centre stops (or its scripted flight
      ends and the slide after it stops) */
-  if (!chipi || !chipi.flying) return true;
+  if (!chipi) return true;
   var s = stoneById(chipi.stoneId);
   if (!s || !s.alive) return true;
+  if (chipiSuspended())
+    return Math.hypot(s.vx, s.vy) < 8 && !(s.airT > 0);
+  if (!chipi.flying) return true;
   if (chipi.follow)
     return !chipiSpecialFlight(s) && !(s.airT > 0) &&
            Math.hypot(s.vx, s.vy) < 8;
@@ -25929,6 +26949,7 @@ function chipiSettled(){
 }
 function landChipi(){
   if (!chipi) return;
+  if (chipiSuspended()){ parkChipi(); return; }
   var s = stoneById(chipi.stoneId);
   chipi.flying = false; chipi.follow = false;
   chipi.vx = 0; chipi.vy = 0;
@@ -25956,8 +26977,7 @@ function activateChipi(color, stone, send, provided){
     : chipiAmpFor(stone);
   skillUses[color].chipi++;
   chipi = {color:color, stoneId:stone.id, cx:cx, cy:cy, amp:amp,
-           t:0, flying:false, follow:false, vx:0, vy:0,
-           nextNoteAt:performance.now() + 3400};
+           t:0, flying:false, follow:false, vx:0, vy:0};
   skillSelect = null;
   syncChipiStone();
   chipiFx.push({x:cx, y:cy, t0:performance.now(),
@@ -25991,6 +27011,13 @@ function updateChipi(dt, inPhysics){
   var s = stoneById(chipi.stoneId);
   if (!s || !s.alive || s.kaki || s.color !== chipi.color){
     chipi = null;
+    return;
+  }
+  if (chipiSuspended()){
+    /* sealed: no sway, no clock — the centre simply follows
+       the stone so the dance can resume from where it stands
+       (or clear itself above if it fell or was fried) */
+    parkChipi();
     return;
   }
   chipi.t += dt;
@@ -26092,6 +27119,7 @@ function chipiBlowSound(){
 /* the bump itself: the victim flies straight away from the
    dancer, harder the faster the sway was moving */
 function chipiBlow(dancer, victim, nx, ny){
+  if (chipiSuspended()) return false; // sealed: no blow
   /* settle watchdog: after a very long resolution the dance
      stops re-energising victims, so a stone bounced back into
      the sway band by a rope, chain or cluster cannot keep the
@@ -26127,7 +27155,7 @@ function cleanChipi(raw){
   if (!raw || typeof raw !== "object") return null;
   if (raw.color !== "black" && raw.color !== "white") return null;
   var s = stoneById(raw.stoneId);
-  if (!s || s.color !== raw.color) return null;
+  if (!s || s.color !== raw.color || s.kaki) return null;
   function num(v, dflt){
     return (typeof v === "number" && isFinite(v)) ? v : dflt;
   }
@@ -26138,11 +27166,10 @@ function cleanChipi(raw){
           t:Math.max(0, num(raw.t, 0)),
           flying:!!raw.flying, follow:!!raw.follow,
           vx:Math.max(-2600, Math.min(2600, num(raw.vx, 0))),
-          vy:Math.max(-2600, Math.min(2600, num(raw.vy, 0))),
-          nextNoteAt:performance.now() + 3400};
+          vy:Math.max(-2600, Math.min(2600, num(raw.vy, 0)))};
 }
 function drawChipiRange(t){
-  if (!chipi) return;
+  if (!chipi || chipiSuspended()) return;
   var s = stoneById(chipi.stoneId);
   if (!s || !s.alive || tobariHidden(s)) return;
   var r = s.r || R;
@@ -26166,7 +27193,7 @@ function drawChipiRange(t){
   ctx.restore();
 }
 function drawChipiFx(t){
-  if (chipi){
+  if (chipi && !chipiSuspended()){
     var s = stoneById(chipi.stoneId);
     if (s && s.alive && !tobariHidden(s)){
       /* notes bobbing around the dancer, in rhythm with the sway */
@@ -27658,6 +28685,15 @@ function captureUndoState(){
                    vx:chipi.vx || 0, vy:chipi.vy || 0} : null,
     nonomuraTrails:undoDeep(nonomuraTrails),
     daiskeState:undoDeep(daiskeState),
+    simulCount:(simulMode && simul) ? simul.count : null,
+    simulDaiske:(simulMode && simul)
+      ? {black:simul.daiske.black, white:simul.daiske.white}
+      : null,
+    simulGungnir:(simulMode && simul)
+      ? undoDeep(simul.gungnir) : null,
+    simulGuards:(simulMode && simul)
+      ? {black:simul.guards.black, white:simul.guards.white}
+      : null,
     shotsTaken:{black:shotsTaken.black, white:shotsTaken.white},
     lastShooter:lastShooter
   };
@@ -27681,6 +28717,13 @@ function sanitizedUndoSnap(snap){
       copy.gungnirCharge[c] = {stoneId:copy.gungnirCharge[c].stoneId,
                                angle:null, power:null};
   });
+  if (copy.simulGungnir)
+    ["black", "white"].forEach(function(c){
+      var g = copy.simulGungnir[c];
+      if (g) copy.simulGungnir[c] = {
+        stoneId:g.stoneId, angle:null, power:null,
+        declaredAt:g.declaredAt, flags:{}};
+    });
   copy.abekobeOn = {black:false, white:false};
   /* the love switch is the holder's secret too: the travelling
      copy carries only the round-start default, which reveals
@@ -27768,7 +28811,8 @@ function cleanUndoSnap(raw){
     snap.sukunaSeed[c] = raw.sukunaSeed
       ? (raw.sukunaSeed[c] >>> 0) : 0;
     snap.shotsTaken[c] =
-      Math.max(0, Math.min(TURN_LIMIT, raw.shotsTaken[c] | 0));
+      Math.max(0, Math.min(SIMUL_LIMIT + TURN_LIMIT,
+                           raw.shotsTaken[c] | 0));
   });
   if (FIELD_SHAPES.indexOf(raw.fieldShape) >= 0 ||
       raw.fieldShape === "square")
@@ -27888,6 +28932,36 @@ function cleanUndoSnap(raw){
   snap.lastShooter = (raw.lastShooter === "black" ||
                       raw.lastShooter === "white")
     ? raw.lastShooter : null;
+  snap.simulCount = (typeof raw.simulCount === "number" &&
+                     isFinite(raw.simulCount))
+    ? Math.max(0, Math.min(SIMUL_LIMIT, raw.simulCount | 0))
+    : null;
+  snap.simulDaiske = {black:0, white:0};
+  snap.simulGuards = {black:0, white:0};
+  ["black", "white"].forEach(function(c){
+    if (raw.simulDaiske)
+      snap.simulDaiske[c] =
+        Math.max(0, Math.min(2, raw.simulDaiske[c] | 0));
+    if (raw.simulGuards)
+      snap.simulGuards[c] =
+        Math.max(0, Math.min(SIMUL_LIMIT + 1,
+                             raw.simulGuards[c] | 0));
+  });
+  snap.simulGungnir = {black:null, white:null};
+  ["black", "white"].forEach(function(c){
+    var g = raw.simulGungnir && raw.simulGungnir[c];
+    if (g && stoneById(g.stoneId))
+      snap.simulGungnir[c] = {
+        stoneId:g.stoneId,
+        angle:(typeof g.angle === "number" && isFinite(g.angle))
+          ? g.angle : null,
+        power:(typeof g.power === "number" && isFinite(g.power))
+          ? Math.max(0.12, Math.min(1, g.power)) : null,
+        declaredAt:Math.max(0, Math.min(SIMUL_LIMIT,
+                                        g.declaredAt | 0)),
+        flags:(g.flags && typeof g.flags === "object")
+          ? g.flags : {}};
+  });
   return snap;
 }
 /* a secret-stripped snapshot must not erase what this terminal
@@ -27933,9 +29007,28 @@ function preserveUndoCharge(snap, keyColor){
     });
     if (local) snap.gungnirCharge[c] = undoDeep(local);
   });
+  if (snap.simulGungnir)
+    ["black", "white"].forEach(function(c){
+      var g = snap.simulGungnir[c];
+      if (!g || typeof g.angle === "number") return;
+      ["black", "white"].forEach(function(k){
+        var old = undoSnap[k] && undoSnap[k].simulGungnir &&
+                  undoSnap[k].simulGungnir[c];
+        if (old && old.stoneId === g.stoneId &&
+            typeof old.angle === "number")
+          snap.simulGungnir[c] = undoDeep(old);
+      });
+    });
   return snap;
 }
 function canCtrlZ(color){
+  if (simulMode && simul){
+    var ssnap = undoSnap[color] || undoSnap[other(color)];
+    return !!(ssnap && ssnap.round === roundNum &&
+              typeof ssnap.simulCount === "number" &&
+              simul.count > ssnap.simulCount &&
+              simul.state === "aim");
+  }
   var snap = undoSnap[other(color)];
   return !!(snap && snap.round === roundNum &&
             shotsTaken[other(color)] > snap.shotsTaken[other(color)]);
@@ -28089,6 +29182,17 @@ function applyUndoSnapshot(snap, color){
   });
   daiskeState = snap.daiskeState
     ? undoDeep(snap.daiskeState) : {black:null, white:null};
+  if (simulMode && simul && typeof snap.simulCount === "number"){
+    simul.count = snap.simulCount;
+    if (snap.simulDaiske)
+      simul.daiske = {black:snap.simulDaiske.black | 0,
+                      white:snap.simulDaiske.white | 0};
+    if (snap.simulGuards)
+      simul.guards = {black:snap.simulGuards.black | 0,
+                      white:snap.simulGuards.white | 0};
+    if (snap.simulGungnir)
+      simul.gungnir = undoDeep(snap.simulGungnir);
+  }
   lastCtrlZMark = {round:roundNum, total:totalShots(),
                    black:shotsTaken.black, white:shotsTaken.white,
                    color:color};
@@ -28153,7 +29257,10 @@ function activateCtrlZ(color, send){
   if (kakiSealed[color]) return false; // sealed: the keys won't press
   if (skillUsesLeft(color, "ctrlz") <= 0) return false;
   if (!canCtrlZ(color)) return false;
-  var snap = preserveUndoCharge(undoSnap[other(color)], other(color));
+  var snap = preserveUndoCharge(
+    simulMode && simul ? (undoSnap[color] || undoSnap[other(color)])
+                       : undoSnap[other(color)],
+    other(color));
   var moves = stones.map(function(s){
     var ms = null;
     snap.stones.forEach(function(x){ if (x.id === s.id) ms = x; });
@@ -28225,6 +29332,15 @@ function finishCtrlZ(){
   ctrlzFx = null;
   if (!fx) return;
   applyUndoSnapshot(fx.snap, fx.color);
+  if (simulMode && simul){
+    if (mode === "host" && conn && conn.open)
+      sendHostState({ctrlz:{color:fx.color, round:roundNum,
+                            black:shotsTaken.black,
+                            white:shotsTaken.white}});
+    pendingState = null;
+    startSimulAim(); // the rewound launch is aimed again
+    return;
+  }
   turn = fx.color; // the turn does not end: flick as normal now
   phase = "aim";
   /* no veil countdown and no sleeping turn spent yet — those
@@ -28993,6 +30109,17 @@ function explodeCar(){
    Returns true when handled (or stale), false when it arrived a
    moment early and should wait for the current shot to settle. */
 function applyRemoteSkillAction(msg, sender){
+  if (simulMode && simul && simul.state === "aim" &&
+      phase === "aim" && turn !== sender){
+    var savedTurn = turn;
+    turn = sender;
+    var handled = applyRemoteSkillAction(msg, sender);
+    if (phase === "aim" && simul && simul.state === "aim")
+      turn = simulLocalColor();
+    else if (turn === sender && phase !== "aim")
+      turn = savedTurn === sender ? simulLocalColor() : savedTurn;
+    return handled;
+  }
   if (msg.round !== undefined && msg.round !== roundNum) return true;
   if (typeof msg.shots === "number" && shotsTaken[sender] !== msg.shots)
     return true; // the settled state already covers this action
@@ -29688,6 +30815,7 @@ function cpuPickSkill(offers){
   return best;
 }
 function cpuRensei(){
+  if (simulMode) return false;
   var mine = ownSelectable("white");
   if (mine.length < 2) return false;
   var foes = stones.filter(function(s){ return s.color === "black" && s.alive; });
@@ -29708,6 +30836,7 @@ function cpuRensei(){
   return true;
 }
 function cpuHammer(){
+  if (simulMode) return false;
   var mine = ownSelectable("white");
   var foes = stones.filter(function(st){ return st.color === "black" && st.alive; });
   if (mine.length < 2 || !foes.length) return false;
@@ -29841,6 +30970,7 @@ function cpuWildPlan(){
   return best;
 }
 function cpuWild(plan){
+  if (simulMode) return false;
   if (!plan) return false;
   plan.car.carStyle = plan.style || randomCarStyle();
   if (telepathyActive("black")){
@@ -31604,6 +32734,9 @@ canvas.addEventListener("pointerdown", function(e){
     return;
   }
   if (!myTurn()) return;
+  if (simulMode && simul && simulForcedPass(turn)) return;
+  var relock = (aiming && aiming.locked) ? aiming : null;
+  if (relock) aiming = null; // pull again to decide the aim over
   if (aiming && !aiming.cpu && e.pointerId !== aiming.pointerId){
     aiming = null; // abandoned pull: let go of it and choose again
     updateSkillBar();
@@ -31622,7 +32755,10 @@ canvas.addEventListener("pointerdown", function(e){
     var d = Math.hypot(s.x - p.x, s.y - p.y);
     if (d < bd){ bd = d; best = s; }
   });
-  if (!best || bd > grabRadius(best)) return;
+  if (!best || bd > grabRadius(best)){
+    if (relock) aiming = relock;
+    return;
+  }
   aiming = {stone:best, sx:p.x, sy:p.y, cx:p.x, cy:p.y,
             bonus:0, clientX:e.clientX, clientY:e.clientY, maxBuzzed:false,
             pointerId:e.pointerId};
@@ -31717,8 +32853,36 @@ function endAim(e, fireIt){
     updateStatus();
     return;
   }
-  if (!fireIt || len < CANCEL_PULL || !myTurn()) return;
+  if (!fireIt || len < CANCEL_PULL || !myTurn()){
+    if (simulMode && simul && simul.locked &&
+        stone.color === simulLocalColor()){
+      /* a cancelled re-pull keeps the earlier decided aim */
+      var keep = stoneById(simul.locked.stoneId);
+      if (keep) aiming = {stone:keep, sx:keep.x, sy:keep.y,
+        cx:keep.x - simul.locked.vx / 6,
+        cy:keep.y - simul.locked.vy / 6,
+        bonus:0, locked:true, pointerId:-1};
+    }
+    updateStatus();
+    return;
+  }
   var ang = Math.atan2(dy, dx);
+  if (simulMode && simul){
+    /* 同時発射: letting go decides the aim; the stone flies
+       only when both sides are ready and the countdown ends */
+    retargetArmedStone(stone.color, stone);
+    var lockSpeed = pullSpeed(eff, stone.color, stone);
+    simul.locked = {stoneId:stone.id,
+      vx:Math.cos(ang) * lockSpeed,
+      vy:Math.sin(ang) * lockSpeed};
+    aiming = {stone:stone, sx:stone.x, sy:stone.y,
+              cx:stone.x - Math.cos(ang) * eff,
+              cy:stone.y - Math.sin(ang) * eff,
+              bonus:0, locked:true, pointerId:-1};
+    clack(0.7);
+    updateStatus();
+    return;
+  }
   /* 重ねがけ: whichever stone was flicked, the whole armed
      stack rides it and fires together */
   retargetArmedStone(stone.color, stone);
@@ -32204,6 +33368,7 @@ function updateStatus(){
   document.body.classList.toggle("menuMode", inMenu);
   document.body.classList.toggle("playing", !inMenu);
   document.body.classList.toggle("trial", !!trialSkill && !inMenu);
+  document.body.classList.toggle("simulMode", !!simulMode && !inMenu);
   if (updateStatus._menu !== inMenu){ updateStatus._menu = inMenu; resize(); }
   $("blackWho").textContent = whoLabel("black");
   $("whiteWho").textContent = whoLabel("white");
@@ -32215,8 +33380,10 @@ function updateStatus(){
   $("whitePips").innerHTML = trialSkill ? "" : pipsHtml("white");
   /* shots left, once in the centre: the sides keep their width
      for the players' names */
-  $("remainText").textContent =
-    inMenu ? "" : "残り" + remainingTurns() + "手";
+  $("remainText").textContent = inMenu ? ""
+    : simulMode && simul
+      ? "同時発射 残り" + remainingTurns() + "回"
+      : "残り" + remainingTurns() + "手";
   var activeColor = phase === "drive" && drive ? drive.color
     : phase === "hammer" && hammer ? hammer.color
     : phase === "rope"
@@ -32293,6 +33460,12 @@ function updateStatus(){
            mine ? "ラウンド敗北…" :
            displayName(winner) + "のラウンド勝利！";
     }
+    else if (simulMode && simul && simul.state === "countdown")
+      tt = "同時発射！";
+    else if (simulMode && simul && phase === "aim")
+      tt = "同時発射 " +
+        Math.min(simul.count + 1, SIMUL_LIMIT) + "/" +
+        SIMUL_LIMIT + "回目";
     else if (phase === "moving" || phase === "sync") tt = "石が動いています…";
     else if (renseiState && renseiState.color === turn)
       tt = displayName(turn) + "の番・あと" + renseiState.shotsLeft + "回";
@@ -32302,6 +33475,7 @@ function updateStatus(){
   $("roundText").textContent = round;
   $("turnText").textContent = tt;
   updateSkillBar();
+  updateSimulBar();
 }
 function hideAllOverlays(){
   ["menuOverlay","roomOverlay","connectOverlay","resultOverlay","pauseOverlay","draftOverlay"]
@@ -32322,6 +33496,7 @@ document.querySelectorAll("[data-goto]").forEach(function(b){
 function resetGameView(){
   roundEpoch++; // delayed CPU actions from the finished game are stale
   mode = "menu"; myColor = null; phase = "aim";
+  simulMode = false; stopSimulTimers(); simul = null;
   trialSkill = null; trialSkills = [];
   stopDraftSync();
   pendingSkillPicks = {}; pendingRematch = null; pendingState = null;
@@ -32528,6 +33703,10 @@ function hostRelayGame(fromId, msg){
     var isSpec = m.seat === "spec";
     if (!isPlayer && !isSpec) return; // standing members stay in the lobby
     if (msg.type === "telepathyAim" && !isPlayer) return; // holder's secret
+    /* 同時発射: the guest's secret plan is for the black seat
+       (the launch host) alone — spectators and the white seat
+       never see a plan before the confirmed launch */
+    if (msg.type === "simulReady" && m.seat !== "black") return;
     var out = msg;
     if (isSpec && msg.type === "gungnirNotice" &&
         (msg.charge || msg.telepathyCharge)){
@@ -32634,6 +33813,39 @@ function handleGameMessage(msg, fromSeat, fromName){
   }
   else if (msg.type === "telepathyAim"){
     if (senderColor) applyTelepathyAim(msg, senderColor);
+  }
+  else if (msg.type === "simulReady"){
+    /* only the black seat collects plans */
+    if (mode === "host" && senderColor === "white" &&
+        msg.round === roundNum && simul &&
+        msg.count === simul.count)
+      simulApplyReady("white", msg.plan);
+  }
+  else if (msg.type === "simulReadyState"){
+    if (simulMode && simul && msg.round === roundNum &&
+        msg.count === simul.count &&
+        (msg.color === "black" || msg.color === "white")){
+      simul.ready[msg.color] = !!msg.ready;
+      updateStatus();
+    }
+  }
+  else if (msg.type === "simulLaunch"){
+    /* both plans are public only in this confirmed launch */
+    if (!simulMode || !simul || msg.round !== roundNum) return;
+    if (simul.state === "countdown" ||
+        simul.state === "moving") return;
+    simul.count = Math.max(0, Math.min(SIMUL_LIMIT,
+                                       msg.count | 0));
+    simul.plans = {
+      black:cleanSimulPlan(msg.plans && msg.plans.black, "black"),
+      white:cleanSimulPlan(msg.plans && msg.plans.white, "white")};
+    simul.ready = {black:true, white:true};
+    simul.locked = null;
+    stopSimulTimers();
+    simul.state = "countdown";
+    aiming = null; skillSelect = null;
+    simulCountdown(3);
+    updateStatus();
   }
   else if (msg.type === "shot"){
     if (!senderColor) return;
@@ -32750,7 +33962,8 @@ function handleGameMessage(msg, fromSeat, fromName){
         }
       }
     } else if (msg.roundNum === roundNum && msg.shotsTaken &&
-        (msg.shotsTaken.black | 0) + (msg.shotsTaken.white | 0) < totalShots())
+        (msg.shotsTaken.black | 0) + (msg.shotsTaken.white | 0) < totalShots() &&
+        !(msg.simul && simul && msg.simul.count > simul.count))
       return;
     if (phase === "over" && msg.winner && winner === msg.winner) return;
     if (phase === "sync" || phase === "aim" || phase === "over" ||
@@ -32766,7 +33979,9 @@ function handleGameMessage(msg, fromSeat, fromName){
       if (phase === "over"){
         if (fromRound !== null && fromRound !== roundNum) return;
         startGame("spectator", null, msg.startTurn,
-                  msg.newMatch ? {keepProfiles:true} : {keepScore:true});
+                  msg.newMatch
+                    ? {keepProfiles:true, simul:!!msg.simul}
+                    : {keepScore:true, simul:!!msg.simul});
       } else if (phase !== "draft"){
         pendingRematch = {newMatch:!!msg.newMatch, startTurn:msg.startTurn};
       }
@@ -32775,9 +33990,11 @@ function handleGameMessage(msg, fromSeat, fromName){
     if (phase === "over"){
       if (fromRound !== null && fromRound !== roundNum) return; // stale
       if (msg.newMatch){
-        startGame(mode, myColor, msg.startTurn, {keepProfiles:true});
+        startGame(mode, myColor, msg.startTurn,
+                  {keepProfiles:true, simul:!!msg.simul});
       } else {
-        startGame(mode, myColor, msg.startTurn, {keepScore:true});
+        startGame(mode, myColor, msg.startTurn,
+                  {keepScore:true, simul:!!msg.simul});
       }
     } else if (phase !== "draft" &&
                (fromRound !== null ? fromRound === roundNum
@@ -32864,7 +34081,7 @@ function applySpectatorPick(color, skillId, round){
 /* ---- room state sync ---- */
 function roomStatePayload(){
   return {phase:room.phase, matchBlack:room.matchBlack,
-          matchWhite:room.matchWhite,
+          matchWhite:room.matchWhite, simul:!!room.simul,
           members:room.members.map(function(m){
             return {id:m.id, profile:m.profile, seat:m.seat,
                     ready:!!m.ready, host:!!m.host};
@@ -32887,6 +34104,7 @@ function applyRoomState(state, notice){
   room.phase = state.phase === "playing" ? "playing" : "lobby";
   room.matchBlack = state.matchBlack || null;
   room.matchWhite = state.matchWhite || null;
+  room.simul = !!state.simul;
   room.members = state.members.slice(0, 24).map(function(m){
     return {id:String(m.id), profile:cleanProfile(m.profile),
             seat:(m.seat === "black" || m.seat === "white" ||
@@ -32985,6 +34203,24 @@ function renderRoom(){
   specBtn.textContent = mySeat === "spec" ? "観戦席を立つ" : "観戦席に座る";
   specBtn.disabled = playing && (mySeat === "black" || mySeat === "white");
   $("btnWatch").hidden = !(playing && mySeat === "spec" && mode === "menu");
+  var modeNormal = $("roomModeNormal"),
+      modeSimul = $("roomModeSimul");
+  if (modeNormal && modeSimul){
+    modeNormal.classList.toggle("active", !room.simul);
+    modeSimul.classList.toggle("active", !!room.simul);
+    modeNormal.setAttribute("aria-pressed",
+      room.simul ? "false" : "true");
+    modeSimul.setAttribute("aria-pressed",
+      room.simul ? "true" : "false");
+    var canPick = room.isHost && !playing;
+    modeNormal.disabled = !canPick;
+    modeSimul.disabled = !canPick;
+    $("roomModeNote").textContent = room.simul
+      ? "同時発射モード：30秒で狙いを決めて、カウントダウンで両者同時に発射（10回まで）。"
+      : "通常モード：ターン交代で交互に弾く。";
+    if (!room.isHost)
+      $("roomModeNote").textContent += "モードはホストが決めるよ。";
+  }
   $("roomNotice").textContent = roomNoticeText || "";
   var leave = $("btnLeaveRoom");
   if (roomClosing){
@@ -33046,7 +34282,8 @@ function checkStartMatch(){
   Object.keys(roomConns).forEach(function(id){
     var c = roomConns[id];
     if (c && c.open){
-      try{ c.send({type:"roomStart", profiles:profs}); }catch(e){}
+      try{ c.send({type:"roomStart", profiles:profs,
+                   simul:!!room.simul}); }catch(e){}
     }
   });
   broadcastRoomState("対戦開始！");
@@ -33056,9 +34293,10 @@ function enterMatch(profs){
   var me = myMember();
   if (!me) return;
   specPendingPicks = {black:null, white:null};
-  if (me.seat === "black") startGame("host", "black", "black", {profiles:profs});
-  else if (me.seat === "white") startGame("guest", "white", "black", {profiles:profs});
-  else if (me.seat === "spec") startGame("spectator", null, "black", {profiles:profs});
+  var simulOpt = !!(room && room.simul);
+  if (me.seat === "black") startGame("host", "black", "black", {profiles:profs, simul:simulOpt});
+  else if (me.seat === "white") startGame("guest", "white", "black", {profiles:profs, simul:simulOpt});
+  else if (me.seat === "spec") startGame("spectator", null, "black", {profiles:profs, simul:simulOpt});
   else renderRoom(); // standing: stay in the lobby while they play
   updateRoomBadge();
 }
@@ -33208,6 +34446,7 @@ function enterSpectatorSnapshot(snap){
       !snap || !snap.state) return;
   roundEpoch++;
   trialSkill = null; trialSkills = [];
+  simulMode = !!(snap.state && snap.state.simul);
   mode = "spectator"; myColor = null;
   profiles.black = cleanProfile(snap.profiles && snap.profiles.black);
   profiles.white = cleanProfile(snap.profiles && snap.profiles.white);
@@ -33282,7 +34521,7 @@ function createRoom(pass){
   room = {isHost:true, myId:"host", phase:"lobby",
           members:[{id:"host", profile:cleanProfile(myProfile),
                     seat:null, ready:false, host:true}],
-          matchBlack:null, matchWhite:null};
+          matchBlack:null, matchWhite:null, simul:menuSimul};
   refreshConnShim();
   roomNoticeText = "部屋を作りました。席に座って、フレンドを待とう。";
   hideAllOverlays();
@@ -33323,7 +34562,7 @@ function joinRoom(pass){
   teardownPeer();
   var epoch = roomEpoch;
   room = {isHost:false, myId:null, phase:"lobby", members:[],
-          matchBlack:null, matchWhite:null};
+          matchBlack:null, matchWhite:null, simul:false};
   refreshConnShim();
   hideAllOverlays();
   $("connectOverlay").hidden = false;
@@ -33467,6 +34706,7 @@ function bindHostConn(c, epoch){
     else if (msg.type === "roomState") applyRoomState(msg.state, msg.notice);
     else if (msg.type === "roomStart"){
       room.phase = "playing";
+      room.simul = !!msg.simul;
       enterMatch(msg.profiles);
     }
     else if (msg.type === "roomGame")
@@ -33508,7 +34748,51 @@ $("passInput").addEventListener("input", function(){
   saveSettings();
 });
 $("btnLocal").addEventListener("click", function(){ audio(); startGame("local", null, "black"); });
-$("btnCpu").addEventListener("click", function(){ audio(); startGame("cpu", "black", "black"); });
+$("btnCpu").addEventListener("click", function(){
+  audio(); startGame("cpu", "black", "black", {simul:menuSimul});
+});
+/* 同時発射モード selection: CPU and online only — the same-device
+   2P button greys out while it is chosen */
+function renderMenuMode(){
+  $("segModeNormal").classList.toggle("active", !menuSimul);
+  $("segModeSimul").classList.toggle("active", menuSimul);
+  $("segModeNormal").setAttribute("aria-pressed",
+    menuSimul ? "false" : "true");
+  $("segModeSimul").setAttribute("aria-pressed",
+    menuSimul ? "true" : "false");
+  $("btnLocal").disabled = menuSimul;
+  $("btnLocal").textContent = menuSimul
+    ? "同じ端末で2人対戦（同時発射では選べない）"
+    : "同じ端末で2人対戦";
+  $("modeNote").textContent = menuSimul
+    ? "30秒で狙いを決めて「発射準備OK」。カウントダウンで両者同時に発射、10回まで。CPU戦とオンライン戦（部屋ではホストが決める）で遊べる。"
+    : "ターン交代で交互に弾くいつもの対戦。";
+}
+$("segModeNormal").addEventListener("click", function(){
+  audio(); menuSimul = false; renderMenuMode();
+});
+$("segModeSimul").addEventListener("click", function(){
+  audio(); menuSimul = true; renderMenuMode();
+});
+renderMenuMode();
+$("btnSimulReady").addEventListener("click", function(){
+  audio(); simulLocalReady();
+});
+/* room lobby: only the host picks the mode, before the match */
+function pickRoomMode(simulPick){
+  audio();
+  if (!room || !room.isHost || room.phase === "playing") return;
+  room.simul = !!simulPick;
+  broadcastRoomState(simulPick
+    ? "同時発射モードになりました。"
+    : "通常モードになりました。");
+}
+$("roomModeNormal").addEventListener("click", function(){
+  pickRoomMode(false);
+});
+$("roomModeSimul").addEventListener("click", function(){
+  pickRoomMode(true);
+});
 /* trial skill names for the result screen, duplicates folded
    into a ×n suffix: 「A×2・B」 */
 function trialSkillNames(){
@@ -33751,8 +35035,9 @@ $("btnRematch").addEventListener("click", function(){
       var nextRound = other(startTurn);
       if (conn && conn.open)
         conn.send({type:"rematch", startTurn:nextRound, newMatch:false,
-                   fromRound:roundNum});
-      startGame(mode, myColor, nextRound, {keepScore:true});
+                   fromRound:roundNum, simul:simulMode});
+      startGame(mode, myColor, nextRound,
+                {keepScore:true, simul:simulMode});
     }
     return;
   }
@@ -33760,9 +35045,11 @@ $("btnRematch").addEventListener("click", function(){
   var newMatch = !!matchWinnerColor(); // match decided: reset score and skills
   if (isOnline() && conn && conn.open)
     conn.send({type:"rematch", startTurn:next, newMatch:newMatch,
-               fromRound:roundNum});
-  if (newMatch) startGame(mode, myColor, next, {keepProfiles:true});
-  else startGame(mode, myColor, next, {keepScore:true});
+               fromRound:roundNum, simul:simulMode});
+  if (newMatch) startGame(mode, myColor, next,
+                          {keepProfiles:true, simul:simulMode});
+  else startGame(mode, myColor, next,
+                 {keepScore:true, simul:simulMode});
 });
 /* in-game menu: opening and closing it never touches the connection.
    Only the confirmed quit (quitMatch) sends "bye" and disconnects. */
