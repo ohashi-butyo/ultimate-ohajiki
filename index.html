@@ -4084,6 +4084,7 @@ var showtimeGuard = null; // SHOW TIME: {color} bat waiting for the next opponen
 var chipi = null;       // Chipi Chapa: {color, stoneId, cx, cy, amp, t, flying, follow, vx, vy}
 var chipiFx = [];       // Chipi Chapa note / blow pops {x, y, t0, text}
 var nonomuraArmed = null; // 野々村竜太郎: {color} armed, next flick wails
+var kakiArmed = null;    // カキフライ: {color} armed, next flick fries what it strikes
 var nonomuraShot = null;  // 野々村竜太郎 live wail: {stoneId, color, trailId}
 var nonomuraTrails = [];  // tear trails for the round {id, color, pts:[{x,y}]}
 var nonomuraTrailSeq = 0;
@@ -6705,8 +6706,8 @@ function updateOdm(dt){
       break; // new heading: judge the next pass from here
     }
     if (stone.kakiPower){
-      /* a blessed flyer fries the first enemy it slashes, exactly
-         as a blessed flick would; after that the swords pass
+      /* an armed flyer fries the first enemy it slashes, exactly
+         as an armed flick would; after that the swords pass
          through the fried stone like any other */
       stone.kakiPower = false;
       o.kaki = true;
@@ -10731,7 +10732,7 @@ function resetStones(){
   showtimeArmed = null; showtimeGuard = null;
   senpaiFx = [];
   chipi = null; chipiFx = [];
-  nonomuraArmed = null; nonomuraShot = null;
+  nonomuraArmed = null; nonomuraShot = null; kakiArmed = null;
   nonomuraTrails = []; nonomuraFx = [];
   demeFx = null; cpuDemePreview = null;
   kaguyaFx = null; benFx = null; fieldShape = "square";
@@ -12620,7 +12621,6 @@ function drawStone(s, t){
      skillSelect.skillId === "deme"
        ? s.color !== turn : s.color === turn) &&
     !s.kaki && s.id !== skillSelect.firstId &&
-    !(skillSelect.skillId === "kaki" && s.kakiPower) &&
     !(skillSelect.skillId === "atfield" && s.atfield) &&
     !(skillSelect.skillId === "godhand" && s.godHand) &&
     !(skillSelect.skillId === "naru" && (s.naruCandidate || s.promoted)) &&
@@ -17233,11 +17233,11 @@ function stepPhysics(dt){
         }
         var hitMag = Math.min(1, Math.abs(vn) / 620);
         clack(Math.pow(hitMag, 0.75), Math.min(1, Math.abs(vn) / 900));
-        /* カキフライ: a blessed stone that strikes an enemy fries it.
+        /* カキフライ: an armed flick that strikes an enemy fries it.
            The enemy keeps standing this move (kakiShield) but loses
            every skill benefit for the rest of the round. Only a stone
            actually moving into the enemy counts, so ramming the
-           blessed stone does not fry the rammer. A deployed
+           armed stone does not fry the rammer. A deployed
            ATフィールド refuses the contact entirely: no fry. */
         var kakiSrc = null, kakiDst = null;
         /* a returning stone striking an enemy fries it as usual,
@@ -17795,6 +17795,24 @@ function fire(stone, vx, vy, fromRemote, opts){
     skillUses[stone.color].nonomura++;
     startNonomuraShot(stone);
   }
+  /* カキフライ: armed before the flick, spent by it — the flicked
+     stone fries the first enemy it strikes (sealed for the round,
+     but it cannot fall on that move). A miss spends it with the
+     turn; like the old blessing, a sealed side may still fry,
+     and a fried stone cannot carry it. */
+  var kakiFired = !!((opts.kaki ||
+      (kakiArmed && kakiArmed.color === stone.color)) &&
+    !stone.kaki &&
+    hasSkill(stone.color, "kaki") &&
+    skillUsesLeft(stone.color, "kaki") > 0 &&
+    Math.hypot(vx, vy) > 0);
+  if (kakiArmed && kakiArmed.color === stone.color) kakiArmed = null;
+  if (kakiFired){
+    skillUses[stone.color].kaki++;
+    stone.kakiPower = true;
+    kakiFx.push({x:stone.x, y:stone.y, t0:performance.now()});
+    if (kakiFx.length > 6) kakiFx.shift();
+  }
   abekobePairs = {}; // a new shot: fresh contact episodes
   deathShot = null; spearGuard = null;
   if (chainFired){
@@ -18011,7 +18029,7 @@ function fire(stone, vx, vy, fromRemote, opts){
                chain:chainFired, slow:slowFired,
                sengiri:sengiriFired, ryoko:ryokoFired,
                showtime:showtimeFired,
-               nonomura:nonomuraFired,
+               nonomura:nonomuraFired, kaki:kakiFired,
                chipiT:chipi ? chipi.t : null,
                death:deathShot ? deathShot.targetId : null,
                love:loveShot ? {x:loveShot.x, y:loveShot.y} : null});
@@ -18108,7 +18126,7 @@ function cleanSimulPlan(raw, color){
   var flags = {};
   if (raw.flags && typeof raw.flags === "object")
     ["burst","odm","chain","slow","conan","sengiri","ryoko",
-     "showtime","nonomura","gungnir"].forEach(function(k){
+     "showtime","nonomura","kaki","gungnir"].forEach(function(k){
       if (raw.flags[k]) flags[k] = true;
     });
   if (typeof raw.flags === "object" && raw.flags &&
@@ -18367,6 +18385,7 @@ function simulLaunchBoth(){
           ryoko:!!(plan.flags && plan.flags.ryoko),
           showtime:!!(plan.flags && plan.flags.showtime),
           nonomura:!!(plan.flags && plan.flags.nonomura),
+          kaki:!!(plan.flags && plan.flags.kaki),
           death:!!(plan.flags && plan.flags.death),
           deathTargetId:deathId});
     if (pendingBurst && !savedBurst) savedBurst = pendingBurst;
@@ -18409,6 +18428,7 @@ function finishSimulLaunch(){
   batSwings = []; batPending = null;
   stones.forEach(function(s){
     s.airT = 0; s.batLaunch = null; s.kakiShield = false;
+    s.kakiPower = false; // カキフライ: a miss spends it with the launch
     s.comboDoomed = false;
   });
   comboShot = null;
@@ -18870,7 +18890,7 @@ function resolveTenhou(color){
   chainArmed = null; slowArmed = null; chainShot = null;
   deathArmed = null; deathShot = null; spearGuard = null; abekobePairs = {};
   conanArmed = null; conanNeedle = null;
-  chipi = null; nonomuraArmed = null; nonomuraShot = null;
+  chipi = null; nonomuraArmed = null; nonomuraShot = null; kakiArmed = null;
   sukunaPendingShrine = null; shrineFx = null;
   telepathyRemoteAim = null; cpuWildPreview = null;
   $("draftOverlay").hidden = true;
@@ -18899,7 +18919,7 @@ function resolveDoubleTenhou(){
   chainArmed = null; slowArmed = null; chainShot = null;
   deathArmed = null; deathShot = null; spearGuard = null; abekobePairs = {};
   conanArmed = null; conanNeedle = null;
-  chipi = null; nonomuraArmed = null; nonomuraShot = null;
+  chipi = null; nonomuraArmed = null; nonomuraShot = null; kakiArmed = null;
   sukunaPendingShrine = null; shrineFx = null;
   telepathyRemoteAim = null; cpuWildPreview = null;
   $("draftOverlay").hidden = true;
@@ -18947,6 +18967,7 @@ function finishTurn(){
   stones.forEach(function(s){
     s.batLaunch = null; // the shot is over: bat credit does not carry over
     s.kakiShield = false; // fried shield was for that move
+    s.kakiPower = false; // カキフライ: a miss spends it with the turn
     s.comboDoomed = false; // a stone the rope or the fry saved is safe again
   });
   var b = aliveCount("black"), w = aliveCount("white");
@@ -19410,7 +19431,7 @@ function applyState(msg){
   nonomuraTrails.forEach(function(tr){
     if (tr.id > nonomuraTrailSeq) nonomuraTrailSeq = tr.id;
   });
-  nonomuraArmed = null; nonomuraShot = null;
+  nonomuraArmed = null; nonomuraShot = null; kakiArmed = null;
   /* a stone already standing in the tears does not gain a level
      for the sync itself: mark the entries it is inside */
   stones.forEach(function(st){
@@ -20602,10 +20623,12 @@ function showResult(){
 }
 
 /* ================= active skills =================
-   ハンマー投げ / 人体錬成 / カキフライ: fired from the board on your
+   ハンマー投げ / 人体錬成 and friends: fired from the board on your
    own turn instead of (or just before) the normal flick, once per
    round each. Stones are chosen by tapping, like tying the
-   100均の紐. Online, the choice is sent to the opponent and both
+   100均の紐; カキフライ arms like 野々村竜太郎 instead, and the
+   flicked stone fries what it strikes. Online, the choice (or the
+   armed flag on the shot) is sent to the opponent and both
    terminals apply the same thing; the host's settled state then
    confirms skill uses, fried stones and the double action. */
 var ACTIVE_SKILLS = ["hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "odm", "chain", "slowbeam", "boogie", "deme", "kaguya", "ben", "tobari", "deathgame", "sukuna", "godhand", "grass", "goemon", "conan", "fusion", "rook", "bishop", "donchan", "daiske", "reborn", "sengiri", "ryoko", "showtime", "chipi", "nonomura", "perfectcopy", "long3p", "ctrlz"]; // 狩りの祭典 is a one-round passive, never a button // あべこべ is a switch, not a once-per-round activation // バット / 龍の舞 / 酔拳 / HP / 土遁・土流壁 / 先輩 / あきらめたら… are passive; 伸縮自在の愛 is a switch like あべこべ
@@ -20624,7 +20647,7 @@ var skillBarSig = "";
    one again disarms only that skill. */
 var ARMED_SKILL_IDS = ["burst", "odm", "chain", "slowbeam",
   "deathgame", "conan", "sengiri", "ryoko", "showtime",
-  "nonomura"];
+  "nonomura", "kaki"];
 function getArmed(id){
   if (id === "burst") return burstArmed;
   if (id === "odm") return odmArmed;
@@ -20636,6 +20659,7 @@ function getArmed(id){
   if (id === "ryoko") return ryokoArmed;
   if (id === "showtime") return showtimeArmed;
   if (id === "nonomura") return nonomuraArmed;
+  if (id === "kaki") return kakiArmed;
   if (id === "gungnir") return gungnirArmed;
   return null;
 }
@@ -20650,6 +20674,7 @@ function setArmed(id, val){
   else if (id === "ryoko") ryokoArmed = val;
   else if (id === "showtime") showtimeArmed = val;
   else if (id === "nonomura") nonomuraArmed = val;
+  else if (id === "kaki") kakiArmed = val;
   else if (id === "gungnir") gungnirArmed = val;
 }
 function isArmed(id, color){
@@ -20744,6 +20769,7 @@ function applyStackFlags(flags, color, stoneId){
   if (flags.ryoko) ryokoArmed = {color:color};
   if (flags.showtime) showtimeArmed = {color:color};
   if (flags.nonomura) nonomuraArmed = {color:color};
+  if (flags.kaki) kakiArmed = {color:color};
   if (flags.gungnir) gungnirArmed = {color:color};
   if (flags.chain) chainArmed = {color:color};
   if (flags.slow) slowArmed = {color:color, stoneId:stoneId};
@@ -20837,6 +20863,16 @@ function consumeArmedStack(stone, ux, uy, speed, opts){
     skillUses[color].nonomura++;
     startNonomuraShot(stone);
     flags.nonomura = true;
+  }
+  if (take("kaki", false)){
+    /* カキフライ: the launched stone fries the first enemy it
+       strikes; a miss spends it with the turn. Like the old
+       blessing, a sealed side may still fry. */
+    skillUses[color].kaki++;
+    stone.kakiPower = true;
+    kakiFx.push({x:stone.x, y:stone.y, t0:performance.now()});
+    if (kakiFx.length > 6) kakiFx.shift();
+    flags.kaki = true;
   }
   if (take("burst", false)){
     skillUses[color].burst++;
@@ -21155,7 +21191,10 @@ function availableActiveSkills(color){
     if (id === "hammer") return hammerPairExists(color);
     if (id === "rensei") return ownSelectable(color).length >= 2;
     if (id === "kaki")
-      return ownSelectable(color).some(function(s){ return !s.kakiPower; });
+      /* arm it, then flick: the stone fries the first enemy it
+         strikes. Like the old blessing, a sealed side may still
+         fry — sealing stops skill benefits, not the fry itself */
+      return ownSelectable(color).length >= 1;
     if (id === "wild") return ownSelectable(color).length >= 1;
     if (id === "burst")
       /* 滅びのバーストストリーム: only from behind — fewer stones
@@ -21392,6 +21431,10 @@ function guidanceTextInner(){
     var nnWho = mode === "local" ? displayName(nonomuraArmed.color) + "：" : "";
     return nnWho + "野々村竜太郎：弾いたコマが泣き喚いて涙の軌跡を残す！触れた敵はツルツル滑る";
   }
+  if (kakiArmed && kakiArmed.color === turn && !skillSelect){
+    var kkWho = mode === "local" ? displayName(kakiArmed.color) + "：" : "";
+    return kkWho + "カキフライ：弾いたコマが当たった相手をカキフライ化！相手はそのラウンド中スキル封印・その手では落ちない";
+  }
   if (nonomuraShot && phase === "moving")
     return "「この日本……世の中を変えたいッ！」";
   if (anzaiFx && performance.now() - anzaiFx.t0 < 2100)
@@ -21482,8 +21525,6 @@ function guidanceTextInner(){
       return who + (skillSelect.stage ? "回すコマをタップ" : "軸にするコマをタップ");
     if (skillSelect.skillId === "rensei")
       return who + "2回行動するコマをタップ（生贄はランダム）";
-    if (skillSelect.skillId === "kaki")
-      return who + "能力を与えるコマをタップ";
     if (skillSelect.skillId === "atfield")
       return who + "ATフィールドを張るコマをタップ";
     if (skillSelect.skillId === "naru")
@@ -21948,7 +21989,7 @@ function updateSkillBar(){
          progress, so 立体機動装置を選んでいる最中に
          野々村竜太郎も構えられる */
       if (["burst", "chain", "sengiri", "ryoko", "showtime",
-           "nonomura"].indexOf(id) < 0)
+           "nonomura", "kaki"].indexOf(id) < 0)
         cancelSkillSelect();
       if (id === "burst"){
         /* no stone to choose: arm it, then the next flick beams */
@@ -21991,6 +22032,10 @@ function updateSkillBar(){
         showtimeArmed = {color:turn};
       } else if (id === "nonomura"){
         nonomuraArmed = {color:turn};
+      } else if (id === "kaki"){
+        /* no stone to choose: arm it, then whichever ally is
+           flicked this turn fries the first enemy it strikes */
+        kakiArmed = {color:turn};
       } else if (id === "perfectcopy"){
         /* the opponent's held skills open as mirrored cards */
         openCopyPick(turn);
@@ -22153,16 +22198,6 @@ function handleSkillTap(p){
     skillSelect.drawing = false;
     boom();
     updateStatus();
-    return;
-  }
-  if (id === "kaki"){
-    if (best.kakiPower){
-      skillSelect.hint = "もう能力があるよ";
-      tick(1, 620);
-      updateStatus();
-      return;
-    }
-    grantKaki(turn, best, true);
     return;
   }
   if (id === "atfield"){
@@ -22496,25 +22531,12 @@ function activateRensei(color, actor, sacrifice, send){
 }
 
 /* ---- カキフライ ----
-   Bless one ally; when it strikes an enemy, that enemy is fried:
-   no skill benefits for the rest of the round, but it cannot fall
-   on the move that fried it. */
-function grantKaki(color, stone, send){
-  if (!stone || !stone.alive || stone.color !== color) return false;
-  if (stone.kaki || stone.kakiPower) return false;
-  if (skillUsesLeft(color, "kaki") <= 0) return false;
-  skillUses[color].kaki++;
-  stone.kakiPower = true;
-  kakiFx.push({x:stone.x, y:stone.y, t0:performance.now()});
-  if (kakiFx.length > 6) kakiFx.shift();
-  skillSelect = null;
-  if (send && isOnline() && conn && conn.open)
-    conn.send({type:"kaki", round:roundNum, shots:shotsTaken[color],
-               stoneId:stone.id});
-  tick(1.4, 1560);
-  updateStatus();
-  return true;
-}
+   Armed like 野々村竜太郎 / Ryoko Hirosue, then the flicked stone
+   fries the first enemy it strikes: no skill benefits for the
+   rest of the round, but it cannot fall on the move that fried
+   it. The arming is consumed in fire() / consumeArmedStack(),
+   which set kakiPower on the launched stone; the fry itself
+   lands in the collision code (and the 立体機動装置 slash). */
 
 /* ---- ATフィールド ----
    Raise the barrier on one ally: the next time another stone
@@ -28341,7 +28363,8 @@ function firePendingShot(){
        {loveOrigin:ps.love, chain:!!ps.chain, slow:!!ps.slow,
         sengiri:!!ps.sengiri, ryoko:!!ps.ryoko,
         showtime:!!ps.showtime,
-        nonomura:!!ps.nonomura, chipiT:ps.chipiT,
+        nonomura:!!ps.nonomura, kaki:!!ps.kaki,
+        chipiT:ps.chipiT,
         death:!!ps.death, deathTargetId:ps.death});
   return true;
 }
@@ -29827,7 +29850,7 @@ function applyUndoSnapshot(snap, color){
   chipi = cleanChipi(snap.chipi);
   if (chipi) syncChipiStone();
   chipiFx = []; nonomuraFx = [];
-  nonomuraArmed = null; nonomuraShot = null;
+  nonomuraArmed = null; nonomuraShot = null; kakiArmed = null;
   stones.forEach(function(st){
     if (!nonomuraWetEligible(st)) return;
     st.wetInside = {};
@@ -30830,12 +30853,6 @@ function applyRemoteSkillAction(msg, sender){
                   deathTargetId:driveDeath,
                   odmVector:msg.stack && msg.stack.odmVector});
     }
-    return true;
-  }
-  if (msg.type === "kaki"){
-    if (phase !== "aim" || turn !== sender) return false;
-    var stone = stoneById(msg.stoneId);
-    if (stone) grantKaki(sender, stone, false);
     return true;
   }
   if (msg.type === "atfield"){
@@ -33302,15 +33319,15 @@ function cpuShot(){
              : 0.82 + Math.random() * 0.16}))
       return; // the declaration was the CPU's turn
   }
-  /* カキフライ: bless the shooter when the enemy's skills are worth
-     sealing (above all 100禁の術), not on a shot that would drop the
+  /* カキフライ: arm it when the enemy's skills are worth sealing
+     (above all 100禁の術), not on a shot that would drop the
      target anyway, since a freshly fried stone cannot fall */
-  if (!renseiState && !cpuComboTrade && !best.m.kaki && !best.m.kakiPower &&
+  if (!renseiState && !cpuComboTrade && !best.m.kaki &&
       availableActiveSkills("white").indexOf("kaki") >= 0 &&
       skills.black.length &&
       (hasSkill("black", "kin") ? Math.random() < 0.9
                                 : best.edgeDist > 170 && Math.random() < 0.65)){
-    grantKaki("white", best.m, false);
+    kakiArmed = {color:"white"};
   }
   /* ATフィールド: guard whichever of its stones stands closest to
      an edge, where one good hit would drop it */
@@ -34574,7 +34591,7 @@ function handleGameMessage(msg, fromSeat, fromName){
     }
   }
   else if (msg.type === "hammerStart" || msg.type === "hammerRelease" ||
-           msg.type === "rensei" || msg.type === "kaki" ||
+           msg.type === "rensei" ||
            msg.type === "atfield" || msg.type === "naru" ||
            msg.type === "chipi" ||
            msg.type === "godhand" ||
@@ -34669,7 +34686,8 @@ function handleGameMessage(msg, fromSeat, fromName){
            {loveOrigin:msg.love, chain:!!msg.chain, slow:!!msg.slow,
             sengiri:!!msg.sengiri, ryoko:!!msg.ryoko,
             showtime:!!msg.showtime,
-            nonomura:!!msg.nonomura, chipiT:msg.chipiT,
+            nonomura:!!msg.nonomura, kaki:!!msg.kaki,
+            chipiT:msg.chipiT,
             death:!!msg.death, deathTargetId:msg.death});
     }
   }
