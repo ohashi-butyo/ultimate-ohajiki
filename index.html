@@ -6727,29 +6727,11 @@ function updateOdm(dt){
       updateStatus();
       break; // new heading: judge the next pass from here
     }
-    if (stone.kakiPower){
-      /* an armed flyer fries the first enemy it slashes, exactly
-         as an armed flick would; after that the swords pass
-         through the fried stone like any other */
-      stone.kakiPower = false;
-      o.kaki = true;
-      markKakiSealed(o.color);
-      severChainsFor(o);
-      o.kakiShield = true;
-      o.kakiPower = false;
-      o.atfield = false;
-      o.godHand = false; // fried: the golden hand is stripped away
-      o.hp = null;
-      o.asleep = false; o.sleepTurns = 0;
-      o.naruCandidate = false;
-      o.promoted = false;
-      refreshStoneBody(o);
-      kakiFx.push({x:o.x, y:o.y, t0:now});
-      if (kakiFx.length > 6) kakiFx.shift();
-      tick(1.5, 660);
-    } else {
+    /* 重ねがけ: an armed flyer fries every enemy it slashes,
+       exactly as an armed flick would; after that the swords
+       pass through the fried stone like any other */
+    if (!fryStone(stone, o, true))
       hpHit(stone, o); // one heart per pass, first pass imposes + cracks
-    }
     if (o.alive){
       var massF = Math.sqrt(Math.max(0.15, Math.min(2, o.mass || 1)));
       var impulse = abekobeImpulse(o, stone.color,
@@ -7032,6 +7014,41 @@ function drawOdmGuide(s, ux, uy, t){
 var CHAIN_SPEED_MUL = 1.6;
 var CHAIN_REFLECTIONS = 6;   // wall ricochets, Ryoko Hirosue's count
 var CHAIN_REFLECT_REST = 0.96; // speed kept through each ricochet
+/* カキフライ化: the one fry every engine shares — an armed
+   stone (kakiPower) that strikes an enemy turns it into a
+   golden oval: skills sealed for the round, and it cannot
+   fall on this move (kakiShield). An ordinary flick spends
+   the power on the first enemy it strikes; the running
+   engines that meet stone after stone （涼子 / 立体機動装置 /
+   神千斬り / 鎖 / グングニル / ワイルド・スピード) pass
+   keepPower so every enemy they hit fries, not just the
+   first. The power still lapses with the turn either way. */
+function fryStone(src, dst, keepPower){
+  if (!src || !dst || !src.kakiPower || !dst.alive || dst.kaki ||
+      dst.color === src.color) return false;
+  if (!keepPower) src.kakiPower = false;
+  cancelLoveFor(dst); // fried: skill benefits gone, gum too
+  dst.kaki = true;
+  markKakiSealed(dst.color);
+  severChainsFor(dst);
+  clearChainShotFor(dst.id);
+  dst.kakiShield = true;
+  dst.kakiPower = false;
+  dst.atfield = false; // fried: the barrier is stripped away
+  dst.godHand = false; // and the golden hand with it
+  dst.hp = null;       // and so are any hearts: no effect reaches it
+  dst.asleep = false; dst.sleepTurns = 0; // fried awake
+  dst.wetLevel = 0; dst.wetInside = null;
+  if (isChipiDancer(dst)) chipi = null; // fried: no more dance
+  dst.naruCandidate = false; // and so is the promotion:
+  dst.promoted = false;      // a fried piece is no shogi piece
+  refreshStoneBody(dst);
+  kakiFx.push({x:dst.x, y:dst.y, t0:performance.now()});
+  if (kakiFx.length > 6) kakiFx.shift();
+  tick(1.5, 660);
+  updateStatus();
+  return true;
+}
 function markKakiSealed(color){
   if (color === "black" || color === "white"){
     var wasSealed = kakiSealed[color];
@@ -17304,8 +17321,19 @@ function stepPhysics(dt){
           }
           continue;
         }
+        /* 重ねがけ: every enemy the spear itself strikes
+           fries — the skewered one rides the shaft fried and
+           is caught at the edge by its kakiShield instead of
+           dropping; later contacts fry the same way. The
+           wind gust beside the path is no direct hit and
+           fries nobody. */
+        var gFriedNow = false;
+        if (vn < 0 && closing > 40 && !gOther.kaki){
+          var gCarrierF = spearStone();
+          if (gCarrierF) gFriedNow = fryStone(gCarrierF, gOther, true);
+        }
         if (vn < 0 && closing > 70 && !spear.victims.length &&
-            !gOther.kaki){
+            (!gOther.kaki || gFriedNow)){
           skewerStone(gOther);
           continue;
         }
@@ -17431,8 +17459,9 @@ function stepPhysics(dt){
          fried foes and a refusing barrier / frontal golden
          hand are ordinary collisions, and a foe ramming the
          chain stone is not pierced: the stone itself must be
-         the one moving through. No impulse, no HP heart, no
-         fry, no combo trade on a pierce. */
+         the one moving through. No impulse, no HP heart and
+         no combo trade on a pierce; a stacked カキフライ
+         fries every enemy pierced. */
       var pierceShot = chainShotFor(a) || chainShotFor(b);
       if (pierceShot && phase !== "love"){
         var pierceAtk = pierceShot.stoneId === a.id ? a : b;
@@ -17442,6 +17471,18 @@ function stepPhysics(dt){
                                            : (aWall || aGod);
           var pierceApproach = pierceAtk === a ? aApproach
                                                : bApproach;
+          /* 重ねがけ: an enemy this shot just pierced and
+             fried is passed through like the rest of the
+             pierce, not met as a fried wall — otherwise the
+             first fry would stop the chain stone dead */
+          if (pierceDef.alive && pierceDef.kaki &&
+              pierceDef.color !== pierceAtk.color &&
+              pierceShot.pierced &&
+              pierceShot.pierced.indexOf(pierceDef.id) >= 0){
+            delete hpPairs[pairKey];
+            delete abekobePairs[pairKey];
+            continue;
+          }
           if (pierceDef.alive &&
               pierceDef.color !== pierceAtk.color &&
               !pierceDef.kaki && !pierceWall &&
@@ -17457,11 +17498,17 @@ function stepPhysics(dt){
               !isChipiDancer(pierceDef) &&
               !(deathShot && deathShot.stoneId === pierceDef.id)){
             chainPierceStone(pierceAtk, pierceDef);
+            /* 重ねがけ: every enemy the chain stone pierces
+               fries (a fried stone drops out of its chain, so
+               the links only join the unfried) */
+            fryStone(pierceAtk, pierceDef, true);
             /* 同時発射, both sides chained and meeting head-on:
                each pierces the other */
             if (chainShotFor(pierceDef) &&
-                (pierceAtk === a ? bApproach : aApproach) > 40)
+                (pierceAtk === a ? bApproach : aApproach) > 40){
               chainPierceStone(pierceDef, pierceAtk);
+              fryStone(pierceDef, pierceAtk, true);
+            }
             delete hpPairs[pairKey];
             delete abekobePairs[pairKey];
             continue;
@@ -17591,29 +17638,9 @@ function stepPhysics(dt){
             !bLove && aApproach > 40){ kakiSrc = a; kakiDst = b; }
         else if (b.kakiPower && !bSpear && a.color !== b.color && !a.kaki && !aWall && !aGod &&
             !aLove && bApproach > 40){ kakiSrc = b; kakiDst = a; }
-        if (kakiSrc){
-          cancelLoveFor(kakiDst); // fried: skill benefits gone, gum too
-          kakiSrc.kakiPower = false;
-          kakiDst.kaki = true;
-          markKakiSealed(kakiDst.color);
-          severChainsFor(kakiDst);
-          clearChainShotFor(kakiDst.id);
-          kakiDst.kakiShield = true;
-          kakiDst.kakiPower = false;
-          kakiDst.atfield = false; // fried: the barrier is stripped away
-          kakiDst.godHand = false; // and the golden hand with it
-          kakiDst.hp = null;       // and so are any hearts: no effect reaches it
-          kakiDst.asleep = false; kakiDst.sleepTurns = 0; // fried awake
-        kakiDst.wetLevel = 0; kakiDst.wetInside = null;
-        if (isChipiDancer(kakiDst)) chipi = null; // fried: no more dance
-          kakiDst.naruCandidate = false; // and so is the promotion:
-          kakiDst.promoted = false;      // a fried piece is no shogi piece
-          refreshStoneBody(kakiDst);
-          kakiFx.push({x:kakiDst.x, y:kakiDst.y, t0:performance.now()});
-          if (kakiFx.length > 6) kakiFx.shift();
-          tick(1.5, 660);
-          updateStatus();
-        }
+        if (kakiSrc)
+          fryStone(kakiSrc, kakiDst,
+                   !!(kakiSrc.driving || isChainStone(kakiSrc)));
         /* 断捨離コンボ: the strong flick connects with an enemy and
            both stones are blown away together along the contact
            normal, far too fast for friction to save either of them.
@@ -26485,7 +26512,7 @@ function updateSengiri(dt){
       var o = stoneById(v.id);
       var first = v.stage === 0;
       v.stage++;
-      if (!o || !o.alive || o.kaki) continue;
+      if (!o || !o.alive || (o.kaki && !v.fried)) continue;
       /* 重ねがけ: a stacked chain counts every enemy the
          cuts reach as pierced */
       if (first && shooter && o.color !== shooter.color)
@@ -26501,6 +26528,11 @@ function updateSengiri(dt){
         }
         continue;
       }
+      /* 重ねがけ: every enemy the cuts reach fries; the
+         staged blows still land on it (v.fried lets the
+         later stages through), it just cannot fall */
+      if (first && shooter && fryStone(shooter, o, true))
+        v.fried = true;
       var frac = SENGIRI_STAGE_FRAC[v.stage - 1];
       o.vx += v.vx * frac;
       o.vy += v.vy * frac;
@@ -26508,7 +26540,7 @@ function updateSengiri(dt){
       o.batLaunch = null;
       if (first && !v.hpDone){
         v.hpDone = true;
-        hpHit(shooter, o); // one heart, however many cuts land
+        if (!v.fried) hpHit(shooter, o); // one heart, however many cuts land
       }
       sengiriFx.push({x:o.x, y:o.y, t0:performance.now(),
                       side:v.side, dirX:shot.ux, dirY:shot.uy,
@@ -26906,7 +26938,10 @@ function updateRyoko(dt){
       if (lastHit != null && ryokoShot.age - lastHit < 0.4) return;
       ryokoShot.hitAt[o.id] = ryokoShot.age;
       /* 重ねがけ: a stacked chain counts every smashed enemy
-         as pierced */
+         as pierced, and a stacked カキフライ fries every
+         enemy smashed during the run — a barrier that
+         refuses the smash refuses the fry with it, and the
+         next pass fries as usual */
       if (o.color !== s.color) chainPierceStone(s, o);
       if (o.atfield){
         triggerAtField(o);
@@ -26924,7 +26959,7 @@ function updateRyoko(dt){
       o.vy += (ryokoShot.uy * 0.72 + dy / d * 0.62) * imp;
       o.spin = (o.spin || 0) + 6;
       o.batLaunch = null;
-      hpHit(s, o);
+      if (!fryStone(s, o, true)) hpHit(s, o);
       ryokoFx.push({x:o.x, y:o.y, t0:performance.now(),
                     text:"ドカン！", big:false});
       if (ryokoFx.length > 5) ryokoFx.shift();
@@ -31101,7 +31136,8 @@ function explodeCar(){
     stone.alive = false; // the car is lost in its own explosion
     stone.driving = false;
     stone.carStyle = null;
-    stone.kakiPower = false;
+    /* kakiPower is spent after the blast below: a stacked
+       カキフライ fries every enemy the explosion catches */
     stone.naruCandidate = false;
     stone.promoted = false;
     stone.vx = 0; stone.vy = 0;
@@ -31127,14 +31163,17 @@ function explodeCar(){
     busouPop(s, stone ? stone.color : null, blast);
     /* HP: the explosion itself is a hit on every stone it catches,
        ally or enemy (first time imposes and cracks at once; a
-       stone brought to zero explodes in turn, right here) */
-    hpHit(stone, s);
+       stone brought to zero explodes in turn, right here).
+       A stacked カキフライ fries every enemy it catches
+       instead, and the blast still throws them. */
+    if (!(stone && fryStone(stone, s, true))) hpHit(stone, s);
     if (!s.alive) return; // vanished in the blast: no flight
     s.vx += ux * blast;
     s.vy += uy * blast;
     var sp = Math.hypot(s.vx, s.vy);
     if (sp > 1480){ s.vx *= 1480 / sp; s.vy *= 1480 / sp; }
   });
+  if (stone) stone.kakiPower = false;
   drive = null;
   phase = "moving";
   updateStatus();
