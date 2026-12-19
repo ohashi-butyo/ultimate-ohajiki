@@ -1845,9 +1845,20 @@
     #simulInfo .simulTime{display:block; font-size:.95rem;}
     #btnSimulReady{width:100%; padding:.5rem .35rem;}
   }
+  /* ---- version tag: tiny, bottom-right corner on every screen.
+     It sits in the thin strip below the skill / stamp buttons
+     (which start 10px up), so it never covers the board or a
+     button, and taps pass straight through it. ---- */
+  #versionTag{position:fixed; z-index:60; pointer-events:none;
+    right:calc(6px + env(safe-area-inset-right,0px));
+    bottom:calc(1px + max(env(safe-area-inset-bottom,0px),
+                          var(--bottom-padding,0px)));
+    font-size:10px; line-height:1; font-weight:700; letter-spacing:.04em;
+    color:rgba(242,238,227,.72); text-shadow:0 1px 2px rgba(0,0,0,.65);}
 </style>
 </head>
 <body class="menuMode">
+<div id="versionTag" aria-hidden="true"></div>
 <div id="app">
   <header id="topBar">
     <div class="playerSide" id="blackSide">
@@ -2570,6 +2581,10 @@
 (function(){
 "use strict";
 /* ================= constants ================= */
+/* バージョン表示（画面右下の隅）。更新のたびにここだけ上げる:
+   ver.YYYY.MM.DD-その日の何回目か */
+var GAME_VERSION = "ver.2026.12.20-1";
+document.getElementById("versionTag").textContent = GAME_VERSION;
 var BOARD_W = 1400, BOARD_H = 1400;  // square board, go-board proportions
 var EDGE = 40;             // playable edge (stone center beyond this falls)
 var R = 36;                // stone radius: small against the board (diameter ~5% of a side)
