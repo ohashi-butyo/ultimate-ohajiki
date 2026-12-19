@@ -289,6 +289,12 @@
     left:calc(10px + env(safe-area-inset-left,0px));
     bottom:calc(10px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
     max-width:78%;}
+  /* trial: the reset / end buttons own the bottom-right corner,
+     so the skill bar stacks above them — every armed button
+     stays visible and tappable however many are stacked */
+  body.trial #skillBar{
+    bottom:calc(64px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    max-width:calc(100% - 20px);}
   #skillBar button{border-radius:999px; font-size:.85rem; font-weight:900;
     padding:.45rem .95rem; min-height:2.5rem;
     background:rgba(22,16,10,.86); color:#f7f1e3;
@@ -1163,6 +1169,19 @@
   #skillBar button.legend{border-color:#d99a22;
     box-shadow:0 0 0 2px #ffd34d, 0 5px 0 #b5761f;}
   #skillBar button.cancel{background:#e8eef7; color:var(--sub);}
+  /* armed for this flick (重ねがけ): green and glowing with a ✓,
+     tappable again to disarm just that one skill */
+  #skillBar button.armed{background:#bbf7d0; color:#14532d;
+    border-color:#16a34a;
+    box-shadow:0 0 0 2px #86efac, 0 0 16px rgba(34,197,94,.75), 0 5px 0 #16a34a;}
+  #skillBar button.selecting{background:#fef9c3; color:#713f12;
+    border-color:#ca8a04; box-shadow:0 0 0 2px #fde68a, 0 5px 0 #ca8a04;}
+  @media (prefers-reduced-motion:no-preference){
+    #skillBar button.armed{animation:armedPulse .55s ease-in-out infinite alternate;}
+  }
+  @keyframes armedPulse{
+    from{box-shadow:0 0 0 2px #86efac, 0 0 8px rgba(34,197,94,.55), 0 5px 0 #16a34a;}
+    to{box-shadow:0 0 0 3px #4ade80, 0 0 20px rgba(34,197,94,.95), 0 5px 0 #16a34a;}}
   #skillBar button.noticeBtn{border-color:#f0643c; background:#ffe9d6;
     box-shadow:0 4px 0 #f0643c;}
   @media (prefers-reduced-motion:no-preference){
@@ -1775,6 +1794,7 @@
             <li><b>操作</b>：自分の石を引っ張って離すと反対方向へ弾く。端まで引いて待つとパワーをためられる</li>
             <li><b>勝敗</b>：相手の石を全部落とす（HPで消滅させても可）とラウンド勝利。合計14ターンで決まらなければ、残り数→中心までの距離合計で判定。3ラウンド先取で優勝</li>
             <li><b>スキル</b>：ラウンド前に3つから1つ選び、次ラウンドにも積み重なる。カードの効果文を読んで選んでね</li>
+            <li><b>スキルの重ねがけ</b>：同じターンに発動系スキルを複数使える。弾く時に効果が乗るスキルは、構えるとボタンが✓で光って、そのまま他のスキルも続けて発動できる。弾いた時は構えた効果が全部同時に働くよ（例：立体機動装置＋野々村竜太郎＝反射飛行の軌跡全部に涙が残る）。構えたスキルをもう一度タップすると、そのスキルだけ解除できる</li>
             <li><b>スキルのお試し</b>：一覧でカードをタップするとそのスキル1つで、カード右上の＋で最大5つまで選んで「選んだスキルでお試し開始」を押すと選んだ全部を保有した状態で、スキルなしCPUと1ラウンド遊べる（同じスキルを重ねて選ぶこともできる）</li>
             <li><b>スキル一覧</b>
               <ul class="rulesSkills" id="rulesSkills"></ul>
@@ -6161,10 +6181,12 @@ function launchOdm(color, stone, ux, uy, pull, opts){
   } else {
     var dl = Math.hypot(ux, uy) || 1;
     ux /= dl; uy /= dl;
-    var deviated = suikenDeviate(stone, ux, uy, remainingTurns());
-    var dl2 = Math.hypot(deviated.vx, deviated.vy) || 1;
-    ux = deviated.vx / dl2; uy = deviated.vy / dl2;
-    if (deviated.dev) suikenLaunchFx(stone, ux, uy, deviated.dev);
+    if (!opts.exactDirection){
+      var deviated = suikenDeviate(stone, ux, uy, remainingTurns());
+      var dl2 = Math.hypot(deviated.vx, deviated.vy) || 1;
+      ux = deviated.vx / dl2; uy = deviated.vy / dl2;
+      if (deviated.dev) suikenLaunchFx(stone, ux, uy, deviated.dev);
+    }
     speed = odmLaunchSpeed(stone, pull);
     decay = odmDecay(stone, pull);
   }
@@ -6172,13 +6194,27 @@ function launchOdm(color, stone, ux, uy, pull, opts){
      stone's front and the golden hand moves over to that side;
      online the exact launch vector travels, so both agree */
   setGodHandDir(stone, ux, uy);
+  /* 重ねがけ: every other armed skill rides this flight too —
+     野々村竜太郎 soaks the whole reflected path, Ryoko
+     Hirosue / 神千斬り / 死亡遊戯 run alongside, the beam,
+     chain, slow beam, SHOW TIME's bat and 名探偵コナン's
+     needle all fire with the launch */
+  var stackFlags = consumeArmedStack(stone, ux, uy,
+    pullSpeed(pull * MAX_PULL, color, stone),
+    {exclude:{odm:true}, pull:pull, conanPower:pull,
+     deathTargetId:opts.deathTargetId});
   skillUses[color].odm++;
-  shotsTaken[color]++;
-  lastShooter = color;
+  if (opts.noShotCount){
+    /* 名探偵コナン / ワイルド・スピード already counted the
+       shot this flight rides on */
+    lastShooter = color;
+    shotStone = {id:stone.id, color:color};
+  } else {
+    countShotStone(stone);
+  }
   hpPairs = {};
   comboShot = null;
   batPending = null;
-  burstArmed = null;
   /* 伸縮自在の愛 and 土遁・土流壁 both guard this attack: the gum
      pulls it home after everything stops, the wall can still
      catch the final slide once the gas runs out */
@@ -6197,7 +6233,16 @@ function launchOdm(color, stone, ux, uy, pull, opts){
   phase = "moving"; movingT = 0;
   startChipiFlight(stone, stone.vx, stone.vy);
   aiming = null; skillSelect = null; odmArmed = null;
-  chainArmed = null; slowArmed = null; chainShot = null;
+  if (stackFlags.burst && !stackFlags.conan){
+    /* the dragon charges first, board held still, then the
+       beam and the flight launch together */
+    stone.vx = 0; stone.vy = 0;
+    phase = "burstCharge";
+    if (isChipiDancer(stone)){
+      chipi.follow = true;
+      syncChipiStone();
+    }
+  }
   /* both wire hooks shoot out to the frame as it launches */
   [-0.66, 0.66].forEach(function(off){
     var ca = Math.cos(off), sa = Math.sin(off);
@@ -6218,6 +6263,7 @@ function launchOdm(color, stone, ux, uy, pull, opts){
     conn.send({type:"odm", round:roundNum,
                shots:shotsTaken[color] - 1, stoneId:stone.id,
                vx:ux * speed, vy:uy * speed, decay:decay, pull:pull,
+               stack:stackFlags,
                love:loveShot ? {x:loveShot.x, y:loveShot.y} : null});
   updateStatus();
   return true;
@@ -6325,6 +6371,9 @@ function updateOdm(dt){
     if (o.airT > 0 || isRyuOrbiting(o)) continue;
     odm.contacts[o.id] = true;
     if (o.kaki) continue; // fried: the swords find nothing to cut
+    /* 重ねがけ: a stacked 律する小指の鎖 attaches on the
+       first slash contact, barrier or not, like a flick hit */
+    tryAttachChain(stone, o);
     if (o.atfield ||
         godHandBlocksDir(o, stone.color, odm.ux, odm.uy)){
       if (o.atfield) triggerAtField(o);
@@ -8388,6 +8437,24 @@ function conanSound(kind){
   g3.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
   o2.connect(g3); g3.connect(masterGain); o2.start(t); o2.stop(t + 0.16);
 }
+/* the needle itself, judged from the static board at fire
+   time. Split out so a stacked 名探偵コナン can ride another
+   launch (立体機動装置, ワイルド・スピード) without spending
+   a second turn. */
+function startConanNeedle(stone, ux, uy, power){
+  power = Math.max(0, Math.min(1, power || 0));
+  var hit = conanHitTarget(stone, ux, uy);
+  var edgeDist = rayFieldExit(stone.x, stone.y, ux, uy) + 46;
+  var endDist = hit ? hit.dist : edgeDist;
+  conanNeedle = {color:stone.color, stoneId:stone.id,
+    x:stone.x, y:stone.y, ux:ux, uy:uy,
+    speed:900 + 1000 * power, traveled:0,
+    endDist:Math.max(30, endDist),
+    hitId:hit ? hit.stone.id : null,
+    blocked:hit ? conanBlockedBy(stone, hit.stone, ux, uy) : false};
+  conanSound("fire");
+  return conanNeedle;
+}
 function fireConan(stone, ux, uy, power, opts){
   opts = opts || {};
   if (phase !== "aim" || !stone || !stone.alive || stone.kaki ||
@@ -8399,23 +8466,24 @@ function fireConan(stone, ux, uy, power, opts){
   ux /= dl; uy /= dl;
   power = Math.max(0, Math.min(1, power || 0));
   skillUses[stone.color].conan++;
-  shotsTaken[stone.color]++; // the shot is the whole turn
-  lastShooter = stone.color;
+  countShotStone(stone); // the shot is the whole turn
   conanArmed = null; aiming = null; skillSelect = null;
-  var hit = conanHitTarget(stone, ux, uy);
-  var edgeDist = rayFieldExit(stone.x, stone.y, ux, uy) + 46;
-  var endDist = hit ? hit.dist : edgeDist;
-  conanNeedle = {color:stone.color, stoneId:stone.id,
-    x:stone.x, y:stone.y, ux:ux, uy:uy,
-    speed:900 + 1000 * power, traveled:0,
-    endDist:Math.max(30, endDist),
-    hitId:hit ? hit.stone.id : null,
-    blocked:hit ? conanBlockedBy(stone, hit.stone, ux, uy) : false};
-  phase = "conan";
-  conanSound("fire");
+  startConanNeedle(stone, ux, uy, power);
+  /* 重ねがけ: the whole armed stack fires with the needle —
+     立体機動装置 flies, 野々村竜太郎 soaks the needle's
+     road, 神千斬り cuts the band, and so on */
+  var stackFlags = consumeArmedStack(stone, ux, uy,
+    pullSpeed(power * MAX_PULL, stone.color, stone),
+    {exclude:{conan:true}, pull:power,
+     deathTargetId:opts.deathTargetId,
+     odmVector:opts.odmVector});
+  if (!stackFlags.odm) phase = "conan";
+  /* with 立体機動装置 stacked, launchOdm already set the
+     moving / burstCharge phase and the needle flies along */
   if (opts.send && isOnline() && conn && conn.open)
     conn.send({type:"shot", id:stone.id, conan:true,
-               vx:ux * conanNeedle.speed, vy:uy * conanNeedle.speed});
+               vx:ux * conanNeedle.speed, vy:uy * conanNeedle.speed,
+               stack:stackFlags});
   updateStatus();
   return true;
 }
@@ -8454,9 +8522,23 @@ function resolveConanNeedle(){
     conanSound("miss");
   }
   if (conanFx.length > 4) conanFx.shift();
+  /* 重ねがけ: a stacked 律する小指の鎖 attaches on the
+     needle's enemy hit, barrier or not, like a flick hit */
+  if (shooter && target && target.alive &&
+      target.color !== needle.color && !target.kaki)
+    tryAttachChain(shooter, target);
   /* the turn is spent either way: settle exactly like a shot,
-     so the guest and the spectators wait for the host's state */
+     so the guest and the spectators wait for the host's state.
+     Stacked engines (立体機動装置, Ryoko Hirosue, 神千斬り,
+     死亡遊戯, グングニル, バースト, ワイルド・スピード)
+     keep resolving first — the moving loop settles after. */
+  if (phase === "drive" || phase === "moving" ||
+      phase === "burstCharge")
+    return;
   phase = "moving";
+  if (odm || ryokoShot || sengiriShot || deathShot || spear ||
+      pendingBurst || !allStopped())
+    return;
   onSettled();
 }
 function updateConan(dt){
@@ -8465,6 +8547,22 @@ function updateConan(dt){
     return;
   }
   conanNeedle.traveled += conanNeedle.speed * dt;
+  /* 重ねがけ: 野々村竜太郎 + 名探偵コナン — the tears soak
+     the needle's road when the stone itself is not flying */
+  if (nonomuraShot && nonomuraShot.stoneId === conanNeedle.stoneId &&
+      !odm && !ryokoShot && !sengiriShot && !deathShot){
+    var trail = null;
+    nonomuraTrails.forEach(function(tr){
+      if (tr.id === nonomuraShot.trailId) trail = tr;
+    });
+    if (trail){
+      var hx = conanNeedle.x + conanNeedle.ux * conanNeedle.traveled;
+      var hy = conanNeedle.y + conanNeedle.uy * conanNeedle.traveled;
+      var lastPt = trail.pts[trail.pts.length - 1];
+      if (!lastPt || Math.hypot(hx - lastPt.x, hy - lastPt.y) >= 16)
+        trail.pts.push({x:hx, y:hy});
+    }
+  }
   if (conanNeedle.traveled >= conanNeedle.endDist)
     resolveConanNeedle();
 }
@@ -10405,6 +10503,10 @@ function burstChargeSound(){ // energy gathering: a rising whine
    every stone on the line is blown away, allies included */
 function applyBurstBlast(stone, bux, buy){
   burstVictims(stone, bux, buy).forEach(function(o){
+    /* 重ねがけ: a stacked 律する小指の鎖 attaches on the
+       beam's first enemy hit, like a flick contact */
+    if (o.color !== stone.color && !o.kaki)
+      tryAttachChain(stone, o);
     if (godHandBlocksDir(o, stone.color, bux, buy)){
       godHandBlockFx(o); // the golden hand parries a frontal beam
       return;
@@ -10442,7 +10544,10 @@ function updateBurstCharge(dt){
     applyBurstBlast(stone, ux, uy);
   }
   pendingBurst = null;
-  phase = "moving";
+  /* a stacked beam can land mid-drive / mid-needle: only the
+     charge phase itself hands over to moving */
+  if (phase === "burstCharge" || phase === "conan")
+    phase = "moving";
   burstSound();
   if (mode === "local" || lastShooter === myColor){
     try{
@@ -12099,12 +12204,9 @@ function drawStone(s, t){
     !(skillSelect.skillId === "long3p" && skillSelect.stage === 1) &&
     !(skillSelect.skillId === "wild" && skillSelect.stage === 1);
   if ((phase === "aim" && myTurn() && s.color === turn && s.alive && !aiming &&
-       !skillSelect && !(burstArmed && s.kaki) && !(gungnirArmed && s.kaki) &&
-       (!odmArmed || odmArmed.stoneId === s.id) &&
-       (!chainArmed || chainArmed.stoneId === s.id) &&
-       (!slowArmed || slowArmed.stoneId === s.id) &&
-       (!conanArmed || conanArmed.stoneId === s.id) && !s.asleep &&
-       (!deathArmed || deathArmed.stoneId === s.id) &&
+       !skillSelect && !(isArmed("burst", turn) && s.kaki) &&
+       !(isArmed("gungnir", turn) && s.kaki) &&
+       armedStoneMatches(s) && !s.asleep &&
        (!renseiState || renseiState.stoneId === s.id)) ||
       ropeSelectable || skillSelectable){
     var pr = (s.r || R) + 9 + Math.sin(t / 340) * 3.5;
@@ -16857,6 +16959,7 @@ function loop(t){
     batPending = null; batSwings = [];
     ryuOrbit = null; odm = null; ryokoShot = null;
     sengiriShot = null; deathShot = null; spear = null;
+    conanNeedle = null; pendingBurst = null;
     if (chipi && chipi.flying) landChipi();
     onSettled();
   }
@@ -16866,7 +16969,8 @@ function loop(t){
     while (acc >= h && phase !== "over"){ stepPhysics(h); acc -= h; }
     if (phase === "shrine") updateShrine(dt);
     if (phase !== "over" && phase !== "shrine" && !batSwings.length && !odm &&
-        !ryokoShot && !sengiriShot && allStopped()){
+        !ryokoShot && !sengiriShot && !conanNeedle && !pendingBurst &&
+        allStopped()){
       /* バット: the shot is over without a swing — before the turn
          passes, the stone that was shot swings at any enemy still
          nearby (the fallback for a shot that never connected) */
@@ -16929,7 +17033,25 @@ function loop(t){
       finishLong3pSettle();
     }
   }
-  if (phase === "conan") updateConan(dt);
+  /* 重ねがけ: a stacked needle / beam keeps flying alongside
+     whatever else owns the phase (drive, moving, the needle
+     phase itself with engines running under it) */
+  if (phase === "conan" &&
+      (odm || ryokoShot || sengiriShot || deathShot || spear)){
+    acc += dt;
+    var ch = 1 / 240;
+    while (acc >= ch && phase === "conan"){
+      stepPhysics(ch); acc -= ch;
+    }
+    if (phase !== "conan") acc = 0;
+  }
+  if (conanNeedle && (phase === "conan" || phase === "drive" ||
+                      phase === "moving" || phase === "sync"))
+    updateConan(dt);
+  if (pendingBurst && phase !== "burstCharge" &&
+      (phase === "conan" || phase === "drive" ||
+       phase === "moving" || phase === "sync"))
+    updateBurstCharge(dt);
   if (phase === "boogie") updateBoogie(dt);
   if (phase === "fusion") updateFusion(dt);
   if (phase === "donchan") updateDonchan(dt);
@@ -16987,15 +17109,47 @@ function fire(stone, vx, vy, fromRemote, opts){
   }
   haouClock = 0; // a fresh shot resolution, the aura presses anew
   movingT = 0;
-  odmArmed = null; // a normal flick spends the turn, not the gear
+  /* 重ねがけ: a flick with 名探偵コナン / 立体機動装置 armed
+     launches through their own paths, which consume the rest
+     of the stack — whichever stone was flicked, the whole
+     stack rides it. (Remote shots carry flags instead of
+     armed state, so they never delegate twice.) */
+  if (!opts.noStackRoute && Math.hypot(vx, vy) > 0 &&
+      (isArmed("conan", stone.color) ||
+       isArmed("odm", stone.color))){
+    var stackSpd = Math.hypot(vx, vy);
+    var stackPull = Math.max(0.08, Math.min(1, Math.pow(
+      stackSpd / (MAX_SPEED * powerMul(stone.color, stone)),
+      1 / PULL_CURVE)));
+    retargetArmedStone(stone.color, stone);
+    if (isArmed("conan", stone.color) && !stone.kaki &&
+        !stone.asleep &&
+        fireConan(stone, vx / stackSpd, vy / stackSpd,
+                  stackPull, {send:!fromRemote}))
+      return true;
+    if (isArmed("odm", stone.color) &&
+        launchOdm(stone.color, stone, vx / stackSpd,
+                  vy / stackSpd, stackPull,
+                  {send:!fromRemote,
+                   exactDirection:!!opts.noRyu,
+                   loveOrigin:opts.loveOrigin}))
+      return true;
+    /* could not launch (rope-tied / fried / sealed): those
+       armings lapse and the flick itself goes ahead below */
+    if (isArmed("conan", stone.color)) conanArmed = null;
+    if (isArmed("odm", stone.color)) odmArmed = null;
+  }
+  retargetArmedStone(stone.color, stone);
   /* 律する小指の鎖 / ノロノロビーム: armed on the chosen stone,
      spent by this flick whether it connects or not. A fried
      stone can carry neither. */
-  var chainFired = !!(opts.chain && !stone.kaki &&
+  var chainFired = !!((opts.chain ||
+      isArmed("chain", stone.color)) && !stone.kaki &&
     hasSkill(stone.color, "chain") &&
     skillUsesLeft(stone.color, "chain") > 0 &&
     Math.hypot(vx, vy) > 0);
-  var slowFired = !!(opts.slow && !stone.kaki &&
+  var slowFired = !!((opts.slow ||
+      isArmed("slowbeam", stone.color)) && !stone.kaki &&
     hasSkill(stone.color, "slowbeam") &&
     skillUsesLeft(stone.color, "slowbeam") > 0 &&
     Math.hypot(vx, vy) > 0);
@@ -17004,13 +17158,20 @@ function fire(stone, vx, vy, fromRemote, opts){
      it; the locked target is chosen below from the final flight
      direction (after any 酔拳 deviation), or taken from the
      online shot so both terminals hunt the same stone. */
-  var deathFired = !!(opts.death && !stone.kaki &&
+  var deathFired = !!((opts.death ||
+      isArmed("deathgame", stone.color)) && !stone.kaki &&
     !kakiSealed[stone.color] &&
     hasSkill(stone.color, "deathgame") &&
     skillUsesLeft(stone.color, "deathgame") > 0 &&
     Math.hypot(vx, vy) > 0);
-  chainArmed = null; slowArmed = null; deathArmed = null;
-  conanArmed = null;
+  /* only this side's armings are spent by this flick: a stack
+     armed before a グングニル declaration rides through the
+     opponent's turn to the spear flight */
+  if (isArmed("chain", stone.color)) chainArmed = null;
+  if (isArmed("slowbeam", stone.color)) slowArmed = null;
+  if (isArmed("deathgame", stone.color)) deathArmed = null;
+  if (isArmed("conan", stone.color)) conanArmed = null;
+  if (isArmed("odm", stone.color)) odmArmed = null;
   /* 神千斬り: armed before the flick, spent by it — the stone
      vanishes in a blink, carves a wide band of slashes through
      the board, and everyone standing in it is cut down a beat
@@ -17024,7 +17185,7 @@ function fire(stone, vx, vy, fromRemote, opts){
     hasSkill(stone.color, "sengiri") &&
     skillUsesLeft(stone.color, "sengiri") > 0 &&
     Math.hypot(vx, vy) > 0);
-  sengiriArmed = null;
+  if (sengiriArmed && sengiriArmed.color === stone.color) sengiriArmed = null;
   if (sengiriFired) skillUses[stone.color].sengiri++;
   else sengiriShot = null;
   /* Ryoko Hirosue: armed before the flick, spent by it — the
@@ -17037,7 +17198,7 @@ function fire(stone, vx, vy, fromRemote, opts){
     hasSkill(stone.color, "ryoko") &&
     skillUsesLeft(stone.color, "ryoko") > 0 &&
     Math.hypot(vx, vy) > 0);
-  ryokoArmed = null;
+  if (ryokoArmed && ryokoArmed.color === stone.color) ryokoArmed = null;
   if (ryokoFired){
     skillUses[stone.color].ryoko++;
     var rySpd0 = Math.hypot(vx, vy);
@@ -17064,7 +17225,7 @@ function fire(stone, vx, vy, fromRemote, opts){
     hasSkill(stone.color, "showtime") &&
     skillUsesLeft(stone.color, "showtime") > 0 &&
     Math.hypot(vx, vy) > 0);
-  showtimeArmed = null;
+  if (showtimeArmed && showtimeArmed.color === stone.color) showtimeArmed = null;
   if (showtimeFired){
     skillUses[stone.color].showtime++;
     showtimeGuard = {color:stone.color};
@@ -17076,7 +17237,7 @@ function fire(stone, vx, vy, fromRemote, opts){
     hasSkill(stone.color, "nonomura") &&
     skillUsesLeft(stone.color, "nonomura") > 0 &&
     Math.hypot(vx, vy) > 0);
-  nonomuraArmed = null;
+  if (nonomuraArmed && nonomuraArmed.color === stone.color) nonomuraArmed = null;
   if (nonomuraFired){
     skillUses[stone.color].nonomura++;
     startNonomuraShot(stone);
@@ -17135,17 +17296,7 @@ function fire(stone, vx, vy, fromRemote, opts){
       deathSound(false);
     }
   }
-  /* 人体錬成: the actor shoots twice this turn; the first shot counts
-     toward the shared 14-turn limit, the second is the extra action */
-  if (renseiState && renseiState.color === stone.color &&
-      renseiState.stoneId === stone.id){
-    renseiState.shotsLeft--;
-    if (renseiState.shotsLeft === 1) shotsTaken[stone.color]++;
-  } else {
-    shotsTaken[stone.color]++;
-  }
-  lastShooter = stone.color;
-  shotStone = {id:stone.id, color:stone.color};
+  countShotStone(stone);
   /* SHOW TIME, throwing side: the activated flick leaves at
      165km/h whatever the pull — unless a special flight (spear,
      dance, hunt, hammer spin, the 165km/h run itself) owns the
@@ -17564,17 +17715,18 @@ function finishTurn(){
   haouClock = 0; movingT = 0;
   if (chipi && chipi.flying) landChipi(); // settled: centre is final
   stones.forEach(function(s){ s.kenbunGhost = false; });
-  burstArmed = null; // arming only lasts for the turn it was pressed on
-  sengiriArmed = null; ryokoArmed = null; showtimeArmed = null;
-  nonomuraArmed = null; nonomuraShot = null; // the tears stay all round
+  /* arming lasts for the turn it was pressed on — except a
+     stack armed before a グングニル declaration, which rides
+     through this turn to the spear flight next turn */
+  clearArmedStack(turn);
+  nonomuraShot = null; // the tears stay all round
   sengiriShot = null; // the slash is spent; its trail fades on its own
   sengiriBanner = null;
   shotStone = null; // SHOW TIME's bat only answers this turn's flick
-  gungnirArmed = null;
-  odmArmed = null; odm = null;
-  chainArmed = null; slowArmed = null; chainShot = null;
-  deathArmed = null; deathShot = null; spearGuard = null; abekobePairs = {};
-  conanArmed = null; conanNeedle = null;
+  odm = null;
+  chainShot = null;
+  deathShot = null; spearGuard = null; abekobePairs = {};
+  conanNeedle = null;
   telepathyRemoteAim = null; cpuWildPreview = null;
   loveShot = null; loveReturn = null; // the gum belonged to that attack
   dotonShot = null; // the wall belongs to the shot that just ended
@@ -19142,6 +19294,295 @@ function showResult(){
    confirms skill uses, fried stones and the double action. */
 var ACTIVE_SKILLS = ["hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "odm", "chain", "slowbeam", "boogie", "deme", "kaguya", "ben", "tobari", "deathgame", "sukuna", "godhand", "grass", "goemon", "conan", "fusion", "donchan", "daiske", "reborn", "sengiri", "ryoko", "showtime", "chipi", "nonomura", "perfectcopy", "long3p", "ctrlz"]; // 狩りの祭典 is a one-round passive, never a button // あべこべ is a switch, not a once-per-round activation // バット / 龍の舞 / 酔拳 / HP / 土遁・土流壁 / 先輩 / あきらめたら… are passive; 伸縮自在の愛 is a switch like あべこべ
 var skillBarSig = "";
+/* ---- 重ねがけ (stacking activations) ----
+   Every flick-riding skill arms independently: pressing one
+   never hides or overwrites another, instant / selection
+   skills can be fired before or after arming, and the flick
+   itself consumes the whole stack at once so every armed
+   effect works together (立体機動装置＋野々村竜太郎 soaks the
+   whole reflected flight, 野々村竜太郎＋Ryoko Hirosue soaks
+   the 165km/h run, and so on). Uses are still spent exactly
+   as before — at the flick for armed skills, at activation
+   for the rest — so each once-per-round / once-per-match
+   limit is unchanged. Armed buttons glow with a ✓ and tapping
+   one again disarms only that skill. */
+var ARMED_SKILL_IDS = ["burst", "odm", "chain", "slowbeam",
+  "deathgame", "conan", "sengiri", "ryoko", "showtime",
+  "nonomura"];
+function getArmed(id){
+  if (id === "burst") return burstArmed;
+  if (id === "odm") return odmArmed;
+  if (id === "chain") return chainArmed;
+  if (id === "slowbeam") return slowArmed;
+  if (id === "deathgame") return deathArmed;
+  if (id === "conan") return conanArmed;
+  if (id === "sengiri") return sengiriArmed;
+  if (id === "ryoko") return ryokoArmed;
+  if (id === "showtime") return showtimeArmed;
+  if (id === "nonomura") return nonomuraArmed;
+  if (id === "gungnir") return gungnirArmed;
+  return null;
+}
+function setArmed(id, val){
+  if (id === "burst") burstArmed = val;
+  else if (id === "odm") odmArmed = val;
+  else if (id === "chain") chainArmed = val;
+  else if (id === "slowbeam") slowArmed = val;
+  else if (id === "deathgame") deathArmed = val;
+  else if (id === "conan") conanArmed = val;
+  else if (id === "sengiri") sengiriArmed = val;
+  else if (id === "ryoko") ryokoArmed = val;
+  else if (id === "showtime") showtimeArmed = val;
+  else if (id === "nonomura") nonomuraArmed = val;
+  else if (id === "gungnir") gungnirArmed = val;
+}
+function isArmed(id, color){
+  var a = getArmed(id);
+  return !!(a && a.color === color);
+}
+function armedIds(color){
+  return ARMED_SKILL_IDS.filter(function(id){
+    return isArmed(id, color);
+  });
+}
+function clearArmedStack(color){
+  ARMED_SKILL_IDS.concat(["gungnir"]).forEach(function(id){
+    if (!color || isArmed(id, color)) setArmed(id, null);
+  });
+}
+/* stone-choice armed skills all ride the same flicked stone:
+   choosing a stone for one moves the others onto it, so the
+   whole stack can always be flicked (never a dead end where
+   two armed skills demand two different stones) */
+function retargetArmedStone(color, stone){
+  if (!stone || stone.color !== color) return;
+  if (odmArmed && odmArmed.color === color &&
+      !ropeConnected(stone))
+    odmArmed = {color:color, stoneId:stone.id};
+  if (chainArmed && chainArmed.color === color)
+    chainArmed = {color:color, stoneId:stone.id};
+  if (slowArmed && slowArmed.color === color)
+    slowArmed = {color:color, stoneId:stone.id};
+  if (deathArmed && deathArmed.color === color)
+    deathArmed = {color:color, stoneId:stone.id};
+  if (conanArmed && conanArmed.color === color)
+    conanArmed = {color:color, stoneId:stone.id};
+}
+/* abandon a stone selection without spending anything: the
+   wild car turns back into a stone, the goemon long-press
+   timer dies with the selection */
+/* a stone may be flicked when no stone-chosen skill is armed
+   for its side, or when it is one of the chosen stones (the
+   stack retargets onto whichever is flicked, so the input can
+   never deadlock) */
+function armedStoneMatches(s){
+  var any = false;
+  var ids = ["odm", "chain", "slowbeam", "deathgame", "conan"];
+  for (var i = 0; i < ids.length; i++){
+    var armed = getArmed(ids[i]);
+    if (armed && armed.color === s.color){
+      any = true;
+      if (armed.stoneId === s.id) return true;
+    }
+  }
+  return !any;
+}
+function cancelSkillSelect(){
+  if (!skillSelect) return;
+  if (skillSelect.pressTimer) clearTimeout(skillSelect.pressTimer);
+  if (skillSelect.skillId === "wild" && skillSelect.firstId){
+    var carStone = stoneById(skillSelect.firstId);
+    if (carStone) carStone.carStyle = null;
+  }
+  skillSelect = null;
+}
+/* one counted shot, whoever launches it (flick, 立体機動装置,
+   名探偵コナン, ワイルド・スピード): 人体錬成's first shot
+   counts toward the shared 14, its extra shot does not */
+function countShotStone(stone){
+  if (renseiState && renseiState.color === stone.color &&
+      renseiState.stoneId === stone.id){
+    renseiState.shotsLeft--;
+    if (renseiState.shotsLeft === 1) shotsTaken[stone.color]++;
+  } else {
+    shotsTaken[stone.color]++;
+  }
+  lastShooter = stone.color;
+  shotStone = {id:stone.id, color:stone.color};
+}
+/* online: a stacked shot carries every armed flag with it, so
+   the opponent's terminal and the spectators arm the same
+   stack and consume it the same way. death travels as the
+   locked target's id, odm as its exact launch vector. */
+function armedStackFlags(color){
+  var flags = {};
+  armedIds(color).forEach(function(id){
+    flags[id === "slowbeam" ? "slow"
+          : id === "deathgame" ? "death" : id] = true;
+  });
+  if (isArmed("gungnir", color)) flags.gungnir = true;
+  return flags;
+}
+function applyStackFlags(flags, color, stoneId){
+  if (!flags || typeof flags !== "object") return null;
+  if (flags.burst) burstArmed = {color:color};
+  if (flags.sengiri) sengiriArmed = {color:color};
+  if (flags.ryoko) ryokoArmed = {color:color};
+  if (flags.showtime) showtimeArmed = {color:color};
+  if (flags.nonomura) nonomuraArmed = {color:color};
+  if (flags.gungnir) gungnirArmed = {color:color};
+  if (flags.chain) chainArmed = {color:color, stoneId:stoneId};
+  if (flags.slow) slowArmed = {color:color, stoneId:stoneId};
+  if (flags.death) deathArmed = {color:color, stoneId:stoneId};
+  if (flags.conan) conanArmed = {color:color, stoneId:stoneId};
+  if (flags.odm) odmArmed = {color:color, stoneId:stoneId};
+  return typeof flags.death === "string" ? flags.death : null;
+}
+/* consume every armed skill riding this launch, starting each
+   effect exactly as its own flick would. Used by the launch
+   paths that bypass fire() (立体機動装置, 名探偵コナン,
+   ワイルド・スピード); fire() itself consumes the same stack
+   inline. opts.exclude names the skill that owns the launch
+   itself. Returns the flags that actually fired, for the
+   online message. */
+function consumeArmedStack(stone, ux, uy, speed, opts){
+  opts = opts || {};
+  var exclude = opts.exclude || {};
+  var color = stone.color;
+  var flags = {};
+  retargetArmedStone(color, stone);
+  function take(id, sealedBlocks){
+    if (exclude[id]) return false;
+    var a = getArmed(id);
+    if (!a || a.color !== color) return false;
+    setArmed(id, null); // spent by this launch, or lapsing with it
+    if (stone.kaki || !hasSkill(color, id) ||
+        skillUsesLeft(color, id) <= 0) return false;
+    if (sealedBlocks && kakiSealed[color]) return false;
+    return true;
+  }
+  if (take("chain", false)){
+    skillUses[color].chain++;
+    chainShot = {stoneId:stone.id, color:color};
+    flags.chain = true;
+  }
+  if (take("slowbeam", false)){
+    skillUses[color].slowbeam++;
+    fireSlowBeam(stone, ux, uy);
+    flags.slow = true;
+  }
+  if (take("deathgame", true)){
+    var dTarget = opts.deathTargetId
+      ? stoneById(opts.deathTargetId) : null;
+    if (!dTarget || !dTarget.alive ||
+        dTarget.color === color || dTarget.kaki)
+      dTarget = deathTarget(stone, ux, uy);
+    if (dTarget){
+      skillUses[color].deathgame++;
+      deathShot = {stoneId:stone.id, color:color,
+                   targetId:dTarget.id,
+                   hitSpeed:deathHitSpeed(speed),
+                   travelSpeed:deathTravelSpeed(speed),
+                   age:0, trail:[{x:stone.x, y:stone.y}],
+                   hitDone:false};
+      deathFx.push({x:stone.x, y:stone.y,
+                    t0:performance.now(), text:"死亡遊戯！"});
+      if (deathFx.length > 4) deathFx.shift();
+      deathSound(false);
+      flags.death = dTarget.id;
+    }
+  }
+  if (take("sengiri", true)){
+    skillUses[color].sengiri++;
+    startSengiriDash(stone, ux * speed, uy * speed);
+    flags.sengiri = true;
+  }
+  if (take("ryoko", true)){
+    skillUses[color].ryoko++;
+    ryokoShot = {stoneId:stone.id, color:color, ux:ux, uy:uy,
+                 speed:RYOKO_SPEED, reflections:0, age:0,
+                 hitAt:{}};
+    ryokoTrail = [{x:stone.x, y:stone.y, t0:performance.now()}];
+    stone.ryokoRest = 2; // 免許返納 on the owner's next turn
+    ryokoLaunchSound();
+    ryokoFx.push({x:stone.x, y:stone.y, t0:performance.now(),
+                  text:"165km/h！", big:true});
+    if (ryokoFx.length > 5) ryokoFx.shift();
+    flags.ryoko = true;
+  }
+  if (take("showtime", true)){
+    skillUses[color].showtime++;
+    showtimeGuard = {color:color};
+    showtimeFx.push({x:stone.x, y:stone.y,
+                     t0:performance.now(),
+                     text:"165km/h！", kind:"throw"});
+    if (showtimeFx.length > 5) showtimeFx.shift();
+    flags.showtime = true;
+  }
+  if (take("nonomura", true)){
+    skillUses[color].nonomura++;
+    startNonomuraShot(stone);
+    flags.nonomura = true;
+  }
+  if (take("burst", false)){
+    skillUses[color].burst++;
+    var hits = burstVictims(stone, ux, uy);
+    burstFx.push({x:stone.x, y:stone.y, ux:ux, uy:uy,
+      len:burstBeamLength(stone.x, stone.y, ux, uy),
+      hits:hits.map(function(o){ return {x:o.x, y:o.y}; }),
+      t0:performance.now(), seed:Math.random() * 6.283});
+    if (burstFx.length > 3) burstFx.shift();
+    pendingBurst = {stoneId:stone.id, ux:ux, uy:uy,
+                    vx:ux * speed, vy:uy * speed, t:0};
+    burstChargeSound();
+    flags.burst = true;
+  }
+  if (take("gungnir", false)){
+    skillUses[color].gungnir++;
+    spearGuard = {stoneId:stone.id, color:color};
+    gungnirNotice[color] = -1; // the notice is spent
+    gungnirCharge[color] = null;
+    comboShot = null;
+    spear = {stoneId:stone.id, color:color, ux:ux, uy:uy,
+             x0:stone.x, y0:stone.y, victims:[], offsets:{},
+             targets:{}, windApplied:{}};
+    spearFx.push({x:stone.x, y:stone.y, t0:performance.now(),
+                  text:"グングニル！", big:true});
+    if (spearFx.length > 5) spearFx.shift();
+    gungnirSound();
+    flags.gungnir = true;
+  }
+  if (!exclude.odm && isArmed("odm", color)){
+    var odmVec = opts.odmVector || {};
+    if (launchOdm(color, stone, ux, uy,
+                  typeof opts.pull === "number" ? opts.pull : 0.72,
+                  {fromStack:true, noShotCount:true,
+                   vx:odmVec.vx, vy:odmVec.vy,
+                   decay:odmVec.decay,
+                   loveOrigin:odmVec.loveOrigin})){
+      flags.odm = true;
+      if (odm)
+        flags.odmVector = {vx:odm.ux * odm.speed,
+                           vy:odm.uy * odm.speed,
+                           decay:odm.decay, pull:odm.pull,
+                           loveOrigin:loveShot
+                             ? {x:loveShot.x, y:loveShot.y}
+                             : null};
+    } else {
+      odmArmed = null; // cannot fly (rope / fried): lapses here
+    }
+  }
+  if (take("conan", true)){
+    skillUses[color].conan++;
+    startConanNeedle(stone, ux, uy,
+                     typeof opts.conanPower === "number"
+                       ? opts.conanPower
+                       : (typeof opts.pull === "number"
+                          ? opts.pull : 0.72));
+    flags.conan = true;
+  }
+  return flags;
+}
 function ownSelectable(color){
   var mine = stones.filter(function(s){
     return s.alive && s.color === color && !s.kaki && !s.asleep &&
@@ -19207,9 +19648,14 @@ function declareGungnirNotice(color, send, charge){
   if (phase !== "aim" || turn !== color) return false;
   if (!canDeclareGungnirNotice(color)) return false;
   if (chipi && chipi.color !== color) endChipi(true);
-  nonomuraArmed = null; // declaring instead of flicking lets it lapse
   gungnirNotice[color] = shotsTaken[color];
   gungnirCharge[color] = cleanGungnirCharge(charge, color);
+  /* 重ねがけ: a stack armed before declaring rides through
+     the opponent's turn and fires with the spear flight */
+  if (gungnirCharge[color]){
+    var chargeStone = stoneById(gungnirCharge[color].stoneId);
+    if (chargeStone) retargetArmedStone(color, chargeStone);
+  }
   gungnirNoticeFx.push({color:color, t0:performance.now()});
   if (gungnirNoticeFx.length > 2) gungnirNoticeFx.shift();
   gungnirNoticeSound();
@@ -19246,11 +19692,9 @@ function declareGungnirNotice(color, send, charge){
   spendDonPowerTurn(color);
   if (showtimeGuard && other(showtimeGuard.color) === color)
     showtimeGuard = null; // no flick came: the bat's wait is over
-  if (showtimeArmed && showtimeArmed.color === color)
-    showtimeArmed = null;
   maybeLiftTobari(color); // the declaration spends this turn
   aiming = null; skillSelect = null;
-  burstArmed = null; gungnirArmed = null;
+  if (isArmed("gungnir", color)) gungnirArmed = null;
   turn = other(color);
   senpaiConverted = {black:false, white:false}; // a new turn
   phase = "aim";
@@ -19321,7 +19765,9 @@ function runGungnirAuto(){
     return;
   }
   gungnirArmed = {color:color};
-  burstArmed = null;
+  /* any stack armed before the declaration fires with the
+     spear (fire() routes コナン / 立体機動装置 and consumes
+     the rest; the gungnir flag itself travels in the shot) */
   var speed = pullSpeed(charge.power * MAX_PULL, color, stone);
   fire(stone, Math.cos(charge.angle) * speed,
        Math.sin(charge.angle) * speed, false);
@@ -19492,6 +19938,22 @@ function availableActiveSkills(color){
 }
 /* one short instruction line over the board, shared with the rope */
 function guidanceText(){
+  var base = guidanceTextInner();
+  if (phase !== "aim") return base;
+  var ids = armedIds(turn);
+  if (!ids.length) return base;
+  var stack = ids.map(function(id){
+    return "✓" + SKILL_MAP[id].name;
+  }).join("＋");
+  if (skillSelect)
+    return base ? base + "（" + stack + " 構え中）"
+                : stack + " 構え中";
+  if (ids.length >= 2)
+    return (mode === "local" ? displayName(turn) + "：" : "") +
+      stack + " 構え中！そのまま弾くか、他のスキルも重ねられるよ";
+  return base;
+}
+function guidanceTextInner(){
   if (phase === "rope") return ropeGuidance();
   if (hammer){
     if (hammer.controller === "me"){
@@ -19508,19 +19970,19 @@ function guidanceText(){
   }
   if (gungnirAutoPending)
     return displayName(gungnirAutoPending) + "：グングニル発動！";
-  if (sengiriArmed){
+  if (sengiriArmed && sengiriArmed.color === turn && !skillSelect){
     var sgWho = mode === "local" ? displayName(sengiriArmed.color) + "：" : "";
     return sgWho + "神千斬り：斬り抜けて帯の中を全員吹き飛ばす！味方も巻き込む・自分は端手前で止まる";
   }
-  if (ryokoArmed){
+  if (ryokoArmed && ryokoArmed.color === turn && !skillSelect){
     var ryWho = mode === "local" ? displayName(ryokoArmed.color) + "：" : "";
     return ryWho + "Ryoko Hirosue：引いた強さに関係なく165km/hで駆け巡る！";
   }
-  if (showtimeArmed){
+  if (showtimeArmed && showtimeArmed.color === turn && !skillSelect){
     var stWho = mode === "local" ? displayName(showtimeArmed.color) + "：" : "";
     return stWho + "SHOW TIME：弾くと165km/h！次の相手の番、触れたコマは200km/hで打ち返す";
   }
-  if (nonomuraArmed){
+  if (nonomuraArmed && nonomuraArmed.color === turn && !skillSelect){
     var nnWho = mode === "local" ? displayName(nonomuraArmed.color) + "：" : "";
     return nnWho + "野々村竜太郎：弾いたコマが泣き喚いて涙の軌跡を残す！触れた敵はツルツル滑る";
   }
@@ -19532,11 +19994,11 @@ function guidanceText(){
     return "Chipi Chapa♪ 揺れてるコマ自体も弾けるよ。止まった場所が新しい中心になる";
   if (chipi && phase === "aim" && turn !== chipi.color)
     return "Chipi Chapa♪ 揺れてるコマにぶつかると吹き飛ぶよ";
-  if (burstArmed){
+  if (burstArmed && burstArmed.color === turn && !skillSelect){
     var bWho = mode === "local" ? displayName(burstArmed.color) + "：" : "";
     return bWho + "弾くと6マス一直線ビーム！味方も消し飛ぶ";
   }
-  if (gungnirArmed){
+  if (gungnirArmed && gungnirArmed.color === turn && !skillSelect){
     var gWho = mode === "local" ? displayName(gungnirArmed.color) + "：" : "";
     return gWho + (hasSkill(gungnirArmed.color, "ryu")
       ? "回ってからグングニル突進！串刺しは端まで運んで落とす・自分は落ちない"
@@ -19577,23 +20039,23 @@ function guidanceText(){
     return "滅びのバーストストリーム：溜めてる…！";
   if (odm) return "立体機動装置：反射しながら飛び回る！";
   if (phase === "love") return "伸縮自在の愛：元の位置へ戻る！";
-  if (odmArmed){
+  if (odmArmed && odmArmed.color === turn && !skillSelect){
     var oWho = mode === "local" ? displayName(odmArmed.color) + "：" : "";
     return oWho + "立体機動装置：引っ張って方向と強さを決めてね";
   }
-  if (chainArmed){
+  if (chainArmed && chainArmed.color === turn && !skillSelect){
     var cWho = mode === "local" ? displayName(chainArmed.color) + "：" : "";
     return cWho + "律する小指の鎖：このコマで相手に当ててね";
   }
-  if (slowArmed){
+  if (slowArmed && slowArmed.color === turn && !skillSelect){
     var sWho = mode === "local" ? displayName(slowArmed.color) + "：" : "";
     return sWho + "ノロノロビーム：弾いた方向へ細いビーム！";
   }
-  if (deathArmed){
+  if (deathArmed && deathArmed.color === turn && !skillSelect){
     var dWho = mode === "local" ? displayName(deathArmed.color) + "：" : "";
     return dWho + "死亡遊戯：どの方向に弾いても相手1個に必ず命中・自分のコマは落ちない";
   }
-  if (conanArmed){
+  if (conanArmed && conanArmed.color === turn && !skillSelect){
     var cnWho = mode === "local" ? displayName(conanArmed.color) + "：" : "";
     return cnWho + "名探偵コナン：引っ張って狙いを定め、離すと麻酔針が飛ぶ（この番は終了）";
   }
@@ -19812,55 +20274,58 @@ function updateSkillBar(){
   var bar = $("skillBar");
   if (!bar) return;
   var show = mode !== "menu" && phase === "aim" && myTurn() &&
-             !aiming && !renseiState && !gungnirAutoPending;
-  var avail = show && !skillSelect && !burstArmed && !odmArmed && !chainArmed && !slowArmed && !deathArmed && !conanArmed &&
-              !gungnirCharging
+             !aiming && !gungnirAutoPending;
+  /* 重ねがけ: arming one skill never hides the others — every
+     button stays pressable, armed ones glow with a check, and
+     tapping an armed button disarms only that one. Selecting
+     a stone for one skill likewise leaves the rest pressable;
+     pressing another skill switches the selection. */
+  var avail = show && !gungnirCharging
     ? availableActiveSkills(turn) : [];
+  var armed = armedIds(turn);
+  var selectingId = skillSelect ? skillSelect.skillId : "";
   var showSwitch = show && (hasSkill(turn, "abekobe") ||
                             hasSkill(turn, "bungee"));
   /* グングニル's slot holds the 予告 button (press it, then secretly
      charge a stone); バースト's slot stays visible but dim while
      its holder is not behind. Both keep the bar up even when
-     nothing is activatable right now. (show already excludes
-     人体錬成's double action, where noticing is not allowed.) */
+     nothing is activatable right now. */
   var noticeState = gungnirNoticeState(turn);
-  var showNoticeBtn = show && !skillSelect && !burstArmed && !odmArmed && !chainArmed && !slowArmed && !deathArmed && !conanArmed && !sengiriArmed && !ryokoArmed && !showtimeArmed && !nonomuraArmed && !gungnirCharging &&
-    hasSkill(turn, "gungnir") && skillUsesLeft(turn, "gungnir") > 0;
-  var showDimBurst = show && !skillSelect && !burstArmed && !odmArmed && !chainArmed && !slowArmed && !deathArmed && !conanArmed && !sengiriArmed && !ryokoArmed && !showtimeArmed && !nonomuraArmed && !gungnirCharging &&
+  var dimBase = show && !gungnirCharging && !renseiState;
+  var showNoticeBtn = dimBase &&
+    hasSkill(turn, "gungnir") && skillUsesLeft(turn, "gungnir") > 0 &&
+    armed.indexOf("gungnir") < 0;
+  var showDimBurst = dimBase &&
     hasSkill(turn, "burst") && skillUsesLeft(turn, "burst") > 0 &&
-    avail.indexOf("burst") < 0;
-  var showDimCtrlZ = show && !skillSelect && !burstArmed && !odmArmed && !chainArmed && !slowArmed && !deathArmed && !conanArmed && !sengiriArmed && !ryokoArmed && !showtimeArmed && !nonomuraArmed && !gungnirCharging &&
+    avail.indexOf("burst") < 0 && armed.indexOf("burst") < 0;
+  var showDimCtrlZ = dimBase &&
     hasSkill(turn, "ctrlz") && skillUsesLeft(turn, "ctrlz") > 0 &&
     avail.indexOf("ctrlz") < 0;
   /* 死者蘇生's slot stays visible but dim while five or more
      stones stand (or the side is sealed), like バースト's */
-  var showDimReborn = show && !skillSelect && !burstArmed && !odmArmed && !chainArmed && !slowArmed && !deathArmed && !conanArmed && !sengiriArmed && !ryokoArmed && !showtimeArmed && !nonomuraArmed && !gungnirCharging &&
+  var showDimReborn = dimBase &&
     hasSkill(turn, "reborn") && skillUsesLeft(turn, "reborn") > 0 &&
     avail.indexOf("reborn") < 0;
   /* パーフェクトコピー's slot stays visible but dim while the
      opponent holds nothing copyable (or the side is sealed) */
-  var showDimCopy = show && !skillSelect && !burstArmed && !odmArmed && !chainArmed && !slowArmed && !deathArmed && !conanArmed && !sengiriArmed && !ryokoArmed && !showtimeArmed && !nonomuraArmed && !gungnirCharging &&
+  var showDimCopy = dimBase &&
     hasSkill(turn, "perfectcopy") &&
     skillUsesLeft(turn, "perfectcopy") > 0 &&
     avail.indexOf("perfectcopy") < 0;
-  var sig = [show, skillSelect ? skillSelect.skillId : "",
-             skillSelect && skillSelect.skillId === "grass"
-               ? (skillSelect.cells || []).length : "",
-             burstArmed ? burstArmed.color : "",
-             odmArmed ? odmArmed.color + odmArmed.stoneId : "",
-             chainArmed ? chainArmed.color + chainArmed.stoneId : "",
-             slowArmed ? slowArmed.color + slowArmed.stoneId : "",
-             deathArmed ? deathArmed.color + deathArmed.stoneId : "",
-             conanArmed ? conanArmed.color + conanArmed.stoneId : "",
-             sengiriArmed ? sengiriArmed.color : "",
-             ryokoArmed ? ryokoArmed.color : "",
-             showtimeArmed ? showtimeArmed.color : "",
-             nonomuraArmed ? nonomuraArmed.color : "",
+  var sig = [show, selectingId,
+             skillSelect ? skillSelect.stage + ":" +
+               (skillSelect.firstId || "") + ":" +
+               (skillSelect.cells || []).length : "",
+             armed.map(function(id){
+               var a = getArmed(id);
+               return id + "@" + (a && a.stoneId || "");
+             }).join(","),
              showDimReborn, physicalCount(turn),
              showSwitch ? "abekobe:" + (abekobeOn[turn] ? "on" : "off") +
                           ":bungee:" + (bungeeOn[turn] ? "on" : "off") +
                           (kakiSealed[turn] ? ":sealed" : "") : "",
              gungnirCharging || "", gungnirAutoPending || "",
+             renseiState ? "rensei" : "",
              avail.join(","),
              avail.map(function(id){ return skillUsesLeft(turn, id); }).join(","),
              noticeState, showNoticeBtn, showDimBurst, showDimCtrlZ,
@@ -19872,11 +20337,9 @@ function updateSkillBar(){
              turn, mode].join("|");
   if (sig === skillBarSig) return;
   skillBarSig = sig;
-  bar.classList.toggle("grassPlacing",
-    !!(skillSelect && skillSelect.skillId === "grass"));
+  bar.classList.toggle("grassPlacing", false);
   bar.innerHTML = "";
-  if (!show || (!skillSelect && !burstArmed && !odmArmed &&
-                !chainArmed && !slowArmed && !deathArmed && !conanArmed && !sengiriArmed && !ryokoArmed && !showtimeArmed && !nonomuraArmed && !gungnirCharging &&
+  if (!show || (!skillSelect && !armed.length && !gungnirCharging &&
                 !avail.length && !showNoticeBtn && !showDimBurst &&
                 !showDimCtrlZ && !showDimReborn && !showDimCopy &&
                 !showSwitch)){
@@ -19899,58 +20362,6 @@ function updateSkillBar(){
     appendSwitches(bar);
     return;
   }
-  if (burstArmed || sengiriArmed || ryokoArmed || showtimeArmed || nonomuraArmed){
-    var disarm = document.createElement("button");
-    disarm.type = "button";
-    disarm.className = "cancel";
-    disarm.textContent = (burstArmed ? "バースト"
-      : sengiriArmed ? "神千斬り"
-      : showtimeArmed ? "SHOW TIME"
-      : nonomuraArmed ? "野々村竜太郎" : "Ryoko Hirosue") + "をやめる";
-    disarm.addEventListener("click", function(){
-      audio();
-      burstArmed = null; sengiriArmed = null; ryokoArmed = null;
-      showtimeArmed = null; nonomuraArmed = null;
-      tick(1, 900);
-      updateStatus();
-    });
-    bar.appendChild(disarm);
-    appendSwitches(bar);
-    return;
-  }
-  if (odmArmed){
-    var disarmOdm = document.createElement("button");
-    disarmOdm.type = "button";
-    disarmOdm.className = "cancel";
-    disarmOdm.textContent = "立体機動装置をやめる";
-    disarmOdm.addEventListener("click", function(){
-      audio();
-      odmArmed = null;
-      tick(1, 900);
-      updateStatus();
-    });
-    bar.appendChild(disarmOdm);
-    appendSwitches(bar);
-    return;
-  }
-  if (chainArmed || slowArmed || deathArmed || conanArmed){
-    var disarmCS = document.createElement("button");
-    disarmCS.type = "button";
-    disarmCS.className = "cancel";
-    disarmCS.textContent = (chainArmed ? "律する小指の鎖"
-      : slowArmed ? "ノロノロビーム" : conanArmed ? "名探偵コナン"
-      : "死亡遊戯") + "をやめる";
-    disarmCS.addEventListener("click", function(){
-      audio();
-      chainArmed = null; slowArmed = null; deathArmed = null;
-      conanArmed = null;
-      tick(1, 900);
-      updateStatus();
-    });
-    bar.appendChild(disarmCS);
-    appendSwitches(bar);
-    return;
-  }
   if (skillSelect){
     var cancel = document.createElement("button");
     cancel.type = "button";
@@ -19958,13 +20369,7 @@ function updateSkillBar(){
     cancel.textContent = "やめる";
     cancel.addEventListener("click", function(){
       audio();
-      if (skillSelect && skillSelect.pressTimer)
-        clearTimeout(skillSelect.pressTimer);
-      if (skillSelect && skillSelect.skillId === "wild" && skillSelect.firstId){
-        var carStone = stoneById(skillSelect.firstId);
-        if (carStone) carStone.carStyle = null; // not driven yet: back to a stone
-      }
-      skillSelect = null;
+      cancelSkillSelect();
       tick(1, 900);
       updateStatus();
     });
@@ -19997,10 +20402,47 @@ function updateSkillBar(){
       });
       bar.appendChild(confirm);
     }
-    appendSwitches(bar);
-    return;
   }
   ACTIVE_SKILLS.forEach(function(id){
+    var skill = SKILL_MAP[id];
+    if (armed.indexOf(id) >= 0){
+      var ab = document.createElement("button");
+      ab.type = "button";
+      ab.className = skill.rarity + " armed" +
+        (id === "burst" ? " burstBtn" : "");
+      ab.textContent = "✓ " + skill.name;
+      ab.setAttribute("aria-pressed", "true");
+      ab.setAttribute("aria-label", skill.name +
+        "を構えている。弾くと構えた他のスキルと同時に発動する。" +
+        "タップでこのスキルだけ解除");
+      ab.addEventListener("click", function(){
+        audio();
+        if (phase !== "aim" || !myTurn() || aiming) return;
+        setArmed(id, null);
+        tick(1, 900);
+        updateStatus();
+      });
+      bar.appendChild(ab);
+      return;
+    }
+    if (selectingId === id){
+      var sb = document.createElement("button");
+      sb.type = "button";
+      sb.className = skill.rarity + " selecting";
+      sb.textContent = skill.name;
+      sb.setAttribute("aria-pressed", "true");
+      sb.setAttribute("aria-label", skill.name +
+        "を選択中。タップで選択をやめる");
+      sb.addEventListener("click", function(){
+        audio();
+        if (phase !== "aim" || !myTurn() || aiming) return;
+        cancelSkillSelect();
+        tick(1, 900);
+        updateStatus();
+      });
+      bar.appendChild(sb);
+      return;
+    }
     if (avail.indexOf(id) < 0){
       if (id === "gungnir" && showNoticeBtn){
         var nb = document.createElement("button");
@@ -20027,6 +20469,7 @@ function updateSkillBar(){
             audio();
             if (phase !== "aim" || !myTurn() || aiming) return;
             if (!canDeclareGungnirNotice(turn)) return;
+            cancelSkillSelect();
             gungnirCharging = turn;
             clack(0.8);
             updateStatus();
@@ -20075,7 +20518,6 @@ function updateSkillBar(){
       }
       return;
     }
-    var skill = SKILL_MAP[id];
     var left = skillUsesLeft(turn, id);
     var b = document.createElement("button");
     b.type = "button";
@@ -20087,6 +20529,12 @@ function updateSkillBar(){
     b.addEventListener("click", function(){
       audio();
       if (phase !== "aim" || !myTurn() || aiming) return;
+      /* arming a no-choice skill keeps any stone selection in
+         progress, so 立体機動装置を選んでいる最中に
+         野々村竜太郎も構えられる */
+      if (["burst", "sengiri", "ryoko", "showtime", "nonomura"]
+          .indexOf(id) < 0)
+        cancelSkillSelect();
       if (id === "burst"){
         /* no stone to choose: arm it, then the next flick beams */
         burstArmed = {color:turn};
@@ -20326,6 +20774,7 @@ function handleSkillTap(p){
       return;
     }
     odmArmed = {color:turn, stoneId:best.id};
+    retargetArmedStone(turn, best); // the whole stack rides it
     skillSelect = null;
     clack(0.9);
     updateStatus();
@@ -20333,10 +20782,18 @@ function handleSkillTap(p){
   }
   if (id === "chain" || id === "slowbeam" || id === "deathgame" ||
       id === "conan"){
+    if (isArmed("odm", turn) && ropeConnected(best)){
+      skillSelect.hint =
+        "立体機動装置を構えてるから、紐でつながってないコマを選んでね";
+      tick(1, 620);
+      updateStatus();
+      return;
+    }
     if (id === "chain") chainArmed = {color:turn, stoneId:best.id};
     else if (id === "slowbeam") slowArmed = {color:turn, stoneId:best.id};
     else if (id === "conan") conanArmed = {color:turn, stoneId:best.id};
     else deathArmed = {color:turn, stoneId:best.id};
+    retargetArmedStone(turn, best); // the whole stack rides it
     skillSelect = null;
     clack(0.9);
     updateStatus();
@@ -20448,6 +20905,7 @@ function startHammer(color, axis, spinner, controller, opts){
       ? (bungeeActive(color) && !spinner.kaki
           ? {x:spinner.x, y:spinner.y} : null)
       : cleanLoveOrigin(opts.loveOrigin, spinner);
+  retargetArmedStone(color, spinner); // the stack rides the spinner
   skillUses[color].hammer++;
   hammer = {
     color:color, axisId:axis.id, spinnerId:spinner.id,
@@ -20549,7 +21007,8 @@ function releaseHammer(remote){
   if (controller === "me" && isOnline() && conn && conn.open)
     conn.send({type:"hammerRelease", round:roundNum,
                shots:shotsTaken[spinner.color], id:spinner.id,
-               x:x, y:y, vx:vx, vy:vy, love:loveOrigin});
+               x:x, y:y, vx:vx, vy:vy, love:loveOrigin,
+               stack:armedStackFlags(spinner.color)});
   if (Math.hypot(vx, vy) > 1120) boom();
   fire(spinner, vx, vy, true,
        {noRyu:true, loveOrigin:loveOrigin}); // already spun by the hammer
@@ -20598,6 +21057,7 @@ function activateRensei(color, actor, sacrifice, send){
     }                                             // nobody is dragged with it
   });
   renseiState = {color:color, stoneId:actor.id, shotsLeft:2};
+  retargetArmedStone(color, actor); // the stack rides the actor
   skillSelect = null;
   if (send && isOnline() && conn && conn.open)
     conn.send({type:"rensei", round:roundNum, shots:shotsTaken[color],
@@ -22259,6 +22719,14 @@ function doFusionMerge(fx){
      the board, its chain links and rope ties broken */
   b.alive = false; b.fusedAway = true;
   b.vx = 0; b.vy = 0; b.falling = false;
+  /* whatever the materials had armed, the monster carries */
+  ["odm", "chain", "slowbeam", "deathgame", "conan"].forEach(
+    function(id){
+      var armed = getArmed(id);
+      if (armed && armed.color === fx.color &&
+          armed.stoneId === b.id)
+        setArmed(id, {color:fx.color, stoneId:a.id});
+    });
   severChainsFor(b);
   ropes.forEach(function(rope){
     if (rope.axisId === b.id || rope.partnerId === b.id){
@@ -23931,9 +24399,11 @@ function updateSengiri(dt){
   if (!sengiriShot) return;
   var shot = sengiriShot;
   var shooter = stoneById(shot.stoneId);
-  if (!shooter){
-    sengiriShot = null;
-    return;
+  if (!shooter || (!shooter.alive && shot.t < shot.dur)){
+    /* the dashing stone was lost mid-dash (a stacked drive
+       explosion): the cuts already in flight still land */
+    if (shooter) shot.t = Math.max(shot.t, shot.dur);
+    else { sengiriShot = null; return; }
   }
   shot.t += dt;
   /* the dash: kinematic, ghosted, ending just short of the edge */
@@ -23971,6 +24441,10 @@ function updateSengiri(dt){
       var first = v.stage === 0;
       v.stage++;
       if (!o || !o.alive || o.kaki) continue;
+      /* 重ねがけ: a stacked chain attaches on the first cut
+         that reaches an enemy, barrier or not */
+      if (first && shooter && o.color !== shooter.color)
+        tryAttachChain(shooter, o);
       if (v.blocked){
         if (first){
           /* the barrier is spent and the cuts break on it */
@@ -24386,6 +24860,8 @@ function updateRyoko(dt){
       var lastHit = ryokoShot.hitAt[o.id];
       if (lastHit != null && ryokoShot.age - lastHit < 0.4) return;
       ryokoShot.hitAt[o.id] = ryokoShot.age;
+      /* 重ねがけ: a stacked chain attaches on the first smash */
+      if (o.color !== s.color) tryAttachChain(s, o);
       if (o.atfield){
         triggerAtField(o);
         ryokoFx.push({x:o.x, y:o.y, t0:performance.now(),
@@ -26059,10 +26535,13 @@ function firePendingShot(){
   if (ps.nonomura) nonomuraArmed = {color:turn};
   if (ps.conan){
     var cnSpdP = Math.hypot(ps.vx || 0, ps.vy || 0);
-    if (cnSpdP > 10)
+    if (cnSpdP > 10){
+      var pendingDeath = applyStackFlags(ps.stack, turn, ps.id);
       return fireConan(s, ps.vx / cnSpdP, ps.vy / cnSpdP,
                        Math.max(0, Math.min(1, (cnSpdP - 900) / 1000)),
-                       {});
+                       {deathTargetId:pendingDeath,
+                        odmVector:ps.stack && ps.stack.odmVector});
+    }
     return false;
   }
   fire(s, ps.vx, ps.vy, true,
@@ -28190,13 +28669,10 @@ function startDrive(color, stone, path, controller, opts){
                                      pts[j].y - pts[j - 1].y));
   comboShot = null; // nor on a drive
   loveShot = null; // the car explodes and is lost: the gum cannot save it
-  odmArmed = null;
   dotonShot = null; // a drive is not a flick: no wall for the car
   skillUses[color].wild++;
-  shotsTaken[color]++;
-  lastShooter = color;
+  countShotStone(stone);
   stone.carStyle = style;
-  stone.driving = true;
   stone.mass = spec.mass; // a car shoves stones aside, a kei car less so
   stone.r = Math.max(34, Math.min(52, (stone.r || R) * spec.rMul));
   carPopFx.push({x:stone.x, y:stone.y, t0:performance.now(),
@@ -28207,6 +28683,20 @@ function startDrive(color, stone, path, controller, opts){
       rope.active = false; rope.dragging = false; // the rope snaps
     }
   });
+  retargetArmedStone(color, stone);
+  /* 重ねがけ: the armed stack rides the drive — tears soak
+     the road, the needle and beam fire along the first
+     stretch, 立体機動装置 slashes as it goes */
+  var driveAng = Math.atan2(pts[1].y - pts[0].y,
+                            pts[1].x - pts[0].x);
+  var drivePull = Math.max(0.3, Math.min(1, total / spec.path));
+  var stackFlags = consumeArmedStack(stone,
+    Math.cos(driveAng), Math.sin(driveAng),
+    pullSpeed(drivePull * MAX_PULL, color, stone),
+    {pull:drivePull, conanPower:drivePull,
+     deathTargetId:opts.deathTargetId,
+     odmVector:opts.odmVector});
+  stone.driving = true;
   var seed = (typeof opts.seed === "number" && isFinite(opts.seed))
     ? (opts.seed >>> 0)
     : Math.floor(Math.random() * 4294967296) >>> 0;
@@ -28224,7 +28714,7 @@ function startDrive(color, stone, path, controller, opts){
   if (opts.send && isOnline() && conn && conn.open)
     conn.send({type:"wildDrive", round:roundNum,
                shots:shotsTaken[color] - 1, stoneId:stone.id,
-               style:stone.carStyle, seed:seed,
+               style:stone.carStyle, seed:seed, stack:stackFlags,
                path:pts.map(function(p){ return [Math.round(p.x), Math.round(p.y)]; })});
   boom();
   updateStatus();
@@ -28395,6 +28885,9 @@ function applyRemoteSkillAction(msg, sender){
     return true;
   }
   if (msg.type === "hammerRelease"){
+    /* 重ねがけ: the stack armed before the spin rides the
+       release, exactly as on the sender's terminal */
+    applyStackFlags(msg.stack, sender, msg.id);
     if (hammer && hammer.color === sender){
       releaseHammer(msg);
       return true;
@@ -28420,9 +28913,14 @@ function applyRemoteSkillAction(msg, sender){
   if (msg.type === "wildDrive"){
     if (phase !== "aim" || turn !== sender) return false;
     var carStone = stoneById(msg.stoneId);
-    if (carStone)
+    if (carStone){
+      var driveDeath = applyStackFlags(msg.stack, sender,
+                                       msg.stoneId);
       startDrive(sender, carStone, msg.path, "remote",
-                 {style:msg.style, seed:msg.seed});
+                 {style:msg.style, seed:msg.seed,
+                  deathTargetId:driveDeath,
+                  odmVector:msg.stack && msg.stack.odmVector});
+    }
     return true;
   }
   if (msg.type === "kaki"){
@@ -28528,10 +29026,14 @@ function applyRemoteSkillAction(msg, sender){
   if (msg.type === "odm"){
     if (phase !== "aim" || turn !== sender) return false;
     var odmStone = stoneById(msg.stoneId);
-    if (odmStone)
+    if (odmStone){
+      var odmDeath = applyStackFlags(msg.stack, sender,
+                                     msg.stoneId);
       launchOdm(sender, odmStone, 0, 0, msg.pull,
                 {vx:msg.vx, vy:msg.vy, decay:msg.decay,
+                 deathTargetId:odmDeath,
                  loveOrigin:msg.love});
+    }
     return true;
   }
   if (msg.type === "gungnirNotice"){
@@ -28622,7 +29124,9 @@ function processPendingRemoteActions(){
   if (processPendingRemoteActions._busy) return;
   processPendingRemoteActions._busy = true;
   var guard = 0;
-  while (pendingRemoteActions.length && guard++ < 8){
+  /* 重ねがけ: a whole stack of instant skills can arrive in
+     one turn, so the drain cap sits well above any stack */
+  while (pendingRemoteActions.length && guard++ < 64){
     var head = pendingRemoteActions[0];
     if (!applyRemoteSkillAction(head.msg, head.sender)) break;
     pendingRemoteActions.shift();
@@ -30219,6 +30723,81 @@ function cpuLong3pPlan(veilUp){
   }
   return best;
 }
+/* 重ねがけ: before choosing its main move, the CPU arms every
+   flick-riding skill whose moment looks good enough — a little
+   below the solo thresholds, since the effects pile onto the
+   same shot. Whatever it then does (an instant skill, a drive,
+   a hammer, the plain flick) carries the whole stack. */
+function cpuArmStack(avail, veilUp){
+  if (veilUp) return; // aimed skills need visible foes
+  var left = remainingTurns();
+  function can(id){
+    return avail.indexOf(id) >= 0 && !isArmed(id, "white");
+  }
+  if (can("nonomura")){
+    var nn = cpuNonomuraPlan();
+    if (nn && (nn.score >= 1.9 || (left <= 3 && nn.score >= 1.0)) &&
+        Math.random() < 0.85)
+      nonomuraArmed = {color:"white"};
+  }
+  if (can("showtime")){
+    var st = cpuShowtimePlan();
+    if (st && (st.score >= 1.9 || (left <= 3 && st.score >= 1.1)) &&
+        Math.random() < 0.85)
+      showtimeArmed = {color:"white"};
+  }
+  if (can("ryoko")){
+    var ry = cpuRyokoPlan();
+    if (ry && (ry.score >= 2.0 || (left <= 3 && ry.score >= 1.0)) &&
+        Math.random() < 0.8)
+      ryokoArmed = {color:"white"};
+  }
+  if (can("sengiri")){
+    var sg = cpuSengiriPlan();
+    if (sg && sg.score >= 1.8 && Math.random() < 0.85)
+      sengiriArmed = {color:"white"};
+  }
+  if (can("odm")){
+    var od = cpuOdmPlan();
+    if (od && (od.score >= 5 || (left <= 4 && od.score >= 3.8)) &&
+        Math.random() < 0.8){
+      odmArmed = {color:"white", stoneId:od.stone.id};
+      retargetArmedStone("white", od.stone);
+    }
+  }
+  if (can("chain") &&
+      (aliveCount("black") >= 3 || left <= 5)){
+    var ch = cpuChainPlan();
+    if (ch && ch.block < 1 && Math.random() < 0.8){
+      chainArmed = {color:"white", stoneId:ch.stone.id};
+      retargetArmedStone("white", ch.stone);
+    }
+  }
+  if (can("slowbeam")){
+    var sl = cpuSlowPlan();
+    if (sl && (sl.victims >= 2 || left <= 5) &&
+        Math.random() < 0.85){
+      slowArmed = {color:"white", stoneId:sl.stone.id};
+      retargetArmedStone("white", sl.stone);
+    }
+  }
+  if (can("deathgame")){
+    var de = cpuDeathPlan();
+    if (de && (fieldEdgeDist(de.foe.x, de.foe.y) < 350 ||
+               left <= 5) && Math.random() < 0.8){
+      deathArmed = {color:"white", stoneId:de.stone.id};
+      retargetArmedStone("white", de.stone);
+    }
+  }
+  if (can("conan") &&
+      (physicalCount("black") === 1 || left <= 3)){
+    var cn = cpuConanPlan();
+    if (cn && Math.random() < 0.85){
+      conanArmed = {color:"white", stoneId:cn.stone.id};
+      retargetArmedStone("white", cn.stone);
+    }
+  }
+}
 function cpuShot(){
   if (mode !== "cpu" || phase !== "aim" || turn !== "white") return;
   if (aiming && aiming.cpu) return; // a telegraph is already running
@@ -30312,6 +30891,7 @@ function cpuShot(){
                 "perfectcopy", "long3p"]
                .indexOf(id) >= 0;
       });
+    cpuArmStack(avail, veilUp);
     if (avail.indexOf("perfectcopy") >= 0){
       var copyChoice = cpuCopyChoice(veilUp);
       if (copyChoice &&
@@ -30912,13 +31492,9 @@ canvas.addEventListener("pointerdown", function(e){
   var cands = stones.filter(function(s){
     return s.alive && s.color === turn &&
       (!renseiState || s.id === renseiState.stoneId) &&
-      (!odmArmed || s.id === odmArmed.stoneId) &&
-      (!chainArmed || s.id === chainArmed.stoneId) &&
-      (!slowArmed || s.id === slowArmed.stoneId) &&
-      (!conanArmed || s.id === conanArmed.stoneId) &&
+      armedStoneMatches(s) &&
       !s.asleep &&
-      !(s.ryokoRest === 1 && physicalCount(turn) > 1) &&
-      (!deathArmed || s.id === deathArmed.stoneId);
+      !(s.ryokoRest === 1 && physicalCount(turn) > 1);
   });
   var best = null, bd = 1e9;
   cands.forEach(function(s){
@@ -31022,26 +31598,22 @@ function endAim(e, fireIt){
   }
   if (!fireIt || len < CANCEL_PULL || !myTurn()) return;
   var ang = Math.atan2(dy, dx);
-  if (conanArmed && conanArmed.color === stone.color &&
-      conanArmed.stoneId === stone.id){
-    fireConan(stone, Math.cos(ang), Math.sin(ang), eff / MAX_PULL,
-              {send:true});
+  /* 重ねがけ: whichever stone was flicked, the whole armed
+     stack rides it and fires together */
+  retargetArmedStone(stone.color, stone);
+  if (isArmed("conan", stone.color) &&
+      fireConan(stone, Math.cos(ang), Math.sin(ang), eff / MAX_PULL,
+                {send:true}))
     return;
-  }
-  if (odmArmed && odmArmed.color === stone.color &&
-      odmArmed.stoneId === stone.id){
-    launchOdm(stone.color, stone, Math.cos(ang), Math.sin(ang),
-              eff / MAX_PULL, {send:true});
+  if (isArmed("odm", stone.color) &&
+      launchOdm(stone.color, stone, Math.cos(ang), Math.sin(ang),
+                eff / MAX_PULL, {send:true}))
     return;
-  }
   var speed = pullSpeed(eff, stone.color, stone);
   fire(stone, Math.cos(ang) * speed, Math.sin(ang) * speed, false,
-       {chain:!!(chainArmed && chainArmed.color === stone.color &&
-                 chainArmed.stoneId === stone.id),
-        slow:!!(slowArmed && slowArmed.color === stone.color &&
-                slowArmed.stoneId === stone.id),
-        death:!!(deathArmed && deathArmed.color === stone.color &&
-                 deathArmed.stoneId === stone.id)});
+       {chain:isArmed("chain", stone.color),
+        slow:isArmed("slowbeam", stone.color),
+        death:isArmed("deathgame", stone.color)});
 }
 function finishGrassPlace(e, fireIt){
   if (!skillSelect || skillSelect.skillId !== "grass" ||
@@ -31966,9 +32538,14 @@ function handleGameMessage(msg, fromSeat, fromName){
       telepathyRemoteAim = null;
       if (msg.conan){
         var cnSpd = Math.hypot(msg.vx || 0, msg.vy || 0);
-        if (cnSpd > 10)
+        if (cnSpd > 10){
+          var conanDeath = applyStackFlags(msg.stack,
+                                           senderColor, msg.id);
           fireConan(s, msg.vx / cnSpd, msg.vy / cnSpd,
-                    Math.max(0, Math.min(1, (cnSpd - 900) / 1000)), {});
+                    Math.max(0, Math.min(1, (cnSpd - 900) / 1000)),
+                    {deathTargetId:conanDeath,
+                     odmVector:msg.stack && msg.stack.odmVector});
+        }
         return;
       }
       fire(s, msg.vx, msg.vy, true,
