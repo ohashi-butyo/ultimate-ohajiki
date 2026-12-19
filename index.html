@@ -2885,7 +2885,7 @@ var SKILLS = [
    desc:"フィールドを反射しながら飛び回る。スピードは10倍になる。弾く力は7分の1になる。駆逐してやる。"},
   {id:"chain", name:"律する小指の鎖", rarity:"legend", weight:1.75,
    tag:"自分の番に発動｜1ラウンド1回",
-   desc:"スピードアップして押し出し能力なしで相手を貫通し、貫通した相手の駒をチェーンで繋ぐ。"},
+   desc:"スピードアップして押し出し能力なしで相手を貫通し、壁で反射しながら貫通した相手の駒をチェーンで繋ぐ。"},
   {id:"telepathy", name:"テレパシー", rarity:"common", weight:10,
    tag:"常時",
    desc:"常時、相手の動こうとしている補助線が見えるようになる。ぴーにゃ、あーなっつ好き"},
@@ -4046,7 +4046,30 @@ var odm = null;          // the flight itself: {stoneId, color, ux, uy, speed,
 var odmFx = [];          // 立体機動装置: slash arcs / launch pop {x, y, ux, uy, t0, text}
 var odmHookFx = [];      // wire hooks stuck in the frame {x, y, t0}
 var chainArmed = null;   // 律する小指の鎖: {color, stoneId} chosen, awaiting the flick
-var chainShot = null;    // the flicked stone that will chain on enemy contact {stoneId, color}
+var chainShots = [];     // flicked stones that pierce + reflect this shot
+                         // [{stoneId, color, pierced, reflections}] —
+                         // two at once in 同時発射, one per side
+function chainShotFor(s){
+  if (!s) return null;
+  for (var i = 0; i < chainShots.length; i++)
+    if (chainShots[i].stoneId === s.id &&
+        chainShots[i].color === s.color) return chainShots[i];
+  return null;
+}
+function clearChainShotFor(id){
+  chainShots = chainShots.filter(function(shot){
+    return shot.stoneId !== id;
+  });
+}
+function startChainShot(stone){
+  chainShots = chainShots.filter(function(shot){
+    return shot.color !== stone.color;
+  });
+  var shot = {stoneId:stone.id, color:stone.color,
+              pierced:[], reflections:0};
+  chainShots.push(shot);
+  return shot;
+}
 var chains = [];         // live chain networks {owner, targetColor, links:[{aId,bId,length}]}
 var chainFx = [];        // chain attach pops {x, y, fromX, fromY, targets, t0}
 var physicsStep = 0;     // step counter, for the ATフィールド chain-anchor window
@@ -4862,8 +4885,7 @@ function tryKinSwap(s){
   /* the target keeps any chain it wears: it arrives at the
      falling spot still connected, crosses the line, and the
      whole bunch is dragged off after it */
-  if (chainShot && (chainShot.stoneId === s.id ||
-                    chainShot.stoneId === target.id)) chainShot = null;
+  clearChainShotFor(s.id); clearChainShotFor(target.id);
   s.batLaunch = null; target.batLaunch = null; // swapped falls are not home runs
   if (isRyuOrbiting(s)) ryuOrbit = null; // swapped away: dance over
   detachFromSpear(s); // off the shaft, whichever end it was on
@@ -6972,16 +6994,23 @@ function drawOdmGuide(s, ux, uy, t){
    stone to choose — and whichever ally you flick leaves
    CHAIN_SPEED_MUL times faster with no pushing power at all:
    it passes straight through enemy stones instead of knocking
-   them away. Every enemy it pierces is chained to the enemy
-   it pierced just before, the link landing the instant the
-   second (third, fourth…) stone is passed through, so only
-   the pierced stones are chained — never the whole side, and
-   a single pierced stone chains to nobody. It takes a line
-   through at least two foes to do anything. Allies still
-   collide normally, a fried enemy is never pierced (it is an
-   ordinary collision), an ATフィールド or a frontal
-   ゴットハンド refuses the pass, and the flicked stone itself
-   can still fall off the board as usual. Each link's length
+   them away, and at the board's edge it ricochets back in
+   like Ryoko Hirosue / 立体機動装置 instead of falling — up
+   to CHAIN_REFLECTIONS wall reflections, bleeding a little
+   speed at each one on top of ordinary friction, until the
+   momentum runs out and it stops where it is. It never falls
+   on the turn it was flicked (a rift hole is not a wall, and
+   the gum's ride home keeps its own rules). Every enemy it
+   pierces — before or after a reflection — is chained to the
+   enemy it pierced just before, the link landing the instant
+   the second (third, fourth…) stone is passed through, so
+   only the pierced stones are chained — never the whole
+   side, and a single pierced stone chains to nobody. It
+   takes a line (possibly bent off a wall) through at least
+   two foes to do anything. Allies still collide normally, a
+   fried enemy is never pierced (it is an ordinary collision),
+   and an ATフィールド or a frontal ゴットハンド refuses the
+   pass. Each link's length
    is the distance at the moment it attached, and a link only
    ever caps that distance: the stones may come closer and
    swing freely, but never move further apart. The solver
@@ -7001,6 +7030,8 @@ function drawOdmGuide(s, ux, uy, t){
    terminals apply the same boost) and the host's settled
    state carries the links and lengths, so both sides agree. */
 var CHAIN_SPEED_MUL = 1.6;
+var CHAIN_REFLECTIONS = 6;   // wall ricochets, Ryoko Hirosue's count
+var CHAIN_REFLECT_REST = 0.96; // speed kept through each ricochet
 function markKakiSealed(color){
   if (color === "black" || color === "white"){
     var wasSealed = kakiSealed[color];
@@ -7090,16 +7121,17 @@ function chainClank(){
    stacked special flights, whose enemy contacts count as
    pierced the same way. */
 function chainPierceStone(attacker, hitStone){
-  if (!chainShot || !attacker || !hitStone) return false;
-  if (chainShot.stoneId !== attacker.id ||
-      chainShot.color !== attacker.color) return false;
-  if (!attacker.alive || attacker.kaki){ chainShot = null; return false; }
+  var shot = chainShotFor(attacker);
+  if (!shot || !hitStone) return false;
+  if (!attacker.alive || attacker.kaki){
+    clearChainShotFor(attacker.id); return false;
+  }
   if (hitStone.color === attacker.color || !hitStone.alive ||
       hitStone.kaki) return false;
-  if (!chainShot.pierced) chainShot.pierced = [];
-  if (chainShot.pierced.indexOf(hitStone.id) >= 0) return false;
-  var prevId = chainShot.pierced[chainShot.pierced.length - 1];
-  chainShot.pierced.push(hitStone.id);
+  if (!shot.pierced) shot.pierced = [];
+  if (shot.pierced.indexOf(hitStone.id) >= 0) return false;
+  var prevId = shot.pierced[shot.pierced.length - 1];
+  shot.pierced.push(hitStone.id);
   var prev = prevId ? stoneById(prevId) : null;
   var linked = !!(prev && prev.alive && !prev.kaki &&
                   prev.color === hitStone.color);
@@ -7156,6 +7188,170 @@ function chainPierceTargets(s, ox, oy, ux, uy, maxDist){
   });
   out.sort(function(a, b){ return a.along - b.along; });
   return out.map(function(e){ return e.stone; });
+}
+function isChainStone(s){
+  return !!chainShotFor(s);
+}
+/* the flicked chain stone reached the fall line: ricochet back
+   in instead of falling, up to CHAIN_REFLECTIONS times, then
+   stop at the wall. Outranks the rope haul, 土遁・土流壁 (its
+   wall is not spent), the gum's edge hold, a chained bunch's
+   group fall and 100禁の術 for this stone — the reflection is
+   the skill. Scripted flights keep their own edge rules: the
+   spear carrier stops, 死亡遊戯 bounces its own way, the car /
+   ODM / Ryoko / 神千斬り stones never reach this check, a
+   skewered rider still drops, and the gum's ride home can
+   still fall. Mid-龍の舞 the loop is left to finish, as with
+   the spear and chess guards; the straight flight reflects. */
+function tryChainReflect(s){
+  if (!isChainStone(s) || !s.alive || s.kaki || s.comboDoomed ||
+      s.driving || s.airT > 0) return false;
+  if (phase === "love" || isLoveReturning(s) ||
+      isSpearMember(s)) return false;
+  if (isRyuOrbiting(s)) return true;
+  var shot = chainShotFor(s);
+  var n = fieldNormalAt(s.x, s.y);
+  var vn = s.vx * n.x + s.vy * n.y;
+  var clamped = clampToField(s.x, s.y, 2);
+  s.x = clamped.x; s.y = clamped.y;
+  s.batLaunch = null; // reflected: no home run off this flight
+  if (vn <= 0) return true; // already heading back in: just stay
+  if ((shot.reflections || 0) >= CHAIN_REFLECTIONS){
+    /* the ricochets are spent: the wall absorbs the rest and
+       the stone stops here, still on the board */
+    s.vx = 0; s.vy = 0; s.spin = 0;
+    chainFx.push({x:s.x, y:s.y,
+                  fromX:s.x + n.x * 46, fromY:s.y + n.y * 46,
+                  targets:[{id:s.id, x:s.x, y:s.y}],
+                  text:"反射終了", t0:performance.now()});
+    if (chainFx.length > 4) chainFx.shift();
+    chainClank();
+    updateStatus();
+    return true;
+  }
+  s.vx = (s.vx - 2 * vn * n.x) * CHAIN_REFLECT_REST;
+  s.vy = (s.vy - 2 * vn * n.y) * CHAIN_REFLECT_REST;
+  shot.reflections = (shot.reflections || 0) + 1;
+  s.spin = (s.spin || 0) +
+    (n.x * s.vy - n.y * s.vx >= 0 ? 1.6 : -1.6);
+  chainFx.push({x:s.x, y:s.y,
+                fromX:s.x + n.x * 46, fromY:s.y + n.y * 46,
+                targets:[{id:s.id, x:s.x, y:s.y}],
+                text:"反射！", t0:performance.now()});
+  if (chainFx.length > 4) chainFx.shift();
+  chainClank();
+  if (mode === "local" || s.color === myColor){
+    try{ if (navigator.vibrate) navigator.vibrate(24); }catch(e){}
+  }
+  updateStatus();
+  return true;
+}
+/* the whole bent path of a chain shot (aim guide, テレパシー
+   guide and the CPU all read this one simulation, so the line
+   promised is the line flown): straight legs under friction,
+   reflecting off the fall line up to CHAIN_REFLECTIONS times
+   and off 草ブロック as ordinary physics does, ending where
+   the momentum runs out, at a blocker it cannot pierce (an
+   ally, a fried foe, a refusing barrier / golden hand, a
+   scripted-flight stone), or stopped at the wall once the
+   reflections are spent. pierced lists each foe once, in the
+   order met across every leg; piercedAt is the travel distance
+   to each. */
+function chainPathSim(s, ox, oy, ux, uy, launchSpd, decel){
+  var legs = [], pierced = [], piercedAt = [], seen = {};
+  var reflections = 0, traveled = 0, blocker = null;
+  var endKind = "stop";
+  var x = ox, y = oy, dx = ux, dy = uy, speed = launchSpd;
+  var dl0 = Math.hypot(dx, dy) || 1;
+  dx /= dl0; dy /= dl0;
+  if (!(speed > 0) || !(decel > 0))
+    return {legs:legs, pierced:pierced, piercedAt:piercedAt,
+            reflections:0, blocker:null, endKind:endKind,
+            endX:x, endY:y, traveled:0};
+  for (var legI = 0; legI < 16; legI++){
+    if (fieldOutside(x, y)){
+      var cl = clampToField(x, y, 2);
+      x = cl.x; y = cl.y;
+    }
+    /* friction + quadratic drag, as stepPhysics integrates it:
+       ignoring the drag would promise reflections the stone
+       never reaches at chain speed */
+    var stopDist = Math.log(1 + DRAG * speed * speed / decel) /
+      (2 * DRAG);
+    var edgeDist = rayFieldExit(x, y, dx, dy);
+    var cap = Math.min(stopDist, edgeDist);
+    var origin = {id:s.id, x:x, y:y, r:s.r};
+    var hit = predictHit(origin, dx, dy, cap, function(o){
+      return o.color === s.color || o.kaki || o.atfield ||
+        godHandBlocksDir(o, s.color, dx, dy) ||
+        o.driving || o.airT > 0 || isChipiDancer(o) ||
+        isOdmStone(o) || isRyokoStone(o) || isSpearMember(o) ||
+        isLoveReturning(o) ||
+        !!(deathShot && deathShot.stoneId === o.id);
+    });
+    var grass = grassRayHit(x, y, dx, dy, s.r || R, cap);
+    if (grass && hit && hit.dist <= grass.dist) grass = null;
+    if (grass) hit = null; // the cube is met first; judge beyond it next leg
+    var legLen = cap;
+    var kind = stopDist <= edgeDist ? "stop" : "edge";
+    if (hit){ legLen = hit.dist; kind = "blocker"; }
+    else if (grass){ legLen = grass.dist; kind = "grass"; }
+    var ex = x + dx * legLen, ey = y + dy * legLen;
+    var leg = {x1:x, y1:y, x2:ex, y2:ey, ux:dx, uy:dy,
+               dist:legLen, kind:kind, reflect:false};
+    legs.push(leg);
+    chainPierceTargets(s, x, y, dx, dy, legLen)
+      .forEach(function(o){
+        if (seen[o.id]) return;
+        seen[o.id] = true;
+        pierced.push(o);
+        piercedAt.push(traveled + Math.max(0,
+          (o.x - x) * dx + (o.y - y) * dy));
+      });
+    traveled += legLen;
+    x = ex; y = ey;
+    var speedAt = Math.sqrt(Math.max(0,
+      (speed * speed + decel / DRAG) *
+        Math.exp(-2 * DRAG * legLen) - decel / DRAG));
+    if (kind === "stop"){ endKind = "stop"; break; }
+    if (kind === "blocker"){
+      blocker = hit.stone; endKind = "blocker"; break;
+    }
+    if (kind === "grass"){
+      var gvn = speedAt * (dx * grass.nx + dy * grass.ny);
+      var rest = -gvn > 90 ? GRASS_REST : 0;
+      var rvx = dx * speedAt - (1 + rest) * gvn * grass.nx;
+      var rvy = dy * speedAt - (1 + rest) * gvn * grass.ny;
+      speed = Math.hypot(rvx, rvy);
+      if (speed < 35){ endKind = "stop"; break; }
+      dx = rvx / speed; dy = rvy / speed;
+      x += dx * 2; y += dy * 2;
+      continue;
+    }
+    /* the fall line: reflect, or stop once the count is spent */
+    if (reflections >= CHAIN_REFLECTIONS){
+      endKind = "edgeStop"; break;
+    }
+    var n = fieldNormalAt(x, y);
+    var vn = dx * n.x + dy * n.y;
+    if (vn <= 0.001){ endKind = "stop"; break; }
+    dx -= 2 * vn * n.x; dy -= 2 * vn * n.y;
+    var dl = Math.hypot(dx, dy) || 1;
+    dx /= dl; dy /= dl;
+    reflections++;
+    leg.reflect = true;
+    speed = speedAt * CHAIN_REFLECT_REST;
+    if (speed < 35){
+      var tail = Math.min(30,
+        Math.log(1 + DRAG * speed * speed / decel) / (2 * DRAG));
+      x += dx * tail; y += dy * tail;
+      endKind = "stop"; break;
+    }
+    x += dx * 2; y += dy * 2;
+  }
+  return {legs:legs, pierced:pierced, piercedAt:piercedAt,
+          reflections:reflections, blocker:blocker,
+          endKind:endKind, endX:x, endY:y, traveled:traveled};
 }
 /* how freely a chained stone can be moved by its links. Stones
    on a scripted path (the car, a bat flight, a 龍の舞 loop, the
@@ -7310,6 +7506,17 @@ function chainGroupFall(trigger){
           return s.id === deathStone.id;
         })) severChainsFor(deathStone);
   }
+  /* 律する小指の鎖: the flicked stone reflects off the wall and
+     never falls this turn, so a chained bunch falling around it
+     cuts it loose first and drops without it (its own edge
+     arrival is tryChainReflect's business, never this fall) */
+  chainShots.slice().forEach(function(shot){
+    if (shot.stoneId === trigger.id) return;
+    var chainStone = stoneById(shot.stoneId);
+    if (chainStone && chainComponent(trigger).stones.some(function(s){
+          return s.id === chainStone.id;
+        })) severChainsFor(chainStone);
+  });
   /* 伸縮自在の愛: a stone already charging home is cut loose from
      the falling bunch the same way — the rest fall without it
      and the gum finishes bringing it back */
@@ -7351,7 +7558,7 @@ function chainGroupFall(trigger){
     if (isRyuOrbiting(s)) ryuOrbit = null;
     detachFromSpear(s);
     if (odm && odm.stoneId === s.id) odm = null;
-    if (chainShot && chainShot.stoneId === s.id) chainShot = null;
+    clearChainShotFor(s.id);
     s.alive = false; s.falling = true; s.fallT = 0;
     s.airT = 0;
     if (s.driving){ s.driving = false; s.carStyle = null; }
@@ -7838,15 +8045,54 @@ function drawTelepathyGuide(s, ux, uy, power, t, opts){
       }
     }
   }
-  if (opts.chain && !s.kaki){
-    chainPierceTargets(s, ox, oy, ux, uy, endDist)
-      .forEach(function(o){
-        if (tobariHidden(o)) return;
-        ctx.beginPath(); ctx.arc(o.x, o.y, (o.r || R) + 11, 0, 6.29);
+  if (opts.chain && !s.kaki && !opts.gungnir){
+    /* 律する小指の鎖: the holder watches the whole bent path —
+       every reflected leg, every foe pierced along it, and
+       where the stone comes to rest */
+    var tSim = chainPathSim(s, ox, oy, ux, uy, launchSpd, decel);
+    tSim.legs.forEach(function(leg, legIdx){
+      var lx1 = leg.x1, ly1 = leg.y1;
+      if (legIdx === 0){
+        lx1 += leg.ux * ((s.r || R) + 8);
+        ly1 += leg.uy * ((s.r || R) + 8);
+      }
+      telepathyWavyLine(lx1, ly1, leg.x2, leg.y2, t, 6.5);
+      if (leg.reflect){
+        ctx.beginPath();
+        ctx.arc(leg.x2, leg.y2, (s.r || R) + 8, 0, 6.29);
         ctx.strokeStyle = "rgba(51,65,85,.95)";
-        ctx.lineWidth = 5; ctx.stroke();
-        drawStoneBadge(o, "貫通", "#334155", 44);
-      });
+        ctx.lineWidth = 4.5;
+        ctx.setLineDash([9, 7]); ctx.stroke(); ctx.setLineDash([]);
+        drawStoneBadge({x:leg.x2, y:leg.y2, r:16},
+                       "反射！", "#334155", 18);
+      }
+    });
+    tSim.pierced.forEach(function(o){
+      if (tobariHidden(o)) return;
+      ctx.beginPath(); ctx.arc(o.x, o.y, (o.r || R) + 11, 0, 6.29);
+      ctx.strokeStyle = "rgba(51,65,85,.95)";
+      ctx.lineWidth = 5; ctx.stroke();
+      drawStoneBadge(o, tSim.pierced.length >= 2
+                     ? "貫通・鎖" : "貫通", "#334155", 44);
+    });
+    if (tSim.blocker && !tobariHidden(tSim.blocker)){
+      var tb = tSim.blocker;
+      ctx.beginPath(); ctx.arc(tb.x, tb.y, (tb.r || R) + 10, 0, 6.29);
+      ctx.strokeStyle = "rgba(217,70,239,.95)";
+      ctx.lineWidth = 5.5; ctx.stroke();
+      drawStoneBadge(tb, tb.color === s.color ? "味方に当たる"
+                       : tb.atfield ? "防ぐ" : "当たる！",
+                     "#86198f", 44);
+    } else if (tSim.endKind === "stop" ||
+               tSim.endKind === "edgeStop"){
+      ctx.beginPath();
+      ctx.arc(tSim.endX, tSim.endY, s.r || R, 0, 6.29);
+      ctx.strokeStyle = "rgba(217,70,239,.7)";
+      ctx.lineWidth = 3.4;
+      ctx.setLineDash([7, 8]); ctx.stroke(); ctx.setLineDash([]);
+    }
+    telepathyPowerBadge(s, power);
+    return;
   }
   telepathyWavyLine(ox + ux * ((s.r || R) + 8),
                     oy + uy * ((s.r || R) + 8),
@@ -8004,7 +8250,12 @@ function drawTelepathy(t){
       if (glen >= 4 && ga.stone.alive)
         drawTelepathyGuide(ga.stone, gdx / glen, gdy / glen,
           Math.min(MAX_PULL, glen + (ga.bonus || 0)) / MAX_PULL,
-          t, {});
+          t, {odm:!!(ga.flags && ga.flags.odm),
+              burst:!!(ga.flags && ga.flags.burst),
+              chain:!!(ga.flags && ga.flags.chain),
+              slow:!!(ga.flags && ga.flags.slow),
+              conan:!!(ga.flags && ga.flags.conan),
+              death:!!(ga.flags && ga.flags.death)});
     }
     if (aiming && aiming.cpu && aiming.stone.color === "white"){
       var cdx = aiming.sx - aiming.cx, cdy = aiming.sy - aiming.cy;
@@ -10714,7 +10965,7 @@ function resetStones(){
   dotonShot = null; dotonFx = [];
   loveShot = null; loveReturn = null; loveFx = [];
   odmArmed = null; odm = null; odmFx = []; odmHookFx = []; odmGasFx = [];
-  chainArmed = null; chainShot = null; chains = []; chainFx = [];
+  chainArmed = null; chainShots = []; chains = []; chainFx = [];
   slowArmed = null; slowFx = [];
   boogieFx = null; cpuBoogiePreview = null;
   fusionFx = null; cpuFusionPreview = null; matsuriFx = null;
@@ -14658,15 +14909,25 @@ function drawAim(t){
   /* the spear charges through at at least GUNGNIR_MIN_SPEED
      however weak the flick, so its guide always runs to the
      fall line, where the carrier stops and does not fall */
+  /* 律する小指の鎖: the whole bent path, wall reflections and
+     all — the spear carrier stops at the edge instead, so a
+     stacked グングニル keeps its own straight guide */
+  var chainSim = (chainGuide && !gungnirReady)
+    ? chainPathSim(s, ox, oy, ux, uy, launchSpd, decel) : null;
   var guideDist = gungnirReady
     ? rayEdgeDist(ox, oy, ux, uy)
-    : Math.min(launchStop, chainGuide ? 1500 : 620);
+    : chainSim && chainSim.legs.length
+      ? Math.max(1, chainSim.legs[0].dist)
+    : chainGuide ? launchStop
+    : Math.min(launchStop, 620);
   var dotonReady = !!(hasSkill(s.color, "doton") && !s.kaki &&
                       len >= MIN_PULL);
   /* a 土遁 holder's guide follows the shot to the fall line, so the
      wall preview never promises a rebound through a stone that is
-     standing in the way beyond the usual guide length */
-  var hitCap = dotonReady ? Math.min(launchStop, 1500) : guideDist;
+     standing in the way beyond the usual guide length. A chain
+     shot reflects on its own, so the 土流壁 preview stands down. */
+  var hitCap = (dotonReady && !chainGuide)
+    ? Math.min(launchStop, 1500) : guideDist;
   var hit = len >= MIN_PULL
     ? predictHit(origin, ux, uy, hitCap, chainGuide
         ? function(o){
@@ -14688,15 +14949,21 @@ function drawAim(t){
   /* 草ブロック: the guide meets the cube before any stone
      behind it, and the reflected leg is promised below. The
      spear pierces straight through, so its guide ignores it. */
-  var grassGuide = (!gungnirReady && len >= MIN_PULL)
+  var grassGuide = (!gungnirReady && !chainGuide && len >= MIN_PULL)
     ? grassRayHit(ox, oy, ux, uy, s.r || R, guideDist) : null;
   if (grassGuide && hit && hit.dist <= grassGuide.dist)
     grassGuide = null; // a stone is met first, as usual
   if (grassGuide) hit = null;
+  if (chainSim && hit && chainSim.legs.length &&
+      chainSim.legs[0].kind !== "blocker")
+    hit = null; // the bent path stops / reflects before that stone
   var dotEnd = grassGuide ? grassGuide.dist
-             : hit && !gungnirReady ? hit.dist : guideDist;
+             : hit && !gungnirReady ? hit.dist
+             : chainSim && chainSim.legs.length
+               ? chainSim.legs[0].dist : guideDist;
   var dotonCross = null;
-  if (dotonReady && !gungnirReady && !hit && !grassGuide &&
+  if (dotonReady && !chainGuide && !gungnirReady && !hit &&
+      !grassGuide &&
       !(ryuGeo && ryuGeo.falls)){
     dotonCross = dotonPreviewCross(ox, oy, ux * launchSpd,
                                    uy * launchSpd, decel);
@@ -14737,22 +15004,63 @@ function drawAim(t){
     ctx.strokeStyle = "rgba(90,58,20," + a * .85 + ")"; ctx.lineWidth = 2.2; ctx.stroke();
   }
   if (chainGuide){
-    /* the pierce corridor: every foe inside it will be passed
-       through, and consecutive ones will be chained together */
-    ctx.save();
-    ctx.translate(ox, oy);
-    ctx.rotate(Math.atan2(uy, ux));
-    ctx.fillStyle = "rgba(51,65,85,.13)";
-    ctx.fillRect(0, -(s.r || R), dotEnd, (s.r || R) * 2);
-    ctx.strokeStyle = "rgba(51,65,85,.75)";
-    ctx.lineWidth = 3.2;
-    ctx.setLineDash([16, 11]);
-    ctx.lineDashOffset = reducedMotion ? 0 : -(t || 0) / 26;
-    ctx.strokeRect(0, -(s.r || R), dotEnd, (s.r || R) * 2);
-    ctx.setLineDash([]);
-    ctx.restore();
-    var pierceGuide = chainPierceTargets(s, ox, oy, ux, uy,
-                                         dotEnd);
+    /* the pierce corridor along every leg of the bent path:
+       every foe inside it will be passed through — before or
+       after a wall reflection — and consecutive ones will be
+       chained together. Reflection points and the resting
+       spot are marked, so the whole route is readable. */
+    var chainLegs = chainSim ? chainSim.legs
+      : [{x1:ox, y1:oy, x2:ox + ux * dotEnd, y2:oy + uy * dotEnd,
+          ux:ux, uy:uy, dist:dotEnd, reflect:false}];
+    chainLegs.forEach(function(leg, legIdx){
+      ctx.save();
+      ctx.translate(leg.x1, leg.y1);
+      ctx.rotate(Math.atan2(leg.uy, leg.ux));
+      ctx.fillStyle = legIdx
+        ? "rgba(51,65,85,.10)" : "rgba(51,65,85,.13)";
+      ctx.fillRect(0, -(s.r || R), leg.dist, (s.r || R) * 2);
+      ctx.strokeStyle = legIdx
+        ? "rgba(51,65,85,.6)" : "rgba(51,65,85,.75)";
+      ctx.lineWidth = 3.2;
+      ctx.setLineDash([16, 11]);
+      ctx.lineDashOffset = reducedMotion ? 0 : -(t || 0) / 26;
+      ctx.strokeRect(0, -(s.r || R), leg.dist, (s.r || R) * 2);
+      ctx.setLineDash([]);
+      ctx.restore();
+      if (legIdx > 0){
+        /* casing + dots on the reflected legs (the first leg's
+           were drawn with the ordinary guide above) */
+        ctx.beginPath();
+        ctx.moveTo(leg.x1, leg.y1);
+        ctx.lineTo(leg.x2, leg.y2);
+        ctx.strokeStyle = "rgba(255,250,235,.5)";
+        ctx.lineWidth = 9; ctx.lineCap = "round"; ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(leg.x1, leg.y1);
+        ctx.lineTo(leg.x2, leg.y2);
+        ctx.strokeStyle = "rgba(51,65,85,.65)";
+        ctx.lineWidth = 3.5; ctx.stroke();
+        for (var ld = 30; ld < leg.dist; ld += 38){
+          ctx.beginPath();
+          ctx.arc(leg.x1 + leg.ux * ld, leg.y1 + leg.uy * ld,
+                  8, 0, 6.29);
+          ctx.fillStyle = "rgba(255,250,235,.85)"; ctx.fill();
+          ctx.strokeStyle = "rgba(51,65,85,.7)";
+          ctx.lineWidth = 2.2; ctx.stroke();
+        }
+      }
+      if (leg.reflect){
+        ctx.beginPath();
+        ctx.arc(leg.x2, leg.y2, (s.r || R) + 8, 0, 6.29);
+        ctx.strokeStyle = "rgba(51,65,85,.95)";
+        ctx.lineWidth = 4.5;
+        ctx.setLineDash([9, 7]); ctx.stroke(); ctx.setLineDash([]);
+        drawStoneBadge({x:leg.x2, y:leg.y2, r:16},
+                       "反射！", "#334155", 18);
+      }
+    });
+    var pierceGuide = chainSim ? chainSim.pierced
+      : chainPierceTargets(s, ox, oy, ux, uy, dotEnd);
     for (var pg = 1; pg < pierceGuide.length; pg++){
       ctx.beginPath();
       ctx.moveTo(pierceGuide[pg - 1].x, pierceGuide[pg - 1].y);
@@ -14774,7 +15082,30 @@ function drawAim(t){
       drawStoneBadge(o, pierceGuide.length >= 2
                        ? "貫通・鎖" : "貫通だけ", "#334155", 44);
     });
-    drawStoneBadge(s, "スピードアップ・貫通", "#334155", 52);
+    if (chainSim && chainSim.blocker &&
+        (!hit || hit.stone !== chainSim.blocker) &&
+        !tobariHidden(chainSim.blocker)){
+      /* a blocker met only after a reflection: the ordinary
+         hit preview below only promises the first leg */
+      var cb = chainSim.blocker;
+      ctx.beginPath(); ctx.arc(cb.x, cb.y, (cb.r || R) + 11, 0, 6.29);
+      ctx.strokeStyle = cb.color === s.color
+        ? "rgba(217,53,44,.95)" : "rgba(51,65,85,.95)";
+      ctx.lineWidth = 5; ctx.stroke();
+      drawStoneBadge(cb, cb.color === s.color ? "味方に当たる"
+                       : cb.atfield ? "防ぐ" : "当たる！",
+                     cb.color === s.color ? "#b32318" : "#334155", 44);
+    }
+    if (chainSim && (chainSim.endKind === "stop" ||
+                     chainSim.endKind === "edgeStop")){
+      /* where the momentum runs out: it stops here, on the board */
+      ctx.beginPath();
+      ctx.arc(chainSim.endX, chainSim.endY, s.r || R, 0, 6.29);
+      ctx.strokeStyle = "rgba(51,65,85,.8)";
+      ctx.lineWidth = 3.4;
+      ctx.setLineDash([7, 8]); ctx.stroke(); ctx.setLineDash([]);
+    }
+    drawStoneBadge(s, "スピードアップ・貫通・反射", "#334155", 52);
   }
   if (grassGuide){
     /* the bounce off the cube: ghost at the face, then the
@@ -14923,7 +15254,8 @@ function drawAim(t){
       }
       /* 土遁・土流壁: the deflection itself runs off the board —
          show the wall rising there and the rebound line */
-      if (dotonReady && !comboReady && !gungnirReady && rspd > 40){
+      if (dotonReady && !chainGuide && !comboReady &&
+          !gungnirReady && rspd > 40){
         var dvx = rvx, dvy = rvy;
         if (o.atfield && !o.kaki){
           var vDot = arrive * (ux * nx + uy * ny);
@@ -14940,7 +15272,7 @@ function drawAim(t){
         }
       }
     }
-  } else if (!grassGuide && len >= MIN_PULL && launchStop <= guideDist + 1 && launchStop > (s.r || R) + 30){
+  } else if (!grassGuide && !chainGuide && len >= MIN_PULL && launchStop <= guideDist + 1 && launchStop > (s.r || R) + 30){
     // no contact: ghost of where the stone would come to rest
     ctx.beginPath();
     ctx.arc(ox + ux * launchStop, oy + uy * launchStop, s.r || R, 0, 6.29);
@@ -14949,7 +15281,7 @@ function drawAim(t){
   }
   /* 土遁・土流壁 preview for the clean shot, the spear charge and
      the 龍の舞 loop that would leave the board mid-dance */
-  if (dotonReady && len >= MIN_PULL){
+  if (dotonReady && !chainGuide && len >= MIN_PULL){
     if (ryuGeo && ryuGeo.falls){
       for (var li = 0; li <= 96; li++){
         var la = ryuGeo.startAngle + RYU_ARC * li / 96;
@@ -15146,7 +15478,7 @@ function drawAim(t){
   if (orbitReady){
     var geo = ryuGeo;
     var loopFalls = geo.falls;
-    var loopSaved = loopFalls && (dotonReady || gungnirReady);
+    var loopSaved = loopFalls && (dotonReady || gungnirReady || chainGuide);
     // 土流壁 catches the dance; the spear's guard never lets it fall
     ctx.save();
     ctx.beginPath(); ctx.arc(geo.cx, geo.cy, geo.radius, 0, 6.29);
@@ -15204,7 +15536,7 @@ function drawAim(t){
       }
     }
     ctx.restore();
-    if (loopSaved) drawStoneBadge(s, "土流壁で反射！", "#6e4514");
+    if (loopSaved) drawStoneBadge(s, chainGuide ? "反射して進む！" : "土流壁で反射！", chainGuide ? "#334155" : "#6e4514");
     else if (loopFalls) drawStoneBadge(s, "回って盤外！", "#b32318");
   }
   // jet: ring + arrow on every ally the exhaust would blast
@@ -16660,6 +16992,13 @@ function stepPhysics(dt){
         }
         return;
       }
+      /* 律する小指の鎖: the flicked stone ricochets off the wall
+         and keeps piercing on the way back — ahead of the chess
+         stop (a reflected rook / bishop stays on its lines), the
+         rope haul, 土遁・土流壁, the gum hold, a chained bunch's
+         group fall and 100禁の術, none of which are spent on it.
+         A rift is not a wall: the hole still kills. */
+      if (outsideField && tryChainReflect(s)) return;
       /* ルーク / ビショップ / クイーン: on its owner's own shot
          the piece never falls off the board — it stops at the
          edge (mid-龍の舞 the loop is left to finish, as with
@@ -16761,7 +17100,7 @@ function stepPhysics(dt){
       if (isRyuOrbiting(s)) ryuOrbit = null; // fell mid-dance: no launch
       cancelLoveFor(s); // a fall the gum could not hold: no return
       severChainsFor(s);
-      if (chainShot && chainShot.stoneId === s.id) chainShot = null;
+      clearChainShotFor(s.id);
       s.alive = false; s.falling = true; s.fallT = 0;
       s.fallDur = 0.42; s.chainDrag = null;
       clack(0.5);
@@ -17094,9 +17433,9 @@ function stepPhysics(dt){
          chain stone is not pierced: the stone itself must be
          the one moving through. No impulse, no HP heart, no
          fry, no combo trade on a pierce. */
-      if (chainShot && phase !== "love"){
-        var pierceAtk = chainShot.stoneId === a.id ? a :
-                        chainShot.stoneId === b.id ? b : null;
+      var pierceShot = chainShotFor(a) || chainShotFor(b);
+      if (pierceShot && phase !== "love"){
+        var pierceAtk = pierceShot.stoneId === a.id ? a : b;
         if (pierceAtk && pierceAtk.alive && !pierceAtk.kaki){
           var pierceDef = pierceAtk === a ? b : a;
           var pierceWall = pierceAtk === a ? (bWall || bGod)
@@ -17109,8 +17448,8 @@ function stepPhysics(dt){
               /* already pierced: still passing through the
                  far half, where the approach sign has flipped */
               (pierceApproach > 40 ||
-               (chainShot.pierced &&
-                chainShot.pierced.indexOf(pierceDef.id) >= 0)) &&
+               (pierceShot.pierced &&
+                pierceShot.pierced.indexOf(pierceDef.id) >= 0)) &&
               !pierceDef.driving && !(pierceDef.airT > 0) &&
               !isOdmStone(pierceDef) && !isRyokoStone(pierceDef) &&
               !isSpearMember(pierceDef) &&
@@ -17118,6 +17457,11 @@ function stepPhysics(dt){
               !isChipiDancer(pierceDef) &&
               !(deathShot && deathShot.stoneId === pierceDef.id)){
             chainPierceStone(pierceAtk, pierceDef);
+            /* 同時発射, both sides chained and meeting head-on:
+               each pierces the other */
+            if (chainShotFor(pierceDef) &&
+                (pierceAtk === a ? bApproach : aApproach) > 40)
+              chainPierceStone(pierceDef, pierceAtk);
             delete hpPairs[pairKey];
             delete abekobePairs[pairKey];
             continue;
@@ -17253,8 +17597,7 @@ function stepPhysics(dt){
           kakiDst.kaki = true;
           markKakiSealed(kakiDst.color);
           severChainsFor(kakiDst);
-          if (chainShot && chainShot.stoneId === kakiDst.id)
-            chainShot = null;
+          clearChainShotFor(kakiDst.id);
           kakiDst.kakiShield = true;
           kakiDst.kakiPower = false;
           kakiDst.atfield = false; // fried: the barrier is stripped away
@@ -17817,8 +18160,15 @@ function fire(stone, vx, vy, fromRemote, opts){
   deathShot = null; spearGuard = null;
   if (chainFired){
     skillUses[stone.color].chain++;
-    chainShot = {stoneId:stone.id, color:stone.color, pierced:[]};
-  } else chainShot = null;
+    startChainShot(stone);
+  } else {
+    /* 同時発射: the other side's launch in the same tick must
+       not cancel a chain shot already flying — only this
+       side's own stale shot is cleared */
+    chainShots = chainShots.filter(function(shot){
+      return shot.color !== stone.color;
+    });
+  }
   if (slowFired) skillUses[stone.color].slowbeam++;
   /* ノロノロ: a slowed stone still leaves at full speed when its
      owner flicks it (グングニル's automatic launch included);
@@ -18418,7 +18768,7 @@ function finishSimulLaunch(){
   stones.forEach(function(s){ s.kenbunGhost = false; });
   clearArmedStack("black"); clearArmedStack("white");
   nonomuraShot = null; sengiriShot = null; sengiriBanner = null;
-  shotStone = null; odm = null; chainShot = null;
+  shotStone = null; odm = null; chainShots = [];
   deathShot = null; spearGuard = null; abekobePairs = {};
   chessGuard = {};
   conanNeedle = null; telepathyRemoteAim = null;
@@ -18582,6 +18932,7 @@ function simulCpuAfterPlan(){
       var dx = a.sx - a.cx, dy = a.sy - a.cy;
       var len = Math.hypot(dx, dy) || 1;
       var speed = pullSpeed(Math.min(MAX_PULL, len), "white", stone);
+      a.flags = armedStackFlags("white");
       simul.cpuGuide = a;
       simulCaptureCpuPlan(stone, dx / len * speed, dy / len * speed,
                           {});
@@ -18887,7 +19238,7 @@ function resolveTenhou(color){
   ryuOrbit = null; batSwings = []; batPending = null;
   dotonShot = null;
   loveShot = null; loveReturn = null; odmArmed = null; odm = null;
-  chainArmed = null; slowArmed = null; chainShot = null;
+  chainArmed = null; slowArmed = null; chainShots = [];
   deathArmed = null; deathShot = null; spearGuard = null; abekobePairs = {};
   conanArmed = null; conanNeedle = null;
   chipi = null; nonomuraArmed = null; nonomuraShot = null; kakiArmed = null;
@@ -18916,7 +19267,7 @@ function resolveDoubleTenhou(){
   ryuOrbit = null; batSwings = []; batPending = null;
   dotonShot = null;
   loveShot = null; loveReturn = null; odmArmed = null; odm = null;
-  chainArmed = null; slowArmed = null; chainShot = null;
+  chainArmed = null; slowArmed = null; chainShots = [];
   deathArmed = null; deathShot = null; spearGuard = null; abekobePairs = {};
   conanArmed = null; conanNeedle = null;
   chipi = null; nonomuraArmed = null; nonomuraShot = null; kakiArmed = null;
@@ -18952,7 +19303,7 @@ function finishTurn(){
   sengiriBanner = null;
   shotStone = null; // SHOW TIME's bat only answers this turn's flick
   odm = null;
-  chainShot = null;
+  chainShots = [];
   deathShot = null; spearGuard = null; abekobePairs = {};
   chessGuard = {}; // the edge guard belonged to that shot
   conanNeedle = null;
@@ -19267,7 +19618,7 @@ function applyState(msg){
   hpPairs = {};
   gungnirArmed = null; spear = null; dotonShot = null;
   loveShot = null; loveReturn = null; odmArmed = null; odm = null;
-  chainArmed = null; slowArmed = null; chainShot = null;
+  chainArmed = null; slowArmed = null; chainShots = [];
   deathArmed = null; deathShot = null; spearGuard = null; abekobePairs = {};
   conanArmed = null; conanNeedle = null;
   boogieFx = null; cpuBoogiePreview = null; pendingBurst = null;
@@ -20803,7 +21154,7 @@ function consumeArmedStack(stone, ux, uy, speed, opts){
   }
   if (take("chain", true)){
     skillUses[color].chain++;
-    chainShot = {stoneId:stone.id, color:color, pierced:[]};
+    startChainShot(stone);
     flags.chain = true;
   }
   if (take("slowbeam", false)){
@@ -21496,7 +21847,7 @@ function guidanceTextInner(){
   }
   if (chainArmed && chainArmed.color === turn && !skillSelect){
     var cWho = mode === "local" ? displayName(chainArmed.color) + "：" : "";
-    return cWho + "律する小指の鎖：弾いたコマがスピードアップして相手を貫通！貫通した相手同士がチェーンで繋がる";
+    return cWho + "律する小指の鎖：弾いたコマがスピードアップして壁で反射しながら相手を貫通！貫通した相手同士がチェーンで繋がる";
   }
   if (slowArmed && slowArmed.color === turn && !skillSelect){
     var sWho = mode === "local" ? displayName(slowArmed.color) + "：" : "";
@@ -27333,7 +27684,7 @@ function senpaiConvertStone(victim, newColor){
     }
   });
   cancelLoveFor(victim); // the gum belonged to its old owner
-  if (chainShot && chainShot.stoneId === victim.id) chainShot = null;
+  clearChainShotFor(victim.id);
   if (renseiState && renseiState.stoneId === victim.id)
     renseiState = null;
   /* a グングニル charge declared on it was its old owner's:
@@ -28686,7 +29037,7 @@ function activateKaguya(color, send, shapeOpt){
     if (isRyuOrbiting(st)) ryuOrbit = null;
     detachFromSpear(st);
     severChainsFor(st);
-    if (chainShot && chainShot.stoneId === st.id) chainShot = null;
+    clearChainShotFor(st.id);
     st.alive = false; st.falling = true; st.fallT = 0;
     st.fallDur = 0.55; st.chainDrag = null;
     st.batLaunch = null;
@@ -29881,7 +30232,7 @@ function applyUndoSnapshot(snap, color){
   gungnirArmed = null; gungnirCharging = null;
   gungnirAutoPending = null; clearTimeout(gungnirAutoTimer);
   odmArmed = null; odm = null;
-  chainArmed = null; slowArmed = null; chainShot = null;
+  chainArmed = null; slowArmed = null; chainShots = [];
   deathArmed = null; deathShot = null; spearGuard = null;
   conanArmed = null; conanNeedle = null;
   loveShot = null; loveReturn = null; dotonShot = null;
@@ -31853,43 +32204,66 @@ function cpuAimDelay(){
   return telepathyActive("black") ? 1000 : 620;
 }
 function cpuChainPlan(){
-  /* a line through at least two foes: one pierced stone
+  /* a bent line through at least two foes: one pierced stone
      chains to nobody, so the CPU only spends the round's
-     chain on a real corridor, clear of allies and barriers
-     before the second foe */
+     chain on a real corridor — straight, or off a wall: aiming
+     at a foe mirrored across an edge sends the reflected leg
+     through that foe, and chainPathSim judges every candidate
+     exactly as the guide promises it, blockers and all */
   var mine = ownSelectable("white");
   var foes = stones.filter(function(s){
-    return s.color === "black" && s.alive && !s.kaki;
+    return s.color === "black" && s.alive && !s.kaki &&
+      !tobariHidden(s);
   });
   if (!mine.length || foes.length < 2) return null;
   var best = null;
   mine.forEach(function(m){
+    var decel = FRICTION_DECEL * frictionMul("white", m);
+    var maxLaunch = MAX_SPEED * powerMul("white", m) *
+      CHAIN_SPEED_MUL;
+    var ryu = hasSkill("white", "ryu") && !m.kaki;
+    var angles = [];
     foes.forEach(function(f){
-      var dx = f.x - m.x, dy = f.y - m.y;
-      var dist = Math.hypot(dx, dy);
-      if (dist < 120 || dist > 1250) return;
-      var ux = dx / dist, uy = dy / dist;
-      var targets = chainPierceTargets(m, m.x, m.y, ux, uy, 1500);
-      if (targets.length < 2) return;
-      var second = targets[1];
-      var secondDist = Math.hypot(second.x - m.x, second.y - m.y);
-      var block = 0;
-      stones.forEach(function(o){
-        if (o === m || !o.alive) return;
-        if (targets.indexOf(o) >= 0) return;
-        var along = (o.x - m.x) * ux + (o.y - m.y) * uy;
-        if (along <= 0 || along >= secondDist) return;
-        var perp = Math.abs((o.x - m.x) * -uy + (o.y - m.y) * ux);
-        if (perp < (m.r || R) + (o.r || R) - 6)
-          block += o.color === "white" ? 0.7 : 1.4;
+      /* direct, single-mirror (one wall) and corner-mirror
+         (two walls) aim points for this foe */
+      var pts = [[f.x, f.y],
+                 [80 - f.x, f.y], [2720 - f.x, f.y],
+                 [f.x, 80 - f.y], [f.x, 2720 - f.y],
+                 [80 - f.x, 80 - f.y], [80 - f.x, 2720 - f.y],
+                 [2720 - f.x, 80 - f.y], [2720 - f.x, 2720 - f.y]];
+      pts.forEach(function(pt){
+        var dx = pt[0] - m.x, dy = pt[1] - m.y;
+        if (Math.hypot(dx, dy) < 100) return;
+        angles.push(Math.atan2(dy, dx));
       });
-      if (block >= 1) return;
-      var score = secondDist * 0.6 + block * 420 -
-                  targets.length * 90 + Math.random() * 50;
+    });
+    angles.forEach(function(ang){
+      var ux = Math.cos(ang), uy = Math.sin(ang);
+      var snap = chessSnapDir(m, ux, uy);
+      ux = snap.x; uy = snap.y;
+      var ox = m.x, oy = m.y, launch = maxLaunch;
+      if (ryu){
+        var geo = ryuGeometry(m, ux, uy, maxLaunch);
+        ox = geo.exitX; oy = geo.exitY;
+        launch = ryuLaunchSpeed(maxLaunch);
+      }
+      var sim = chainPathSim(m, ox, oy, ux, uy, launch, decel);
+      if (sim.pierced.length < 2) return;
+      var secondAt = sim.piercedAt[1];
+      var lastAt = sim.piercedAt[sim.piercedAt.length - 1];
+      var endCenter = Math.hypot(sim.endX - BOARD_W / 2,
+                                 sim.endY - BOARD_H / 2);
+      var blockPen = sim.blocker
+        ? (sim.blocker.color === "white" ? 170 : 60) : 0;
+      var score = -sim.pierced.length * 280 +
+        secondAt * 0.35 + lastAt * 0.12 +
+        sim.reflections * 30 + endCenter * 0.22 +
+        blockPen + Math.random() * 40;
       if (!best || score < best.score)
-        best = {stone:m, foe:f, angle:Math.atan2(dy, dx),
-                dist:secondDist, block:block,
-                pierced:targets.length, score:score};
+        best = {stone:m, foe:sim.pierced[0],
+                angle:Math.atan2(uy, ux), dist:lastAt,
+                block:0, pierced:sim.pierced.length,
+                reflections:sim.reflections, score:score};
     });
   });
   return best;
@@ -31898,13 +32272,20 @@ function cpuChain(plan){
   if (!plan) return false;
   var stone = plan.stone;
   var decel = FRICTION_DECEL * frictionMul("white", stone);
-  /* arrive past the second foe still moving; fire() applies
-     the chain speed-up, so the flick itself stays gentler */
-  var want = Math.sqrt(560 * 560 + 2 * decel * plan.dist) * 1.04;
+  /* arrive past the last pierced foe still moving, reflections
+     and all; fire() applies the chain speed-up, so the flick
+     itself stays gentler — and the wall means a hard flick can
+     no longer throw the stone away */
+  var want = Math.sqrt(Math.max(0,
+    (460 * 460 + decel / DRAG) *
+      Math.exp(2 * DRAG * (plan.dist + 160)) - decel / DRAG)) /
+    Math.pow(CHAIN_REFLECT_REST, plan.reflections || 0) * 1.03;
   var speed = Math.min(MAX_SPEED * powerMul("white", stone),
                        want / CHAIN_SPEED_MUL);
   if (hasSkill("white", "ryu") && !stone.kaki)
-    speed = Math.max(180, (speed - 80) / 1.3);
+    speed = Math.max(180, Math.min(
+      MAX_SPEED * powerMul("white", stone),
+      (want - 80) / 1.3 / CHAIN_SPEED_MUL));
   chainArmed = {color:"white"};
   aiming = {stone:stone, sx:stone.x, sy:stone.y,
     cx:stone.x - Math.cos(plan.angle) * Math.min(MAX_PULL,
