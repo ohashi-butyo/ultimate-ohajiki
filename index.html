@@ -1774,6 +1774,72 @@
         max(env(safe-area-inset-bottom,0px),
             var(--bottom-padding,0px)));}
   }
+
+  /* ---- 同時発射 on phones: the ready bar shrinks to one compact
+     control row/column that never sits on the board, the skill
+     buttons, or the stamp toggle. The info pill keeps only the
+     countdown and the opponent's state — the launch count is
+     already in the top bar, your own state is on the button
+     itself （準備OK！ turns green), and a forced pass is spelled
+     out by the guidance pill. Spectators keep both names.
+     Portrait: one row directly above the skill bar, sharing the
+     stamp toggle's row (the toggle sits at the right end), so
+     the whole stack stays below the board. Opening the stamps
+     lifts the row clear above the stamp row instead of letting
+     the stamps cover the button. Landscape: the board is centred
+     with an empty column on each side, so the bar becomes a
+     narrow column in the right-hand space above the stamp
+     toggle, and the skill bar stops short of that column. ---- */
+  @media (max-width:640px),
+         (orientation:landscape) and (max-height:560px){
+    #simulInfo .simulRound,#simulInfo .simulSelf,
+    #simulInfo .simulFoeName,#simulInfo .simulForced,
+    #simulInfo .simulBr{display:none;}
+    #simulInfo .simulFoe::before{content:"相手 ";}
+    #simulBar.spectator #simulInfo .simulSelf,
+    #simulBar.spectator #simulInfo .simulFoeName{display:inline;}
+    #simulBar.spectator #simulInfo .simulFoe::before{content:none;}
+    /* still a full 44px tap target, just not a billboard */
+    #btnSimulReady{font-size:.88rem; white-space:nowrap;
+      min-height:44px; padding:.5rem .9rem;
+      box-shadow:0 4px 0 #7c2d12, 0 8px 18px rgba(0,0,0,.35);}
+    #btnSimulReady:active{transform:translateY(3px);
+      box-shadow:0 1px 0 #7c2d12, 0 5px 12px rgba(0,0,0,.35);}
+    #btnSimulReady.done{
+      box-shadow:0 4px 0 #064e3b, 0 8px 18px rgba(0,0,0,.35);}
+    body.simulMode #stamps #stampToggle{min-height:44px;}
+  }
+  @media (max-width:640px) and (orientation:portrait){
+    body.simulMode #simulBar{flex-direction:row; align-items:center;
+      gap:6px; left:calc(8px + env(safe-area-inset-left,0px));
+      right:auto; max-width:calc(100% - 68px);
+      bottom:calc(16px + var(--skillBarH,0px) +
+        max(env(safe-area-inset-bottom,0px),
+            var(--bottom-padding,0px)));}
+    body.simulMode #boardWrap:has(> #stamps.open) #simulBar{
+      bottom:calc(68px + var(--skillBarH,0px) +
+        max(env(safe-area-inset-bottom,0px),
+            var(--bottom-padding,0px)));}
+    #simulInfo{font-size:.74rem; line-height:1.3; text-align:left;
+      white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+      min-width:0; padding:.42rem .65rem; border-radius:999px;}
+    #simulInfo .simulTime{font-size:.92rem; margin-right:.45em;}
+    #btnSimulReady{flex:none;}
+  }
+  @media (orientation:landscape) and (max-height:560px){
+    body.simulMode #skillBar{
+      right:calc(152px + env(safe-area-inset-right,0px));}
+    body.simulMode #simulBar{flex-direction:column;
+      align-items:stretch; gap:5px; width:136px; left:auto;
+      right:calc(8px + env(safe-area-inset-right,0px));
+      bottom:calc(68px + var(--skillBarH,0px) +
+        max(env(safe-area-inset-bottom,0px),
+            var(--bottom-padding,0px)));}
+    #simulInfo{font-size:.74rem; line-height:1.35; text-align:center;
+      padding:.35rem .5rem; border-radius:12px;}
+    #simulInfo .simulTime{display:block; font-size:.95rem;}
+    #btnSimulReady{width:100%; padding:.5rem .35rem;}
+  }
 </style>
 </head>
 <body class="menuMode">
@@ -19445,21 +19511,28 @@ function updateSimulBar(){
   var color = simulLocalColor(), foe = other(color);
   var remain = Math.max(0,
     Math.ceil((simul.deadline - performance.now()) / 1000));
-  var info = "同時発射 " + Math.min(simul.count + 1, SIMUL_LIMIT) +
-    " / " + SIMUL_LIMIT + "回目";
+  /* spans let the phone CSS trim this to countdown + opponent
+     state; the full text below is what PC shows, unchanged */
+  var info = '<span class="simulRound">同時発射 ' +
+    Math.min(simul.count + 1, SIMUL_LIMIT) +
+    " / " + SIMUL_LIMIT + "回目　</span>";
   if (simul.state === "aim")
-    info += '　<span class="simulTime' +
+    info += '<span class="simulTime' +
       (remain <= 5 ? " low" : "") + '">残り' + remain + "秒</span>";
-  info += "<br>" + esc(displayName(color)) + "：" +
-    (simul.ready[color] ? "準備OK" : "狙い中…") + "　" +
-    esc(displayName(foe)) + "：" +
-    (simul.ready[foe] ? "準備OK" : "狙い中…");
+  info += '<br class="simulBr"><span class="simulSelf">' +
+    esc(displayName(color)) + "：" +
+    (simul.ready[color] ? "準備OK" : "狙い中…") + "　</span>" +
+    '<span class="simulFoe"><span class="simulFoeName">' +
+    esc(displayName(foe)) + "：</span>" +
+    (simul.ready[foe] ? "準備OK" : "狙い中…") + "</span>";
   var forced = simulForcedPass(color);
   if (forced && !simul.ready[color])
-    info += "<br>" + (forced === "gungnir"
-      ? "グングニル予告中：この回は発射なし"
-      : "この回は発射なし（パス）");
+    info += '<br class="simulBr"><span class="simulForced">' +
+      (forced === "gungnir"
+        ? "グングニル予告中：この回は発射なし"
+        : "この回は発射なし（パス）") + "</span>";
   $("simulInfo").innerHTML = info;
+  bar.classList.toggle("spectator", mode === "spectator");
   var btn = $("btnSimulReady");
   if (mode === "spectator"){
     btn.hidden = true;
