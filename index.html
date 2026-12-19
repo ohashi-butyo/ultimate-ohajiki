@@ -2822,7 +2822,7 @@ var SKILLS = [
    desc:"弾く力が1.6倍になる。真後ろの味方は噴射で吹き飛ぶ。Let’s Fly"},
   {id:"mashi", name:"オールマイト", rarity:"rare", weight:6,
    tag:"常時",
-   desc:"コマが約1.3倍大きく1.2倍重くなり、近くの味方同士が引っ付く。14ターン終了時に敵が残ると、判定なしで敗北。"},
+   desc:"コマが約1.5倍大きく1.6倍重くなり、弾く力も1.3倍。近くの味方同士が引っ付く。14ターン終了時に敵が残ると、判定なしで敗北。"},
   {id:"brake", name:"ツルツル", rarity:"common", weight:10,
    tag:"常時",
    desc:"摩擦がほぼなくなり、弱い一撃でも長く滑る。ほんとにツルツル。"},
@@ -4909,9 +4909,15 @@ function tryKinSwap(s){
    extra durability: it falls and fries like any other stone, and
    losing it loses both materials at once (it counts as two). */
 var FUSION_R_MUL = 1.6, FUSION_MASS_MUL = 2.0, FUSION_POWER_MUL = 1.15;
+/* オールマイト: the whole team swells to about 1.5x size and
+   1.6x weight and flicks 1.3x harder, allies stick to each
+   other — paid for by losing at the 14-turn judgement if any
+   enemy is still standing (see judgeRound / simul judge) */
+var MASHI_R_MUL = 1.5, MASHI_MASS_MUL = 1.6, MASHI_POWER_MUL = 1.3;
 /* クイーン: ルーク + ビショップ fused — bigger and heavier than
-   オールマイト (about 1.3x size, 1.2x weight) and stronger than
-   an ordinary fusion monster, with no direction limit */
+   オールマイト (1.9x / 2.6x against its 1.5x / 1.6x, and the
+   multipliers stack on an オールマイト owner's body) and
+   stronger than an ordinary fusion monster, no direction limit */
 var QUEEN_R_MUL = 1.9, QUEEN_MASS_MUL = 2.6, QUEEN_POWER_MUL = 1.28;
 var FUSION_MONSTERS = [
   {name:"E・HERO フレイム・ウィングマン"},
@@ -4968,6 +4974,7 @@ function powerMul(color, stone){
   if (!(stone && stone.kaki)){ // fried: no skill benefits of its own
     m = Math.pow(1.6, skillCount(color, "jet")) *
         Math.pow(1.6, skillCount(color, "suiken")) *
+        Math.pow(MASHI_POWER_MUL, skillCount(color, "mashi")) *
         Math.pow(1.12, skillCount(color, "danshari"));
     /* 融合: the fused monster hits harder than either material */
     if (stone && stone.fusion != null) m *= FUSION_POWER_MUL;
@@ -5052,12 +5059,12 @@ function frictionMul(color, stone){
 function stoneRadius(color){
   /* 隠し子 no longer shrinks the whole team: only the child stone
      itself is small (see resetStones), the other five stay normal */
-  var r = R * Math.pow(1.32, skillCount(color, "mashi")) *
+  var r = R * Math.pow(MASHI_R_MUL, skillCount(color, "mashi")) *
               Math.pow(0.68, skillCount(color, "danshari"));
   return Math.max(R * 0.55, Math.min(R * 1.55, r));
 }
 function stoneMass(color){
-  return Math.pow(1.2, skillCount(color, "mashi")) *
+  return Math.pow(MASHI_MASS_MUL, skillCount(color, "mashi")) *
          Math.pow(0.15, skillCount(color, "danshari"));
 }
 function pullSpeed(pull, color, stone){
@@ -17764,14 +17771,21 @@ function stepPhysics(dt){
           isLoveReturning(mb2) || isChipiDancer(mb2) ||
           (deathShot && mb2.id === deathShot.stoneId) ||
           mb2.color !== ma2.color) continue;
-      if (!hasSkill(ma2.color, "mashi") && !ma2.promoted && !mb2.promoted)
+      var mashiStick = hasSkill(ma2.color, "mashi");
+      if (!mashiStick && !ma2.promoted && !mb2.promoted)
         continue;
       var mdx = mb2.x - ma2.x, mdy = mb2.y - ma2.y;
       var md = Math.hypot(mdx, mdy);
-      var range = ((ma2.r || R) + (mb2.r || R)) * 1.9;
+      /* オールマイト's pull reaches a little further and grips a
+         little harder than a promoted 成る stone's (which keeps
+         the old 1.9 range / 2.5+5 rate) */
+      var range = ((ma2.r || R) + (mb2.r || R)) *
+                  (mashiStick ? 2.1 : 1.9);
       if (md === 0 || md > range) continue;
       var closeness = 1 - md / range;
-      var k = 1 - Math.exp(-dt * (2.5 + 5 * closeness));
+      var k = 1 - Math.exp(-dt * (mashiStick
+        ? (3.1 + 6.2 * closeness)
+        : (2.5 + 5 * closeness)));
       var dvx = (mb2.vx - ma2.vx) * k * 0.5;
       var dvy = (mb2.vy - ma2.vy) * k * 0.5;
       ma2.vx += dvx;
@@ -31899,7 +31913,7 @@ function cpuNonomura(plan){
    near-equal picks from being identical every match. */
 var CPU_SKILL_VALUE = {
   tenhou:1000, hidden:96, burst:92, gungnir:90, jet:88, wild:84, lifeline:80,
-  rensei:78, atfield:76, naru:74, hammer:72, ryu:74, bat:82, suiken:80, hp:72, doton:86, bungee:90, odm:89, mashi:66, kaki:56,
+  rensei:78, atfield:76, naru:74, hammer:72, ryu:74, bat:82, suiken:80, hp:72, doton:86, bungee:90, odm:89, mashi:76, kaki:56,
   brake:44, danshari:18, kin:76, chain:88, telepathy:76, slowbeam:87, boogie:88, deme:90, kaguya:88, ben:84, tobari:86,
   deathgame:91, abekobe:85, sukuna:89, godhand:87, grass:86, goemon:90,
   busoshoku:64, haoshoku:88, kenbunshoku:60, conan:86, ctrlz:88,
