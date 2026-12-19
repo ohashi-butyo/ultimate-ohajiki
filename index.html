@@ -1465,6 +1465,54 @@
     .seatName{font-size:.95rem;}
     .seatBtns button{font-size:.86rem; padding:.55rem .15rem;}
   }
+
+  /* ---- 組み合わせお試し: the ＋ on each trial card picks up to
+     five skills (duplicates allowed); the pick bar sticks to the
+     top of the scrolling menu card so the chosen skills and the
+     start button stay in reach while browsing the list ---- */
+  #trialPickBar{position:sticky; top:-22px; z-index:5;
+    margin:12px -20px 0; padding:10px 20px 12px;
+    background:var(--panel); border-bottom:3px solid var(--ink);
+    text-align:left;}
+  .tpbInner{max-width:760px; margin:0 auto;}
+  .tpbHead{display:flex; align-items:center; justify-content:space-between; gap:10px;}
+  .tpbTitle{font-weight:800; font-size:.98rem;}
+  #trialPickCount{font-weight:800; font-size:.85rem; color:var(--sub);
+    background:#dff3ff; border:2.5px solid var(--ink); border-radius:999px;
+    padding:.05rem .7rem; box-shadow:0 2px 0 var(--ink);}
+  #trialPickChips{display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;
+    min-height:2rem; align-items:center;}
+  .tpbHint{color:var(--sub); font-weight:700; font-size:.84rem;}
+  .trialChip{display:inline-flex; align-items:center; gap:6px;
+    background:#d9f7e3; color:var(--ink); border:2.5px solid var(--ink);
+    border-radius:999px; padding:.28rem .7rem; font-size:.86rem;
+    font-weight:800; box-shadow:0 3px 0 var(--ink); min-height:2rem;}
+  .trialChip .tpbX{color:#c81e1e; font-weight:900;}
+  .tpbBtns{display:flex; gap:9px; margin-top:9px;}
+  .tpbBtns button{min-height:2.7rem; padding:.5rem .8rem; font-size:.95rem;}
+  #btnTrialPickStart{flex:1; min-width:0;}
+  .tpbBtns button:disabled{opacity:.45; filter:grayscale(.6);
+    box-shadow:0 2px 0 var(--ink);}
+  .trialWrap{position:relative; display:flex;}
+  .trialWrap .trialOpt{flex:1; min-width:0; padding-right:62px;}
+  /* the trigger tag wraps instead of sliding under the ＋ */
+  .trialList .sTag{white-space:normal; max-width:100%;}
+  .trialOpt.picked{outline:4px solid var(--select); outline-offset:2px;}
+  .trialAdd{position:absolute; top:8px; right:8px; z-index:2;
+    width:44px; height:44px; min-height:44px; padding:0;
+    border-radius:50%; background:var(--select); color:#ffffff;
+    font-size:1.45rem; font-weight:900; line-height:1;
+    display:flex; align-items:center; justify-content:center;}
+  .trialAdd:disabled{opacity:.4; filter:grayscale(.7);}
+  .trialAdd .trialCount{position:absolute; left:-9px; top:-7px;
+    background:#ef4444; color:#ffffff; border:2.5px solid var(--ink);
+    border-radius:999px; padding:.02rem .42rem;
+    font-size:.74rem; font-weight:900; line-height:1.35;}
+  .trialAdd .trialCount[hidden]{display:none;}
+  @media (orientation:landscape) and (max-height:560px){
+    #trialPickBar{top:-14px; margin-left:-18px; margin-right:-18px;
+      padding:8px 18px 10px;}
+  }
 </style>
 </head>
 <body class="menuMode">
@@ -1694,9 +1742,22 @@
             <span class="settingsTitle">スキルのお試し</span>
             <button class="ghost" data-goto="viewBattle">← もどる</button>
           </div>
-          <p>効果を読んで、気になるスキルをタップしてね。そのスキルだけを装備してCPUと1ラウンド遊べるよ。CPUにスキルは付かない（パーフェクトコピーのお試しだけ、コピー相手としてCPUにスキルが付く）。</p>
+          <p>効果を読んで、気になるスキルをタップしてね。そのスキルだけを装備してCPUと1ラウンド遊べるよ。カード右上の＋で最大5つまで選ぶと、選んだ全部を保有した組み合わせお試しもできるよ（同じスキルを重ねてもOK）。CPUにスキルは付かない（パーフェクトコピーのお試しだけ、コピー相手としてCPUにスキルが付く）。</p>
           <div class="rarityLegend" aria-label="枠の色とレアリティ">
             <span class="legend">レジェンド</span><span class="epic">エピック</span><span class="rare">レア</span><span class="common">コモン</span>
+          </div>
+          <div id="trialPickBar">
+            <div class="tpbInner">
+              <div class="tpbHead">
+                <span class="tpbTitle">組み合わせお試し</span>
+                <span id="trialPickCount">0 / 5</span>
+              </div>
+              <div id="trialPickChips" aria-live="polite"></div>
+              <div class="tpbBtns">
+                <button type="button" class="primary" id="btnTrialPickStart" disabled>選んだスキルでお試し開始</button>
+                <button type="button" class="ghost" id="btnTrialPickClear" disabled>全解除</button>
+              </div>
+            </div>
           </div>
           <div class="trialList" id="trialList"></div>
           <div class="col">
@@ -1714,6 +1775,7 @@
             <li><b>操作</b>：自分の石を引っ張って離すと反対方向へ弾く。端まで引いて待つとパワーをためられる</li>
             <li><b>勝敗</b>：相手の石を全部落とす（HPで消滅させても可）とラウンド勝利。合計14ターンで決まらなければ、残り数→中心までの距離合計で判定。3ラウンド先取で優勝</li>
             <li><b>スキル</b>：ラウンド前に3つから1つ選び、次ラウンドにも積み重なる。カードの効果文を読んで選んでね</li>
+            <li><b>スキルのお試し</b>：一覧でカードをタップするとそのスキル1つで、カード右上の＋で最大5つまで選んで「選んだスキルでお試し開始」を押すと選んだ全部を保有した状態で、スキルなしCPUと1ラウンド遊べる（同じスキルを重ねて選ぶこともできる）</li>
             <li><b>スキル一覧</b>
               <ul class="rulesSkills" id="rulesSkills"></ul>
             </li>
@@ -3843,7 +3905,8 @@ var lastCtrlZMark = null; // {round, total, black, white, color} after a
                          // the rewound counts still lands
 var roundNum = 1;
 var draft = null;        // {offers, picker, stage, cpuOffers, oppPicked}
-var trialSkill = null;   // skill id when playing the one-round CPU trial
+var trialSkill = null;   // first trial skill id (truthy while trialling)
+var trialSkills = [];    // every skill held in the trial, duplicates kept
 var revealTimer = null;
 var pendingShot = null;
 
@@ -18109,7 +18172,10 @@ var CPU_PERSONAS = [
 function startGame(newMode, color, firstTurn, opts){
   opts = opts || {};
   roundEpoch++; // any delayed action from the previous round is stale
-  trialSkill = (opts.trialSkill && SKILL_MAP[opts.trialSkill]) ? opts.trialSkill : null;
+  trialSkills = (Array.isArray(opts.trialSkills) ? opts.trialSkills
+    : opts.trialSkill ? [opts.trialSkill] : [])
+    .filter(function(id){ return SKILL_MAP[id]; }).slice(0, 5);
+  trialSkill = trialSkills.length ? trialSkills[0] : null;
   mode = newMode; myColor = color;
   if (!opts.keepScore){
     score = {black:0, white:0}; streak = 0; lastWinner = null;
@@ -18139,12 +18205,12 @@ function startGame(newMode, color, firstTurn, opts){
   startTurn = firstTurn || "black";
   turn = startTurn;
   if (!opts.keepScore) skills = trialSkill
-    ? (trialSkill === "perfectcopy"
-        /* the copy trial needs something to copy: an active, a
-           passive, and the two uncopyable ones to see them left
-           out of the choice list */
-        ? {black:[trialSkill], white:["hammer", "jet", "matsuri", "anzai"]}
-        : {black:[trialSkill], white:[]}) // trial: only you carry the one skill
+    ? {black:trialSkills.slice(),
+       /* the copy trial needs something to copy: an active, a
+          passive, and the two uncopyable ones to see them left
+          out of the choice list */
+       white:trialSkills.indexOf("perfectcopy") >= 0
+         ? ["hammer", "jet", "matsuri", "anzai"] : []}
     : {black:[], white:[]};            // rematch: skills keep stacking
   newlyPicked = {black:trialSkill, white:null};
   stopDraftSync();
@@ -18954,7 +19020,9 @@ function showResult(){
     sub = "両方の石が全部落ちました。このラウンドはノーカウント、スコアはそのまま。";
   } else if (trialSkill){
     title = iWon ? "お試し勝利！" : "お試し敗北…";
-    sub = "「" + SKILL_MAP[trialSkill].name + "」だけでCPUと対戦しました。";
+    sub = trialSkills.length > 1
+      ? "「" + trialSkillNames() + "」の組み合わせでCPUと対戦しました。"
+      : "「" + SKILL_MAP[trialSkill].name + "」だけでCPUと対戦しました。";
     if (iWon) fanfare(false); else jingle(false);
   } else if (mw){
     title = displayName(mw) + "の優勝！";
@@ -19012,7 +19080,8 @@ function showResult(){
     var bannerKicker = isTenhou
       ? (winner === "draw" ? "両者同時" : "0.001%の奇跡")
       : bigWin ? MATCH_TARGET + "ラウンド先取" :
-      trialSkill ? "「" + SKILL_MAP[trialSkill].name + "」お試し" :
+      trialSkill ? (trialSkills.length > 1 ? "組み合わせお試し"
+        : "「" + SKILL_MAP[trialSkill].name + "」お試し") :
       streak >= 2 ? streak + "連勝中" : "ラウンド獲得";
     var bannerSub = isTenhou
       ? (winner === "draw" ? "両者同時に選んだため引き分け"
@@ -19031,7 +19100,7 @@ function showResult(){
   $("resultTitle").textContent = title;
   $("resultScore").innerHTML = trialSkill
     ? '<span class="rSide">' + esc(displayName("black")) + "（" +
-        esc(SKILL_MAP[trialSkill].name) + "）</span><strong>お試し</strong>" +
+        esc(trialSkillNames()) + "）</span><strong>お試し</strong>" +
         '<span class="rSide">' + esc(displayName("white")) + "（スキルなし）</span>"
     : '<span class="rSide">' + esc(displayName("black")) +
         ' <span class="pips">' +
@@ -31559,7 +31628,8 @@ document.querySelectorAll("[data-goto]").forEach(function(b){
    touching any connection */
 function resetGameView(){
   roundEpoch++; // delayed CPU actions from the finished game are stale
-  mode = "menu"; myColor = null; phase = "aim"; trialSkill = null;
+  mode = "menu"; myColor = null; phase = "aim";
+  trialSkill = null; trialSkills = [];
   stopDraftSync();
   pendingSkillPicks = {}; pendingRematch = null; pendingState = null;
   specPendingPicks = {black:null, white:null};
@@ -32439,7 +32509,7 @@ function enterSpectatorSnapshot(snap){
   if (!room || !me || me.seat !== "spec" || room.phase !== "playing" ||
       !snap || !snap.state) return;
   roundEpoch++;
-  trialSkill = null;
+  trialSkill = null; trialSkills = [];
   mode = "spectator"; myColor = null;
   profiles.black = cleanProfile(snap.profiles && snap.profiles.black);
   profiles.white = cleanProfile(snap.profiles && snap.profiles.white);
@@ -32741,10 +32811,92 @@ $("passInput").addEventListener("input", function(){
 });
 $("btnLocal").addEventListener("click", function(){ audio(); startGame("local", null, "black"); });
 $("btnCpu").addEventListener("click", function(){ audio(); startGame("cpu", "black", "black"); });
-function startTrial(id){
-  audio();
-  startGame("cpu", "black", "black", {trialSkill:id});
+/* trial skill names for the result screen, duplicates folded
+   into a ×n suffix: 「A×2・B」 */
+function trialSkillNames(){
+  var order = [], counts = {};
+  trialSkills.forEach(function(id){
+    if (!counts[id]){ counts[id] = 0; order.push(id); }
+    counts[id]++;
+  });
+  return order.map(function(id){
+    return SKILL_MAP[id].name + (counts[id] > 1 ? "×" + counts[id] : "");
+  }).join("・");
 }
+function startTrial(idOrIds){
+  audio();
+  startGame("cpu", "black", "black",
+    {trialSkills:Array.isArray(idOrIds) ? idOrIds.slice() : [idOrIds]});
+}
+/* 組み合わせお試し: the ＋ on each trial card adds that skill to
+   the pick (up to five, duplicates kept); tapping a chip in the
+   sticky bar removes one, 全解除 clears them all. The pick
+   survives a trial, so returning to the list keeps the combo
+   ready to tweak or run again. */
+var TRIAL_PICK_MAX = 5;
+var trialPick = [];
+var trialCardEls = {}; // skill id -> {card, add, count}
+function renderTrialPick(){
+  var chips = $("trialPickChips");
+  if (!chips) return;
+  $("trialPickCount").textContent =
+    trialPick.length + " / " + TRIAL_PICK_MAX;
+  $("btnTrialPickStart").disabled = !trialPick.length;
+  $("btnTrialPickClear").disabled = !trialPick.length;
+  chips.innerHTML = "";
+  if (!trialPick.length){
+    var hint = document.createElement("span");
+    hint.className = "tpbHint";
+    hint.textContent =
+      "カード右上の＋で最大5つまで選べるよ。同じスキルを重ねてもOK。";
+    chips.appendChild(hint);
+  } else {
+    var order = [], counts = {};
+    trialPick.forEach(function(id){
+      if (!counts[id]){ counts[id] = 0; order.push(id); }
+      counts[id]++;
+    });
+    order.forEach(function(id){
+      var chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "trialChip";
+      chip.setAttribute("aria-label", SKILL_MAP[id].name +
+        "を1つ解除（現在" + counts[id] + "個選択中）");
+      chip.innerHTML = esc(SKILL_MAP[id].name) +
+        (counts[id] > 1 ? " ×" + counts[id] : "") +
+        '<span class="tpbX" aria-hidden="true">✕</span>';
+      chip.addEventListener("click", function(){
+        audio();
+        var i = trialPick.lastIndexOf(id);
+        if (i >= 0) trialPick.splice(i, 1);
+        tick(1, 700);
+        renderTrialPick();
+      });
+      chips.appendChild(chip);
+    });
+  }
+  Object.keys(trialCardEls).forEach(function(id){
+    var els = trialCardEls[id];
+    var n = trialPick.filter(function(x){ return x === id; }).length;
+    els.card.classList.toggle("picked", n > 0);
+    els.count.hidden = n < 2;
+    els.count.textContent = "×" + n;
+    els.add.disabled = trialPick.length >= TRIAL_PICK_MAX;
+    els.add.setAttribute("aria-label", SKILL_MAP[id].name +
+      "を組み合わせに追加" +
+      (n ? "（現在" + n + "個選択中）" : ""));
+  });
+}
+$("btnTrialPickStart").addEventListener("click", function(){
+  if (trialPick.length) startTrial(trialPick);
+});
+$("btnTrialPickClear").addEventListener("click", function(){
+  if (!trialPick.length) return;
+  audio();
+  trialPick = [];
+  tick(1, 700);
+  renderTrialPick();
+});
 (function renderTrialList(){
   /* the rules page lists every skill with the same explanation text
      as the cards, except 天鳳, which stays hidden until it appears
@@ -32779,14 +32931,36 @@ function startTrial(id){
   })
   .forEach(function(entry){
     var skill = entry.skill;
+    /* the card itself still starts the one-skill trial; the ＋
+       riding on its corner (a sibling, never nested in the card
+       button) adds the skill to the combo pick instead */
+    var wrap = document.createElement("div");
+    wrap.className = "trialWrap";
     var b = document.createElement("button");
     b.type = "button";
     b.className = "skillOpt trialOpt " + skill.rarity;
     b.setAttribute("aria-label", skillAriaLabel(skill) + "。タップでお試し");
     b.innerHTML = skillCardHtml(skill);
     b.addEventListener("click", function(){ startTrial(skill.id); });
-    list.appendChild(b);
+    var add = document.createElement("button");
+    add.type = "button";
+    add.className = "trialAdd";
+    add.innerHTML = '<span aria-hidden="true">＋</span>' +
+      '<span class="trialCount" hidden></span>';
+    add.addEventListener("click", function(){
+      if (trialPick.length >= TRIAL_PICK_MAX) return;
+      audio();
+      trialPick.push(skill.id);
+      tick(1, 1200);
+      renderTrialPick();
+    });
+    wrap.appendChild(b);
+    wrap.appendChild(add);
+    list.appendChild(wrap);
+    trialCardEls[skill.id] = {
+      card:b, add:add, count:add.querySelector(".trialCount")};
   });
+  renderTrialPick();
 })();
 $("btnTrialEnd").addEventListener("click", function(){
   audio();
@@ -32808,7 +32982,7 @@ function resetTrial(){
   aiming = null;
   try{ if (navigator.vibrate) navigator.vibrate(0); }catch(e){}
   startGame("cpu", "black", "black",
-    {trialSkill:trialSkill, keepProfiles:true});
+    {trialSkills:trialSkills.slice(), keepProfiles:true});
 }
 $("btnTrialReset").addEventListener("click", resetTrial);
 /* tapping these during the win banner must not also trigger the
@@ -32871,7 +33045,7 @@ $("btnCopyInvite").addEventListener("click", function(){
   copyWithFeedback($("btnCopyInvite"), url, "招待リンクをコピー");
 });
 $("btnRematch").addEventListener("click", function(){
-  if (trialSkill){ startTrial(trialSkill); return; }
+  if (trialSkill){ startTrial(trialSkills); return; }
   if (room && (isOnline() || mode === "spectator")){
     if (matchWinnerColor()){ audio(); returnToRoom(); }
     else if (mode === "spectator") return; // rounds advance on their own
