@@ -4256,11 +4256,16 @@ var kinSwapFx = [];    // 100禁の術: forbidden-sign flash at both ends of a s
 var kinFalls = {black:0, white:0}; // 100禁の術: eligible falls this round, per colour
 /* active skills, fired from the board on your own turn, once per
    round each: ハンマー投げ / 人体錬成 / カキフライ.
-   律する小指の鎖 and 石川五右衛門 alone are once per MATCH: their
-   counts in skillUses survive resetStones (the next round) and
-   are only cleared by startGame when a new match (or a fresh
-   trial) begins. */
-var skillUses = freshSkillUses(); // uses spent, per colour (goemon / anzai: this match)
+   The MATCH_ONCE_SKILLS alone are once per MATCH: their counts
+   in skillUses survive resetStones (the next round, whatever
+   the draft adds) and are only cleared by startGame when a new
+   match (or a fresh / reset trial) begins. Every place that
+   carries or clears a match-once count goes through this one
+   list, so a skill added here can never be preserved across
+   rounds yet forgotten at the next match (ジ・イクリプス was:
+   spent once, it stayed spent for every later match). */
+var MATCH_ONCE_SKILLS = ["goemon", "anzai", "eclipse"];
+var skillUses = freshSkillUses(); // uses spent, per colour (MATCH_ONCE_SKILLS: this match)
 /* パーフェクトコピー: the skill copied for this turn only, per
    colour. hasSkill / skillCount read it as held, so every passive
    and active rule of the original applies unchanged; the copied
@@ -4501,11 +4506,13 @@ function freshSkillUses(){
           white:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, boogiekai:0, eclipse:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, grass:0, goemon:0, kenbunshoku:0, conan:0, hecate:0, riderkick:0, ctrlz:0, fusion:0, donchan:0, daiske:0, reborn:0, sengiri:0, ryoko:0, showtime:0, chipi:0, nonomura:0, sunkei:0, anzai:0, perfectcopy:0, long3p:0, rook:0, bishop:0}};
 }
 function skillUsesLeft(color, id){
-  /* once per round, however many stacks are held — except
-     goemon and anzai, whose counts are kept across rounds, so
+  /* once per round, however many stacks are held — except the
+     MATCH_ONCE_SKILLS, whose counts are kept across rounds, so
      once per match; 超長距離3Pシュート alone may be fired three
      times a round. A copied skill counts fresh: its counter was
-     reset when the copy landed (see activatePerfectCopy). */
+     reset when the copy landed (see activatePerfectCopy), and
+     the holder's own count is restored when the copy expires,
+     so copying a match-once skill never spends the original. */
   if (skillCount(color, id) <= 0) return 0;
   if (id === "long3p")
     return Math.max(0, 3 - (skillUses[color][id] || 0));
@@ -11302,26 +11309,24 @@ function resetStones(){
   hpPairs = {};
   kinSwapFx = [];
   kinFalls = {black:0, white:0};
-  /* 石川五右衛門 and あきらめたらそこで試合終了
-     ですよ are once per match, not per
-     round: carry their spent counts over the round reset
+  /* 石川五右衛門 / あきらめたらそこで試合終了ですよ /
+     ジ・イクリプス are once per match, not per round: carry
+     their spent counts over the round reset — an unspent one
+     stays unspent (0) however many rounds and draft picks pass
      (startGame clears them for a new match or a fresh trial).
      Every other skill refreshes each round. The top-bar icons
-     therefore stay dim across rounds, and the host's settled
-     state keeps both online terminals in agreement. */
-  var goemonSpent = {black:(skillUses.black.goemon || 0),
-                     white:(skillUses.white.goemon || 0)};
-  var anzaiSpent = {black:(skillUses.black.anzai || 0),
-                    white:(skillUses.white.anzai || 0)};
-  var eclipseSpent = {black:(skillUses.black.eclipse || 0),
-                      white:(skillUses.white.eclipse || 0)};
+     therefore stay dim across rounds once spent, and the host's
+     settled state keeps both online terminals in agreement. */
+  var matchOnceSpent = {};
+  MATCH_ONCE_SKILLS.forEach(function(id){
+    matchOnceSpent[id] = {black:(skillUses.black[id] || 0),
+                          white:(skillUses.white[id] || 0)};
+  });
   skillUses = freshSkillUses();
-  skillUses.black.goemon = goemonSpent.black;
-  skillUses.white.goemon = goemonSpent.white;
-  skillUses.black.anzai = anzaiSpent.black;
-  skillUses.white.anzai = anzaiSpent.white;
-  skillUses.black.eclipse = eclipseSpent.black;
-  skillUses.white.eclipse = eclipseSpent.white;
+  MATCH_ONCE_SKILLS.forEach(function(id){
+    skillUses.black[id] = matchOnceSpent[id].black;
+    skillUses.white[id] = matchOnceSpent[id].white;
+  });
   rifts = []; goemonFx = null; cpuGoemonPreview = null;
   grassBlocks = []; grassFx = []; cpuGrassPreview = null;
   riftSettle = null; // the rift belonged to the round that ended
@@ -20596,17 +20601,19 @@ function startGame(newMode, color, firstTurn, opts){
   clearTimeout(syncTimer);
   clearSpin();
   resetStones();
-  /* a new match (or a fresh / reset trial) restores 石川五右衛門
-     and あきらめたらそこで試合終了ですよ; advancing to the next
-     round (keepScore) keeps them spent (律する小指の鎖 is once
-     per round, so resetStones already restored it) */
+  /* a new match (or a fresh / reset trial) restores every
+     once-per-match skill — 石川五右衛門, あきらめたらそこで
+     試合終了ですよ and ジ・イクリプス alike; advancing to the
+     next round (keepScore) keeps a spent one spent and an
+     unspent one ready (律する小指の鎖 is once per round, so
+     resetStones already restored it) */
   if (!opts.keepScore){
     skillUses.black.chain = 0;
     skillUses.white.chain = 0;
-    skillUses.black.goemon = 0;
-    skillUses.white.goemon = 0;
-    skillUses.black.anzai = 0;
-    skillUses.white.anzai = 0;
+    MATCH_ONCE_SKILLS.forEach(function(id){
+      skillUses.black[id] = 0;
+      skillUses.white[id] = 0;
+    });
   }
   phase = "draft";
   hideAllOverlays();
