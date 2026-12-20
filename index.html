@@ -397,7 +397,7 @@
   .modeNote{font-size:.8rem; line-height:1.5; margin:.1rem 0 .3rem;}
   #roomModeRow{margin-top:10px;}
   #roomModeRow .modeSeg{margin-bottom:2px;}
-  #roomModeNote,#roomRarityNote{font-size:.8rem; line-height:1.5; margin:.15rem 0 0;}
+  #roomModeNote,#roomRarityNote,#roomDoubleNote{font-size:.8rem; line-height:1.5; margin:.15rem 0 0;}
   /* グングニル予告: orange-rimmed, throbbing like its icon */
   #skillBar button.noticeBtn{border-color:#e8843c;
     box-shadow:0 0 0 1.5px rgba(240,180,41,.8), 0 8px 22px rgba(0,0,0,.35);}
@@ -1041,6 +1041,9 @@
     border:4px solid #9aa3b2;
     font-weight:900; font-size:1.3rem; letter-spacing:.04em;}
   .pickedName .skillArt{width:148px;}
+  .pickedRow{display:flex; flex-wrap:wrap; justify-content:center; gap:10px;}
+  .pickedRow .pickedName{margin:16px 0 2px;}
+  .vsSide.double .skillArt{width:min(92px,72%);}
   #draftBody > p{display:table; margin:12px auto 0; padding:.35rem 1rem; border-radius:999px;
     background:rgba(22,16,10,.85); color:#f7f1e3;}
   #draftBody .col{max-width:340px; margin:14px auto 0;}
@@ -2024,6 +2027,11 @@
             <button type="button" id="segRarityHigh" aria-pressed="false">高レアリティモード</button>
           </div>
           <p class="modeNote" id="rarityNote">スキルの出現確率は通常通り（コモンが出やすい）。</p>
+          <div class="seg modeSeg" role="group" aria-label="スキル2個モード">
+            <button type="button" id="segDoubleNormal" class="active" aria-pressed="true">スキル1個（通常）</button>
+            <button type="button" id="segDoubleOn" aria-pressed="false">スキル2個モード</button>
+          </div>
+          <p class="modeNote" id="doubleNote">ラウンド前にスキルを1個選ぶいつものドラフト。</p>
           <div class="col">
             <button class="primary" data-goto="viewOnline">オンライン対戦</button>
             <button id="btnLocal">同じ端末で2人対戦</button>
@@ -2176,6 +2184,7 @@
             </li>
             <li><b>同時発射モード</b>：CPU戦とオンライン戦で選べる（同じ端末の2人対戦では選べない。オンラインは部屋のホストが決める）。ターン交代ではなく、両者が同時に狙いを決める。30秒以内に自分のコマを引っ張って狙いを決め、「発射準備OK」を押そう。相手の狙いは見えない（テレパシー保有者だけ相手のガイドが見える）。両者OKになるか時間切れで、カウントダウン（3・2・1）の後に両者のコマが同時に発射される。時間切れで準備OKを押していない場合はその回は発射なし（パス）。スキルは発射準備の前に構える／発動できて、重ねがけもそのまま使える。同時発射は10回までで、終わったら残り数→中心までの距離合計で判定。先に相手を全滅させたら勝ちで、3ラウンド先取は通常通り。ターン制のスキルは同時発射用に読み替える（コナンの睡眠は次の発射でそのコマが選べない、Daiske Holiは次の発射で相手だけ発射なし→その次は自分だけ発射なし、Ctrl+Zは直前の同時発射を巻き戻す、先輩の変換は1回の発射で1回までで、変換されたコマは次の発射で使えてその後に戻る、SHOW TIMEの打ち返しは相手の発射コマが触れた時に働く、Chipi Chapaはラウンド中ずっと揺れる）。ハンマー投げ・ワイルド・スピード・人体錬成は同時発射では出ない</li>
             <li><b>高レアリティモード</b>：対戦メニューでオンにすると、スキルの出現確率が上下ひっくり返る。レジェンドが一番出やすく、次にエピック、レア、コモンが一番出にくくなる。通常モード／同時発射モードとは別に組み合わせられて、CPU戦・同じ端末の2人対戦・オンライン戦で使える（オンラインは部屋のホストが決めて、部屋画面に表示される）。天鳳だけは対象外で、出現確率は今まで通り0.001%。スキルのお試しには影響しない</li>
+            <li><b>スキル2個モード</b>：対戦メニューでオンにすると、ラウンド前のスキル選択が2回になる。1個目を選ぶともう一回ルーレットが回って3枚出るので、2個目も選ぼう。両プレイヤーとも2個ずつ選べて、選んだスキルは今まで通り次ラウンドにも積み重なる（保有済みのスキルは候補に出ない）。相手が選んだスキルは、2人とも選び終わるまで見えない。通常モード／同時発射モード、高レアリティモードとは別に組み合わせられて、CPU戦・同じ端末の2人対戦・オンライン戦で使える（オンラインは部屋のホストが決めて、部屋画面に表示される）。スキルのお試しには影響しない</li>
             <li><b>オンライン</b>：合言葉で部屋を作る／入る。対戦席の2人が準備完了で対戦開始、観戦席から観戦もできる。招待リンクでも入れる。名前とコマの見た目はみんなに見える</li>
           </ul>
           <div class="col">
@@ -2205,6 +2214,11 @@
             <button type="button" id="roomRarityHigh" aria-pressed="false">高レアリティモード</button>
           </div>
           <p id="roomRarityNote"></p>
+          <div class="seg modeSeg" role="group" aria-label="スキル2個モード">
+            <button type="button" id="roomDoubleNormal" class="active" aria-pressed="true">スキル1個（通常）</button>
+            <button type="button" id="roomDoubleOn" aria-pressed="false">スキル2個モード</button>
+          </div>
+          <p id="roomDoubleNote"></p>
         </div>
         <div class="roomSeats">
           <div class="seatCard" id="seatBlack"></div>
@@ -2617,7 +2631,7 @@
 /* ================= constants ================= */
 /* バージョン表示（画面右下の隅）。更新のたびにここだけ上げる:
    ver.YYYY.MM.DD-その日の何回目か */
-var GAME_VERSION = "ver.2026.12.20-20";
+var GAME_VERSION = "ver.2026.12.20-21";
 document.getElementById("versionTag").textContent = GAME_VERSION;
 var BOARD_W = 1400, BOARD_H = 1400;  // square board, go-board proportions
 var EDGE = 40;             // playable edge (stone center beyond this falls)
@@ -2933,6 +2947,12 @@ var simulMode = false;     // the running match is simultaneous
    CPU, same-device and online (the room host picks). */
 var menuHighRarity = false; // battle-menu selection
 var highRarityMode = false; // the running match is flipped
+/* スキル2個モード: the draft runs twice per round — pick one,
+   the roulette spins again, pick a second. Combinable with
+   同時発射 and 高レアリティ; CPU, same-device and online
+   (the room host picks). The trial is unaffected. */
+var menuDoubleSkill = false; // battle-menu selection
+var doubleSkillMode = false; // the running match drafts two each
 var simul = null;          // per-round simultaneous state
 var jetFx = [];            // short-lived exhaust bursts after a jet shot
 var impactFx = [];         // short-lived rings/sparks where stones collide
@@ -2965,7 +2985,7 @@ var hostPingsSeen = false; // the host speaks heartbeat (newer client)
 var roomNoticeText = "";
 var hostCloseArmed = false, hostCloseTimer = null, roomClosing = false;
 var snapWaiters = [], snapPollTimer = null, snapPollTries = 0;
-var specPendingPicks = {black:null, white:null}; // spectator: early draft picks
+var specPendingPicks = {black:[], white:[]}; // spectator: early draft picks (queue per colour)
 var lastPass = "";       // passphrase as last typed, restored into the input
 var passHistory = [];    // passphrases actually used, newest first (max 5)
 var pendingState = null, syncTimer = null;
@@ -4749,7 +4769,21 @@ function skillArt(id){
     grid + (scenes[id] || "") + "</svg></span>";
 }
 var skills = {black:[], white:[]};   // accumulated skill ids per colour (kept across rounds)
-var newlyPicked = {black:null, white:null};
+var newlyPicked = {black:[], white:[]}; // this round's draft picks, by slot
+/* スキル2個モード drafts two skills per player per round, the
+   roulette spinning again after the first pick; normally one.
+   Picks are stored by slot (0 = first, 1 = second) so a resent
+   or reordered online pick lands in its own slot and never
+   duplicates or overwrites the other. */
+function draftPickTarget(){ return doubleSkillMode ? 2 : 1; }
+function picksCount(color){
+  return newlyPicked[color].filter(function(id){ return !!id; }).length;
+}
+function picksDone(color){ return picksCount(color) >= draftPickTarget(); }
+function bothPicksDone(){ return picksDone("black") && picksDone("white"); }
+function pickedTenhou(color){
+  return newlyPicked[color].indexOf("tenhou") >= 0;
+}
 var pendingSkillPicks = {}; // online: opponent pick that arrived before our draft for that round
 var pendingRematch = null;  // online: next-round request that arrived before our round ended
 var draftSyncTimer = null;  // online draft watchdog: resend / re-ask until both picks are in
@@ -21142,7 +21176,7 @@ function buildStateMsg(extra){
                                  performance.now())) : 0
     } : null,
     skillUses:skillUses, kinFalls:kinFalls, renseiState:renseiState,
-    highRarity:highRarityMode,
+    highRarity:highRarityMode, doubleSkill:doubleSkillMode,
     /* パーフェクトコピー: whose copy is live (a deferred copied
        グングニル outlives the declaration state), its saved
        counter and onset extras, so guest and spectators expire
@@ -21678,6 +21712,8 @@ function applyState(msg){
   clearTimeout(syncTimer);
   if (typeof msg.highRarity === "boolean")
     highRarityMode = msg.highRarity;
+  if (typeof msg.doubleSkill === "boolean")
+    doubleSkillMode = msg.doubleSkill;
   /* a copied 隠し子 child exists only on terminals that saw the
      copy land; create it here, and prune one the host no longer
      lists (the copy expired on their side) */
@@ -22209,6 +22245,11 @@ function startGame(newMode, color, firstTurn, opts){
   else if (!opts.keepScore && !opts.keepProfiles)
     highRarityMode = false;
   if (trialSkill) highRarityMode = false; // the trial is unaffected
+  if (opts.doubleSkill !== undefined)
+    doubleSkillMode = !!opts.doubleSkill && !trialSkill;
+  else if (!opts.keepScore && !opts.keepProfiles)
+    doubleSkillMode = false;
+  if (trialSkill) doubleSkillMode = false; // the trial is unaffected
   if (!opts.keepScore){
     score = {black:0, white:0}; streak = 0; lastWinner = null;
     if (opts.keepProfiles){ /* new match, same players */ }
@@ -22245,7 +22286,7 @@ function startGame(newMode, color, firstTurn, opts){
          ? ["hammer", "jet", "matsuri", "anzai",
             "perfectcopy", "tenhou"] : []}
     : {black:[], white:[]};            // rematch: skills keep stacking
-  newlyPicked = {black:trialSkill, white:null};
+  newlyPicked = {black:trialSkill ? [trialSkill] : [], white:[]};
   stopDraftSync();
   pendingRematch = null;
   Object.keys(pendingSkillPicks).forEach(function(r){
@@ -22391,14 +22432,16 @@ function spinOffers(cards){
 function renderOffers(picker, offers, sub){
   /* a re-render for the same picker mid-spin (opponent profile or pick
      arriving online) only refreshes the header, never restarts the spin */
+  var subText = sub || "効果を読んで、1つ選ぼう";
+  if (doubleSkillMode)
+    subText = (picksCount(picker) + 1) + "個目／2個　" + subText;
   if (draft && draft.spinning && draft.picker === picker && draft.offers === offers){
-    draftHeader("スキルを選ぼう", picker, sub);
+    draftHeader("スキルを選ぼう", picker, subText);
     $("draftOverlay").hidden = false;
     return;
   }
   clearSpin();
-  draftHeader("スキルを選ぼう", picker,
-    sub || "効果を読んで、1つ選ぼう");
+  draftHeader("スキルを選ぼう", picker, subText);
   var body = $("draftBody");
   body.innerHTML = "";
   var list = document.createElement("div");
@@ -22439,14 +22482,15 @@ function startDraftSync(){
       stopDraftSync();
       return;
     }
-    if (newlyPicked[myColor] && newlyPicked[other(myColor)]){
+    if (bothPicksDone()){
       revealSkills(); // both in but the reveal was missed somehow
       return;
     }
     if (conn && conn.open){
       try{
         conn.send({type:"skillSync", round:roundNum,
-                   skill:newlyPicked[myColor] || null});
+                   skills:newlyPicked[myColor].slice(),
+                   skill:newlyPicked[myColor][0] || null});
       }catch(e){ /* channel hiccup: the next tick retries */ }
     }
   }, 1800);
@@ -22456,12 +22500,14 @@ function advanceToOpponentRound(targetRound){
   var next = other(startTurn);
   if (targetRound === 1 && matchWinnerColor()){
     startGame(mode, myColor, next,
-              {keepProfiles:true, highRarity:highRarityMode});
+              {keepProfiles:true, highRarity:highRarityMode,
+               doubleSkill:doubleSkillMode});
     return true;
   }
   if (targetRound === roundNum + 1){
     startGame(mode, myColor, next,
-              {keepScore:true, highRarity:highRarityMode});
+              {keepScore:true, highRarity:highRarityMode,
+               doubleSkill:doubleSkillMode});
     return true;
   }
   return false;
@@ -22477,9 +22523,11 @@ function maybeFollowOpponent(){
     startGame("spectator", null, sRematch.startTurn || other(startTurn),
               sRematch.newMatch
                 ? {keepProfiles:true,
-                   highRarity:!!sRematch.highRarity}
+                   highRarity:!!sRematch.highRarity,
+                   doubleSkill:!!sRematch.doubleSkill}
                 : {keepScore:true,
-                   highRarity:!!sRematch.highRarity});
+                   highRarity:!!sRematch.highRarity,
+                   doubleSkill:!!sRematch.doubleSkill});
     return;
   }
   if (!isOnline() || phase !== "over") return;
@@ -22488,8 +22536,10 @@ function maybeFollowOpponent(){
     pendingRematch = null;
     startGame(mode, myColor, rematch.startTurn || other(startTurn),
               rematch.newMatch
-                ? {keepProfiles:true, highRarity:!!rematch.highRarity}
-                : {keepScore:true, highRarity:!!rematch.highRarity});
+                ? {keepProfiles:true, highRarity:!!rematch.highRarity,
+                   doubleSkill:!!rematch.doubleSkill}
+                : {keepScore:true, highRarity:!!rematch.highRarity,
+                   doubleSkill:!!rematch.doubleSkill});
     return;
   }
   if (pendingSkillPicks[roundNum + 1])
@@ -22497,37 +22547,42 @@ function maybeFollowOpponent(){
   else if (matchWinnerColor() && pendingSkillPicks[1])
     advanceToOpponentRound(1);
 }
-function applyOpponentSkill(skillId, round, quiet){
+function applyOpponentSkill(skillId, round, quiet, pickIndex){
   if (!isOnline() || !SKILL_MAP[skillId]) return false;
   var opp = other(myColor);
   if (typeof round !== "number" || !isFinite(round)) round = roundNum;
   round = Math.floor(round);
   if (round < 1) return false;
+  var slot = (typeof pickIndex === "number" && isFinite(pickIndex))
+    ? Math.floor(pickIndex) : null;
   if (round === roundNum){
-    if (newlyPicked[opp] === skillId){
-      if (skillId === "tenhou" && newlyPicked[myColor] === "tenhou")
+    if (slot === null) slot = picksCount(opp);
+    if (slot < 0 || slot >= draftPickTarget()) return false;
+    if (newlyPicked[opp][slot]){
+      if (newlyPicked[opp][slot] !== skillId) return false; // first pick stands
+      if (skillId === "tenhou" && pickedTenhou(myColor))
         resolveDoubleTenhou(); // resend arriving after our own 天鳳 win
       else if (skillId === "tenhou" && phase === "draft")
         resolveTenhou(opp);
-      else if (phase === "draft" && newlyPicked[myColor]) revealSkills();
+      else if (phase === "draft" && bothPicksDone()) revealSkills();
       return true; // duplicate / resend of the same pick
     }
-    if (newlyPicked[opp]) return false; // first pick stands
     skills[opp].push(skillId);
-    newlyPicked[opp] = skillId;
-    if (draft) draft.oppPicked = true;
+    newlyPicked[opp][slot] = skillId;
+    if (draft) draft.oppPicked = picksDone(opp);
     if (skillId === "tenhou"){
       /* the opponent picked 天鳳: the round ends this instant, even
-         if we have not picked yet. If we picked 天鳳 too, both
-         terminals turn the result into a draw. */
-      if (newlyPicked[myColor] === "tenhou") resolveDoubleTenhou();
+         if we have not finished picking. If we picked 天鳳 too,
+         both terminals turn the result into a draw. */
+      if (pickedTenhou(myColor)) resolveDoubleTenhou();
       else if (phase === "draft") resolveTenhou(opp);
       else updateStatus();
       return true;
     }
     if (!quiet){
-      if (phase === "draft" && newlyPicked[myColor]) revealSkills();
-      else if (phase === "draft" && draft && draft.stage === "pick"){
+      if (phase === "draft" && bothPicksDone()) revealSkills();
+      else if (phase === "draft" && draft && draft.stage === "pick" &&
+               picksDone(opp)){
         renderOffers(myColor, draft.offers,
           displayName(opp) + "は選び終わったよ。あとはあなただけ！");
       }
@@ -22538,9 +22593,13 @@ function applyOpponentSkill(skillId, round, quiet){
   if (round === roundNum + 1 ||
       (round === 1 && matchWinnerColor())){
     /* the opponent is already drafting the next round / new match:
-       keep their pick for when our draft starts, and if we are just
-       sitting on the result, follow them there now */
-    if (!pendingSkillPicks[round]) pendingSkillPicks[round] = skillId;
+       keep their picks (both of them, in スキル2個モード) for when
+       our draft starts, and if we are just sitting on the result,
+       follow them there now */
+    if (!pendingSkillPicks[round]) pendingSkillPicks[round] = [];
+    var pSlot = slot === null ? pendingSkillPicks[round].length : slot;
+    if (pSlot >= 0 && pSlot < 2 && !pendingSkillPicks[round][pSlot])
+      pendingSkillPicks[round][pSlot] = skillId;
     if (phase === "over") advanceToOpponentRound(round);
     return true;
   }
@@ -22566,25 +22625,30 @@ function beginDraft(){
   } else if (mode === "spectator"){
     draft = {stage:"pick", picker:null, offers:[], oppPicked:false};
     ["black", "white"].forEach(function(color){
-      var p = specPendingPicks[color];
-      if (p && p.round === roundNum){
-        specPendingPicks[color] = null;
-        applySpectatorPick(color, p.skill, p.round);
-      }
+      var queue = specPendingPicks[color] || [];
+      specPendingPicks[color] = queue.filter(function(p){
+        return p.round !== roundNum;
+      });
+      queue.forEach(function(p){
+        if (p.round === roundNum)
+          applySpectatorPick(color, p.skill, p.round, p.pick);
+      });
     });
     if (phase === "over") return; // an early 天鳳 already ended the round
-    if (newlyPicked.black && newlyPicked.white) revealSkills();
+    if (bothPicksDone()) revealSkills();
     else renderSpectatorDraft();
   } else if (isOnline()){
     draft = {stage:"pick", picker:myColor, offers:drawOffers(myColor), oppPicked:false};
     var early = pendingSkillPicks[roundNum];
     if (early){
       delete pendingSkillPicks[roundNum];
-      applyOpponentSkill(early, roundNum, true);
+      (Array.isArray(early) ? early : [early]).forEach(function(id, i){
+        if (id) applyOpponentSkill(id, roundNum, true, i);
+      });
       if (phase === "over") return; // early 天鳳 already ended the round
     }
     renderOffers(myColor, draft.offers,
-      newlyPicked[other(myColor)]
+      picksDone(other(myColor))
         ? displayName(other(myColor)) + "は選び終わったよ。あとはあなただけ！"
         : "");
     startDraftSync();
@@ -22593,19 +22657,36 @@ function beginDraft(){
 function pickSkill(picker, skill){
   if (phase !== "draft" || !draft || draft.stage !== "pick" || draft.picker !== picker) return;
   if (draft.spinning) return;
-  if (newlyPicked[picker]) return;
+  if (picksDone(picker)) return;
   skills[picker].push(skill.id);
-  newlyPicked[picker] = skill.id;
+  newlyPicked[picker][picksCount(picker)] = skill.id;
   thock();
+  if (isOnline() && conn && conn.open)
+    conn.send({type:"skill", skill:skill.id, round:roundNum,
+               pick:picksCount(picker) - 1});
   if (skill.id === "tenhou"){
-    /* instant win on the spot: online, tell the opponent first so
-       their terminal ends the round too (and a simultaneous 天鳳
-       there turns both results into a draw) */
-    if (isOnline() && conn && conn.open)
-      conn.send({type:"skill", skill:skill.id, round:roundNum});
-    if (isOnline() && newlyPicked[other(myColor)] === "tenhou")
+    /* instant win on the spot: the opponent was told first (above)
+       so their terminal ends the round too (and a simultaneous
+       天鳳 there turns both results into a draw) */
+    if (isOnline() && pickedTenhou(other(myColor)))
       resolveDoubleTenhou();
     else resolveTenhou(picker);
+    updateStatus();
+    return;
+  }
+  if (!picksDone(picker)){
+    /* スキル2個モード, first of the two: the roulette spins again
+       with three fresh cards (the skill just taken is already held,
+       so drawOffers keeps it out of the second draw). The opponent
+       sees nothing of either pick until both sides are done. */
+    draft.offers = drawOffers(picker);
+    draft.spinDone = false; // a fresh roulette for the second pick
+    if (isOnline()) startDraftSync();
+    renderOffers(picker, draft.offers,
+      mode === "local" ? "相手には見せないでね"
+      : (isOnline() && picksDone(other(myColor)))
+        ? displayName(other(myColor)) + "は選び終わったよ。あとはあなただけ！"
+        : "");
     updateStatus();
     return;
   }
@@ -22633,23 +22714,32 @@ function pickSkill(picker, skill){
       revealSkills();
     }
   } else if (mode === "cpu"){
-    /* the CPU drafts by strength, and never passes up 天鳳 */
-    var cpuPick = cpuPickSkill(draft.cpuOffers);
-    skills.white.push(cpuPick.id);
-    newlyPicked.white = cpuPick.id;
-    if (cpuPick.id === "tenhou") resolveTenhou("white");
-    else revealSkills();
+    /* the CPU drafts by strength, and never passes up 天鳳; in
+       スキル2個モード it draws and picks a second time too */
+    var cpuOffers = draft.cpuOffers;
+    while (!picksDone("white")){
+      var cpuPick = cpuPickSkill(cpuOffers);
+      skills.white.push(cpuPick.id);
+      newlyPicked.white[picksCount("white")] = cpuPick.id;
+      if (cpuPick.id === "tenhou"){ resolveTenhou("white"); break; }
+      cpuOffers = drawOffers("white");
+    }
+    if (!pickedTenhou("white")) revealSkills();
   } else if (isOnline()){
-    if (conn && conn.open) conn.send({type:"skill", skill:skill.id, round:roundNum});
-    startDraftSync(); // resends this pick until the opponent's arrives
-    if (newlyPicked[other(myColor)]) revealSkills();
+    startDraftSync(); // resends these picks until the opponent's arrive
+    if (bothPicksDone()) revealSkills();
     else {
       draft.stage = "waiting";
       draftHeader("スキル決定！", myColor, "");
       var body2 = $("draftBody");
       body2.innerHTML =
-        '<div class="pickedName ' + skill.rarity + '">' + skillArt(skill.id) +
-        skillTextHtml(skill) +
+        '<div class="pickedRow">' +
+        newlyPicked[myColor].filter(function(id){ return !!id; })
+          .map(function(id){
+            var sk = SKILL_MAP[id];
+            return '<div class="pickedName ' + sk.rarity + '">' +
+              skillArt(sk.id) + skillTextHtml(sk) + "</div>";
+          }).join("") +
         "</div>" +
         '<div class="spinner" aria-hidden="true"></div>' +
         "<p>" + esc(displayName(other(myColor))) + "が選ぶのを待っています…</p>";
@@ -22660,11 +22750,11 @@ function pickSkill(picker, skill){
 function revealSkills(){
   if (!draft || draft.stage === "reveal") return;
   /* safety net: a 天鳳 pick never reaches the VS screen */
-  if (newlyPicked.black === "tenhou" && newlyPicked.white === "tenhou"){
+  if (pickedTenhou("black") && pickedTenhou("white")){
     resolveDoubleTenhou(); return;
   }
-  if (newlyPicked.black === "tenhou"){ resolveTenhou("black"); return; }
-  if (newlyPicked.white === "tenhou"){ resolveTenhou("white"); return; }
+  if (pickedTenhou("black")){ resolveTenhou("black"); return; }
+  if (pickedTenhou("white")){ resolveTenhou("white"); return; }
   stopDraftSync();
   clearSpin();
   draft.stage = "reveal";
@@ -22681,15 +22771,24 @@ function revealSkills(){
       vs.className = "vsMark"; vs.textContent = "VS";
       list.appendChild(vs);
     }
-    var skill = SKILL_MAP[newlyPicked[color]];
+    var picked = newlyPicked[color]
+      .filter(function(id){ return !!SKILL_MAP[id]; })
+      .map(function(id){ return SKILL_MAP[id]; });
+    var rarityRank = {common:0, rare:1, epic:2, legend:3};
+    var topSkill = picked.slice().sort(function(a, b){
+      return (rarityRank[b.rarity] || 0) - (rarityRank[a.rarity] || 0);
+    })[0];
     var side = document.createElement("div");
-    side.className = "vsSide " + (skill ? skill.rarity : "");
+    side.className = "vsSide " + (topSkill ? topSkill.rarity : "") +
+      (picked.length > 1 ? " double" : "");
     side.innerHTML =
       '<span class="stone" style="background:' +
         stoneBgCss(profiles[color]) + '"></span>' +
       '<span class="vsName">' + esc(displayName(color)) + "</span>" +
-      (skill ? skillArt(skill.id) : "") +
-      '<span class="vsSkill">' + esc(skill ? skill.name : "") + "</span>";
+      picked.map(function(skill){
+        return skillArt(skill.id) +
+          '<span class="vsSkill">' + esc(skill.name) + "</span>";
+      }).join("");
     list.appendChild(side);
   });
   body.appendChild(list);
@@ -39806,8 +39905,9 @@ function drawSenpaiFx(t){
    and destruction land as usual, and a centre carried past
    the fall line (or into a rift) drops the stone and ends
    the dance. Where a blown centre stops is the new centre
-   of the sway. Only the dancer's own flick is held at the
-   fall line, as before.
+   of the sway. The dancer's own flick is no exception: a
+   centre carried past the fall line drops it, whoever or
+   whatever sent it there.
    The dancer itself can be flicked like any other stone —
    even on the activation turn, even as the side's only stone:
    it flies still swaying, its dance centre travelling with
@@ -39979,8 +40079,7 @@ function chipiAbsorb(){
     chipi.t = 0;
     chipi.amp = chipiAmpFor(s);
     chipi.flying = false; chipi.vx = 0; chipi.vy = 0;
-    chipi.canFall = (fieldOutside(s.x, s.y) || !!riftAt(s.x, s.y)) &&
-                    !groundAt(s.x, s.y);
+    chipi.canFall = true; // past the line or over a rift: it drops
     syncChipiStone();
     return;
   }
@@ -39992,16 +40091,14 @@ function chipiAbsorb(){
     chipi.flying = true;
     chipi.canFall = true; // blown: the fall line is live
   }
-  if (fieldOutside(chipi.cx, chipi.cy) && !chipi.canFall &&
-      !chipi.flying){
+  if (fieldOutside(chipi.cx, chipi.cy) && !chipi.flying){
     /* shoved or swapped so the centre itself is past the
        line while the stone stands there: re-home on it and
        let the fall check judge the spot */
     chipi.cx = s.x; chipi.cy = s.y;
     chipi.t = 0;
     chipi.amp = chipiAmpFor(s);
-    chipi.canFall = (fieldOutside(s.x, s.y) || !!riftAt(s.x, s.y)) &&
-                    !groundAt(s.x, s.y);
+    chipi.canFall = true; // the spot itself is judged, as any stone
   }
   syncChipiStone();
 }
@@ -40010,8 +40107,8 @@ function chipiAbsorb(){
    chain reflect, the rope catch, 土遁・土流壁, the gum hold,
    the chain group fall and 100禁の術 all get their say, in
    the ordinary order. Returns true when the crossing was
-   handled (saved or fallen); false leaves the caller to
-   hold an own-flick centre at the line as before. */
+   handled (saved or fallen); false only when a guarding
+   skill holds the centre at the line. */
 function chipiCentreFall(s){
   var outside = fieldOutside(chipi.cx, chipi.cy) &&
                 !groundAt(chipi.cx, chipi.cy);
@@ -40042,8 +40139,6 @@ function chipiCentreFall(s){
     if (tryChainReflect(s)){ adopt(); return true; }
     s.x = keepX; s.y = keepY;
   }
-  if (!chipi.canFall && !chained && !inRift)
-    return false; // own flick: held at the line, as before
   if (!chained && !s.kaki){
     var rope = null;
     for (var rpi = 0; rpi < ropes.length; rpi++){
@@ -40122,7 +40217,7 @@ function startChipiFlight(stone, vx, vy){
   if (!isChipiDancer(stone)) return false;
   chipi.flying = true;
   chipi.follow = chipiSpecialFlight(stone);
-  chipi.canFall = false; // its own flick is held at the line
+  chipi.canFall = true; // its own flick drops it past the line too
   chipi.vx = vx; chipi.vy = vy;
   syncChipiStone();
   return true;
@@ -40234,10 +40329,11 @@ function updateChipi(dt, inPhysics){
     return;
   }
   if (!chipi.flying){
-    /* standing sway; only a centre left past the fall line
-       by a swap is judged, and only inside the physics so
-       every terminal drops it on the same step */
-    if (inPhysics && chipi.canFall && chipiCentreFall(s)) return;
+    /* standing sway; a centre left past the fall line (or
+       over a rift) by a swap, shove or field change is judged,
+       and only inside the physics so every terminal drops it
+       on the same step */
+    if (inPhysics && chipiCentreFall(s)) return;
     if (!chipi) return;
     syncChipiStone();
     return;
@@ -40255,6 +40351,7 @@ function updateChipi(dt, inPhysics){
     chipi.follow = false;
     chipi.cx = s.x; chipi.cy = s.y;
     chipi.vx = s.vx; chipi.vy = s.vy;
+    chipi.canFall = true; // the slide after the flight can drop it
     chipi.t = 0;
   }
   /* already past the line before this step's travel — a shove
@@ -40262,8 +40359,9 @@ function updateChipi(dt, inPhysics){
   if (chipiCentreFall(s)) return;
   if (!chipi) return;
   /* the travelling centre: ordinary stone friction and wind.
-     A blown centre crosses the fall line and drops; only the
-     dancer's own flick (and a guarding skill) is held there */
+     A centre crossing the fall line drops — blown there by an
+     opponent, a skill, or the dancer's own flick alike; only
+     a guarding skill holds it there */
   var spd = Math.hypot(chipi.vx, chipi.vy);
   if (spd > 0){
     var decel = FRICTION_DECEL * frictionMul(chipi.color, s) +
@@ -40286,8 +40384,8 @@ function updateChipi(dt, inPhysics){
         !groundAt(chipi.cx, chipi.cy) &&
         !vacanceSeaCrossing(chipi.cx, chipi.cy,
                             chipi.vx, chipi.vy, s) &&
-        (!chipi.canFall || spearProtected(s) ||
-         deathProtected(s) || chessProtected(s))){
+        (spearProtected(s) || deathProtected(s) ||
+         chessProtected(s))){
       var held = clampToField(chipi.cx, chipi.cy, 6);
       chipi.cx = held.x; chipi.cy = held.y;
       var n = fieldNormalAt(chipi.cx, chipi.cy);
@@ -47640,10 +47738,12 @@ function whoLabel(color){
 var heldSkillsSig = {black:"", white:""};
 function visibleSkillIds(color){
   var ids = skills[color].slice();
-  var bothPicked = newlyPicked.black && newlyPicked.white;
-  if (phase === "draft" && !bothPicked && newlyPicked[color]){
-    var i = ids.lastIndexOf(newlyPicked[color]);
-    if (i >= 0) ids.splice(i, 1);
+  if (phase === "draft" && !bothPicksDone()){
+    newlyPicked[color].forEach(function(id){
+      if (!id) return;
+      var i = ids.lastIndexOf(id);
+      if (i >= 0) ids.splice(i, 1);
+    });
   }
   return ids;
 }
@@ -48074,7 +48174,8 @@ function resetGameView(){
   trialSkill = null; trialSkills = [];
   stopDraftSync();
   pendingSkillPicks = {}; pendingRematch = null; pendingState = null;
-  specPendingPicks = {black:null, white:null};
+  specPendingPicks = {black:[], white:[]};
+  doubleSkillMode = false;
   clearTimeout(cpuTimer);
   clearTimeout(revealTimer);
   clearSpin();
@@ -48082,7 +48183,7 @@ function resetGameView(){
   pendingRemoteActions = [];
   ropeSetup = null; pendingRopeChoices = [];
   aiming = null; skillSelect = null;
-  skills = {black:[], white:[]}; newlyPicked = {black:null, white:null};
+  skills = {black:[], white:[]}; newlyPicked = {black:[], white:[]};
   resetStones(); turn = "black";
 }
 function showMenu(msg, view){
@@ -48374,31 +48475,43 @@ function handleGameMessage(msg, fromSeat, fromName){
       msg.type !== "warLaunch" && msg.type !== "stamp")
     senderColor = operatedColor(senderColor);
   if (msg.type === "skill"){
-    if (mode === "spectator") applySpectatorPick(senderColor, msg.skill, msg.round);
-    else applyOpponentSkill(msg.skill, msg.round);
+    if (mode === "spectator")
+      applySpectatorPick(senderColor, msg.skill, msg.round, msg.pick);
+    else applyOpponentSkill(msg.skill, msg.round, false, msg.pick);
   }
   else if (msg.type === "skillSync"){
     var reqRound = (typeof msg.round === "number" && isFinite(msg.round))
       ? Math.floor(msg.round) : roundNum;
     if (mode === "spectator"){
-      if (msg.skill) applySpectatorPick(senderColor, msg.skill, reqRound);
+      if (Array.isArray(msg.skills))
+        msg.skills.forEach(function(id, i){
+          if (id) applySpectatorPick(senderColor, id, reqRound, i);
+        });
+      else if (msg.skill) applySpectatorPick(senderColor, msg.skill, reqRound);
       return;
     }
     /* the opponent is drafting and re-asking: take their pick if it
        carries one, follow them if they are a round ahead of our
        result screen, and answer with our pick for that round so a
        lost skill message cannot stall either side */
-    if (msg.skill) applyOpponentSkill(msg.skill, reqRound);
+    if (Array.isArray(msg.skills))
+      msg.skills.forEach(function(id, i){
+        if (id) applyOpponentSkill(id, reqRound, false, i);
+      });
+    else if (msg.skill) applyOpponentSkill(msg.skill, reqRound);
     if (phase === "over" &&
         (reqRound === roundNum + 1 ||
          (reqRound === 1 && matchWinnerColor())))
       advanceToOpponentRound(reqRound);
-    if (isOnline() && newlyPicked[myColor] && conn && conn.open &&
+    if (isOnline() && picksCount(myColor) && conn && conn.open &&
         (reqRound === roundNum || reqRound === roundNum - 1)){
-      try{
-        conn.send({type:"skill", skill:newlyPicked[myColor],
-                   round:roundNum, syncReply:true});
-      }catch(e){ /* their next re-ask retries */ }
+      newlyPicked[myColor].forEach(function(id, i){
+        if (!id) return;
+        try{
+          conn.send({type:"skill", skill:id, pick:i,
+                     round:roundNum, syncReply:true});
+        }catch(e){ /* their next re-ask retries */ }
+      });
     }
   }
   else if (msg.type === "rope"){
@@ -48681,12 +48794,15 @@ function handleGameMessage(msg, fromSeat, fromName){
         startGame("spectator", null, msg.startTurn,
                   msg.newMatch
                     ? {keepProfiles:true, simul:!!msg.simul,
-                       highRarity:!!msg.highRarity}
+                       highRarity:!!msg.highRarity,
+                       doubleSkill:!!msg.doubleSkill}
                     : {keepScore:true, simul:!!msg.simul,
-                       highRarity:!!msg.highRarity});
+                       highRarity:!!msg.highRarity,
+                       doubleSkill:!!msg.doubleSkill});
       } else if (phase !== "draft"){
         pendingRematch = {newMatch:!!msg.newMatch, startTurn:msg.startTurn,
-                          highRarity:!!msg.highRarity};
+                          highRarity:!!msg.highRarity,
+                          doubleSkill:!!msg.doubleSkill};
       }
       return;
     }
@@ -48695,11 +48811,13 @@ function handleGameMessage(msg, fromSeat, fromName){
       if (msg.newMatch){
         startGame(mode, myColor, msg.startTurn,
                   {keepProfiles:true, simul:!!msg.simul,
-                   highRarity:!!msg.highRarity});
+                   highRarity:!!msg.highRarity,
+                   doubleSkill:!!msg.doubleSkill});
       } else {
         startGame(mode, myColor, msg.startTurn,
                   {keepScore:true, simul:!!msg.simul,
-                   highRarity:!!msg.highRarity});
+                   highRarity:!!msg.highRarity,
+                   doubleSkill:!!msg.doubleSkill});
       }
     } else if (phase !== "draft" &&
                (fromRound !== null ? fromRound === roundNum
@@ -48708,7 +48826,8 @@ function handleGameMessage(msg, fromSeat, fromName){
       /* our round has not quite ended here yet: remember it and
          follow as soon as it does, instead of dropping it */
       pendingRematch = {newMatch:!!msg.newMatch, startTurn:msg.startTurn,
-                          highRarity:!!msg.highRarity};
+                          highRarity:!!msg.highRarity,
+                          doubleSkill:!!msg.doubleSkill};
     }
   }
   else if (msg.type === "stamp"){
@@ -48729,11 +48848,13 @@ function renderSpectatorDraft(){
   rows.className = "specDraftRows";
   ["black", "white"].forEach(function(color){
     var row = document.createElement("div");
-    row.className = "specDraftRow" + (newlyPicked[color] ? " picked" : "");
+    row.className = "specDraftRow" + (picksDone(color) ? " picked" : "");
     row.innerHTML = '<span class="stone"></span>' +
       '<span class="specDraftName"></span>' +
       '<span class="specDraftState">' +
-      (newlyPicked[color] ? "選び終わった" : "選択中…") + "</span>";
+      (picksDone(color) ? "選び終わった"
+       : picksCount(color) ? picksCount(color) + "個選んだ・選択中…"
+       : "選択中…") + "</span>";
     row.querySelector(".stone").style.background = stoneBgCss(profiles[color]);
     row.querySelector(".specDraftName").textContent = displayName(color);
     rows.appendChild(row);
@@ -48746,40 +48867,50 @@ function advanceSpectatorRound(targetRound){
   var next = other(startTurn);
   if (targetRound === 1 && matchWinnerColor()){
     startGame("spectator", null, next,
-              {keepProfiles:true, highRarity:highRarityMode});
+              {keepProfiles:true, highRarity:highRarityMode,
+               doubleSkill:doubleSkillMode});
     return true;
   }
   if (targetRound === roundNum + 1){
     startGame("spectator", null, next,
-              {keepScore:true, highRarity:highRarityMode});
+              {keepScore:true, highRarity:highRarityMode,
+               doubleSkill:doubleSkillMode});
     return true;
   }
   return false;
 }
-function applySpectatorPick(color, skillId, round){
+function applySpectatorPick(color, skillId, round, pickIndex){
   if (mode !== "spectator" || !color || !SKILL_MAP[skillId]) return false;
   if (typeof round !== "number" || !isFinite(round)) round = roundNum;
   round = Math.floor(round);
   if (round < 1) return false;
+  var slot = (typeof pickIndex === "number" && isFinite(pickIndex))
+    ? Math.floor(pickIndex) : null;
   if (round === roundNum){
-    if (newlyPicked[color]) return false; // first pick stands
+    if (slot === null) slot = picksCount(color);
+    if (slot < 0 || slot >= draftPickTarget()) return false;
+    if (newlyPicked[color][slot]) return false; // first pick stands
     skills[color].push(skillId);
-    newlyPicked[color] = skillId;
+    newlyPicked[color][slot] = skillId;
     if (skillId === "tenhou"){
-      if (newlyPicked[other(color)] === "tenhou") resolveDoubleTenhou();
+      if (pickedTenhou(other(color))) resolveDoubleTenhou();
       else if (phase === "draft") resolveTenhou(color);
       return true;
     }
     if (phase === "draft"){
-      if (newlyPicked.black && newlyPicked.white) revealSkills();
+      if (bothPicksDone()) revealSkills();
       else renderSpectatorDraft();
     }
     updateStatus();
     return true;
   }
   if (round === roundNum + 1 || (round === 1 && matchWinnerColor())){
-    if (!specPendingPicks[color])
-      specPendingPicks[color] = {round:round, skill:skillId};
+    var queue = specPendingPicks[color] || (specPendingPicks[color] = []);
+    var dup = queue.some(function(p){
+      return p.round === round &&
+        (slot !== null ? p.pick === slot : p.skill === skillId);
+    });
+    if (!dup) queue.push({round:round, skill:skillId, pick:slot});
     if (phase === "over") advanceSpectatorRound(round);
     return true;
   }
@@ -48790,7 +48921,7 @@ function applySpectatorPick(color, skillId, round){
 function roomStatePayload(){
   return {phase:room.phase, matchBlack:room.matchBlack,
           matchWhite:room.matchWhite, simul:!!room.simul,
-          highRarity:!!room.highRarity,
+          highRarity:!!room.highRarity, doubleSkill:!!room.doubleSkill,
           members:room.members.map(function(m){
             return {id:m.id, profile:m.profile, seat:m.seat,
                     ready:!!m.ready, host:!!m.host};
@@ -48815,6 +48946,7 @@ function applyRoomState(state, notice){
   room.matchWhite = state.matchWhite || null;
   room.simul = !!state.simul;
   room.highRarity = !!state.highRarity;
+  room.doubleSkill = !!state.doubleSkill;
   /* one entry per person, one person per battle seat: even if a
      state somehow carried a duplicate, nobody is ever listed in
      a battle seat and the spectator seats at the same time */
@@ -48961,6 +49093,24 @@ function renderRoom(){
     if (!room.isHost)
       $("roomRarityNote").textContent += "ホストが決めるよ。";
   }
+  var doubleNormal = $("roomDoubleNormal"),
+      doubleOn = $("roomDoubleOn");
+  if (doubleNormal && doubleOn){
+    doubleNormal.classList.toggle("active", !room.doubleSkill);
+    doubleOn.classList.toggle("active", !!room.doubleSkill);
+    doubleNormal.setAttribute("aria-pressed",
+      room.doubleSkill ? "false" : "true");
+    doubleOn.setAttribute("aria-pressed",
+      room.doubleSkill ? "true" : "false");
+    var canPickDouble = room.isHost && !playing;
+    doubleNormal.disabled = !canPickDouble;
+    doubleOn.disabled = !canPickDouble;
+    $("roomDoubleNote").textContent = room.doubleSkill
+      ? "スキル2個モード：ラウンド前にルーレット2回で、1人2個ずつスキルを選ぶ。"
+      : "スキル1個（通常）：ラウンド前に1人1個ずつスキルを選ぶ。";
+    if (!room.isHost)
+      $("roomDoubleNote").textContent += "ホストが決めるよ。";
+  }
   $("roomNotice").textContent = roomNoticeText || "";
   var leave = $("btnLeaveRoom");
   if (roomClosing){
@@ -49024,7 +49174,8 @@ function checkStartMatch(){
     if (c && c.open){
       try{ c.send({type:"roomStart", profiles:profs,
                    simul:!!room.simul,
-                   highRarity:!!room.highRarity}); }catch(e){}
+                   highRarity:!!room.highRarity,
+                   doubleSkill:!!room.doubleSkill}); }catch(e){}
     }
   });
   broadcastRoomState("対戦開始！");
@@ -49033,12 +49184,13 @@ function checkStartMatch(){
 function enterMatch(profs){
   var me = myMember();
   if (!me) return;
-  specPendingPicks = {black:null, white:null};
+  specPendingPicks = {black:[], white:[]};
   var simulOpt = !!(room && room.simul);
   var rarityOpt = !!(room && room.highRarity);
-  if (me.seat === "black") startGame("host", "black", "black", {profiles:profs, simul:simulOpt, highRarity:rarityOpt});
-  else if (me.seat === "white") startGame("guest", "white", "black", {profiles:profs, simul:simulOpt, highRarity:rarityOpt});
-  else if (me.seat === "spec") startGame("spectator", null, "black", {profiles:profs, simul:simulOpt, highRarity:rarityOpt});
+  var doubleOpt = !!(room && room.doubleSkill);
+  if (me.seat === "black") startGame("host", "black", "black", {profiles:profs, simul:simulOpt, highRarity:rarityOpt, doubleSkill:doubleOpt});
+  else if (me.seat === "white") startGame("guest", "white", "black", {profiles:profs, simul:simulOpt, highRarity:rarityOpt, doubleSkill:doubleOpt});
+  else if (me.seat === "spec") startGame("spectator", null, "black", {profiles:profs, simul:simulOpt, highRarity:rarityOpt, doubleSkill:doubleOpt});
   else renderRoom(); // standing: stay in the lobby while they play
   updateRoomBadge();
 }
@@ -49129,7 +49281,8 @@ function buildSnapshot(){
   return {
     profiles:{black:profiles.black, white:profiles.white},
     skills:{black:skills.black.slice(), white:skills.white.slice()},
-    newlyPicked:{black:newlyPicked.black, white:newlyPicked.white},
+    newlyPicked:{black:newlyPicked.black.slice(),
+                 white:newlyPicked.white.slice()},
     score:{black:score.black, white:score.white},
     streak:streak, lastWinner:lastWinner,
     roundNum:roundNum, startTurn:startTurn, turn:turn,
@@ -49190,6 +49343,7 @@ function enterSpectatorSnapshot(snap){
   trialSkill = null; trialSkills = [];
   simulMode = !!(snap.state && snap.state.simul);
   highRarityMode = !!(snap.state && snap.state.highRarity);
+  doubleSkillMode = !!(snap.state && snap.state.doubleSkill);
   mode = "spectator"; myColor = null;
   profiles.black = cleanProfile(snap.profiles && snap.profiles.black);
   profiles.white = cleanProfile(snap.profiles && snap.profiles.white);
@@ -49200,10 +49354,12 @@ function enterSpectatorSnapshot(snap){
       ? snap.skills.white : []).filter(function(id){ return SKILL_MAP[id]; })
   };
   newlyPicked = {
-    black:snap.newlyPicked && SKILL_MAP[snap.newlyPicked.black]
-      ? snap.newlyPicked.black : null,
-    white:snap.newlyPicked && SKILL_MAP[snap.newlyPicked.white]
-      ? snap.newlyPicked.white : null
+    black:(snap.newlyPicked && Array.isArray(snap.newlyPicked.black)
+      ? snap.newlyPicked.black : [snap.newlyPicked && snap.newlyPicked.black])
+      .map(function(id){ return SKILL_MAP[id] ? id : null; }),
+    white:(snap.newlyPicked && Array.isArray(snap.newlyPicked.white)
+      ? snap.newlyPicked.white : [snap.newlyPicked && snap.newlyPicked.white])
+      .map(function(id){ return SKILL_MAP[id] ? id : null; })
   };
   score = {black:(snap.score && snap.score.black) | 0,
            white:(snap.score && snap.score.white) | 0};
@@ -49215,7 +49371,7 @@ function enterSpectatorSnapshot(snap){
   turn = snap.turn === "white" ? "white" : "black";
   stopDraftSync();
   pendingSkillPicks = {}; pendingRematch = null; pendingState = null;
-  specPendingPicks = {black:null, white:null};
+  specPendingPicks = {black:[], white:[]};
   pendingShot = null; pendingRemoteActions = [];
   ropeSetup = null; // pendingRopeChoices may hold pre-snapshot ties
   clearTimeout(cpuTimer); clearTimeout(revealTimer); clearSpin();
@@ -49229,7 +49385,7 @@ function enterSpectatorSnapshot(snap){
   if (snap.phase === "draft" && !snap.winner){
     phase = "draft";
     draft = {stage:"pick", picker:null, offers:[], oppPicked:false};
-    if (newlyPicked.black && newlyPicked.white) revealSkills();
+    if (bothPicksDone()) revealSkills();
     else renderSpectatorDraft();
   } else if (snap.phase === "rope" && !allRopesChosen()){
     phase = "rope";
@@ -49267,7 +49423,7 @@ function createRoom(pass){
                     seat:null, ready:false, host:true,
                     lastSeen:Date.now()}],
           matchBlack:null, matchWhite:null, simul:menuSimul,
-          highRarity:menuHighRarity};
+          highRarity:menuHighRarity, doubleSkill:menuDoubleSkill};
   startRoomHeartbeat(epoch);
   refreshConnShim();
   roomNoticeText = "部屋を作りました。席に座って、フレンドを待とう。";
@@ -49310,7 +49466,7 @@ function joinRoom(pass){
   var epoch = roomEpoch;
   room = {isHost:false, myId:null, phase:"lobby", members:[],
           matchBlack:null, matchWhite:null, simul:false,
-          highRarity:false};
+          highRarity:false, doubleSkill:false};
   lastHostMsgAt = Date.now();
   startRoomHeartbeat(epoch);
   refreshConnShim();
@@ -49589,6 +49745,7 @@ function bindHostConn(c, epoch){
       room.phase = "playing";
       room.simul = !!msg.simul;
       room.highRarity = !!msg.highRarity;
+      room.doubleSkill = !!msg.doubleSkill;
       enterMatch(msg.profiles);
     }
     else if (msg.type === "roomGame")
@@ -49629,9 +49786,9 @@ $("passInput").addEventListener("input", function(){
   $("menuErr").textContent = "";
   saveSettings();
 });
-$("btnLocal").addEventListener("click", function(){ audio(); startGame("local", null, "black", {highRarity:menuHighRarity}); });
+$("btnLocal").addEventListener("click", function(){ audio(); startGame("local", null, "black", {highRarity:menuHighRarity, doubleSkill:menuDoubleSkill}); });
 $("btnCpu").addEventListener("click", function(){
-  audio(); startGame("cpu", "black", "black", {simul:menuSimul, highRarity:menuHighRarity});
+  audio(); startGame("cpu", "black", "black", {simul:menuSimul, highRarity:menuHighRarity, doubleSkill:menuDoubleSkill});
 });
 /* 同時発射モード selection: CPU and online only — the same-device
    2P button greys out while it is chosen */
@@ -49658,6 +49815,15 @@ function renderMenuMode(){
   $("rarityNote").textContent = menuHighRarity
     ? "高レアリティモード：出現確率が逆転してレジェンド・エピックが出やすく、コモンが出にくい。天鳳は今まで通り0.001%。"
     : "スキルの出現確率は通常通り（コモンが出やすい）。";
+  $("segDoubleNormal").classList.toggle("active", !menuDoubleSkill);
+  $("segDoubleOn").classList.toggle("active", menuDoubleSkill);
+  $("segDoubleNormal").setAttribute("aria-pressed",
+    menuDoubleSkill ? "false" : "true");
+  $("segDoubleOn").setAttribute("aria-pressed",
+    menuDoubleSkill ? "true" : "false");
+  $("doubleNote").textContent = menuDoubleSkill
+    ? "スキル2個モード：ラウンド前にルーレットが2回回って、1人2個ずつスキルを選べる。CPU戦・同じ端末の2人対戦・オンライン戦（部屋ではホストが決める）で遊べる。"
+    : "ラウンド前にスキルを1個選ぶいつものドラフト。";
 }
 $("segModeNormal").addEventListener("click", function(){
   audio(); menuSimul = false; renderMenuMode();
@@ -49670,6 +49836,12 @@ $("segRarityNormal").addEventListener("click", function(){
 });
 $("segRarityHigh").addEventListener("click", function(){
   audio(); menuHighRarity = true; renderMenuMode();
+});
+$("segDoubleNormal").addEventListener("click", function(){
+  audio(); menuDoubleSkill = false; renderMenuMode();
+});
+$("segDoubleOn").addEventListener("click", function(){
+  audio(); menuDoubleSkill = true; renderMenuMode();
 });
 renderMenuMode();
 $("btnWarDecide").addEventListener("click", function(){
@@ -49711,6 +49883,22 @@ $("roomRarityNormal").addEventListener("click", function(){
 });
 $("roomRarityHigh").addEventListener("click", function(){
   pickRoomRarity(true);
+});
+/* room lobby: only the host switches the two-skill draft, before
+   the match; the choice shows on every member's room screen */
+function pickRoomDouble(doublePick){
+  audio();
+  if (!room || !room.isHost || room.phase === "playing") return;
+  room.doubleSkill = !!doublePick;
+  broadcastRoomState(doublePick
+    ? "スキル2個モードになりました。"
+    : "スキル1個（通常）になりました。");
+}
+$("roomDoubleNormal").addEventListener("click", function(){
+  pickRoomDouble(false);
+});
+$("roomDoubleOn").addEventListener("click", function(){
+  pickRoomDouble(true);
 });
 /* trial skill names for the result screen, duplicates folded
    into a ×n suffix: 「A×2・B」 */
@@ -49955,10 +50143,12 @@ $("btnRematch").addEventListener("click", function(){
       if (conn && conn.open)
         conn.send({type:"rematch", startTurn:nextRound, newMatch:false,
                    fromRound:roundNum, simul:simulMode,
-                   highRarity:highRarityMode});
+                   highRarity:highRarityMode,
+                   doubleSkill:doubleSkillMode});
       startGame(mode, myColor, nextRound,
                 {keepScore:true, simul:simulMode,
-                 highRarity:highRarityMode});
+                 highRarity:highRarityMode,
+                 doubleSkill:doubleSkillMode});
     }
     return;
   }
@@ -49967,13 +50157,16 @@ $("btnRematch").addEventListener("click", function(){
   if (isOnline() && conn && conn.open)
     conn.send({type:"rematch", startTurn:next, newMatch:newMatch,
                fromRound:roundNum, simul:simulMode,
-               highRarity:highRarityMode});
+               highRarity:highRarityMode,
+               doubleSkill:doubleSkillMode});
   if (newMatch) startGame(mode, myColor, next,
                           {keepProfiles:true, simul:simulMode,
-                           highRarity:highRarityMode});
+                           highRarity:highRarityMode,
+                           doubleSkill:doubleSkillMode});
   else startGame(mode, myColor, next,
                  {keepScore:true, simul:simulMode,
-                  highRarity:highRarityMode});
+                  highRarity:highRarityMode,
+                  doubleSkill:doubleSkillMode});
 });
 /* in-game menu: opening and closing it never touches the connection.
    Only the confirmed quit (quitMatch) sends "bye" and disconnects. */
