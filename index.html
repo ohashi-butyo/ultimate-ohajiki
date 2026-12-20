@@ -2645,7 +2645,7 @@
 /* ================= constants ================= */
 /* バージョン表示（画面右下の隅）。更新のたびにここだけ上げる:
    ver.YYYY.MM.DD-その日の何回目か */
-var GAME_VERSION = "ver.2026.12.20-26";
+var GAME_VERSION = "ver.2026.12.20-27";
 document.getElementById("versionTag").textContent = GAME_VERSION;
 var BOARD_W = 1400, BOARD_H = 1400;  // square board, go-board proportions
 var EDGE = 40;             // playable edge (stone center beyond this falls)
@@ -3329,6 +3329,9 @@ var SKILLS = [
   {id:"shokuun", name:"食運", rarity:"rare", weight:6,
    tag:"自分の番に発動｜1ラウンド1回",
    desc:"盤の上に食材アイテムを一つ出現させる。拾うと次のターンの自分のパワーが20%上昇 お互い食べられる。"},
+  {id:"dokodemo", name:"どこでもドア", rarity:"rare", weight:6,
+   tag:"自分の番に発動｜1ラウンド1回",
+   desc:"ドアを2つ置く。入ったコマは勢いのまま反対側から出る。相手も使える。"},
   {id:"frontier", name:"フロンティアスピリット", rarity:"epic", weight:3.5,
    tag:"自分の番に発動｜1ラウンド1回",
    desc:"開拓者精神により道無き道を進む。盤面外に進む場合、駒が進む場所に２駒分の広さの地面を追加する。その駒は緑黄緑の縦ラインが入った旗を背中に纏い進む。"},
@@ -4706,6 +4709,25 @@ function skillArt(id){
       '<ellipse cx="111" cy="48" rx="13" ry="4.4" fill="#b4622a" stroke="' + ink + '" stroke-width="2.2"/>' +
       '<circle cx="111" cy="40" r="5.4" fill="#e8483f" stroke="' + ink + '" stroke-width="2"/>' +
       me(18, 82, 9) + foe(114, 82, 9),
+    /* どこでもドア: two pink doors, one stone diving in the
+       left and bursting out of the right with its speed kept */
+    dokodemo:
+      '<rect x="4" y="4" width="124" height="84" rx="10" fill="#ffe3f0"/>' +
+      burst(18, 16, 7, "#ff8fbf") + burst(114, 16, 7, "#ff8fbf") +
+      '<path d="M44 46 Q66 30 88 46" fill="none" stroke="#f15bb5" stroke-width="3.4" stroke-dasharray="7 6" stroke-linecap="round"/>' +
+      '<g stroke="' + ink + '" stroke-width="2.8" stroke-linejoin="round">' +
+      '<rect x="16" y="22" width="30" height="58" rx="5" fill="#ff7eb6"/>' +
+      '<rect x="21.5" y="28" width="19" height="46" rx="3.5" fill="#3b1d4d"/>' +
+      '<rect x="86" y="22" width="30" height="58" rx="5" fill="#ff7eb6"/>' +
+      '<rect x="91.5" y="28" width="19" height="46" rx="3.5" fill="#ffd3e6"/></g>' +
+      '<circle cx="42" cy="52" r="3" fill="#f6c945" stroke="' + ink + '" stroke-width="1.8"/>' +
+      '<circle cx="90" cy="52" r="3" fill="#f6c945" stroke="' + ink + '" stroke-width="1.8"/>' +
+      '<circle cx="31" cy="17" r="8.5" fill="#fff7e8" stroke="' + ink + '" stroke-width="2.4"/>' +
+      '<circle cx="101" cy="17" r="8.5" fill="#fff7e8" stroke="' + ink + '" stroke-width="2.4"/>' +
+      '<text x="31" y="21.5" font-size="12" font-weight="900" fill="#d6336c" text-anchor="middle">★</text>' +
+      '<text x="101" y="21.5" font-size="12" font-weight="900" fill="#d6336c" text-anchor="middle">★</text>' +
+      me(31, 52, 11) + foe(66, 80, 9) +
+      arrow(112, 52, 126, 52, "#d6336c", 4),
     /* フロンティアスピリット: the pioneer stone charges off the
        board wearing its green / yellow / green striped flag, the
        two-stone-wide road growing under it past the fall line */
@@ -5003,6 +5025,10 @@ var kageFx = [];         // clone smoke {x, y, r, t0} and the shout {text, x, y,
 var WIND_TURNS = 3;      // 風: turns the gust blows, the activation turn included
 var WIND_ACCEL = 480;    // 風: peak drift acceleration on a moving stone (fades as it slows)
 var windState = null;    // 風 {color, ux, uy, turnsLeft, t0} — blows for 3 turns
+var portalPairs = [];    // どこでもドア: {id, owner, a:{x,y}, b:{x,y}, idx, seed, t0, openA, openB} — pink door pairs standing for the round, public to both sides
+var portalFx = [];       // どこでもドア place / pass / vanish pops {x, y, t0, kind, idx}
+var cpuPortalPreview = null; // CPU's chosen doors, telegraphed before they land {a, b, owner}
+var portalSeq = 0;
 var hungryHoles = {black:null, white:null};
                          // ハングリースペース: {x, y, revealed, inside:{}}
                          // per colour, one hole for the round. x/y are
@@ -5150,8 +5176,8 @@ var revealTimer = null;
 var pendingShot = null;
 
 function freshSkillUses(){
-  return {black:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, boogiekai:0, eclipse:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, grass:0, goemon:0, kenbunshoku:0, conan:0, hecate:0, riderkick:0, ctrlz:0, fusion:0, donchan:0, daiske:0, reborn:0, sengiri:0, ryoko:0, showtime:0, chipi:0, nonomura:0, sunkei:0, anzai:0, perfectcopy:0, long3p:0, rook:0, bishop:0, yayakoma:0, zenmensenso:0, haku:0, hatsu:0, chun:0, kagebunshin:0, kaze:0, chobuku:0, hanten:0, chubukushishi:0, hungryspace:0, vacance:0, shokuun:0, frontier:0, isagi:0},
-          white:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, boogiekai:0, eclipse:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, grass:0, goemon:0, kenbunshoku:0, conan:0, hecate:0, riderkick:0, ctrlz:0, fusion:0, donchan:0, daiske:0, reborn:0, sengiri:0, ryoko:0, showtime:0, chipi:0, nonomura:0, sunkei:0, anzai:0, perfectcopy:0, long3p:0, rook:0, bishop:0, yayakoma:0, zenmensenso:0, haku:0, hatsu:0, chun:0, kagebunshin:0, kaze:0, chobuku:0, hanten:0, chubukushishi:0, hungryspace:0, vacance:0, shokuun:0, frontier:0, isagi:0}};
+  return {black:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, boogiekai:0, eclipse:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, grass:0, goemon:0, kenbunshoku:0, conan:0, hecate:0, riderkick:0, ctrlz:0, fusion:0, donchan:0, daiske:0, reborn:0, sengiri:0, ryoko:0, showtime:0, chipi:0, nonomura:0, sunkei:0, anzai:0, perfectcopy:0, long3p:0, rook:0, bishop:0, yayakoma:0, zenmensenso:0, haku:0, hatsu:0, chun:0, kagebunshin:0, kaze:0, chobuku:0, hanten:0, chubukushishi:0, hungryspace:0, vacance:0, shokuun:0, dokodemo:0, frontier:0, isagi:0},
+          white:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, boogiekai:0, eclipse:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, grass:0, goemon:0, kenbunshoku:0, conan:0, hecate:0, riderkick:0, ctrlz:0, fusion:0, donchan:0, daiske:0, reborn:0, sengiri:0, ryoko:0, showtime:0, chipi:0, nonomura:0, sunkei:0, anzai:0, perfectcopy:0, long3p:0, rook:0, bishop:0, yayakoma:0, zenmensenso:0, haku:0, hatsu:0, chun:0, kagebunshin:0, kaze:0, chobuku:0, hanten:0, chubukushishi:0, hungryspace:0, vacance:0, shokuun:0, dokodemo:0, frontier:0, isagi:0}};
 }
 function skillUsesLeft(color, id){
   /* once per round, however many stacks are held — except the
@@ -12613,6 +12639,7 @@ function resetStones(){
   clearChubuku();
   windState = null; windFx = [];
   hungryHoles = {black:null, white:null}; hungryFx = [];
+  portalPairs = []; portalFx = []; cpuPortalPreview = null;
   vacance = {black:null, white:null}; vacanceFx = [];
   shokuItems = []; shokuPending = {black:0, white:0};
   shokuActive = {black:0, white:0}; shokuFx = [];
@@ -16777,16 +16804,31 @@ function drawAim(t){
   if (grassGuide && hit && hit.dist <= grassGuide.dist)
     grassGuide = null; // a stone is met first, as usual
   if (grassGuide) hit = null;
+  /* どこでもドア: the guide enters the pink door and comes out
+     of its pair with the same direction — the exit leg is
+     promised below, first contact after the door included.
+     The spear and the chain keep their own guides. */
+  var portalGuide = (!gungnirReady && !chainGuide &&
+                     len >= MIN_PULL)
+    ? portalRayHit(ox, oy, ux, uy, Math.min(launchStop, 1500))
+    : null;
+  if (portalGuide && hit && hit.dist <= portalGuide.dist)
+    portalGuide = null; // a stone is met before the door
+  if (portalGuide && grassGuide &&
+      grassGuide.dist <= portalGuide.dist)
+    portalGuide = null; // the cube is met before the door
+  if (portalGuide){ hit = null; grassGuide = null; }
   if (chainSim && hit && chainSim.legs.length &&
       chainSim.legs[0].kind !== "blocker")
     hit = null; // the bent path stops / reflects before that stone
-  var dotEnd = grassGuide ? grassGuide.dist
+  var dotEnd = portalGuide ? portalGuide.dist
+             : grassGuide ? grassGuide.dist
              : hit && !gungnirReady ? hit.dist
              : chainSim && chainSim.legs.length
                ? chainSim.legs[0].dist : guideDist;
   var dotonCross = null;
   if (dotonReady && !chainGuide && !gungnirReady && !hit &&
-      !grassGuide &&
+      !grassGuide && !portalGuide &&
       !(ryuGeo && ryuGeo.falls)){
     dotonCross = dotonPreviewCross(ox, oy, ux * launchSpd,
                                    uy * launchSpd, decel);
@@ -16829,7 +16871,8 @@ function drawAim(t){
   /* 風: the predicted path bends with the gust — simulated with
      the same push the physics applies, drawn over the straight
      guide so the drift is readable before letting go */
-  if (windState && len >= MIN_PULL && !chainGuide && !gungnirReady){
+  if (windState && len >= MIN_PULL && !chainGuide &&
+      !gungnirReady && !portalGuide){
     var wpx = ox, wpy = oy;
     var wvx = ux * launchSpd, wvy = uy * launchSpd;
     var wPts = [{x:wpx, y:wpy}], wDt = 1 / 60, wTravel = 0;
@@ -17011,6 +17054,78 @@ function drawAim(t){
     drawStoneBadge({x:ghx, y:ghy, r:s.r || R},
                    "跳ね返る！", "#2f6b16");
   }
+  if (portalGuide){
+    /* out of the far door, same direction, the slide that is
+       left: pink dots, the exit ghost, and the first stone
+       the exit leg would meet, ringed */
+    var pExit = portalExitSpot(portalGuide.pair,
+                               portalGuide.side, ux, uy);
+    var pRemain = Math.max(0, launchStop - portalGuide.dist);
+    var pLen = Math.min(pRemain, 620);
+    ctx.beginPath();
+    ctx.arc(portalGuide.other.x, portalGuide.other.y,
+            PORTAL_R + 10, 0, 6.29);
+    ctx.strokeStyle = "rgba(214,51,108,.95)";
+    ctx.lineWidth = 5; ctx.stroke();
+    ctx.beginPath(); ctx.arc(pExit.x, pExit.y, s.r || R, 0, 6.29);
+    ctx.strokeStyle = "rgba(255,250,235,.9)"; ctx.lineWidth = 3.4;
+    ctx.setLineDash([7, 7]); ctx.stroke(); ctx.setLineDash([]);
+    if (pLen > 30){
+      ctx.beginPath();
+      ctx.moveTo(pExit.x, pExit.y);
+      ctx.lineTo(pExit.x + ux * pLen, pExit.y + uy * pLen);
+      ctx.strokeStyle = "rgba(255,250,235,.55)"; ctx.lineWidth = 9;
+      ctx.lineCap = "round"; ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(pExit.x, pExit.y);
+      ctx.lineTo(pExit.x + ux * pLen, pExit.y + uy * pLen);
+      ctx.strokeStyle = "rgba(214,51,108,.9)"; ctx.lineWidth = 4;
+      ctx.stroke();
+      for (var pd = 34; pd < pLen; pd += 38){
+        ctx.beginPath();
+        ctx.arc(pExit.x + ux * pd, pExit.y + uy * pd, 8, 0, 6.29);
+        ctx.fillStyle = "rgba(255,182,217,.95)"; ctx.fill();
+        ctx.strokeStyle = "rgba(214,51,108,.9)";
+        ctx.lineWidth = 2.2; ctx.stroke();
+      }
+      var pAng = Math.atan2(uy, ux);
+      var pAx = pExit.x + ux * pLen, pAy = pExit.y + uy * pLen;
+      ctx.beginPath();
+      ctx.moveTo(pAx, pAy);
+      ctx.lineTo(pAx - Math.cos(pAng - 0.46) * 21,
+                 pAy - Math.sin(pAng - 0.46) * 21);
+      ctx.moveTo(pAx, pAy);
+      ctx.lineTo(pAx - Math.cos(pAng + 0.46) * 21,
+                 pAy - Math.sin(pAng + 0.46) * 21);
+      ctx.strokeStyle = "rgba(214,51,108,.95)";
+      ctx.lineWidth = 5; ctx.lineCap = "round"; ctx.stroke();
+    }
+    var pHit = predictHit({id:s.id, x:pExit.x, y:pExit.y, r:s.r},
+                          ux, uy, pRemain, null);
+    if (pHit && !tobariHidden(pHit.stone)){
+      ctx.beginPath();
+      ctx.arc(pHit.stone.x, pHit.stone.y,
+              (pHit.stone.r || R) + 10, 0, 6.29);
+      ctx.strokeStyle = pHit.stone.color === s.color
+        ? "rgba(217,53,44,.95)" : "rgba(214,51,108,.95)";
+      ctx.lineWidth = 5; ctx.stroke();
+      drawStoneBadge(pHit.stone,
+                     pHit.stone.color === s.color
+                       ? "味方に当たる" : "ドアの先で当たる！",
+                     pHit.stone.color === s.color
+                       ? "#b32318" : "#d6336c", 46);
+    } else if (pRemain <= 620 && pRemain > (s.r || R) + 30){
+      ctx.beginPath();
+      ctx.arc(pExit.x + ux * pRemain, pExit.y + uy * pRemain,
+              s.r || R, 0, 6.29);
+      ctx.strokeStyle = "rgba(214,51,108,.7)"; ctx.lineWidth = 3;
+      ctx.setLineDash([6, 8]); ctx.stroke(); ctx.setLineDash([]);
+    }
+    drawStoneBadge({x:portalGuide.door.x, y:portalGuide.door.y,
+                    r:52},
+                   portalMark(portalGuide.pair) + " どこでもドア！",
+                   "#d6336c", 44);
+  }
   if (hit){
     var o = hit.stone;
     var hx = ox + ux * hit.dist, hy = oy + uy * hit.dist;
@@ -17134,7 +17249,7 @@ function drawAim(t){
         }
       }
     }
-  } else if (!grassGuide && !chainGuide && len >= MIN_PULL && launchStop <= guideDist + 1 && launchStop > (s.r || R) + 30){
+  } else if (!grassGuide && !portalGuide && !chainGuide && len >= MIN_PULL && launchStop <= guideDist + 1 && launchStop > (s.r || R) + 30){
     // no contact: ghost of where the stone would come to rest
     ctx.beginPath();
     ctx.arc(ox + ux * launchStop, oy + uy * launchStop, s.r || R, 0, 6.29);
@@ -18435,6 +18550,7 @@ function render(t){
   drawHungryHoles(t); // ハングリースペース: faint for the owner, invisible to the foe
   drawVacanceIslands(t); // バカンス: the elegant island out in the blue
   drawShokuItems(t); // 食運: the dish, in plain sight of both sides
+  drawPortalPairs(t); // どこでもドア: the pink pair, under the stones
   drawSukunaUnder(t); // cursed fingers lie on the board, no collision
   // jet guide wash + plume sit under the stones
   var aimNow = currentAim();
@@ -18544,6 +18660,8 @@ function render(t){
   drawGoemonFx(t);
   drawGrassSelect(t);
   drawGrassFx(t);
+  drawPortalSelect(t); // どこでもドア: ghost doors while choosing
+  drawPortalFx(t);
   drawKaguyaFx(t);
   drawBenFx(t);
   drawTobariFx(t);
@@ -18877,6 +18995,7 @@ function stepPhysics(dt){
     if (isLoveReturning(s)) return; // the gum sets its path and speed:
                                     // no friction, no falling, no rift
     if (!isRyuOrbiting(s)){ s.x += s.vx * dt; s.y += s.vy * dt; }
+    portalCheckStone(s); // どこでもドア: in one pink door, out the other, speed and direction kept
     if (s.slowed && s.alive && Math.hypot(s.vx, s.vy) > 60){
       var trailNow = performance.now();
       if (!s.slowTrail.length ||
@@ -19205,6 +19324,7 @@ function stepPhysics(dt){
       }
     });
   });
+  portalCheckClones(); // どこでもドア: a clone through a door carries the group
   collideGrassBlocks(); // 草ブロック: a wall standing on the grid
   tryKenbunDodge(); // 見聞色: slip sideways before the hit lands
   /* Chipi Chapa: collisions judge the dancer by its centre
@@ -21485,6 +21605,7 @@ function buildStateMsg(extra){
     grassBlocks:grassBlocks.map(function(b){
       return {col:b.col, row:b.row, owner:b.owner, seed:b.seed};
     }),
+    portalPairs:portalPairs.map(portalPairMsg),
     ropes:ropes.map(function(r){
       return {axisId:r.axisId, partnerId:r.partnerId,
               active:r.active, length:r.length,
@@ -21577,6 +21698,7 @@ function resolveTenhou(color){
   clearChubuku();
   windState = null; windFx = [];
   hungryHoles = {black:null, white:null}; hungryFx = [];
+  portalPairs = []; portalFx = []; cpuPortalPreview = null;
   vacance = {black:null, white:null}; vacanceFx = [];
   shokuItems = []; shokuPending = {black:0, white:0};
   shokuActive = {black:0, white:0}; shokuFx = [];
@@ -21618,6 +21740,7 @@ function resolveDoubleTenhou(){
   clearChubuku();
   windState = null; windFx = [];
   hungryHoles = {black:null, white:null}; hungryFx = [];
+  portalPairs = []; portalFx = []; cpuPortalPreview = null;
   vacance = {black:null, white:null}; vacanceFx = [];
   shokuItems = []; shokuPending = {black:0, white:0};
   shokuActive = {black:0, white:0}; shokuFx = [];
@@ -22110,6 +22233,36 @@ function applyState(msg){
       grassFx.splice(0, grassFx.length - 16);
     cpuGrassPreview = null;
   }
+  if (Array.isArray(msg.portalPairs)){
+    /* the host's doors are authoritative: same spots, same
+       marks; a pair already standing keeps its landing pop */
+    var oldPortals = portalPairs;
+    portalPairs = msg.portalPairs.slice(0, 6)
+      .map(cleanPortalPair)
+      .filter(function(p){ return !!p; })
+      .filter(function(p, i, arr){
+        return arr.findIndex(function(o){
+          return o.id === p.id; }) === i;
+      });
+    portalPairs.forEach(function(pair){
+      var old = oldPortals.filter(function(o){
+        return o.id === pair.id; })[0];
+      pair.t0 = old ? old.t0 : performance.now();
+      pair.openA = old ? old.openA : 0;
+      pair.openB = old ? old.openB : 0;
+      if (!old){
+        portalFx.push({x:pair.a.x, y:pair.a.y,
+                       t0:performance.now(),
+                       kind:"place", idx:pair.idx});
+        portalFx.push({x:pair.b.x, y:pair.b.y,
+                       t0:performance.now(),
+                       kind:"place", idx:pair.idx});
+      }
+    });
+    if (portalFx.length > 18)
+      portalFx.splice(0, portalFx.length - 18);
+    cpuPortalPreview = null;
+  }
   var tobariMsg = (typeof msg.tobari === "string")
     ? {color:msg.tobari, turnsLeft:1} : msg.tobari;
   tobari = (tobariMsg && (tobariMsg.color === "black" ||
@@ -22130,7 +22283,7 @@ function applyState(msg){
     ["black", "white"].forEach(function(c){
       var mu = msg.skillUses[c];
       if (!mu || typeof mu !== "object") return;
-      ["hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "kin", "odm", "chain", "slowbeam", "boogie", "boogiekai", "eclipse", "deme", "kaguya", "ben", "tobari", "deathgame", "sukuna", "godhand", "grass", "goemon", "kenbunshoku",  "conan", "hecate", "riderkick", "ctrlz", "fusion", "donchan", "daiske", "reborn", "sengiri", "ryoko", "showtime", "chipi", "nonomura", "sunkei", "anzai", "perfectcopy", "long3p", "rook", "bishop", "yayakoma", "zenmensenso", "haku", "hatsu", "chun", "kagebunshin", "kaze", "chobuku", "hanten", "chubukushishi", "hungryspace", "vacance", "shokuun", "frontier", "isagi"].forEach(function(id){
+      ["hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "kin", "odm", "chain", "slowbeam", "boogie", "boogiekai", "eclipse", "deme", "kaguya", "ben", "tobari", "deathgame", "sukuna", "godhand", "grass", "goemon", "kenbunshoku",  "conan", "hecate", "riderkick", "ctrlz", "fusion", "donchan", "daiske", "reborn", "sengiri", "ryoko", "showtime", "chipi", "nonomura", "sunkei", "anzai", "perfectcopy", "long3p", "rook", "bishop", "yayakoma", "zenmensenso", "haku", "hatsu", "chun", "kagebunshin", "kaze", "chobuku", "hanten", "chubukushishi", "hungryspace", "vacance", "shokuun", "dokodemo", "frontier", "isagi"].forEach(function(id){
         if (typeof mu[id] === "number" && isFinite(mu[id]))
           skillUses[c][id] = Math.max(0, Math.min(9, mu[id] | 0));
       });
@@ -23522,7 +23675,7 @@ function showResult(){
    armed flag on the shot) is sent to the opponent and both
    terminals apply the same thing; the host's settled state then
    confirms skill uses, fried stones and the double action. */
-var ACTIVE_SKILLS = ["hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "odm", "chain", "slowbeam", "boogie", "boogiekai", "eclipse", "deme", "kaguya", "ben", "tobari", "deathgame", "sukuna", "godhand", "grass", "goemon", "conan", "hecate", "riderkick", "fusion", "rook", "bishop", "donchan", "daiske", "reborn", "sengiri", "ryoko", "showtime", "chipi", "nonomura", "sunkei", "perfectcopy", "long3p", "ctrlz", "yayakoma", "zenmensenso", "kagebunshin", "kaze", "chobuku", "hanten", "chubukushishi", "hungryspace", "vacance", "shokuun", "frontier", "isagi"]; // 白 / 發 / 中 are 常時 passives, never buttons // 狩りの祭典 is a one-round passive, never a button // あべこべ is a switch, not a once-per-round activation // バット / 龍の舞 / 酔拳 / HP / 土遁・土流壁 / 先輩 / あきらめたら… are passive; 伸縮自在の愛 is a switch like あべこべ
+var ACTIVE_SKILLS = ["hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "odm", "chain", "slowbeam", "boogie", "boogiekai", "eclipse", "deme", "kaguya", "ben", "tobari", "deathgame", "sukuna", "godhand", "grass", "goemon", "conan", "hecate", "riderkick", "fusion", "rook", "bishop", "donchan", "daiske", "reborn", "sengiri", "ryoko", "showtime", "chipi", "nonomura", "sunkei", "perfectcopy", "long3p", "ctrlz", "yayakoma", "zenmensenso", "kagebunshin", "kaze", "chobuku", "hanten", "chubukushishi", "hungryspace", "vacance", "shokuun", "dokodemo", "frontier", "isagi"]; // 白 / 發 / 中 are 常時 passives, never buttons // 狩りの祭典 is a one-round passive, never a button // あべこべ is a switch, not a once-per-round activation // バット / 龍の舞 / 酔拳 / HP / 土遁・土流壁 / 先輩 / あきらめたら… are passive; 伸縮自在の愛 is a switch like あべこべ
 var skillBarSig = "";
 /* ---- 重ねがけ (stacking activations) ----
    Every flick-riding skill arms independently: pressing one
@@ -24352,6 +24505,12 @@ function availableActiveSkills(color){
          as normal; a sealed side cannot, and one hole per side
          stands for the round */
       return !kakiSealed[color] && !hungryHoles[color];
+    if (id === "dokodemo")
+      /* stand the pink pair anywhere clear on the board, then
+         flick as normal; a sealed side cannot, and in 同時発射
+         the doors go up before readying, never after */
+      return !kakiSealed[color] &&
+             !(simulMode && simul && simul.ready[color]);
     if (id === "vacance")
       /* send one ally to the island off the board; it is not
          counted and cannot be touched until every ally left
@@ -24729,6 +24888,14 @@ function guidanceTextInner(){
       return who + "バカンスに行かせるコマをタップ（味方が全滅したらジェットで中央に帰還・この番はそのまま弾ける）";
     if (skillSelect.skillId === "hungryspace")
       return who + "透明な穴を置く場所をタップ（ドラッグで調整、離すと設置・相手には見えない）";
+    if (skillSelect.skillId === "dokodemo"){
+      var dDoors = (skillSelect.doors || []).length;
+      return who + (dDoors >= 2
+        ? "ドア2つ置けた！「決定」で確定（ドアをタップで置き直し）"
+        : dDoors === 1
+          ? "2つ目のドアを置く場所をタップ（ドラッグで調整・離すと仮置き）"
+          : "1つ目のドアを置く場所をタップ（ドラッグで調整・離すと仮置き）");
+    }
     if (skillSelect.skillId === "deme")
       return who + "相手を集める場所をタップ（ドラッグで調整、離すと吸引）";
     if (skillSelect.skillId === "eclipse")
@@ -24970,6 +25137,7 @@ function updateSkillBar(){
              skillSelect ? skillSelect.stage + ":" +
                (skillSelect.firstId || "") + ":" +
                (skillSelect.cells || []).length + ":" +
+               (skillSelect.doors || []).length + ":" +
                (skillSelect.swaps || 0) : "",
              armed.map(function(id){
                var a = getArmed(id);
@@ -25068,6 +25236,32 @@ function updateSkillBar(){
         finishBoogiekaiMode();
       });
       bar.appendChild(kaiDone);
+    }
+    if (skillSelect.skillId === "dokodemo"){
+      /* placement mode: two doors laid by tap, 決定 stands the
+         pair for the round and the flick turn continues */
+      var dLaid = (skillSelect.doors || []).length;
+      var dConfirm = document.createElement("button");
+      dConfirm.type = "button";
+      dConfirm.className = "rare grassConfirm";
+      dConfirm.textContent = "決定（ドア" + dLaid + "/2）";
+      dConfirm.disabled = dLaid < 2;
+      dConfirm.setAttribute("aria-label",
+        "置いたドア" + dLaid + "つで決定して、通常通り弾く" +
+        "ターンに進む。ドアは2つ必要");
+      dConfirm.addEventListener("click", function(){
+        audio();
+        if (phase !== "aim" || !myTurn() || (aiming && !aiming.locked)) return;
+        if (!skillSelect || skillSelect.skillId !== "dokodemo") return;
+        var doors = (skillSelect.doors || []).slice();
+        if (doors.length < 2) return;
+        if (!activateDokodemo(turn, doors[0], doors[1], true)){
+          skillSelect.hint = "今は使えないよ";
+          tick(1, 620);
+          updateStatus();
+        }
+      });
+      bar.appendChild(dConfirm);
     }
     if (skillSelect.skillId === "grass"){
       /* placement mode: tap cells to lay blocks (tap again to
@@ -25348,7 +25542,7 @@ function updateSkillBar(){
       } else {
         skillSelect = {skillId:id, stage:0, firstId:null, hint:"",
                        point:null, dragging:false, pointerId:null,
-                       cells:[]};
+                       cells:[], doors:[]};
       }
       clack(0.8);
       updateStatus();
@@ -27879,6 +28073,714 @@ function pruneGrassBlocks(){
   if (grassFx.length > 16)
     grassFx.splice(0, grassFx.length - 16);
   grassBlocks = kept;
+}
+
+/* ---- どこでもドア ----
+   Two pink doors stand for the round. A stone whose centre
+   enters either door comes out of the other with the same
+   speed and the same direction — either side's stones, fried
+   ones, clones, fused and converted stones alike; the foe
+   using your doors is the price. Placing the pair does not
+   spend the turn. The doors are public, so both terminals
+   and spectators hold the identical pair, and the pass itself
+   is plain physics: velocity untouched, only the place moves.
+   A stone tied by the rope or the chain takes its whole
+   connected bunch through with it, link lengths intact, so
+   nothing is hauled back into the door to loop forever. */
+var PORTAL_R = 42;         // centre within this of a door = through it
+var PORTAL_EXIT = 78;      // set down this far past the far door
+var PORTAL_MIN_DIST = 260; // the pair stands at least this far apart
+var PORTAL_MARKS = ["★", "●", "◆", "✿", "✚", "■"];
+var PORTAL_TINTS = ["#ff7eb6", "#ff5d8f", "#ffa4c8",
+                    "#f15bb5", "#ff8fab", "#e75480"];
+var portalSoundT = 0;
+function portalMark(pair){
+  return PORTAL_MARKS[(pair && pair.idx || 0) % PORTAL_MARKS.length];
+}
+function portalTint(pair){
+  return PORTAL_TINTS[(pair && pair.idx || 0) % PORTAL_TINTS.length];
+}
+function portalPairMsg(pair){
+  return {id:pair.id, owner:pair.owner,
+          ax:pair.a.x, ay:pair.a.y, bx:pair.b.x, by:pair.b.y,
+          idx:pair.idx, seed:pair.seed};
+}
+function cleanPortalPair(raw){
+  if (!raw || typeof raw !== "object") return null;
+  if (raw.owner !== "black" && raw.owner !== "white") return null;
+  var nums = [raw.ax, raw.ay, raw.bx, raw.by];
+  for (var i = 0; i < nums.length; i++)
+    if (typeof nums[i] !== "number" || !isFinite(nums[i]) ||
+        nums[i] < -80 || nums[i] > BOARD_W + 80) return null;
+  if (Math.hypot(raw.bx - raw.ax, raw.by - raw.ay) < 180)
+    return null;
+  var idx = (typeof raw.idx === "number" && isFinite(raw.idx))
+    ? Math.abs(raw.idx | 0) % PORTAL_MARKS.length : 0;
+  return {id:(typeof raw.id === "string" && raw.id)
+            ? raw.id.slice(0, 40)
+            : raw.owner + "-door-" + idx,
+          owner:raw.owner,
+          a:{x:raw.ax, y:raw.ay}, b:{x:raw.bx, y:raw.by},
+          idx:idx,
+          seed:(typeof raw.seed === "number" && isFinite(raw.seed))
+            ? (raw.seed >>> 0) : 0,
+          t0:0, openA:0, openB:0};
+}
+/* why a door cannot stand here, or null when it can. pending
+   holds the first door of the pair being laid. The foe's
+   unrevealed ハングリースペース is the one thing that cannot
+   be judged — its spot is secret — so a door may land on it;
+   the hole still drains whoever passes, door or no door. */
+function portalSpotProblem(x, y, color, pending){
+  if (typeof x !== "number" || typeof y !== "number" ||
+      !isFinite(x) || !isFinite(y))
+    return "盤面の中に置いてね";
+  if (!fieldContains(x, y, 46))
+    return "盤面の中に置いてね";
+  var i, d;
+  pending = pending || [];
+  for (i = 0; i < pending.length; i++){
+    d = Math.hypot(x - pending[i].x, y - pending[i].y);
+    if (d < PORTAL_MIN_DIST)
+      return "ドア同士が近すぎるよ（もっと離してね）";
+  }
+  for (i = 0; i < portalPairs.length; i++){
+    var pair = portalPairs[i];
+    if (Math.hypot(x - pair.a.x, y - pair.a.y) < 118 ||
+        Math.hypot(x - pair.b.x, y - pair.b.y) < 118)
+      return "もうドアがあるよ";
+  }
+  for (i = 0; i < stones.length; i++){
+    var st = stones[i];
+    if ((st.alive || st.onVacation) &&
+        Math.hypot(x - st.x, y - st.y) < (st.r || R) + 50)
+      return "コマと重なってるよ";
+  }
+  for (i = 0; i < 2; i++){
+    var gColor = i ? "white" : "black";
+    var group = kageGroups[gColor];
+    var real = group && stoneById(group.stoneId);
+    if (!group || !real || !real.alive) continue;
+    for (var ci = 0; ci < group.clones.length; ci++){
+      var clone = group.clones[ci];
+      if (!clone.alive) continue;
+      var spot = kageCloneSpot(real, clone);
+      if (Math.hypot(x - spot.x, y - spot.y) < R + 50)
+        return "コマと重なってるよ";
+    }
+  }
+  for (i = 0; i < grassBlocks.length; i++){
+    var rect = grassCellRect(grassBlocks[i].col, grassBlocks[i].row);
+    if (pointRectDist(x, y, rect) < 50)
+      return "草ブロックと重なってるよ";
+  }
+  for (i = 0; i < rifts.length; i++){
+    var rift = rifts[i];
+    if (segDist(x, y, {x:rift.x1, y:rift.y1},
+                {x:rift.x2, y:rift.y2}).d < RIFT_HALF + 50)
+      return "裂け目と重なってるよ";
+  }
+  for (i = 0; i < 2; i++){
+    var vColor = i ? "white" : "black";
+    if (!vacance[vColor]) continue;
+    var isl = vacanceIslandSpot(vColor);
+    var ex = (x - isl.x) / (VACANCE_RX + 50);
+    var ey = (y - isl.y) / (VACANCE_RY + 50);
+    if (ex * ex + ey * ey <= 1)
+      return "バカンスの島と重なってるよ";
+  }
+  for (i = 0; i < 2; i++){
+    var hColor = i ? "white" : "black";
+    var hole = hungryHoles[hColor];
+    if (!hole || hole.x == null) continue;
+    if (hColor !== color && !hole.revealed) continue;
+    if (Math.hypot(x - hole.x, y - hole.y) < HUNGRY_R + 46)
+      return "ハングリースペースと重なってるよ";
+  }
+  for (i = 0; i < shokuItems.length; i++)
+    if (Math.hypot(x - shokuItems[i].x,
+                   y - shokuItems[i].y) < 66)
+      return "食運の料理と重なってるよ";
+  for (i = 0; i < sukunaFingers.length; i++){
+    var finger = sukunaFingers[i];
+    if (!finger.taken &&
+        Math.hypot(x - finger.x, y - finger.y) < 56)
+      return "宿儺の指と重なってるよ";
+  }
+  for (i = 0; i < frontierGround.length; i++){
+    var seg = frontierGround[i];
+    if (segDist(x, y, {x:seg.x1, y:seg.y1},
+                {x:seg.x2, y:seg.y2}).d < 64)
+      return "フロンティアの道と重なってるよ";
+  }
+  for (i = 0; i < frontierFlags.length; i++)
+    if (Math.hypot(x - frontierFlags[i].x,
+                   y - frontierFlags[i].y) < 56)
+      return "フロンティアの旗と重なってるよ";
+  return null;
+}
+function portalSound(pass){
+  if (!soundOn) return;
+  var now = performance.now();
+  if (pass && now - portalSoundT < 110) return;
+  portalSoundT = now;
+  var ac = audio(); if (!ac) return;
+  var t = ac.currentTime;
+  /* a bright two-note pop, up a fourth: in one door, out the
+     other. Placing the pair sounds the same notes lower. */
+  [[pass ? 1318 : 880, 0], [pass ? 1760 : 1174, 0.07]]
+    .forEach(function(note){
+      var o = ac.createOscillator(), g = ac.createGain();
+      o.type = "sine";
+      o.frequency.setValueAtTime(note[0], t + note[1]);
+      g.gain.setValueAtTime(0.0001, t + note[1]);
+      g.gain.exponentialRampToValueAtTime(0.16, t + note[1] + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.001, t + note[1] + 0.22);
+      o.connect(g); g.connect(masterGain);
+      o.start(t + note[1]); o.stop(t + note[1] + 0.24);
+    });
+}
+function activateDokodemo(color, a, b, send, trusted, given){
+  if (phase !== "aim" || turn !== color || renseiState) return false;
+  if (kakiSealed[color]) return false;
+  if (chubukuSeal[color] > 0) return false; // 誅伏賜死の罰: 封印
+  if (simulMode && simul && simul.ready[color]) return false;
+  if (skillUsesLeft(color, "dokodemo") <= 0) return false;
+  if (!a || !b ||
+      typeof a.x !== "number" || typeof a.y !== "number" ||
+      typeof b.x !== "number" || typeof b.y !== "number" ||
+      !isFinite(a.x) || !isFinite(a.y) ||
+      !isFinite(b.x) || !isFinite(b.y)) return false;
+  if (trusted){
+    /* the sender judged the spots on their board; here only the
+       hard bounds are re-checked so a hair of drift cannot make
+       the doors stand on one terminal only */
+    if (!fieldContains(a.x, a.y, 16) ||
+        !fieldContains(b.x, b.y, 16) ||
+        Math.hypot(b.x - a.x, b.y - a.y) < 200) return false;
+  } else {
+    if (portalSpotProblem(a.x, a.y, color, [])) return false;
+    if (portalSpotProblem(b.x, b.y, color, [a])) return false;
+  }
+  given = given || {};
+  var idx;
+  if (typeof given.idx === "number" && isFinite(given.idx)){
+    idx = Math.abs(given.idx | 0) % PORTAL_MARKS.length;
+  } else {
+    idx = 0;
+    while (idx < PORTAL_MARKS.length &&
+           portalPairs.some(function(p){ return p.idx === idx; }))
+      idx++;
+    if (idx >= PORTAL_MARKS.length)
+      idx = portalPairs.length % PORTAL_MARKS.length;
+  }
+  var pair = {
+    id:(typeof given.id === "string" && given.id)
+      ? given.id.slice(0, 40)
+      : color + "-door-" + roundNum + "-" + (++portalSeq),
+    owner:color,
+    a:{x:a.x, y:a.y}, b:{x:b.x, y:b.y},
+    idx:idx,
+    seed:(typeof given.seed === "number" && isFinite(given.seed))
+      ? (given.seed >>> 0)
+      : Math.floor(Math.random() * 4294967296) >>> 0,
+    t0:performance.now(), openA:0, openB:0
+  };
+  skillUses[color].dokodemo++;
+  skillSelect = null; aiming = null; cpuPortalPreview = null;
+  portalPairs.push(pair);
+  portalFx.push({x:pair.a.x, y:pair.a.y, t0:performance.now(),
+                 kind:"place", idx:idx});
+  portalFx.push({x:pair.b.x, y:pair.b.y, t0:performance.now(),
+                 kind:"place", idx:idx});
+  if (portalFx.length > 18)
+    portalFx.splice(0, portalFx.length - 18);
+  if (send && isOnline() && conn && conn.open)
+    conn.send({type:"dokodemo", round:roundNum,
+               shots:shotsTaken[color],
+               a:{x:pair.a.x, y:pair.a.y},
+               b:{x:pair.b.x, y:pair.b.y},
+               id:pair.id, idx:pair.idx, seed:pair.seed});
+  portalSound(false);
+  if (mode === "local" || color === myColor){
+    try{ if (navigator.vibrate) navigator.vibrate(24); }
+    catch(e){}
+  }
+  updateStatus(); // the flick turn continues, unspent
+  return true;
+}
+/* 大筒木カグヤ turned the world: a pair with a door outside
+   the new field vanishes whole, both doors together */
+function prunePortalPairs(){
+  if (!portalPairs.length) return;
+  var kept = [];
+  portalPairs.forEach(function(pair){
+    if (fieldContains(pair.a.x, pair.a.y, 10) &&
+        fieldContains(pair.b.x, pair.b.y, 10)){
+      kept.push(pair); return;
+    }
+    portalFx.push({x:pair.a.x, y:pair.a.y, t0:performance.now(),
+                   kind:"vanish", idx:pair.idx});
+    portalFx.push({x:pair.b.x, y:pair.b.y, t0:performance.now(),
+                   kind:"vanish", idx:pair.idx});
+  });
+  if (portalFx.length > 18)
+    portalFx.splice(0, portalFx.length - 18);
+  portalPairs = kept;
+}
+/* every stone tied to this one by the rope or the chain: the
+   bunch travels through the door together, same offset, so
+   no link is stretched and nothing is hauled back in */
+function portalLinkedStones(s){
+  var seen = {}, group = [s], queue = [s];
+  seen[s.id] = true;
+  while (queue.length){
+    var cur = queue.shift();
+    chainComponent(cur).stones.forEach(function(o){
+      if (seen[o.id]) return;
+      seen[o.id] = true; group.push(o); queue.push(o);
+    });
+    if (cur.kaki) continue; // fried: the rope no longer holds
+    ropes.forEach(function(rope){
+      if (!rope.active) return;
+      var otherId = rope.axisId === cur.id ? rope.partnerId
+                  : rope.partnerId === cur.id ? rope.axisId : null;
+      if (!otherId || seen[otherId]) return;
+      var o = stoneById(otherId);
+      if (!o || !o.alive || o.kaki) return;
+      seen[otherId] = true; group.push(o); queue.push(o);
+    });
+  }
+  return group;
+}
+function portalShift(s, dx, dy, exitKey){
+  var group = portalLinkedStones(s);
+  group.forEach(function(st){
+    st.x += dx; st.y += dy;
+    st.portalCd = exitKey;
+    if (st.slowTrail) st.slowTrail = [];
+  });
+  /* the spear's rider and origin travel with the carrier, so
+     the shaft, the wind wake and the fall line stay coherent */
+  if (spear && spear.stoneId === s.id){
+    spear.x0 += dx; spear.y0 += dy;
+    spear.victims.slice().forEach(function(id){
+      var v = stoneById(id);
+      if (!v) return;
+      v.x += dx; v.y += dy; v.portalCd = exitKey;
+    });
+  }
+  /* clones ride at a fixed offset: they came through too, and
+     must not trigger the exit door on their own way out */
+  ["black", "white"].forEach(function(color){
+    var group2 = kageGroups[color];
+    if (!group2) return;
+    if (!group.some(function(st){ return st.id === group2.stoneId; }))
+      return;
+    group2.clones.forEach(function(c){ c.portalCd = exitKey; });
+  });
+}
+function portalExitSpot(pair, side, ux, uy){
+  var other = side === "a" ? pair.b : pair.a;
+  return clampToField(other.x + ux * PORTAL_EXIT,
+                      other.y + uy * PORTAL_EXIT, 6);
+}
+function portalPass(s, pair, side, fromX, fromY){
+  var sp = Math.hypot(s.vx, s.vy) || 1;
+  var ux = s.vx / sp, uy = s.vy / sp;
+  var exit = portalExitSpot(pair, side, ux, uy);
+  var entry = side === "a" ? pair.a : pair.b;
+  var otherSide = side === "a" ? "b" : "a";
+  portalShift(s, exit.x - fromX, exit.y - fromY,
+              pair.id + ":" + otherSide);
+  var now = performance.now();
+  if (side === "a"){ pair.openA = now; pair.openB = now; }
+  else { pair.openB = now; pair.openA = now; }
+  portalFx.push({x:entry.x, y:entry.y, t0:now,
+                 kind:"pass", idx:pair.idx});
+  var other = side === "a" ? pair.b : pair.a;
+  portalFx.push({x:other.x, y:other.y, t0:now,
+                 kind:"pass", idx:pair.idx});
+  if (portalFx.length > 18)
+    portalFx.splice(0, portalFx.length - 18);
+  portalSound(true);
+}
+/* the exit door stays deaf to this stone until it has clearly
+   left the doorway, so coming out can never loop straight
+   back in; the other doors still work as usual */
+function portalCdClear(holder, x, y){
+  if (!holder.portalCd) return;
+  var key = holder.portalCd;
+  var at = key.lastIndexOf(":");
+  var id = key.slice(0, at), side = key.slice(at + 1);
+  var pair = null;
+  for (var i = 0; i < portalPairs.length; i++)
+    if (portalPairs[i].id === id) pair = portalPairs[i];
+  if (!pair){ holder.portalCd = null; return; }
+  var door = side === "a" ? pair.a : pair.b;
+  if (Math.hypot(x - door.x, y - door.y) > PORTAL_R + 34)
+    holder.portalCd = null;
+}
+function portalCheckStone(s){
+  if (!portalPairs.length) return;
+  if (!s.alive || s.falling || s.airT > 0) return;
+  if (isSkewered(s) || isRyuOrbiting(s)) return;
+  portalCdClear(s, s.x, s.y);
+  var sp = Math.hypot(s.vx, s.vy);
+  /* even a stone creeping in on a taut chain or rope passes:
+     entering the doorway is entering, however slowly */
+  if (sp < 8) return;
+  for (var i = 0; i < portalPairs.length; i++){
+    var pair = portalPairs[i];
+    var sides = ["a", "b"];
+    for (var j = 0; j < 2; j++){
+      var side = sides[j];
+      if (s.portalCd === pair.id + ":" + side) continue;
+      var door = side === "a" ? pair.a : pair.b;
+      var dx = door.x - s.x, dy = door.y - s.y;
+      if (dx * dx + dy * dy > PORTAL_R * PORTAL_R) continue;
+      /* only a stone heading into the doorway passes: one set
+         down on a door and flicked away leaves it normally */
+      if (dx * s.vx + dy * s.vy <= 0) continue;
+      portalPass(s, pair, side, s.x, s.y);
+      return;
+    }
+  }
+}
+/* a clone entering a door carries the real stone (and the
+   whole group) out of the far side, offset intact */
+function portalCheckClones(){
+  if (!portalPairs.length) return;
+  ["black", "white"].forEach(function(color){
+    var group = kageGroups[color];
+    if (!group) return;
+    var real = stoneById(group.stoneId);
+    if (!real || !real.alive || real.falling || real.airT > 0)
+      return;
+    if (isSkewered(real) || isRyuOrbiting(real)) return;
+    var sp = Math.hypot(real.vx, real.vy);
+    group.clones.forEach(function(clone){
+      if (!clone.alive) return;
+      var spot = kageCloneSpot(real, clone);
+      portalCdClear(clone, spot.x, spot.y);
+    });
+    if (sp < 8) return;
+    for (var ci = 0; ci < group.clones.length; ci++){
+      var clone = group.clones[ci];
+      if (!clone.alive) continue;
+      var cSpot = kageCloneSpot(real, clone);
+      for (var i = 0; i < portalPairs.length; i++){
+        var pair = portalPairs[i];
+        var sides = ["a", "b"];
+        for (var j = 0; j < 2; j++){
+          var side = sides[j];
+          if (clone.portalCd === pair.id + ":" + side) continue;
+          var door = side === "a" ? pair.a : pair.b;
+          var dx = door.x - cSpot.x, dy = door.y - cSpot.y;
+          if (dx * dx + dy * dy > PORTAL_R * PORTAL_R) continue;
+          if (dx * real.vx + dy * real.vy <= 0) continue;
+          portalPass(real, pair, side, cSpot.x, cSpot.y);
+          return;
+        }
+      }
+    }
+  });
+}
+/* the first door a straight shot would enter, for the guide */
+function portalRayHit(ox, oy, ux, uy, maxDist){
+  var best = null;
+  portalPairs.forEach(function(pair){
+    ["a", "b"].forEach(function(side){
+      var door = side === "a" ? pair.a : pair.b;
+      var rx = door.x - ox, ry = door.y - oy;
+      var along = rx * ux + ry * uy;
+      if (along <= 0) return;
+      var perp2 = rx * rx + ry * ry - along * along;
+      if (perp2 >= PORTAL_R * PORTAL_R) return;
+      var dist = along - Math.sqrt(PORTAL_R * PORTAL_R - perp2);
+      if (dist < 0 || dist > maxDist) return;
+      if (!best || dist < best.dist)
+        best = {pair:pair, side:side, dist:dist, door:door,
+                other:side === "a" ? pair.b : pair.a};
+    });
+  });
+  return best;
+}
+/* one pink door, front-on and pop: deep-pink frame, pale
+   panel, gold knob, the pair's mark on a white badge and the
+   owner's colour as the step. openAmt swings the dark inside
+   into view for a beat when a stone passes. */
+function drawPortalDoor(x, y, pair, alpha, scale, openAmt, t){
+  var tint = portalTint(pair);
+  ctx.save();
+  ctx.globalAlpha = alpha == null ? 1 : alpha;
+  ctx.translate(x, y);
+  ctx.scale((scale || 1) * 1.14, (scale || 1) * 1.14);
+  /* the step it stands on */
+  ctx.beginPath();
+  ctx.ellipse(0, 47, 40, 9, 0, 0, 6.29);
+  ctx.fillStyle = "rgba(90,20,50,.30)"; ctx.fill();
+  /* frame */
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(-33, -47, 66, 94, 9);
+  else ctx.rect(-33, -47, 66, 94);
+  ctx.fillStyle = "#d6336c"; ctx.fill();
+  ctx.strokeStyle = "#25304a"; ctx.lineWidth = 4;
+  ctx.lineJoin = "round"; ctx.stroke();
+  /* the doorway itself */
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(-25, -39, 50, 78, 6);
+  else ctx.rect(-25, -39, 50, 78);
+  ctx.fillStyle = "#3b1d4d"; ctx.fill();
+  /* the door panel, swung open by openAmt */
+  var swing = Math.max(0, Math.min(1, openAmt || 0));
+  var panelW = 50 * (1 - swing * 0.82);
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(-25, -39, panelW, 78, 6);
+  else ctx.rect(-25, -39, panelW, 78);
+  ctx.fillStyle = tint; ctx.fill();
+  ctx.strokeStyle = "rgba(37,48,74,.85)"; ctx.lineWidth = 2.6;
+  ctx.stroke();
+  if (panelW > 16){
+    ctx.beginPath();
+    if (ctx.roundRect)
+      ctx.roundRect(-25 + 6, -39 + 7, panelW - 12, 30, 4);
+    else ctx.rect(-19, -32, panelW - 12, 30);
+    ctx.fillStyle = "rgba(255,255,255,.38)"; ctx.fill();
+    ctx.beginPath();
+    if (ctx.roundRect)
+      ctx.roundRect(-25 + 6, 2, panelW - 12, 30, 4);
+    else ctx.rect(-19, 2, panelW - 12, 30);
+    ctx.fillStyle = "rgba(255,255,255,.38)"; ctx.fill();
+  }
+  if (swing > 0.05){
+    /* light spilling out of the gap */
+    ctx.beginPath();
+    ctx.moveTo(-25 + panelW, -39);
+    ctx.lineTo(25, -39); ctx.lineTo(25, 39);
+    ctx.lineTo(-25 + panelW, 39);
+    ctx.closePath();
+    ctx.fillStyle = "rgba(255,224,246," + (0.35 * swing) + ")";
+    ctx.fill();
+  }
+  /* gold knob */
+  ctx.beginPath();
+  ctx.arc(-25 + panelW - 7, 0, 4.6, 0, 6.29);
+  ctx.fillStyle = "#f6c945"; ctx.fill();
+  ctx.strokeStyle = "#25304a"; ctx.lineWidth = 2; ctx.stroke();
+  /* the owner's step */
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(-33, 39, 66, 8, 4);
+  else ctx.rect(-33, 39, 66, 8);
+  ctx.fillStyle = pair && pair.owner === "white"
+    ? "#fff7e8" : "#25304a";
+  ctx.fill();
+  ctx.strokeStyle = "#25304a"; ctx.lineWidth = 2.4; ctx.stroke();
+  /* the pair's mark, same on both doors */
+  ctx.beginPath();
+  ctx.arc(0, -47, 14, 0, 6.29);
+  ctx.fillStyle = "#fff7e8"; ctx.fill();
+  ctx.strokeStyle = "#25304a"; ctx.lineWidth = 3; ctx.stroke();
+  ctx.font = "900 19px 'M PLUS Rounded 1c',sans-serif";
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillStyle = "#d6336c";
+  ctx.save();
+  ctx.translate(0, -46);
+  if (viewFlipped()) ctx.rotate(Math.PI);
+  ctx.fillText(portalMark(pair), 0, 1);
+  ctx.restore();
+  /* idle sparkles, so the doors read as alive furniture */
+  if (!reducedMotion){
+    for (var i = 0; i < 2; i++){
+      var ph = (t / 900 + i * 0.5 +
+                ((pair && pair.seed || 0) % 97) / 97) % 1;
+      var sx = (i ? 38 : -38), sy = 34 - ph * 74;
+      var sr = 3 + Math.sin(ph * Math.PI) * 4;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy - sr);
+      ctx.lineTo(sx + sr * 0.32, sy - sr * 0.32);
+      ctx.lineTo(sx + sr, sy);
+      ctx.lineTo(sx + sr * 0.32, sy + sr * 0.32);
+      ctx.lineTo(sx, sy + sr);
+      ctx.lineTo(sx - sr * 0.32, sy + sr * 0.32);
+      ctx.lineTo(sx - sr, sy);
+      ctx.lineTo(sx - sr * 0.32, sy - sr * 0.32);
+      ctx.closePath();
+      ctx.fillStyle = "rgba(255,143,191," +
+        (0.75 * Math.sin(ph * Math.PI)) + ")";
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+function drawPortalPairs(t){
+  portalPairs.forEach(function(pair){
+    /* a faint dashed thread ties the pair together */
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(pair.a.x, pair.a.y);
+    ctx.lineTo(pair.b.x, pair.b.y);
+    ctx.strokeStyle = "rgba(241,91,181,.20)";
+    ctx.lineWidth = 3.4;
+    ctx.setLineDash([12, 12]);
+    ctx.lineDashOffset = reducedMotion ? 0 : -t / 34;
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+    var age = pair.t0 ? (t - pair.t0) / 320 : 1;
+    var scale = 1;
+    if (age < 1 && !reducedMotion){
+      var q = Math.max(0, age);
+      scale = 0.5 + 0.6 * (1 - Math.pow(1 - q, 3)) -
+              0.1 * Math.sin(q * Math.PI);
+    }
+    function openAmt(at){
+      if (!at || reducedMotion) return at ? 0.35 : 0;
+      var q2 = (t - at) / 340;
+      if (q2 < 0 || q2 >= 1) return 0;
+      return Math.sin(q2 * Math.PI);
+    }
+    drawPortalDoor(pair.a.x, pair.a.y, pair, 1, scale,
+                   openAmt(pair.openA), t);
+    drawPortalDoor(pair.b.x, pair.b.y, pair, 1, scale,
+                   openAmt(pair.openB), t);
+  });
+}
+/* choosing the spots: doors laid so far stand solid with a
+   dashed rim (tap one to take it back), the ghost under the
+   finger shows where the next would stand — red where it
+   cannot. The CPU's chosen pair is telegraphed the same way. */
+function drawPortalSelect(t){
+  var placing = skillSelect && skillSelect.skillId === "dokodemo" &&
+                phase === "aim";
+  if (cpuPortalPreview){
+    var preview = {owner:cpuPortalPreview.owner, idx:0, seed:7};
+    var pulse = reducedMotion ? 1
+      : 1 + Math.sin(t / 150) * 0.035;
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(cpuPortalPreview.a.x, cpuPortalPreview.a.y);
+    ctx.lineTo(cpuPortalPreview.b.x, cpuPortalPreview.b.y);
+    ctx.strokeStyle = "rgba(241,91,181,.55)";
+    ctx.lineWidth = 4;
+    ctx.setLineDash([14, 10]);
+    ctx.lineDashOffset = reducedMotion ? 0 : -t / 22;
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+    drawPortalDoor(cpuPortalPreview.a.x, cpuPortalPreview.a.y,
+                   preview, 0.82, pulse, 0.3, t);
+    drawPortalDoor(cpuPortalPreview.b.x, cpuPortalPreview.b.y,
+                   preview, 0.82, pulse, 0.3, t);
+    drawStoneBadge({x:cpuPortalPreview.a.x,
+                    y:cpuPortalPreview.a.y, r:52},
+                   "どこでもドア", "#d6336c", 44);
+    return;
+  }
+  if (!placing) return;
+  var doors = skillSelect.doors || [];
+  var ghostPair = {owner:turn, idx:0, seed:7};
+  if (doors.length === 1 && skillSelect.point){
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(doors[0].x, doors[0].y);
+    ctx.lineTo(skillSelect.point.x, skillSelect.point.y);
+    ctx.strokeStyle = "rgba(241,91,181,.6)";
+    ctx.lineWidth = 4;
+    ctx.setLineDash([14, 10]);
+    ctx.lineDashOffset = reducedMotion ? 0 : -t / 22;
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+  }
+  doors.forEach(function(door){
+    drawPortalDoor(door.x, door.y, ghostPair, 1, 1, 0.25, t);
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(door.x, door.y, PORTAL_R + 12, 0, 6.29);
+    ctx.strokeStyle = "rgba(255,250,235,.95)";
+    ctx.lineWidth = 4.5;
+    ctx.setLineDash([14, 10]);
+    ctx.lineDashOffset = reducedMotion ? 0 : -t / 22;
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+  });
+  if (doors.length >= 2 || !skillSelect.point) return;
+  var pt = skillSelect.point;
+  var problem = portalSpotProblem(pt.x, pt.y, turn, doors);
+  if (problem){
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(pt.x, pt.y, PORTAL_R + 8, 0, 6.29);
+    ctx.fillStyle = "rgba(217,53,44,.20)"; ctx.fill();
+    ctx.strokeStyle = "rgba(217,53,44,.9)";
+    ctx.lineWidth = 4.5;
+    ctx.setLineDash([12, 9]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    ctx.moveTo(pt.x - 22, pt.y - 22);
+    ctx.lineTo(pt.x + 22, pt.y + 22);
+    ctx.moveTo(pt.x + 22, pt.y - 22);
+    ctx.lineTo(pt.x - 22, pt.y + 22);
+    ctx.strokeStyle = "rgba(217,53,44,.95)";
+    ctx.lineWidth = 7; ctx.lineCap = "round"; ctx.stroke();
+    ctx.restore();
+    return;
+  }
+  drawPortalDoor(pt.x, pt.y, ghostPair, 0.78, 1, 0.45, t);
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(pt.x, pt.y, PORTAL_R, 0, 6.29);
+  ctx.strokeStyle = "rgba(214,51,108,.85)";
+  ctx.lineWidth = 3.6;
+  ctx.setLineDash([11, 9]);
+  ctx.lineDashOffset = reducedMotion ? 0 : -t / 24;
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.restore();
+}
+function drawPortalFx(t){
+  portalFx = portalFx.filter(function(fx){ return t - fx.t0 < 680; });
+  portalFx.forEach(function(fx){
+    var q = Math.max(0, Math.min(1, (t - fx.t0) / 680));
+    var pair = {idx:fx.idx, owner:"black"};
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(fx.x, fx.y, 26 + q * 62, 0, 6.29);
+    ctx.strokeStyle = fx.kind === "vanish"
+      ? "rgba(120,113,108," + (0.7 * (1 - q)) + ")"
+      : "rgba(241,91,181," + (0.85 * (1 - q)) + ")";
+    ctx.lineWidth = 5 - q * 2.4;
+    ctx.stroke();
+    if (fx.kind !== "vanish" && !reducedMotion){
+      for (var i = 0; i < 6; i++){
+        var ang = i / 6 * 6.283 + fx.idx;
+        var dist = 34 + q * 58;
+        var sx = fx.x + Math.cos(ang) * dist;
+        var sy = fx.y + Math.sin(ang) * dist - q * 16;
+        var sr = 7 * (1 - q) + 2;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy - sr);
+        ctx.lineTo(sx + sr * 0.32, sy - sr * 0.32);
+        ctx.lineTo(sx + sr, sy);
+        ctx.lineTo(sx + sr * 0.32, sy + sr * 0.32);
+        ctx.lineTo(sx, sy + sr);
+        ctx.lineTo(sx - sr * 0.32, sy + sr * 0.32);
+        ctx.lineTo(sx - sr, sy);
+        ctx.lineTo(sx - sr * 0.32, sy - sr * 0.32);
+        ctx.closePath();
+        ctx.fillStyle = "rgba(255,182,217," + (0.9 * (1 - q)) + ")";
+        ctx.fill();
+      }
+    }
+    if (fx.kind === "place" && q < 0.62)
+      drawStoneBadge({x:fx.x, y:fx.y, r:52},
+                     portalMark(pair) + " どこでもドア！",
+                     "#d6336c", 40);
+    ctx.restore();
+  });
 }
 
 /* ---- 成る ----
@@ -41763,6 +42665,7 @@ function activateKaguya(color, send, shapeOpt){
   skillSelect = null; aiming = null;
   fieldShape = shape;
   pruneGrassBlocks(); // 草ブロック outside the new world is gone
+  prunePortalPairs(); // どこでもドア outside the new world vanishes whole
   kaguyaFx = {color:color, shape:shape, t:0,
               dur:reducedMotion ? 0.6 : 1.25};
   phase = "kaguya";
@@ -42428,6 +43331,7 @@ function captureUndoState(){
     grassBlocks:grassBlocks.map(function(b){
       return {col:b.col, row:b.row, owner:b.owner, seed:b.seed};
     }),
+    portalPairs:portalPairs.map(portalPairMsg),
     sukunaFingers:undoDeep(sukunaFingers),
     sukunaCollected:{black:sukunaCollected.black,
                      white:sukunaCollected.white},
@@ -42682,6 +43586,11 @@ function cleanUndoSnap(raw){
         return arr.findIndex(function(o){
           return o.col === b.col && o.row === b.row; }) === i;
       });
+  snap.portalPairs = [];
+  if (Array.isArray(raw.portalPairs))
+    snap.portalPairs = raw.portalPairs.slice(0, 6)
+      .map(cleanPortalPair)
+      .filter(function(p){ return !!p; });
   snap.sukunaFingers = [];
   if (Array.isArray(raw.sukunaFingers))
     snap.sukunaFingers = raw.sukunaFingers.slice(0, 6)
@@ -42886,6 +43795,16 @@ function restoreUndoBoard(snap){
   grassBlocks = undoDeep(snap.grassBlocks || []);
   grassBlocks.forEach(function(b){ b.t0 = 0; });
   cpuGrassPreview = null;
+  /* the doors rewind with the furniture: placed in the undone
+     turn they are gone, standing before it they are back */
+  portalPairs = (snap.portalPairs || [])
+    .map(function(p){
+      return cleanPortalPair(p && p.a ? portalPairMsg(p) : p);
+    })
+    .filter(function(p){ return !!p; });
+  portalPairs.forEach(function(p){ p.t0 = 0; });
+  portalFx = []; cpuPortalPreview = null;
+  stones.forEach(function(st){ st.portalCd = null; });
   chains = undoDeep(snap.chains);
   ropes.forEach(function(r, i){
     var mr = snap.ropes[i];
@@ -44338,6 +45257,15 @@ function applyRemoteSkillAction(msg, sender){
     activateGrass(sender, gCells, false, true);
     return true;
   }
+  if (msg.type === "dokodemo"){
+    if (phase !== "aim" || turn !== sender) return false;
+    /* both door spots, the pair id and its mark travel with
+       the action, so the doors stand identically on both
+       terminals and for spectators */
+    activateDokodemo(sender, msg.a, msg.b, false, true,
+                     {id:msg.id, idx:msg.idx, seed:msg.seed});
+    return true;
+  }
   if (msg.type === "goemon"){
     if (phase !== "aim" || turn !== sender) return false;
     /* the cut's endpoints, seed and shove landing spots travel,
@@ -44918,7 +45846,7 @@ var CPU_SKILL_VALUE = {
   fusion:87, matsuri:91, donchan:86, daiske:84, reborn:88,
   sengiri:92, ryoko:90, showtime:94, senpai:96, chipi:78, nonomura:85, sunkei:72, anzai:94,
   perfectcopy:93, long3p:86, rook:74, bishop:74, yayakoma:58,
-  zenmensenso:95, haku:52, hatsu:52, chun:52, kagebunshin:68, kaze:78, chobuku:96, hanten:92, chubukushishi:82, hungryspace:80, vacance:84, shokuun:64, frontier:82, isagi:84, ponkotsu:34
+  zenmensenso:95, haku:52, hatsu:52, chun:52, kagebunshin:68, kaze:78, chobuku:96, hanten:92, chubukushishi:82, hungryspace:80, vacance:84, shokuun:64, dokodemo:72, frontier:82, isagi:84, ponkotsu:34
 };
 function cpuSkillValue(id){
   var v = CPU_SKILL_VALUE[id] || 50;
@@ -45594,6 +46522,76 @@ function cpuGrass(plan){
       updateStatus(); return;
     }
     activateGrass(cpuSide, plan.cells, cpuSendFlag());
+    cpuTimer = setTimeout(function(){
+      if (epoch !== roundEpoch) return;
+      if (phase === "aim" && turn === cpuSide) cpuShot();
+    }, 620);
+  }, telepathyActive(cpuFoe()) ? 900 : 620);
+  return true;
+}
+/* どこでもドア: the CPU stands one door on its own shooting
+   line and the pair just short of a foe, so the flick it was
+   going to take anyway arrives through the door with the
+   skipped distance still in its speed. A foe near the fall
+   line, with little board behind it, scores highest. */
+function cpuPortalPlan(){
+  var mine = stones.filter(function(st){
+    return st.alive && st.color === cpuSide && !st.kaki;
+  });
+  var foes = stones.filter(function(st){
+    return st.alive && st.color === cpuFoe() && !st.kaki;
+  });
+  if (!mine.length || !foes.length) return null;
+  var best = null;
+  mine.forEach(function(m){
+    foes.forEach(function(f){
+      var dx = f.x - m.x, dy = f.y - m.y;
+      var dist = Math.hypot(dx, dy);
+      if (dist < 560) return;
+      var ux = dx / dist, uy = dy / dist;
+      [150, 190, 230].forEach(function(aOff){
+        [140, 180, 220].forEach(function(bOff){
+          var a = {x:m.x + ux * aOff, y:m.y + uy * aOff};
+          var b = {x:f.x - ux * bOff, y:f.y - uy * bOff};
+          if (Math.hypot(b.x - a.x, b.y - a.y) <
+              PORTAL_MIN_DIST + 24) return;
+          if (portalSpotProblem(a.x, a.y, cpuSide, [])) return;
+          if (portalSpotProblem(b.x, b.y, cpuSide, [a])) return;
+          var edgeDanger = Math.max(0, Math.min(1,
+            (430 - fieldEdgeDist(f.x, f.y)) / 430));
+          var outDist = rayEdgeDist(f.x, f.y, ux, uy);
+          var score = edgeDanger * 2.2 +
+            Math.max(0, dist - 560) / 420 +
+            Math.max(0, 520 - outDist) / 520 * 1.4 +
+            Math.random() * 0.18;
+          if (!best || score > best.score)
+            best = {a:a, b:b, score:score};
+        });
+      });
+    });
+  });
+  return best;
+}
+function cpuPortal(plan){
+  if (!plan) return false;
+  if (simulMode){
+    /* doors up at once, then the secret plan is chosen with
+       them standing — no telegraph delay inside the capture */
+    activateDokodemo(cpuSide, plan.a, plan.b, cpuSendFlag());
+    return false; // keep planning the flick in this same pass
+  }
+  /* the chosen doors are telegraphed briefly, then the pair
+     lands and the CPU flicks as normal */
+  cpuPortalPreview = {a:plan.a, b:plan.b, owner:cpuSide};
+  updateStatus();
+  var epoch = roundEpoch;
+  setTimeout(function(){
+    if (epoch !== roundEpoch) return;
+    cpuPortalPreview = null;
+    if (turn !== cpuSide || phase !== "aim"){
+      updateStatus(); return;
+    }
+    activateDokodemo(cpuSide, plan.a, plan.b, cpuSendFlag());
     cpuTimer = setTimeout(function(){
       if (epoch !== roundEpoch) return;
       if (phase === "aim" && turn === cpuSide) cpuShot();
@@ -46757,6 +47755,14 @@ function cpuShot(){
            (remainingTurns() <= 2 && grassPlan.score >= 0.2)) &&
           Math.random() < 0.92 && cpuGrass(grassPlan)) return;
     }
+    if (avail.indexOf("dokodemo") >= 0 && !veilUp){
+      var portalPlan = cpuPortalPlan();
+      if (portalPlan &&
+          (portalPlan.score >= 1.15 ||
+           (remainingTurns() <= 4 && portalPlan.score >= 0.7) ||
+           (remainingTurns() <= 2 && portalPlan.score >= 0.35)) &&
+          Math.random() < 0.92 && cpuPortal(portalPlan)) return;
+    }
     if (avail.indexOf("rensei") >= 0 &&
         aliveCount(cpuSide) >= 4 &&
         aliveCount(cpuFoe()) <= 2 && remainingTurns() > 1 &&
@@ -47495,6 +48501,16 @@ canvas.addEventListener("pointerdown", function(e){
       tick(1, 980);
       updateStatus();
       try{ canvas.setPointerCapture(e.pointerId); }catch(err){}
+    } else if (skillSelect.skillId === "dokodemo"){
+      /* tap sets a door, drag adjusts it, release lays it
+         (or takes a laid door back); the ghost follows */
+      skillSelect.point = toBoard(e);
+      skillSelect.dragging = true;
+      skillSelect.pointerId = e.pointerId;
+      skillSelect.hint = "";
+      tick(1, 980);
+      updateStatus();
+      try{ canvas.setPointerCapture(e.pointerId); }catch(err){}
     } else if (skillSelect.skillId === "yayakoma" &&
                skillSelect.stage){
       /* press and pull away from the chosen stone: the pull
@@ -47678,6 +48694,15 @@ canvas.addEventListener("pointermove", function(e){
        e.pointerId === skillSelect.pointerId)){
     /* the ghost cube follows the finger (or the mouse, before
        the press) from cell to cell */
+    skillSelect.point = toBoard(e);
+    if (skillSelect.dragging) e.preventDefault();
+    return;
+  }
+  if (skillSelect && skillSelect.skillId === "dokodemo" &&
+      (!skillSelect.dragging ||
+       e.pointerId === skillSelect.pointerId)){
+    /* the ghost door follows the finger (or the mouse, before
+       the press) from spot to spot */
     skillSelect.point = toBoard(e);
     if (skillSelect.dragging) e.preventDefault();
     return;
@@ -47905,6 +48930,54 @@ function finishGrassPlace(e, fireIt){
   updateStatus();
   return true;
 }
+function finishDokodemoPlace(e, fireIt){
+  if (!skillSelect || skillSelect.skillId !== "dokodemo" ||
+      !skillSelect.dragging) return false;
+  if (e && e.pointerId !== undefined &&
+      e.pointerId !== skillSelect.pointerId) return true;
+  var pt = skillSelect.point;
+  skillSelect.dragging = false;
+  skillSelect.pointerId = null;
+  if (!fireIt || !pt){
+    updateStatus();
+    return true;
+  }
+  /* placement mode: releasing lays a door there, releasing on
+     a laid door takes it back; the 決定 button stands the pair */
+  if (!skillSelect.doors) skillSelect.doors = [];
+  var doors = skillSelect.doors;
+  var at = -1;
+  doors.forEach(function(door, i){
+    if (Math.hypot(door.x - pt.x, door.y - pt.y) < 64) at = i;
+  });
+  if (at >= 0){
+    doors.splice(at, 1);
+    skillSelect.hint = "";
+    tick(1, 760);
+    updateStatus();
+    return true;
+  }
+  if (doors.length >= 2){
+    skillSelect.hint = "ドアは2つ置けたよ。「決定」を押してね";
+    tick(1, 620);
+    updateStatus();
+    return true;
+  }
+  var problem = portalSpotProblem(pt.x, pt.y, turn, doors);
+  if (problem){
+    skillSelect.hint = problem;
+    tick(1, 620);
+    updateStatus();
+    return true;
+  }
+  doors.push({x:pt.x, y:pt.y});
+  skillSelect.hint = "";
+  tick(1.2, 1180);
+  try{ if (navigator.vibrate) navigator.vibrate(16); }
+  catch(err){}
+  updateStatus();
+  return true;
+}
 function finishYayakomaDrag(e, fireIt){
   if (!skillSelect || skillSelect.skillId !== "yayakoma" ||
       !skillSelect.dragging) return false;
@@ -48091,6 +49164,7 @@ function finishWarDrag(e){
 canvas.addEventListener("pointerup", function(e){
   if (finishWarDrag(e)) return;
   if (finishGrassPlace(e, true)) return;
+  if (finishDokodemoPlace(e, true)) return;
   if (finishYayakomaDrag(e, true)) return;
   if (finishWindDrag(e, true)) return;
   if (finishDemePoint(e, true)) return;
@@ -48107,6 +49181,7 @@ canvas.addEventListener("pointerup", function(e){
 canvas.addEventListener("pointercancel", function(e){
   if (finishWarDrag(e)) return;
   if (finishGrassPlace(e, false)) return;
+  if (finishDokodemoPlace(e, false)) return;
   if (finishYayakomaDrag(e, false)) return;
   if (finishWindDrag(e, false)) return;
   if (finishDemePoint(e, false)) return;
@@ -48123,6 +49198,7 @@ canvas.addEventListener("pointercancel", function(e){
 window.addEventListener("pointerup", function(e){
   if (finishWarDrag(e)) return;
   if (finishGrassPlace(e, true)) return;
+  if (finishDokodemoPlace(e, true)) return;
   if (finishYayakomaDrag(e, true)) return;
   if (finishWindDrag(e, true)) return;
   if (finishDemePoint(e, true)) return;
@@ -48139,6 +49215,7 @@ window.addEventListener("pointerup", function(e){
 window.addEventListener("pointercancel", function(e){
   if (finishWarDrag(e)) return;
   if (finishGrassPlace(e, false)) return;
+  if (finishDokodemoPlace(e, false)) return;
   if (finishYayakomaDrag(e, false)) return;
   if (finishWindDrag(e, false)) return;
   if (finishDemePoint(e, false)) return;
