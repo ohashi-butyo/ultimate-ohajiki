@@ -2615,7 +2615,7 @@
 /* ================= constants ================= */
 /* バージョン表示（画面右下の隅）。更新のたびにここだけ上げる:
    ver.YYYY.MM.DD-その日の何回目か */
-var GAME_VERSION = "ver.2026.12.20-8";
+var GAME_VERSION = "ver.2026.12.20-9";
 document.getElementById("versionTag").textContent = GAME_VERSION;
 var BOARD_W = 1400, BOARD_H = 1400;  // square board, go-board proportions
 var EDGE = 40;             // playable edge (stone center beyond this falls)
@@ -4768,6 +4768,7 @@ var boogiekaiFx = [];    // 「不義遊戯」改 claps: {x1, y1, x2, y2, t0} pe
 var war = null;          // 全面戦争 in progress: {activator, angles, ready, stage, chooser, simul, deadline, timers...}
 var warFx = null;        // 全面戦争！ banner {t0}
 var warPreserve = null;  // armed stacks that ride through the war to the next flick
+var warResolving = false; // 全面戦争 launched: both sides are attacking at once
 var eclipseFx = null;    // ジ・イクリプス barrage: {color, x, y, t, dur, targets:[ids], slashes, struck, lastCount}
 var cpuEclipsePreview = null; // テレパシー telegraph of the CPU's eclipse spot
 var hecateArmed = null;  // へカート {color, stoneId} chosen, awaiting the pull
@@ -5474,7 +5475,7 @@ function landLong3p(){
      stones excepted — a couple of cells, no more */
   stones.forEach(function(s){
     if (!s.alive || s === stone || s.kaki || s.driving ||
-        s.airT > 0 || isChipiDancer(s)) return;
+        s.airT > 0) return;
     var dx = s.x - f.x1, dy = s.y - f.y1;
     var d = Math.hypot(dx, dy);
     if (d > LONG3P_R) return;
@@ -5527,6 +5528,7 @@ function simulShotReady(color){
   simulMaybeCountdown();
 }
 function finishLong3pSettle(){
+  if (chipi && chipi.flying) landChipi();
   stones.forEach(function(s){ s.vx = 0; s.vy = 0; });
   var color = long3pSettleColor;
   long3pSettleColor = null;
@@ -8233,7 +8235,7 @@ function chainPathSim(s, ox, oy, ux, uy, launchSpd, decel){
     var hit = predictHit(origin, dx, dy, cap, function(o){
       return o.color === s.color || o.kaki || o.atfield ||
         godHandBlocksDir(o, s.color, dx, dy) ||
-        o.driving || o.airT > 0 || isChipiDancer(o) ||
+        o.driving || o.airT > 0 ||
         isOdmStone(o) || isRyokoStone(o) || isSpearMember(o) ||
         isLoveReturning(o) ||
         !!(deathShot && deathShot.stoneId === o.id);
@@ -8313,14 +8315,18 @@ function chainPathSim(s, ox, oy, ux, uy, launchSpd, decel){
    (see chainEscaping). */
 function chainInverseMass(s){
   if (!s || !s.alive || s.kaki) return 0;
-  if (isChipiDancer(s)) return 0; // the dancer is never dragged
   if (s.chainAnchorStep && s.chainAnchorStep > physicsStep) return 0;
   if (s.driving || s.airT > 0) return 0;
   if (isOdmStone(s) || isRyuOrbiting(s) || isSpearMember(s)) return 0;
   if (hammer && hammer.spinnerId === s.id) return 0;
   if (loveReturn && loveReturn.stoneId === s.id) return 0;
   var ima = 1 / Math.max(0.08, s.mass || 1) * (s.slowed ? 0.5 : 1);
-  var spd = Math.hypot(s.vx, s.vy);
+  /* the dancer's body is its centre: the sway speed is not
+     sliding speed, for the drag discount or the escape test */
+  var spd = isChipiDancer(s)
+    ? Math.hypot(chipi.flying ? chipi.vx : 0,
+                 chipi.flying ? chipi.vy : 0)
+    : Math.hypot(s.vx, s.vy);
   if (spd < 26) ima *= 0.32;
   else if (spd < 95) ima *= 0.62;
   return ima;
@@ -8415,6 +8421,20 @@ function chainEscaping(s){
       phase !== "love")
     return false;
   if (s.driving || s.airT > 0 || isOdmStone(s)) return false;
+  if (isChipiDancer(s)){
+    if (fieldOutside(chipi.cx, chipi.cy)) return true;
+    var cspd = Math.hypot(chipi.flying ? chipi.vx : 0,
+                          chipi.flying ? chipi.vy : 0);
+    if (cspd <= 70) return false;
+    var cExit = rayFieldExit(chipi.cx, chipi.cy,
+                             chipi.vx / cspd, chipi.vy / cspd);
+    if (cExit >= 340) return false;
+    var cDecel = Math.max(24, FRICTION_DECEL *
+                             frictionMul(s.color, s));
+    var cStop = Math.log(1 + DRAG * cspd * cspd / cDecel) /
+                (2 * DRAG);
+    return cStop > cExit + 18;
+  }
   if (fieldOutside(s.x, s.y)) return true;
   var spd = Math.hypot(s.vx, s.vy);
   if (spd <= 70) return false;
@@ -9760,7 +9780,6 @@ function haouSourceOk(s){
 }
 function haouVictimOk(s){
   return s.alive && !s.kaki && !s.driving && !(s.airT > 0) &&
-    !isChipiDancer(s) &&
     !isOdmStone(s) && !isRyuOrbiting(s) && !isSpearMember(s) &&
     !isLoveReturning(s) &&
     !(hammer && hammer.spinnerId === s.id) &&
@@ -11926,7 +11945,7 @@ function refreshStoneBody(s){
   }
   if (typeof chubukuLight !== "undefined" &&
       chubukuLight[s.color] > 0 && !s.kaki)
-    s.mass = s.mass * 0.55; // 誅伏賜死の罰: コマが軽い
+    s.mass = s.mass * 0.35; // 誅伏賜死の罰: コマがとても軽い
   if (s.mahoraga){
     /* 魔虚羅: far bigger and heavier than any ordinary stone,
        and even fried it keeps the giant's body (the seal still
@@ -12119,7 +12138,7 @@ function resetStones(){
   swapActive = false; hantenFx = null; winnerSeat = null;
   nonomuraTrails = []; nonomuraFx = [];
   demeFx = null; cpuDemePreview = null; eclipseFx = null; cpuEclipsePreview = null; riderFx = null; cpuRiderPreview = null;
-  stopWar(); warFx = null; warPreserve = null;
+  stopWar(); warFx = null; warPreserve = null; warResolving = false;
   kaguyaFx = null; benFx = null; fieldShape = "square";
   tobari = null; tobariFx = null;
   deathArmed = null; deathShot = null; spearGuard = null; deathFx = [];
@@ -14039,8 +14058,7 @@ function drawStone(s, t){
     !((skillSelect.skillId === "rook" ||
        skillSelect.skillId === "bishop") && s.chess) &&
     !(skillSelect.skillId === "long3p" && skillSelect.stage === 1) &&
-    !(skillSelect.skillId === "wild" && skillSelect.stage === 1) &&
-    !(skillSelect.skillId === "yayakoma" && isChipiDancer(s));
+    !(skillSelect.skillId === "wild" && skillSelect.stage === 1);
   if ((phase === "aim" && myTurn() && s.color === turn && s.alive && !aiming &&
        !skillSelect && !(isArmed("burst", turn) && s.kaki) &&
        !(isArmed("gungnir", turn) && s.kaki) &&
@@ -18176,7 +18194,6 @@ function stepPhysics(dt){
       rope.active = false; return;
     }
     if (axis.kaki || partner.kaki) return; // fried: the rope no longer helps
-    if (isChipiDancer(partner)) return; // the dancer is never hauled
     if (axis.driving || partner.driving) return;
     if (isOdmStone(axis) || isOdmStone(partner)) return;
     if (deathShot && partner.id === deathShot.stoneId) return;
@@ -18198,7 +18215,19 @@ function stepPhysics(dt){
   solveChains(); // taut links share momentum before anyone moves
   stones.forEach(function(s){
     if (!s.alive && !s.falling) return;
-    if (isChipiDancer(s)){ syncChipiStone(); return; }
+    if (isChipiDancer(s) && !(s.airT > 0) && !isSkewered(s)){
+      /* the centre is the body: fold any outside hand (a chain
+         drag, a rope haul) into it, then let the sway write
+         the stone. A home-run flight or a spear ride falls
+         through and integrates — and falls — like any stone */
+      if (chipi.follow || chipiSpecialFlight(s))
+        syncChipiStone();
+      else {
+        chipiAbsorb();
+        if (chipi) syncChipiStone();
+      }
+      return;
+    }
     if (s.driving) return; // the car follows its route, set by updateDrive
     if (isOdmStone(s)) return; // the flight is set by updateOdm
     if (isSengiriDashing(s)) return; // vanished: updateSengiri moves it, no falling
@@ -18510,6 +18539,27 @@ function stepPhysics(dt){
   });
   collideGrassBlocks(); // 草ブロック: a wall standing on the grid
   tryKenbunDodge(); // 見聞色: slip sideways before the hit lands
+  /* Chipi Chapa: collisions judge the dancer by its centre
+     velocity, not the sway speed — a resting dancer bumped by
+     a charge takes the knockback, a dancer swaying into a
+     resting stone gives it none (the touch blow below is the
+     sway's own). Fold any aura / grass / dodge change into
+     the centre first, then write the centre velocity onto
+     the stone for the collision pass; chipiAbsorb at the end
+     of the step folds the result back and restores the sway */
+  if (chipi && !chipiSuspended() && !chipi.follow){
+    chipiAbsorb();
+    if (chipi && !chipi.follow){
+      var chipiStone = stoneById(chipi.stoneId);
+      if (chipiStone && chipiStone.alive &&
+          !chipiSpecialFlight(chipiStone)){
+        chipiStone.vx = chipi.flying ? chipi.vx : 0;
+        chipiStone.vy = chipi.flying ? chipi.vy : 0;
+        chipi.svx = chipiStone.vx;
+        chipi.svy = chipiStone.vy;
+      }
+    }
+  }
   // collisions
   for (var i = 0; i < stones.length; i++){
     var a = stones[i]; if (!a.alive) continue;
@@ -18595,19 +18645,6 @@ function stepPhysics(dt){
         delete hpPairs[pairKey]; // spear contact is not an HP contact
         var gOther = aSpear ? b : a;
         if (gOther.kaki) continue; // fried: the spear cannot touch it
-        if (isChipiDancer(gOther)){
-          /* the dancer blows the spear carrier away instead */
-          if (hpNewContact){
-            var gCarrier3 = spearStone();
-            if (gCarrier3){
-              var gnx2 = gOther === a ? -nx : nx;
-              var gny2 = gOther === a ? -ny : ny;
-              endSpear();
-              chipiBlow(gOther, gCarrier3, gnx2, gny2);
-            }
-          }
-          continue;
-        }
         var gnx = aSpear ? nx : -nx, gny = aSpear ? ny : -ny;
         var closing = -vn;
         if (gOther.driving) continue; // the car keeps its route; the spear passes
@@ -18689,52 +18726,37 @@ function stepPhysics(dt){
           updateStatus();
         }
       }
-      /* Chipi Chapa: bumping the dancer blows you away — ally or
-         enemy, fried stones excepted (they just bounce off the
-         immovable dancer), an ATフィールド refuses the blow, and
-         special flights keep their own rules. One blow per
-         contact episode, like an HP hit. */
+      /* Chipi Chapa: bumping the dancer blows you away — ally
+         or enemy, fried stones excepted, an ATフィールド or a
+         frontal ゴットハンド refuses the blow, and special
+         flights keep their own rules. The dancer still takes
+         the ordinary collision below: the knockback moves its
+         centre (chipiAbsorb folds it in), so a hard charge
+         blows the dancer away — and off the board — even as
+         the charger is blown back. One blow per contact
+         episode, like an HP hit; it lands after the impulse,
+         before カキフライ / combo / HP judge the contact, so
+         those stronger rules still overwrite it. */
       var aDancer = isChipiDancer(a), bDancer = isChipiDancer(b);
-      if ((aDancer || bDancer) && a.alive && b.alive){
+      var pendingChipiBlow = null, chipiBlowLanded = false;
+      if ((aDancer || bDancer) && a.alive && b.alive &&
+          hpNewContact){
         var dancer = aDancer ? a : b;
         var victim = aDancer ? b : a;
         var vnx = aDancer ? nx : -nx, vny = aDancer ? ny : -ny;
         var victimWall = !!(victim.atfield && !victim.kaki &&
                             victim.color !== dancer.color);
-        if (victimWall) triggerAtField(victim);
         var godBlocks = !victimWall && godHandActive(victim) &&
           victim.color !== dancer.color &&
           godHandBlocksDir(victim, dancer.color, -vnx, -vny);
-        if (godBlocks) godHandBlockFx(victim);
         if (!victim.kaki && !victimWall && !godBlocks &&
             !victim.driving && !(victim.airT > 0) &&
             !isOdmStone(victim) && !isRyokoStone(victim) &&
             !isSengiriDashing(victim) && !isRyuOrbiting(victim) &&
             !isSpearMember(victim) && !isLoveReturning(victim) &&
-            !(deathShot && deathShot.stoneId === victim.id)){
-          if (hpNewContact) chipiBlow(dancer, victim, vnx, vny);
-          else {
-            /* still pressed against the dancer: keep the victim
-               outside the sway without re-blowing it */
-            victim.x = dancer.x + vnx * (min + 1);
-            victim.y = dancer.y + vny * (min + 1);
-          }
-          continue;
-        }
-        if (victim.kaki || victimWall || godBlocks){
-          /* excepted stones are not blown: the sway just sets
-             them back outside itself, momentum spent */
-          victim.x = dancer.x + vnx * (min + 1);
-          victim.y = dancer.y + vny * (min + 1);
-          var vNorm = victim.vx * vnx + victim.vy * vny;
-          if (vNorm < 0){
-            victim.vx -= vNorm * vnx;
-            victim.vy -= vNorm * vny;
-          }
-          continue;
-        }
-        /* special flights keep their own rules below, with the
-           dancer as a wall (ima/imb zeroed) */
+            !(deathShot && deathShot.stoneId === victim.id))
+          pendingChipiBlow = {dancer:dancer, victim:victim,
+                              nx:vnx, ny:vny};
       }
       /* ATフィールド: a stone with the barrier up that gets struck
          deploys it once and does not move at all — no push, no
@@ -18811,7 +18833,6 @@ function stepPhysics(dt){
               !isOdmStone(pierceDef) && !isRyokoStone(pierceDef) &&
               !isSpearMember(pierceDef) &&
               !isLoveReturning(pierceDef) &&
-              !isChipiDancer(pierceDef) &&
               !(deathShot && deathShot.stoneId === pierceDef.id)){
             chainPierceStone(pierceAtk, pierceDef);
             /* 重ねがけ: every enemy the chain stone pierces
@@ -18875,10 +18896,10 @@ function stepPhysics(dt){
         if (busouA < 1) busouPop(a, b.color, Math.abs(vn));
         if (busouB < 1) busouPop(b, a.color, Math.abs(vn));
       }
-      var ima = (aWall || aGod || aSpear || abAWall || aLove ||
-                 isChipiDancer(a)) ? 0 : busouA / ma,
-          imb = (bWall || bGod || bSpear || abBWall || bLove ||
-                 isChipiDancer(b)) ? 0 : busouB / mb;
+      var ima = (aWall || aGod || aSpear || abAWall || aLove)
+                ? 0 : busouA / ma,
+          imb = (bWall || bGod || bSpear || abBWall || bLove)
+                ? 0 : busouB / mb;
       var overlap = min - d;
       if (ima + imb > 0){
         a.x -= nx * overlap * (ima / (ima + imb));
@@ -18964,6 +18985,15 @@ function stepPhysics(dt){
             else mahoragaRegisterAttack(def.color, def);
           }
         });
+        /* the sway's touch blow, after the ordinary impulse:
+           the charger flies back, the dancer keeps the
+           knockback it just took */
+        if (pendingChipiBlow){
+          chipiBlowLanded = chipiBlow(pendingChipiBlow.dancer,
+                    pendingChipiBlow.victim,
+                    pendingChipiBlow.nx, pendingChipiBlow.ny);
+          pendingChipiBlow = null;
+        }
         var hitMag = Math.min(1, Math.abs(vn) / 620);
         clack(Math.pow(hitMag, 0.75), Math.min(1, Math.abs(vn) / 900));
         /* カキフライ: an armed flick that strikes an enemy fries it.
@@ -19035,7 +19065,8 @@ function stepPhysics(dt){
            in loses nothing, and an ATフィールド block costs
            neither side. A combo trade is already blowing both
            stones off, so it never also stamps hearts. */
-        if (hpNewContact && !a.comboDoomed && !b.comboDoomed)
+        if (hpNewContact && !a.comboDoomed && !b.comboDoomed &&
+            !chipiBlowLanded)
           hpContact(a, b, aApproach, bApproach,
                     aWall || aGod, bWall || bGod);
         if (!a.alive) break; // vanished in the contact: no more pairs
@@ -19091,6 +19122,14 @@ function stepPhysics(dt){
           }catch(e){}
         }
       }
+      /* a sway touch with no closing velocity still blows the
+         touched stone away */
+      if (pendingChipiBlow && a.alive && b.alive){
+        chipiBlow(pendingChipiBlow.dancer,
+                  pendingChipiBlow.victim,
+                  pendingChipiBlow.nx, pendingChipiBlow.ny);
+        pendingChipiBlow = null;
+      }
     }
   }
   // mashi: oversized stones stick to their neighbours and drag them
@@ -19098,12 +19137,12 @@ function stepPhysics(dt){
   for (var mi = 0; mi < stones.length; mi++){
     var ma2 = stones[mi];
     if (!ma2.alive || ma2.kaki || ma2.driving || ma2.airT > 0 || isSpearMember(ma2) || isRyuOrbiting(ma2) || isOdmStone(ma2) ||
-        isLoveReturning(ma2) || isChipiDancer(ma2) ||
+        isLoveReturning(ma2) ||
         (deathShot && ma2.id === deathShot.stoneId)) continue;
     for (var mj = mi + 1; mj < stones.length; mj++){
       var mb2 = stones[mj];
       if (!mb2.alive || mb2.kaki || mb2.driving || mb2.airT > 0 || isSpearMember(mb2) || isRyuOrbiting(mb2) || isOdmStone(mb2) ||
-          isLoveReturning(mb2) || isChipiDancer(mb2) ||
+          isLoveReturning(mb2) ||
           (deathShot && mb2.id === deathShot.stoneId) ||
           mb2.color !== ma2.color) continue;
       var mashiStick = hasSkill(ma2.color, "mashi");
@@ -19142,6 +19181,11 @@ function stepPhysics(dt){
      zero stones, mid-slide included, one stone revives before
      the round can be lost */
   anzaiCheckRevives();
+  /* Chipi Chapa: whatever this step did to the dancer stone —
+     knockback, a bat launch, a chain drag — becomes centre
+     motion before the settle is judged */
+  chipiAbsorb();
+  chubukuProximityCheck(); // 誅伏賜死: 近づいただけでも有罪
 }
 function allStopped(){
   /* a 龍の舞 stone is still dancing until its loop ends and it
@@ -20201,6 +20245,7 @@ function simulLaunchBoth(){
 }
 function finishSimulLaunch(){
   if (!simul) return;
+  warResolving = false;
   haouClock = 0; movingT = 0;
   if (chipi && chipi.flying) landChipi();
   if (chipiSuspended()) parkChipi();
@@ -20245,8 +20290,8 @@ function finishSimulLaunch(){
         chubukuPenaltyAt.freeze[c] <= simul.count - 2)
       chubukuFreeze[c] = false;
     if (chubukuSeal[c] > 0 &&
-        chubukuPenaltyAt.seal[c] <= simul.count - 2)
-      chubukuSeal[c] = 0;
+        chubukuPenaltyAt.seal[c] <= simul.count - 3)
+      chubukuSeal[c] = 0; // two launches sealed
     if (chubukuLight[c] > 0 &&
         chubukuPenaltyAt.light[c] < simul.count - 1){
       chubukuLight[c]--;
@@ -20564,6 +20609,7 @@ function updateSimulBar(){
 }
 
 function onSettled(){
+  warResolving = false;
   if (phase === "over") return; // decided mid-slide
   /* 伏魔御厨子: the third finger was taken this turn, so the
      domain opens now — after the bat and the gum, before the
@@ -20681,6 +20727,7 @@ function buildStateMsg(extra){
                    cx:chipi.cx, cy:chipi.cy, amp:chipi.amp,
                    t:chipi.t, flying:!!chipi.flying,
                    follow:!!chipi.follow,
+                   canFall:!!chipi.canFall,
                    vx:chipi.vx || 0, vy:chipi.vy || 0} : null,
     /* 先輩's once-per-turn flags are public (the conversion
        itself is); 伸縮自在の愛's switch is secret and is never
@@ -23452,7 +23499,7 @@ function availableActiveSkills(color){
       return !kakiSealed[color] &&
              stones.some(function(s){
                return s.alive && s.color === other(color) &&
-                      !s.kaki && !isChipiDancer(s);
+                      !s.kaki;
              });
     if (id === "zenmensenso")
       /* 全面戦争: every stone charges at once, both sides pick a
@@ -24429,12 +24476,6 @@ function handleSkillTap(p){
       updateStatus();
       return;
     }
-    if (isChipiDancer(yBest)){
-      skillSelect.hint = "揺れてるコマはつつけないよ♪";
-      tick(1, 620);
-      updateStatus();
-      return;
-    }
     skillSelect.firstId = yBest.id;
     skillSelect.stage = 1;
     skillSelect.point = null;
@@ -24508,6 +24549,45 @@ function handleSkillTap(p){
        tap one, tap another, clap — then keep going or 決定.
        Tapping a clone poofs the decoy and counts as one swap. */
     var kClone = kageCloneAt(p, "black") || kageCloneAt(p, "white");
+    if (kClone && kClone.color === turn){
+      /* your own clone: the tap means the real stone, and the
+         clone never vanishes for your own skill */
+      var kOwnNear = 1e9;
+      stones.forEach(function(s){
+        if (!s.alive) return;
+        kOwnNear = Math.min(kOwnNear,
+                            Math.hypot(s.x - p.x, s.y - p.y));
+      });
+      if (kClone.dist > kOwnNear) kClone = null;
+      else if (!skillSelect.firstId){
+        skillSelect.firstId = kClone.real.id;
+        skillSelect.hint = "";
+        clack(0.85);
+        updateStatus();
+        return;
+      } else if (kClone.real.id === skillSelect.firstId){
+        skillSelect.firstId = null; // tap it again to choose over
+        skillSelect.hint = "";
+        tick(1, 900);
+        updateStatus();
+        return;
+      } else {
+        var kOwnFirst = stoneById(skillSelect.firstId);
+        if (!kOwnFirst || !kOwnFirst.alive || kOwnFirst.kaki){
+          skillSelect.firstId = null;
+          updateStatus();
+          return;
+        }
+        if (boogiekaiSwap(turn, kOwnFirst, kClone.real, true,
+                          {first:!(skillSelect.swaps || 0)})){
+          skillSelect.swaps = (skillSelect.swaps || 0) + 1;
+          skillSelect.firstId = null;
+          skillSelect.hint = "";
+          updateStatus();
+        }
+        return;
+      }
+    }
     if (kClone){
       var kNear = 1e9;
       stones.forEach(function(s){
@@ -24533,12 +24613,6 @@ function handleSkillTap(p){
     if (!kBest || kBd > grabRadius(kBest)) return;
     if (kBest.kaki){
       skillSelect.hint = "カキフライは選べないよ";
-      tick(1, 620);
-      updateStatus();
-      return;
-    }
-    if (isChipiDancer(kBest)){
-      skillSelect.hint = "揺れてるコマは選べないよ♪";
       tick(1, 620);
       updateStatus();
       return;
@@ -26368,7 +26442,7 @@ function collideGrassBlocks(){
   if (!grassBlocks.length) return;
   stones.forEach(function(s){
     if (!s.alive || s.falling || grassScriptedFlight(s)) return;
-    if (isChipiDancer(s)) return; // the sway is never blocked
+    if (isChipiDancer(s) && !chipi.flying) return; // standing sway
     var hit = grassCircleHit(s);
     if (!hit) return;
     s.x += hit.nx * (hit.pen + 0.5);
@@ -26402,7 +26476,7 @@ function resolveGrassOverlaps(){
   if (!grassBlocks.length) return;
   stones.forEach(function(s){
     if (!s.alive || s.falling || grassScriptedFlight(s)) return;
-    if (isChipiDancer(s)) return; // the sway is never blocked
+    if (isChipiDancer(s) && !chipi.flying) return; // standing sway
     var hit = grassCircleHit(s);
     if (hit){
       s.x += hit.nx * (hit.pen + 0.5);
@@ -26800,7 +26874,6 @@ function boogiekaiSwap(color, a, b, send, opts){
   } else if (turn !== color) return false;
   if (!a || !b || a === b) return false;
   if (!a.alive || !b.alive || a.kaki || b.kaki) return false;
-  if (isChipiDancer(a) || isChipiDancer(b)) return false;
   if (kakiSealed[color]) return false;
   var mahoSwap = (a.mahoraga && a.color !== color) ? a
     : (b.mahoraga && b.color !== color) ? b : null;
@@ -26965,7 +27038,7 @@ function activateYayakoma(color, target, ux, uy, send, spot){
   } else if (turn !== color) return false;
   if (!target || !target.alive) return false;
   if (target.color !== other(color)) return false;
-  if (target.kaki || isChipiDancer(target)) return false;
+  if (target.kaki) return false;
   if (kakiSealed[color]) return false;
   if (skillUsesLeft(color, "yayakoma") <= 0) return false;
   var len = Math.hypot(ux, uy);
@@ -27031,6 +27104,7 @@ function yayakomaPeck(){
 function finishYayakoma(){
   var fx = yayakomaFx;
   yayakomaFx = null;
+  if (chipi && chipi.flying) landChipi();
   stones.forEach(function(st){ st.vx = 0; st.vy = 0; });
   resolveGrassOverlaps();
   if (simulMode && simul){
@@ -27893,6 +27967,7 @@ function warLaunch(){
   var activator = war.activator, inSimul = war.simul;
   var angles = war.angles;
   war = null;
+  warResolving = true; // both sides charge: clones can be struck
   var bar = $("warBar"); if (bar) bar.hidden = true;
   phase = "moving";
   movingT = 0; haouClock = 0;
@@ -28243,6 +28318,7 @@ function activateHecate(color, stone, ux, uy, send, providedVictims){
   return true;
 }
 function finishHecateSettle(){
+  if (chipi && chipi.flying) landChipi();
   stones.forEach(function(s){ s.vx = 0; s.vy = 0; });
   var color = hecateSettleColor;
   hecateSettleColor = null;
@@ -28695,7 +28771,12 @@ function cpuSunkei(plan){
    group (grabbing any of the three) and all three move with
    exactly the same motion, and they stay after the attack.
    A clone struck by an enemy stone or skill vanishes in smoke;
-   the real one is knocked about as usual. Clones never knock
+   the real one is knocked about as usual. While the owner's
+   own attack is resolving — the real stone flicked, or the
+   owner's skill attack — clones never vanish, even sweeping
+   through an enemy stone or past the fall line; a clone spot
+   still off the board once the attack settles falls then.
+   Clones never knock
    anything, never count as stones, and fall away if their spot
    leaves the board or the real stone is lost. The owner alone
    sees a small 本 mark (never on a shared screen, never for
@@ -28919,12 +29000,34 @@ function kageCloneLineHit(x, y, ux, uy, len, halfW, byColor){
   });
   return hit;
 }
+/* is `color`'s own attack resolving right now? The flicker
+   (lastShooter) owns a shot resolution; skill animations that
+   do not spend the turn (ヤヤコマ, 不義遊戯, デメ, ベン,
+   かぐや様) still belong to the side to move. 同時発射 and
+   全面戦争 are both sides attacking at once, so neither
+   side's clones are sheltered there. */
+function kageOwnAttack(color){
+  if (warResolving) return false;
+  if (simulMode && simul && simul.state === "moving") return false;
+  if (phase === "aim" || phase === "menu" || phase === "draft" ||
+      phase === "over") return false;
+  if (lastShooter === color) return true;
+  if (!simulMode && turn === color &&
+      (phase === "yayakoma" || phase === "boogie" ||
+       phase === "deme" || phase === "ben" ||
+       phase === "kaguya"))
+    return true;
+  return false;
+}
 /* per-frame: clones fall with their spot, vanish with the real
    stone, and poof when an enemy stone runs into them. Enemy
    motion is read from frame-to-frame displacement, so scripted
    flights (the slash, the run, the car, the hammer) count as
-   hits too, while the group sweeping past a standing enemy —
-   the clone doing the moving — does not. */
+   hits too. While the owner's own attack resolves, clones
+   never poof — the group sweeping through an enemy stone, an
+   enemy stone knocked into a clone by the owner's own hit,
+   and a clone spot carried past the fall line all leave the
+   clone standing until the attack settles. */
 function updateKageClones(dt){
   var anyGroup = kageGroups.black || kageGroups.white;
   stones.forEach(function(s){
@@ -28948,13 +29051,15 @@ function updateKageClones(dt){
       clearKageGroup(color, true);
       return;
     }
+    var ownAttack = kageOwnAttack(color);
     g.clones.forEach(function(c, i){
       if (!c.alive) return;
       var pos = kageCloneSpot(real, c);
-      if (fieldOutside(pos.x, pos.y)){
+      if (fieldOutside(pos.x, pos.y) && !ownAttack){
         poofKageClone(color, i); // its spot left the board
         return;
       }
+      if (ownAttack) return; // own attack: clones never vanish
       var minD = (real.r || R);
       for (var oi = 0; oi < stones.length; oi++){
         var o = stones[oi];
@@ -29234,9 +29339,14 @@ function tickWind(){
 /* ================= 誅伏賜死 =================
    A pocket criminal trial: activating it opens court, the
    gavel falls, and the opponent is sentenced to one random
-   rule for their next turn. Obey it and nothing happens;
-   break it and one random penalty lands — skill seal, light
-   stones, a frozen turn, or a stone blasted off the board.
+   rule for their next turn. The court is unreasonable: merely
+   coming near an enemy stone breaks 当ててはいけない, hitting
+   any stone but the designated one breaks 指定コマ, a stone
+   left teetering at the rim breaks 落としてはいけない, the
+   soft flick must be very soft, and the centre circle is
+   small. Break it and a heavy penalty lands — a two-turn
+   skill seal, very light stones, a frozen turn, the safest
+   stone blasted off the board, or two of those at once.
    Activation does not end the turn. One sentence per side at
    a time; the rule and the penalty are shown to both. */
 var CHUBUKU_RULES = {
@@ -29250,13 +29360,19 @@ var CHUBUKU_RULES = {
 var CHUBUKU_RULE_IDS = ["nohit", "musthit", "nofall", "soft",
                         "center", "noskill"];
 var CHUBUKU_PENALTIES = {
-  seal:{text:"スキル封印1ターン"},
-  light:{text:"コマが軽くなった（2ターン）"},
+  seal:{text:"スキル封印2ターン"},
+  light:{text:"コマがとても軽くなった（3ターン）"},
   freeze:{text:"凍結！次の番は動けない"},
-  blast:{text:"コマが1つ場外へ飛んだ"}
+  blast:{text:"一番安全なコマが場外へ飛んだ"},
+  sealLight:{text:"スキル封印2ターン＋コマがとても軽くなった"},
+  freezeLight:{text:"凍結＋コマがとても軽くなった"},
+  blastSeal:{text:"コマが場外へ飛んでスキル封印2ターン"},
+  blastLight:{text:"コマが場外へ飛んでとても軽くなった"}
 };
-var CHUBUKU_SOFT_MAX = 600;   // flick speed limit for 強く弾くな
-var CHUBUKU_CENTER_R = 320;   // the centre circle to stop in
+var CHUBUKU_SOFT_MAX = 420;   // flick speed limit for 強く弾くな
+var CHUBUKU_CENTER_R = 190;   // the centre circle to stop in
+var CHUBUKU_NEAR = 52;        // 当ててはいけない: this close is a hit
+var CHUBUKU_RIM = 44;         // 落としてはいけない: rim-teetering counts
 var chubukuRules = {black:null, white:null}; // keyed by activator
 var chubukuSeal = {black:0, white:0};
 var chubukuSealActive = {black:false, white:false};
@@ -29278,7 +29394,21 @@ function chubukuUsesTotal(color){
 function chubukuSnapshot(rule){
   var target = other(rule.activator);
   rule.contact = false;
+  rule.wrongHit = false;
   rule.designatedHit = false;
+  /* pairs already standing close when the sentence begins are
+     not the sentenced side's doing — until they part and the
+     sentenced side brings them close again */
+  rule.closePairs = {};
+  stones.forEach(function(s){
+    if (!s.alive || s.color !== target) return;
+    stones.forEach(function(o){
+      if (!o.alive || o.color !== rule.activator) return;
+      var min = (s.r || R) + (o.r || R) + CHUBUKU_NEAR;
+      if (Math.hypot(s.x - o.x, s.y - o.y) < min)
+        rule.closePairs[s.id + "|" + o.id] = true;
+    });
+  });
   rule.acted = false;
   rule.shotSpeed = 0;
   rule.shotStoneId = null;
@@ -29363,7 +29493,7 @@ function activateChubukushishi(color, send, provided){
 /* physical contact between the sentenced side and the
    activator's stones, noted during the rule turn */
 function chubukuNoteContact(a, b, approach){
-  if (approach <= 40) return;
+  if (approach <= 5) return; // even a gentle touch is a hit
   ["black", "white"].forEach(function(activator){
     var rule = chubukuRules[activator];
     if (!rule || rule.stage !== "active") return;
@@ -29373,7 +29503,39 @@ function chubukuNoteContact(a, b, approach){
     else if (b.color === target && a.color === activator) hit = a;
     if (!hit) return;
     rule.contact = true;
-    if (hit.id === rule.targetStoneId) rule.designatedHit = true;
+    if (hit.id === rule.targetStoneId){
+      /* the designated stone must be struck properly, not
+         merely brushed */
+      if (approach > 40) rule.designatedHit = true;
+    } else if (rule.rule === "musthit")
+      rule.wrongHit = true; // 指定コマ以外に当てたら有罪
+  });
+}
+/* 当ててはいけない is judged by proximity, not just contact:
+   coming within CHUBUKU_NEAR of an enemy stone during the
+   sentenced turn is already a hit. Pairs that started close
+   are exempt until they have parted once. */
+function chubukuProximityCheck(){
+  ["black", "white"].forEach(function(activator){
+    var rule = chubukuRules[activator];
+    if (!rule || rule.stage !== "active" ||
+        rule.rule !== "nohit" || rule.contact) return;
+    var target = other(activator);
+    stones.forEach(function(s){
+      if (!s.alive || s.color !== target) return;
+      stones.forEach(function(o){
+        if (!o.alive || o.color !== activator) return;
+        var key = s.id + "|" + o.id;
+        var min = (s.r || R) + (o.r || R) + CHUBUKU_NEAR;
+        var d = Math.hypot(s.x - o.x, s.y - o.y);
+        if (d >= min + 24){
+          if (rule.closePairs) delete rule.closePairs[key];
+          return;
+        }
+        if (d < min && !(rule.closePairs && rule.closePairs[key]))
+          rule.contact = true;
+      });
+    });
   });
 }
 function chubukuNoteShot(stone, speed){
@@ -29389,11 +29551,14 @@ function chubukuObeyed(rule){
   var target = other(rule.activator);
   switch (rule.rule){
     case "nohit": return !rule.contact;
-    case "musthit": return !!rule.designatedHit;
+    case "musthit":
+      return !!rule.designatedHit && !rule.wrongHit;
     case "nofall":
       for (var id in rule.aliveIds){
         var s = stoneById(id);
         if (!s || !s.alive) return false;
+        /* left teetering at the rim is as good as dropped */
+        if (fieldEdgeDist(s.x, s.y) < CHUBUKU_RIM) return false;
       }
       return true;
     case "soft": return rule.shotSpeed <= CHUBUKU_SOFT_MAX;
@@ -29429,19 +29594,25 @@ function chubukuJudge(activator){
     updateStatus();
     return false;
   }
-  var pool = ["seal", "light", "freeze", "blast"];
+  var pool = ["seal", "light", "freeze", "blast",
+              "sealLight", "freezeLight",
+              "blastSeal", "blastLight", "blast"];
   var penalty = pool[Math.floor(Math.random() * pool.length)];
   var blast = null;
-  if (penalty === "blast"){
+  if (penalty.indexOf("blast") === 0){
     var cands = stones.filter(function(s){
       return s.alive && s.color === target && !s.driving &&
-             !(s.airT > 0) && !isChipiDancer(s);
+             !(s.airT > 0);
     });
     if (cands.length){
-      var victim = cands[Math.floor(Math.random() * cands.length)];
+      /* the court takes the safest stone, not a random one */
+      var victim = cands.reduce(function(best, s){
+        return fieldEdgeDist(s.x, s.y) >
+               fieldEdgeDist(best.x, best.y) ? s : best;
+      }, cands[0]);
       var n = fieldNormalAt(victim.x, victim.y);
-      blast = {stoneId:victim.id, vx:n.x * 1280, vy:n.y * 1280};
-    } else penalty = "seal";
+      blast = {stoneId:victim.id, vx:n.x * 1650, vy:n.y * 1650};
+    } else penalty = "sealLight";
   }
   chubukuApplyPenalty(target, penalty, blast);
   chubukuFx = {kind:"verdict", color:activator, rule:rule.rule,
@@ -29460,25 +29631,35 @@ function chubukuJudge(activator){
   return !!blast;
 }
 function chubukuApplyPenalty(target, penalty, blast){
-  if (simulMode && simul && chubukuPenaltyAt[penalty])
-    chubukuPenaltyAt[penalty][target] = simul.count;
-  if (penalty === "seal"){
-    chubukuSeal[target] = 1;
-    chubukuSealActive[target] = false;
-  } else if (penalty === "light"){
-    chubukuLight[target] = 2;
-    stones.forEach(function(s){
-      if (s.color === target) refreshStoneBody(s);
-    });
-  } else if (penalty === "freeze"){
-    chubukuFreeze[target] = true;
-  } else if (penalty === "blast" && blast){
-    var victim = stoneById(blast.stoneId);
-    if (victim && victim.alive){
-      victim.vx = blast.vx; victim.vy = blast.vy;
-      victim.batLaunch = null;
+  var parts = {
+    seal:["seal"], light:["light"], freeze:["freeze"],
+    blast:["blast"],
+    sealLight:["seal", "light"],
+    freezeLight:["freeze", "light"],
+    blastSeal:["blast", "seal"],
+    blastLight:["blast", "light"]
+  }[penalty] || [];
+  parts.forEach(function(part){
+    if (simulMode && simul && chubukuPenaltyAt[part])
+      chubukuPenaltyAt[part][target] = simul.count;
+    if (part === "seal"){
+      chubukuSeal[target] = 2; // two of the target's own turns
+      chubukuSealActive[target] = false;
+    } else if (part === "light"){
+      chubukuLight[target] = 3;
+      stones.forEach(function(s){
+        if (s.color === target) refreshStoneBody(s);
+      });
+    } else if (part === "freeze"){
+      chubukuFreeze[target] = true;
+    } else if (part === "blast" && blast){
+      var victim = stoneById(blast.stoneId);
+      if (victim && victim.alive){
+        victim.vx = blast.vx; victim.vy = blast.vy;
+        victim.batLaunch = null;
+      }
     }
-  }
+  });
 }
 /* a guest/spectator receiving the host's verdict */
 function chubukuRemoteVerdict(msg){
@@ -29504,7 +29685,7 @@ function chubukuRemoteVerdict(msg){
 function chubukuEndTurn(color){
   if (chubukuSealActive[color]){
     chubukuSealActive[color] = false;
-    chubukuSeal[color] = 0;
+    chubukuSeal[color] = Math.max(0, chubukuSeal[color] - 1);
   }
   if (chubukuLight[color] > 0){
     chubukuLight[color]--;
@@ -29543,11 +29724,12 @@ function applyChubukuState(raw){
           chubukuSnapshot(chubukuRules[c]);
       } else cur.stage = r.stage === "active" ? "active" : "pending";
     } else chubukuRules[c] = null;
-    if (raw.seal) chubukuSeal[c] = raw.seal[c] ? 1 : 0;
+    if (raw.seal)
+      chubukuSeal[c] = Math.max(0, Math.min(2, raw.seal[c] | 0));
     if (raw.freeze) chubukuFreeze[c] = !!raw.freeze[c];
     if (raw.light){
       var was = chubukuLight[c];
-      chubukuLight[c] = Math.max(0, Math.min(2, raw.light[c] | 0));
+      chubukuLight[c] = Math.max(0, Math.min(3, raw.light[c] | 0));
       if (!!was !== !!chubukuLight[c])
         stones.forEach(function(s){
           if (s.color === c) refreshStoneBody(s);
@@ -31586,7 +31768,6 @@ function riderStrike(){
   kageCloneAreaHit(fx.x, fx.y, RIDER_R, fx.color);
   stones.forEach(function(o){
     if (!o.alive || o.kaki || o.driving) return;
-    if (isChipiDancer(o)) return;
     var dx = o.x - fx.x, dy = o.y - fx.y;
     var d = Math.hypot(dx, dy);
     if (d > RIDER_R) return;
@@ -31635,6 +31816,7 @@ function updateRiderKick(dt){
       (allStopped() || movingT > 9)){
     var color = riderFx.color;
     riderFx = null;
+    if (chipi && chipi.flying) landChipi();
     stones.forEach(function(s){ s.vx = 0; s.vy = 0; });
     if (simulMode && simul){
       phase = "aim"; // back to aiming; this launch is spent
@@ -36232,7 +36414,13 @@ function drawSenpaiFx(t){
    then lasts the whole round, through every later turn of
    both sides, until the round is judged; any stone that bumps
    into it — ally or enemy, fried stones excepted — is blown
-   away, and the dancer itself is never blown and never falls.
+   away, but the dancer itself takes the hit like any other
+   stone: the knockback moves its dance centre, skill blows
+   and destruction land as usual, and a centre carried past
+   the fall line (or into a rift) drops the stone and ends
+   the dance. Where a blown centre stops is the new centre
+   of the sway. Only the dancer's own flick is held at the
+   fall line, as before.
    The dancer itself can be flicked like any other stone —
    even on the activation turn, even as the side's only stone:
    it flies still swaying, its dance centre travelling with
@@ -36290,7 +36478,9 @@ function parkChipi(){
                                    fieldEdgeDist(s.x, s.y) - 6));
   chipi.t = 0;
   chipi.flying = false; chipi.follow = false;
-  chipi.vx = 0; chipi.vy = 0;
+  chipi.vx = 0; chipi.vy = 0; chipi.canFall = false;
+  chipi.sx = s.x; chipi.sy = s.y;
+  chipi.svx = s.vx; chipi.svy = s.vy;
   return s;
 }
 function suspendChipi(){
@@ -36351,6 +36541,8 @@ function syncChipiStone(){
   if (chipi.follow){
     /* the special flight sets the stone; the centre rides along */
     chipi.cx = s.x; chipi.cy = s.y;
+    chipi.sx = s.x; chipi.sy = s.y;
+    chipi.svx = s.vx; chipi.svy = s.vy;
     return s;
   }
   var omega = Math.PI * 2 / CHIPI_PERIOD;
@@ -36360,7 +36552,175 @@ function syncChipiStone(){
   s.vx = (chipi.flying ? chipi.vx : 0) +
          amp * omega * Math.cos(omega * chipi.t);
   s.vy = chipi.flying ? chipi.vy : 0;
+  /* remember exactly what the sway model last wrote, so any
+     later divergence is an outside hand on the stone — a
+     knockback, a skill blow, a swap — for chipiAbsorb */
+  chipi.sx = s.x; chipi.sy = s.y;
+  chipi.svx = s.vx; chipi.svy = s.vy;
   return s;
+}
+function chipiSwaySpeed(){
+  if (!chipi) return 0;
+  var omega = Math.PI * 2 / CHIPI_PERIOD;
+  return Math.abs(chipiAmpEff() * omega *
+                  Math.cos(omega * chipi.t));
+}
+/* an outside hand moved or struck the dancer stone since the
+   sway model last wrote it: fold that change into the dance
+   centre. A velocity change is a blow — the centre takes it
+   and can now fall; a position change shifts the centre by
+   the same amount, and a long jump (a swap) re-homes the
+   centre on the stone. A scripted velocity zeroing (a swap
+   landing, a peck being set up) is not a blow. */
+function chipiAbsorb(){
+  if (!chipi || chipiSuspended() || chipi.follow) return;
+  var s = stoneById(chipi.stoneId);
+  if (!s || !s.alive || s.kaki || s.color !== chipi.color){
+    chipi = null;
+    return;
+  }
+  if (chipiSpecialFlight(s)) return; // the flight owns the stone
+  if (typeof chipi.sx !== "number") return; // not synced yet
+  var dx = s.x - chipi.sx, dy = s.y - chipi.sy;
+  var dvx = s.vx - chipi.svx, dvy = s.vy - chipi.svy;
+  if (!dx && !dy && !dvx && !dvy) return;
+  if (Math.hypot(dx, dy) > 300){
+    /* teleported (不義遊戯 and friends): the sway re-homes
+       where the stone now stands; only a spot already past
+       the fall line or over a rift can drop it from here */
+    chipi.cx = s.x; chipi.cy = s.y;
+    chipi.t = 0;
+    chipi.amp = chipiAmpFor(s);
+    chipi.flying = false; chipi.vx = 0; chipi.vy = 0;
+    chipi.canFall = fieldOutside(s.x, s.y) || !!riftAt(s.x, s.y);
+    syncChipiStone();
+    return;
+  }
+  chipi.cx += dx; chipi.cy += dy;
+  var scriptedStop = s.vx === 0 && s.vy === 0 && !chipi.flying;
+  if ((dvx || dvy) && !scriptedStop){
+    chipi.vx = (chipi.flying ? chipi.vx : 0) + dvx;
+    chipi.vy = (chipi.flying ? chipi.vy : 0) + dvy;
+    chipi.flying = true;
+    chipi.canFall = true; // blown: the fall line is live
+  }
+  if (fieldOutside(chipi.cx, chipi.cy) && !chipi.canFall &&
+      !chipi.flying){
+    /* shoved or swapped so the centre itself is past the
+       line while the stone stands there: re-home on it and
+       let the fall check judge the spot */
+    chipi.cx = s.x; chipi.cy = s.y;
+    chipi.t = 0;
+    chipi.amp = chipiAmpFor(s);
+    chipi.canFall = fieldOutside(s.x, s.y) || !!riftAt(s.x, s.y);
+  }
+  syncChipiStone();
+}
+/* the travelling centre reached the fall line (or a rift):
+   judge it exactly like an ordinary stone crossing — the
+   chain reflect, the rope catch, 土遁・土流壁, the gum hold,
+   the chain group fall and 100禁の術 all get their say, in
+   the ordinary order. Returns true when the crossing was
+   handled (saved or fallen); false leaves the caller to
+   hold an own-flick centre at the line as before. */
+function chipiCentreFall(s){
+  var outside = fieldOutside(chipi.cx, chipi.cy);
+  var inRift = !outside && rifts.length &&
+               riftAt(chipi.cx, chipi.cy) && !deathProtected(s) &&
+               !spearProtected(s) && !s.kakiShield &&
+               !isSkewered(s) && !s.goemonPush;
+  if (!outside && !inRift) return false;
+  if (outside && (spearProtected(s) || deathProtected(s) ||
+                  chessProtected(s)))
+    return false; // the guard holds it at the line
+  var chained = chainComponent(s).stones.length > 1;
+  /* the saves that judge the stone itself read its position
+     and velocity: hand them the centre, which is the body */
+  var keepX = s.x, keepY = s.y;
+  function adopt(){
+    chipi.cx = s.x; chipi.cy = s.y;
+    chipi.vx = s.vx; chipi.vy = s.vy;
+    chipi.flying = Math.hypot(s.vx, s.vy) >= 8;
+    if (!chipi.flying) landChipi(); else syncChipiStone();
+  }
+  if (outside){
+    s.x = chipi.cx; s.y = chipi.cy;
+    s.vx = chipi.vx; s.vy = chipi.vy;
+    if (tryChainReflect(s)){ adopt(); return true; }
+    s.x = keepX; s.y = keepY;
+  }
+  if (!chipi.canFall && !chained && !inRift)
+    return false; // own flick: held at the line, as before
+  if (!chained && !s.kaki){
+    var rope = null;
+    for (var rpi = 0; rpi < ropes.length; rpi++){
+      if (ropes[rpi].active && ropes[rpi].partnerId === s.id){
+        var axStone = stoneById(ropes[rpi].axisId);
+        if (axStone && axStone.alive && !axStone.kaki){
+          rope = ropes[rpi]; break;
+        }
+      }
+    }
+    if (rope){
+      s.batLaunch = null; // hauled back in: no home run
+      var anchor = stoneById(rope.axisId);
+      if (outside){
+        var rc = clampToField(chipi.cx, chipi.cy, 4);
+        chipi.cx = rc.x; chipi.cy = rc.y;
+      }
+      var rdx = anchor.x - chipi.cx, rdy = anchor.y - chipi.cy;
+      var rd = Math.hypot(rdx, rdy) || 1;
+      var haul = Math.max(400, Math.min(760,
+        Math.hypot(chipi.vx, chipi.vy) * 0.55 + 340));
+      chipi.vx = rdx / rd * haul; chipi.vy = rdy / rd * haul;
+      chipi.flying = true;
+      clack(0.9);
+      syncChipiStone();
+      updateStatus();
+      return true;
+    }
+  }
+  if (outside){
+    s.x = chipi.cx; s.y = chipi.cy;
+    s.vx = chipi.vx; s.vy = chipi.vy;
+    if (tryDotonWall(s) || tryLoveHold(s)){ adopt(); return true; }
+    s.x = keepX; s.y = keepY;
+  }
+  s.vx = chipi.vx; s.vy = chipi.vy;
+  if (chained && chainGroupFall(s)){
+    chipi = null; // the whole bunch went, dancer included
+    clack(0.5);
+    maybeHomeRun(s);
+    updateStatus();
+    return true;
+  }
+  if (tryKinSwap(s)){
+    /* traded places: the sway re-homes on the rescued spot,
+       still travelling with whatever speed it inherited */
+    chipi.cx = s.x; chipi.cy = s.y;
+    chipi.t = 0;
+    chipi.amp = chipiAmpFor(s);
+    chipi.vx = s.vx; chipi.vy = s.vy;
+    chipi.flying = Math.hypot(s.vx, s.vy) >= 8;
+    chipi.canFall = true;
+    if (!chipi.flying) landChipi(); else syncChipiStone();
+    return true;
+  }
+  /* it falls, and the dance ends with it */
+  removeFromSpear(s);
+  if (isRyuOrbiting(s)) ryuOrbit = null;
+  cancelLoveFor(s);
+  severChainsFor(s);
+  clearChainShotFor(s.id);
+  s.alive = false; s.falling = true; s.fallT = 0;
+  s.fallDur = 0.42; s.chainDrag = null;
+  s.vx = chipi.vx; s.vy = chipi.vy;
+  chipi = null;
+  clack(0.5);
+  maybeHomeRun(s); // a batted dancer is a home run like any stone
+  dragRopePartners(s); // an axis takes its tied stone down with it
+  updateStatus();
+  return true;
 }
 function startChipiFlight(stone, vx, vy){
   /* the dancer was flicked: its centre takes the flick velocity
@@ -36369,6 +36729,7 @@ function startChipiFlight(stone, vx, vy){
   if (!isChipiDancer(stone)) return false;
   chipi.flying = true;
   chipi.follow = chipiSpecialFlight(stone);
+  chipi.canFall = false; // its own flick is held at the line
   chipi.vx = vx; chipi.vy = vy;
   syncChipiStone();
   return true;
@@ -36393,7 +36754,7 @@ function landChipi(){
   if (chipiSuspended()){ parkChipi(); return; }
   var s = stoneById(chipi.stoneId);
   chipi.flying = false; chipi.follow = false;
-  chipi.vx = 0; chipi.vy = 0;
+  chipi.vx = 0; chipi.vy = 0; chipi.canFall = false;
   if (s){
     var c = clampToField(chipi.cx, chipi.cy, 6);
     chipi.cx = c.x; chipi.cy = c.y;
@@ -36418,7 +36779,8 @@ function activateChipi(color, stone, send, provided){
     : chipiAmpFor(stone);
   skillUses[color].chipi++;
   chipi = {color:color, stoneId:stone.id, cx:cx, cy:cy, amp:amp,
-           t:0, flying:false, follow:false, vx:0, vy:0};
+           t:0, flying:false, follow:false, vx:0, vy:0,
+           canFall:false, sx:null, sy:null, svx:0, svy:0};
   skillSelect = null;
   syncChipiStone();
   chipiFx.push({x:cx, y:cy, t0:performance.now(),
@@ -36461,8 +36823,29 @@ function updateChipi(dt, inPhysics){
     parkChipi();
     return;
   }
+  /* a blow, shove or swap since the last sync moves the
+     centre before anything else reads the dance */
+  chipiAbsorb();
+  if (!chipi) return;
+  s = stoneById(chipi.stoneId);
   chipi.t += dt;
+  if (chipiSpecialFlight(s)){
+    /* a scripted flight owns the stone and the centre rides
+       along; a home-run flight or a spear ride was imposed
+       by the opponent, so the fall line stays live for the
+       slide that follows it */
+    chipi.follow = true;
+    chipi.flying = true;
+    if (s.airT > 0 || isSkewered(s)) chipi.canFall = true;
+    syncChipiStone();
+    return;
+  }
   if (!chipi.flying){
+    /* standing sway; only a centre left past the fall line
+       by a swap is judged, and only inside the physics so
+       every terminal drops it on the same step */
+    if (inPhysics && chipi.canFall && chipiCentreFall(s)) return;
+    if (!chipi) return;
     syncChipiStone();
     return;
   }
@@ -36470,15 +36853,6 @@ function updateChipi(dt, inPhysics){
     /* frame time outside the physics phases: the centre never
        integrates on a variable dt (online determinism), it only
        follows a scripted flight such as the バースト charge */
-    if (chipiSpecialFlight(s)){
-      chipi.follow = true;
-      syncChipiStone();
-    }
-    return;
-  }
-  if (chipiSpecialFlight(s)){
-    chipi.follow = true;
-    syncChipiStone();
     return;
   }
   if (chipi.follow){
@@ -36490,8 +36864,13 @@ function updateChipi(dt, inPhysics){
     chipi.vx = s.vx; chipi.vy = s.vy;
     chipi.t = 0;
   }
-  /* the travelling centre: ordinary stone friction, and the
-     fall line stops it — the dancer never falls */
+  /* already past the line before this step's travel — a shove
+     or a landing put it there: judge the crossing first */
+  if (chipiCentreFall(s)) return;
+  if (!chipi) return;
+  /* the travelling centre: ordinary stone friction and wind.
+     A blown centre crosses the fall line and drops; only the
+     dancer's own flick (and a guarding skill) is held there */
   var spd = Math.hypot(chipi.vx, chipi.vy);
   if (spd > 0){
     var decel = FRICTION_DECEL * frictionMul(chipi.color, s) +
@@ -36499,9 +36878,20 @@ function updateChipi(dt, inPhysics){
     var nspd = Math.max(0, spd - decel * dt);
     chipi.vx *= nspd / spd;
     chipi.vy *= nspd / spd;
+    if (windState){
+      var windAcc = windAccelFor(Math.hypot(chipi.vx, chipi.vy));
+      if (windAcc > 0){
+        chipi.vx += windState.ux * windAcc * dt;
+        chipi.vy += windState.uy * windAcc * dt;
+      }
+    }
     chipi.cx += chipi.vx * dt;
     chipi.cy += chipi.vy * dt;
-    if (!fieldContains(chipi.cx, chipi.cy, 6)){
+    if (chipiCentreFall(s)) return;
+    if (!chipi) return;
+    if (!fieldContains(chipi.cx, chipi.cy, 6) &&
+        (!chipi.canFall || spearProtected(s) ||
+         deathProtected(s) || chessProtected(s))){
       var held = clampToField(chipi.cx, chipi.cy, 6);
       chipi.cx = held.x; chipi.cy = held.y;
       var n = fieldNormalAt(chipi.cx, chipi.cy);
@@ -36567,7 +36957,7 @@ function chipiBlow(dancer, victim, nx, ny){
      turn from ever settling (the CPU-freeze guard) */
   if (movingT > 9) return false;
   var enemy = victim.color !== dancer.color;
-  var blast = 820 + Math.abs(dancer.vx) * 0.28;
+  var blast = 820 + chipiSwaySpeed() * 0.28;
   if (enemy){
     blast = abekobeImpulse(victim, dancer.color, blast) *
             busouFactor(victim, dancer.color) *
@@ -36606,6 +36996,7 @@ function cleanChipi(raw){
           amp:Math.max(0, Math.min((s.r || R) * 3, num(raw.amp, 0))),
           t:Math.max(0, num(raw.t, 0)),
           flying:!!raw.flying, follow:!!raw.follow,
+          canFall:!!raw.canFall, sx:null, sy:null, svx:0, svy:0,
           vx:Math.max(-2600, Math.min(2600, num(raw.vx, 0))),
           vy:Math.max(-2600, Math.min(2600, num(raw.vy, 0)))};
 }
@@ -36741,7 +37132,7 @@ function nonomuraTrailDist(tr, x, y){
 }
 function nonomuraWetEligible(s){
   return !!(s && s.alive && !s.kaki && !s.driving &&
-            !(s.airT > 0) && !isChipiDancer(s) &&
+            !(s.airT > 0) &&
             !isOdmStone(s) && !isRyokoStone(s) &&
             !isSengiriDashing(s) && !isRyuOrbiting(s) &&
             !isSpearMember(s) && !isLoveReturning(s) &&
@@ -38150,6 +38541,7 @@ function captureUndoState(){
                    cx:chipi.cx, cy:chipi.cy, amp:chipi.amp,
                    t:chipi.t, flying:!!chipi.flying,
                    follow:!!chipi.follow,
+                   canFall:!!chipi.canFall,
                    vx:chipi.vx || 0, vy:chipi.vy || 0} : null,
     nonomuraTrails:undoDeep(nonomuraTrails),
     daiskeState:undoDeep(daiskeState),
@@ -39062,7 +39454,7 @@ function batBatterReady(s){
 }
 function batTargetOk(batter, o){
   return o.alive && o.color !== batter.color && !o.kaki && !o.driving &&
-    !o.kenbunGhost && !isChipiDancer(o) &&
+    !o.kenbunGhost &&
     !(o.airT > 0) && !isSpearMember(o) && !isRyuOrbiting(o) &&
     !(hammer && o.id === hammer.spinnerId);
 }
@@ -41210,8 +41602,7 @@ function cpuBoogie(plan){
    a mid-board nudge toward the edge is worth it late. */
 function cpuYayakomaPlan(){
   var foes = stones.filter(function(s){
-    return s.color === cpuFoe() && s.alive && !s.kaki &&
-           !isChipiDancer(s);
+    return s.color === cpuFoe() && s.alive && !s.kaki;
   });
   if (!foes.length) return null;
   var best = null;
@@ -41266,7 +41657,7 @@ function cpuYayakoma(plan){
    swaps, then flicks as normal. */
 function cpuBoogiekaiPlan(){
   var pool = stones.filter(function(s){
-    return s.alive && !s.kaki && !isChipiDancer(s);
+    return s.alive && !s.kaki;
   });
   if (pool.length < 2) return null;
   function worth(s){
@@ -42653,9 +43044,11 @@ function cpuShot(){
          the CPU also holds 先輩 and the stones merely trade. */
       if (!f.kaki && senpaiCanConvert(m)) score -= 950;
       else if (!m.kaki && senpaiCanConvert(f)) score += 1250;
-      /* Chipi Chapa: the dancer cannot be knocked away and
-         blows the shooter back, so never aim at it */
-      if (isChipiDancer(f)) score += 1600;
+      /* Chipi Chapa: the dancer can be knocked away now, but
+         it blows the shooter back — worth it near the edge,
+         a bad trade in the middle of the board */
+      if (isChipiDancer(f))
+        score += edgeDist < 320 ? -420 : 760;
       // jet recoil: prefer a shooter with nobody standing behind it
       if (!m.kaki && hasSkill(cpuSide, "jet")){
         var dl = Math.hypot(dx, dy) || 1;
@@ -43383,8 +43776,7 @@ function finishYayakomaDrag(e, fireIt){
        on the chosen stone it backs out to choosing again */
     var near = null, nd = 1e9;
     stones.forEach(function(s){
-      if (!s.alive || s.color === turn || s.kaki ||
-          isChipiDancer(s)) return;
+      if (!s.alive || s.color === turn || s.kaki) return;
       var d = Math.hypot(s.x - pt.x, s.y - pt.y);
       if (d < nd){ nd = d; near = s; }
     });
