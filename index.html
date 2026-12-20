@@ -2617,7 +2617,7 @@
 /* ================= constants ================= */
 /* バージョン表示（画面右下の隅）。更新のたびにここだけ上げる:
    ver.YYYY.MM.DD-その日の何回目か */
-var GAME_VERSION = "ver.2026.12.20-18";
+var GAME_VERSION = "ver.2026.12.20-20";
 document.getElementById("versionTag").textContent = GAME_VERSION;
 var BOARD_W = 1400, BOARD_H = 1400;  // square board, go-board proportions
 var EDGE = 40;             // playable edge (stone center beyond this falls)
@@ -5597,8 +5597,13 @@ function activateLong3p(color, stone, x, y, send){
   phase = "long3p";
   long3pSound(false);
   if (send && isOnline() && conn && conn.open)
+    /* shots carries the count from before this turn was spent
+       (countShotStone already ran above), matching the guard in
+       applyRemoteSkillAction — sending the spent count made the
+       opponent and every spectator drop the shot as stale and
+       wait forever on the shooter's turn */
     conn.send({type:"long3p", round:roundNum,
-               shots:shotsTaken[color], stoneId:stone.id, x:x, y:y});
+               shots:shotsTaken[color] - 1, stoneId:stone.id, x:x, y:y});
   updateStatus();
   return true;
 }
@@ -29585,8 +29590,13 @@ function activateHecate(color, stone, ux, uy, send, providedVictims){
   phase = "hecateSettle";
   movingT = 0;
   if (send && isOnline() && conn && conn.open)
+    /* shots carries the count from before this turn was spent
+       (countShotStone already ran above), matching the guard in
+       applyRemoteSkillAction — sending the spent count made the
+       opponent and every spectator drop the snipe as stale and
+       wait forever on the sniper's turn */
     conn.send({type:"hecate", round:roundNum,
-               shots:shotsTaken[color], stoneId:stone.id,
+               shots:shotsTaken[color] - 1, stoneId:stone.id,
                ux:ux, uy:uy,
                victims:victims.map(function(o){ return o.id; })});
   hecateSound();
