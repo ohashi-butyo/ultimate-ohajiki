@@ -2631,7 +2631,7 @@
 /* ================= constants ================= */
 /* バージョン表示（画面右下の隅）。更新のたびにここだけ上げる:
    ver.YYYY.MM.DD-その日の何回目か */
-var GAME_VERSION = "ver.2026.12.20-23";
+var GAME_VERSION = "ver.2026.12.20-24";
 document.getElementById("versionTag").textContent = GAME_VERSION;
 var BOARD_W = 1400, BOARD_H = 1400;  // square board, go-board proportions
 var EDGE = 40;             // playable edge (stone center beyond this falls)
@@ -3318,6 +3318,9 @@ var SKILLS = [
   {id:"isagi", name:"潔世一", rarity:"epic", weight:3.5,
    tag:"自分の番に発動｜1ラウンド1回",
    desc:"自分のコマをイサギにして、それに当たった味方を相手にダイレクトシュートする。"},
+  {id:"ponkotsu", name:"ポンコツの意地", rarity:"epic", weight:3.5,
+   tag:"常時",
+   desc:"今後いっさいコモンしか出なくなる。最初のターンのみ出現する可能性あり。"},
   {id:"tenhou", name:"天鳳", rarity:"legend", weight:0,
    tag:"選んだ瞬間",
    desc:"選んだ瞬間にそのラウンドを即勝利する。出現率0.001%　君はすごい。"}
@@ -4741,6 +4744,28 @@ function skillArt(id){
       '<path d="M101 49 V54 M112 56 L106 58 M108 69 L104 64 M94 69 L98 64 M90 56 L96 58" stroke="' + ink + '" stroke-width="1.8"/>' +
       arrow(114, 52, 124, 40, "#5ec2ff", 4) +
       burst(122, 30, 7, "#5ec2ff"),
+    /* ポンコツの意地: a scruffy little character with a bandage,
+       arms crossed, chin up and cheeks puffed, refusing to budge
+       while grander cards sparkle behind it */
+    ponkotsu:
+      '<rect x="4" y="4" width="124" height="84" rx="10" fill="#f3e8ff"/>' +
+      '<path d="M14 78 L34 30 L52 40 L40 82 Z" fill="#c4b5fd" stroke="' + ink + '" stroke-width="2.2" stroke-linejoin="round"/>' +
+      '<path d="M96 82 L88 38 L108 28 L120 76 Z" fill="#f9a8d4" stroke="' + ink + '" stroke-width="2.2" stroke-linejoin="round"/>' +
+      burst(22, 18, 6, "#a78bfa") + burst(112, 16, 6, "#f472b6") +
+      '<ellipse cx="66" cy="84" rx="30" ry="5" fill="rgba(90,60,120,.25)"/>' +
+      '<path d="M52 62 L48 82 M80 62 L84 82" stroke="#3b4a6b" stroke-width="8" stroke-linecap="round"/>' +
+      '<path d="M40 84 h16 M76 84 h16" stroke="#25304a" stroke-width="6" stroke-linecap="round"/>' +
+      '<path d="M46 40 Q66 32 86 40 L84 66 Q66 72 48 66 Z" fill="#7dd3e8" stroke="' + ink + '" stroke-width="2.6" stroke-linejoin="round"/>' +
+      '<path d="M48 52 L84 44 M84 52 L48 44" stroke="#f2c79b" stroke-width="8" stroke-linecap="round"/>' +
+      '<path d="M48 52 L84 44 M84 52 L48 44" stroke="' + ink + '" stroke-width="1.6" stroke-linecap="round" fill="none"/>' +
+      '<circle cx="66" cy="26" r="17" fill="#f7cfa8" stroke="' + ink + '" stroke-width="2.6"/>' +
+      '<path d="M50 22 Q52 6 66 8 Q82 6 82 24 L74 15 L68 21 L61 13 L55 20 Z" fill="#5b4636" stroke="' + ink + '" stroke-width="2" stroke-linejoin="round"/>' +
+      '<rect x="72" y="12" width="13" height="6" rx="3" transform="rotate(24 78 15)" fill="#fff7e8" stroke="' + ink + '" stroke-width="1.6"/>' +
+      '<path d="M54 25 L62 28 M78 25 L70 28" stroke="#25304a" stroke-width="2.6" stroke-linecap="round"/>' +
+      '<circle cx="59" cy="31" r="2" fill="#25304a"/><circle cx="73" cy="31" r="2" fill="#25304a"/>' +
+      '<ellipse cx="53" cy="36" rx="5" ry="4" fill="#f6b8c1"/><ellipse cx="79" cy="36" rx="5" ry="4" fill="#f6b8c1"/>' +
+      '<path d="M61 39 q5 -3 10 0" fill="none" stroke="#25304a" stroke-width="2.4" stroke-linecap="round"/>' +
+      '<path d="M92 30 q6 -8 12 -6 M96 40 q8 -4 13 0" fill="none" stroke="#e8483f" stroke-width="3" stroke-linecap="round"/>',
     /* 天鳳: a golden phoenix spreads its wings over the board and
        the round is decided before a single stone is flicked */
     tenhou:
@@ -4971,9 +4996,13 @@ var hungryFx = [];       // ハングリースペース place banner / catch pop
 var vacance = {black:null, white:null};
                          // バカンス: {stoneId, away} per colour — the
                          // island stands for the round once placed
-                         // and is real ground (vacanceGroundAt): any
-                         // stone can land and rest on it, and the
-                         // stone away on it keeps its collision body
+                         // and is real ground only for the stone
+                         // away on it — plus a guest that arrived
+                         // by 超長距離3Pシュート or over a
+                         // フロンティアスピリット road (vacanceGuest):
+                         // an ordinary flick cannot cross the sea
+                         // to it and falls at the edge instead.
+                         // The stone away keeps its collision body
                          // (collideVacanceStones) even though it does
                          // not count until it jets back to centre
 var VACANCE_RX = 138, VACANCE_RY = 94; // the sand ellipse: the footing
@@ -5120,9 +5149,44 @@ function skillUsesLeft(color, id){
     return Math.max(0, 3 - (skillUses[color][id] || 0));
   return !(skillUses[color][id] || 0) ? 1 : 0;
 }
+/* ポンコツの意地: from the round after it was picked, it becomes
+   the effect of one random other common skill for that round,
+   re-rolled every round. The roll is a hash of the round, the
+   score and both hands — state every terminal (CPU, online,
+   spectator, 同時発射) shares after the reveal — so all of them
+   morph it into the same common without a message. In the trial
+   it morphs at once, so the effect can be seen in one round. */
+var ponkotsuMorph = {black:null, white:null};
+function ponkotsuMorphFor(color){
+  if (!color || skills[color].indexOf("ponkotsu") < 0) return null;
+  if (roundNum < 2 && !trialSkill) return null;
+  var pool = SKILLS.filter(function(sk){
+    if (sk.rarity !== "common" || sk.id === "ponkotsu") return false;
+    if (simulMode && (sk.id === "hammer" || sk.id === "wild" ||
+                      sk.id === "rensei")) return false;
+    return true;
+  });
+  if (!pool.length) return null;
+  var key = ["ponkotsu", roundNum, color, score.black, score.white,
+             skills.black.join(","), skills.white.join(","),
+             simulMode ? "simul" : "normal"].join("|");
+  var h = 2166136261;
+  for (var i = 0; i < key.length; i++){
+    h ^= key.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  h ^= h >>> 13; h = Math.imul(h, 0x5bd1e995); h ^= h >>> 15;
+  return pool[(h >>> 0) % pool.length].id;
+}
+function updatePonkotsuMorph(){
+  ponkotsuMorph = {black:ponkotsuMorphFor("black"),
+                   white:ponkotsuMorphFor("white")};
+}
 function skillCount(color, id){
   return skills[color].filter(function(x){ return x === id; }).length +
-    (copiedSkill[color] === id ? 1 : 0);
+    (copiedSkill[color] === id ? 1 : 0) +
+    (ponkotsuMorph[color] === id &&
+     skills[color].indexOf("ponkotsu") >= 0 ? 1 : 0);
 }
 /* draft weight of one skill: normally common 10 / rare 6 /
    epic 3.5 / legend 1.75; 高レアリティモード mirrors it.
@@ -5136,11 +5200,18 @@ function draftWeight(skill){
 }
 function drawOffers(color){
   var owned = color ? skills[color] : [];
+  /* ポンコツの意地: it can only turn up in the first round's
+     draft, and once taken that side's offers are commons only
+     for the rest of the match — 高レアリティモード and the 天鳳
+     roll included. The opponent drafts as usual. */
+  var ponkotsuHeld = owned.indexOf("ponkotsu") >= 0;
   /* 天鳳 is rolled independently for every slot at 0.001%, whether or
      not it is already held; the other skills keep their weighted,
      no-duplicate draw from the skills not yet owned */
   var normal = SKILLS.filter(function(s){
     if (s.id === "tenhou") return false;
+    if (s.id === "ponkotsu" && roundNum !== 1) return false;
+    if (ponkotsuHeld && s.rarity !== "common") return false;
     /* 同時発射: shot-replacing skills do not appear */
     if (simulMode && (s.id === "hammer" || s.id === "wild" ||
                       s.id === "rensei")) return false;
@@ -5150,7 +5221,7 @@ function drawOffers(color){
   if (pool.length < 3) pool = normal.slice(); // everything owned: repeats stack further
   var out = [];
   while (out.length < 3){
-    if (Math.random() < TENHOU_CHANCE){
+    if (!ponkotsuHeld && Math.random() < TENHOU_CHANCE){
       out.push(SKILL_MAP.tenhou);
       continue;
     }
@@ -5166,7 +5237,9 @@ function drawOffers(color){
   return out;
 }
 function hasSkill(color, id){
-  return skills[color].indexOf(id) >= 0 || copiedSkill[color] === id;
+  return skills[color].indexOf(id) >= 0 || copiedSkill[color] === id ||
+    (ponkotsuMorph[color] === id &&
+     skills[color].indexOf("ponkotsu") >= 0);
 }
 /* 断捨離コンボ: holding 断捨離 together with ツルツル or
    100禁の術 turns the featherweight stones into suicide attackers. A
@@ -5616,7 +5689,8 @@ function activateLong3p(color, stone, x, y, send){
       stone.kaki || stone.asleep || isChipiDancer(stone)) return false;
   if (typeof x !== "number" || typeof y !== "number" ||
       !isFinite(x) || !isFinite(y)) return false;
-  if (!fieldContains(x, y, 12)) return false; // inside the field only
+  if (!fieldContains(x, y, 12) && !vacanceGroundAt(x, y))
+    return false; // the field, or a バカンス island's sand
   skillUses[color].long3p++;
   countShotStone(stone); // the shot is the whole turn
   skillSelect = null; aiming = null;
@@ -5680,6 +5754,7 @@ function landLong3p(){
   if (!stone){ phase = "aim"; updateStatus(); return; }
   stone.x = f.x1; stone.y = f.y1;
   stone.vx = 0; stone.vy = 0; stone.airT = 0; stone.airHgt = 0;
+  vacanceLanding(stone); // landed on the island: a guest there
   checkPromotion(stone); // landing in the zone promotes, as any arrival
   long3pFx.push({x:f.x1, y:f.y1, t0:performance.now()});
   if (long3pFx.length > 4) long3pFx.shift();
@@ -5693,8 +5768,8 @@ function landLong3p(){
   /* the shockwave: everyone nearby, ally and enemy alike, fried
      stones excepted — a couple of cells, no more */
   stones.forEach(function(s){
-    if (!s.alive || s === stone || s.kaki || s.driving ||
-        s.airT > 0) return;
+    if ((!s.alive && !s.onVacation) || s === stone || s.kaki ||
+        s.driving || s.airT > 0) return;
     var dx = s.x - f.x1, dy = s.y - f.y1;
     var d = Math.hypot(dx, dy);
     if (d > LONG3P_R) return;
@@ -5711,8 +5786,9 @@ function landLong3p(){
               (s.slowed && s.color !== f.color ? 0.5 : 1) *
               busouFactor(s, f.color);
     busouPop(s, f.color, imp);
-    hpHit(stone, s); // a heart cracks as on a direct hit
-    if (!s.alive) return; // vanished: no flight of its own
+    if (s.alive) hpHit(stone, s); // a heart cracks as on a direct hit
+    if (!s.alive && !s.onVacation) return;
+    s.vacanceReach = true; // shockwave flight can land on the island
     s.vx += ux * imp;
     s.vy += uy * imp;
     var sp = Math.hypot(s.vx, s.vy);
@@ -5889,13 +5965,14 @@ function tryKinSwap(s){
      way: not the driving car, not mid-home-run flight, not whirling
      in a 龍の舞, and not riding the グングニル shaft */
   var pool = stones.filter(function(o){
-    return o.alive && o.color !== s.color && !o.kaki && !o.mahoraga &&
+    return (o.alive || o.onVacation) && o.color !== s.color &&
+           !o.kaki && !o.mahoraga &&
            !o.driving &&
            !(o.airT > 0) && !isRyuOrbiting(o) && !isSpearMember(o) &&
            !isLoveReturning(o) &&
            !(deathShot && o.id === deathShot.stoneId) &&
            !riftAt(o.x, o.y) &&
-           fieldContains(o.x, o.y, 0);
+           (fieldContains(o.x, o.y, 0) || vacanceGroundAt(o.x, o.y));
   });
   if (!pool.length) return false; // nobody to trade with: no draw spent
   kinFalls[s.color]++;
@@ -5919,6 +5996,9 @@ function tryKinSwap(s){
   s.vx = target.vx; s.vy = target.vy; s.spin = target.spin || 0;
   target.x = sx; target.y = sy;
   target.vx = svx; target.vy = svy; target.spin = sSpin;
+  if (vacanceGroundAt(s.x, s.y)){
+    s.vacanceGuest = true; s.vacanceReach = false;
+  }
   kinSwapFx.push({x:s.x, y:s.y, x2:target.x, y2:target.y,
                   t0:performance.now()});
   if (kinSwapFx.length > 4) kinSwapFx.shift();
@@ -6234,6 +6314,7 @@ function gungnirWindSide(perp, stoneId, carrierId){
 /* blow one stone perpendicular away from the trajectory, once per
    spear flight however long it stays near the wake */
 function applyGungnirWind(o, perp, speed){
+  o.vacanceReach = true; // blown by the spear's gust: it can land on the island
   if (!spear || !o || !o.alive || o.kaki || o.driving) return false;
   if (spear.windApplied[o.id]) return false;
   spear.windApplied[o.id] = true;
@@ -6453,7 +6534,10 @@ function endSpear(){
   }
   if (carrier) spear.victims.forEach(function(id){
     var v = stoneById(id);
-    if (v && v.alive){ v.vx = carrier.vx; v.vy = carrier.vy; }
+    if (v && (v.alive || v.onVacation)){
+      v.vx = carrier.vx; v.vy = carrier.vy;
+      v.vacanceReach = true;
+    }
   });
   spear = null;
 }
@@ -6464,7 +6548,7 @@ function detachFromSpear(s){ // rescued / fallen stones leave the shaft
 }
 function skewerStone(o){
   var carrier = spearStone();
-  if (!carrier || !o || !o.alive || isSpearMember(o)) return false;
+  if (!carrier || !o || (!o.alive && !o.onVacation) || isSpearMember(o)) return false;
   if (spear.victims.length >= 1) return false; // one skewer only: the rest get wind
   /* added mass bleeds speed, like a perfectly inelastic hit, so
      each extra victim shortens the carry */
@@ -6497,7 +6581,8 @@ function skewerStone(o){
      nothing. A victim vanishing here simply leaves the shaft,
      and the carried victim crashing into an enemy after release
      cracks that enemy's heart on contact. */
-  if (o.color !== carrier.color) hpHit(carrier, o);
+  o.vacanceReach = true;
+  if (o.color !== carrier.color && o.alive) hpHit(carrier, o);
   spearFx.push({x:o.x, y:o.y, t0:performance.now(), text:"串刺し！", big:false});
   if (spearFx.length > 5) spearFx.shift();
   spearPierceSound();
@@ -7137,7 +7222,8 @@ function tryLoveHold(s){
 function loveReturnSpot(stone, shot){
   var ox = shot.x, oy = shot.y;
   function clear(x, y){
-    if (!fieldContains(x, y, 4)) return false;
+    if (!fieldContains(x, y, 4) && !vacanceGroundAt(x, y))
+      return false;
     return stones.every(function(o){
       if (o === stone || !o.alive) return true;
       var min = (stone.r || R) + (o.r || R) + 3;
@@ -7163,7 +7249,8 @@ function loveReturnSpot(stone, shot){
         if (d < min) overlap += min - d;
       });
       var score = overlap * 4 + rad;
-      if (fieldContains(x, y, 4) && score < bestScore){
+      if ((fieldContains(x, y, 4) || vacanceGroundAt(x, y)) &&
+          score < bestScore){
         bestScore = score; best = {x:x, y:y};
       }
     }
@@ -7208,6 +7295,7 @@ function startLoveReturn(){
      path takes its HP hit even if it was touching the attacker
      when everything stopped */
   hpPairs = {}; abekobePairs = {};
+  stone.vacanceReach = true; // the gum flight can cross the sea home
   loveReturn = {stoneId:stone.id, color:stone.color,
                 fromX:stone.x, fromY:stone.y,
                 toX:spot.x, toY:spot.y, t:0,
@@ -7243,8 +7331,12 @@ function loveReturnPosAt(t){
   }
   var wob = reducedMotion ? 0
     : Math.sin(p * Math.PI * 3) * (1 - p) * Math.min(16, dist * 0.03);
-  return clampToField(fx + ux * along - uy * wob,
-                      fy + uy * along + ux * wob, 2);
+  var px = fx + ux * along - uy * wob;
+  var py = fy + uy * along + ux * wob;
+  if (vacanceNearIsland(fx, fy) ||
+      vacanceNearIsland(loveReturn.toX, loveReturn.toY))
+    return {x:px, y:py}; // home is the island: cross the sea
+  return clampToField(px, py, 2);
 }
 /* one fixed physics step of the return. The gum drives the stone
    along its path with the path's real velocity and the ordinary
@@ -7666,6 +7758,7 @@ function launchOdm(color, stone, ux, uy, pull, opts){
     ? {stoneId:stone.id, color:color,
        uses:skillCount(color, "doton")}
     : null;
+  stone.vacanceReach = true; // the flight can cross the sea to the island
   odm = {stoneId:stone.id, color:color, ux:ux, uy:uy,
          speed:speed, decay:decay,
          endSpeed:ODM_END_SPEED,
@@ -7756,13 +7849,16 @@ function updateOdm(dt){
      whatever shape the field is (the crater rim reflects too) */
   var reflected = false;
   if (fieldOutside(stone.x, stone.y) &&
-      !vacanceGroundAt(stone.x, stone.y) &&
+      !groundAt(stone.x, stone.y, stone) &&
       !vacanceSeaCrossing(stone.x, stone.y,
                           odm.ux * odm.speed, odm.uy * odm.speed,
                           stone)){
-    /* by an island the flight turns on the island's edge,
-       never teleporting back to the frame */
-    var isl = vacanceNearIsland(stone.x, stone.y);
+    /* a guest already out by an island turns on the island's
+       edge, never teleporting back to the frame; an ordinary
+       flight reflects at the board's fall line and never
+       crosses the sea to the island */
+    var isl = (stone.vacanceGuest || stone.vacanceReach)
+      ? vacanceNearIsland(stone.x, stone.y) : null;
     var on = isl
       ? (function(){
           var gx = (stone.x - isl.x) / (VACANCE_RX * VACANCE_RX);
@@ -7797,8 +7893,10 @@ function updateOdm(dt){
       odm.ux /= gl2; odm.uy /= gl2;
       reflected = true;
     }
-    var gc = clampToField(stone.x, stone.y, 0);
-    stone.x = gc.x; stone.y = gc.y;
+    if (!vacanceNearIsland(stone.x, stone.y)){
+      var gc = clampToField(stone.x, stone.y, 0);
+      stone.x = gc.x; stone.y = gc.y;
+    }
   }
   if (reflected){
     odm.reflections++;
@@ -7848,7 +7946,8 @@ function updateOdm(dt){
       odm.speed = Math.max(odm.endSpeed, odm.speed * 0.94);
       stone.x = o.x + nx * (contactR + 3);
       stone.y = o.y + ny * (contactR + 3);
-      if (!vacanceNearIsland(stone.x, stone.y)){
+      if (!((stone.vacanceGuest || stone.vacanceReach) &&
+            vacanceNearIsland(stone.x, stone.y))){
         var ac2 = clampToField(stone.x, stone.y, 0);
         stone.x = ac2.x; stone.y = ac2.y;
       }
@@ -7884,6 +7983,7 @@ function updateOdm(dt){
       busouPop(o, stone.color, impulse);
       o.vx += odm.ux * impulse;
       o.vy += odm.uy * impulse;
+      o.vacanceReach = true; // slashed flying: it can land on the island
       var osp = Math.hypot(o.vx, o.vy);
       if (osp > 1320){ o.vx *= 1320 / osp; o.vy *= 1320 / osp; }
       o.batLaunch = null; // a slash is not a home run
@@ -7902,6 +8002,9 @@ function updateOdm(dt){
        by 土流壁 or the gum, or drop if it ends heading out */
     stone.vx = odm.ux * odm.endSpeed * 0.82;
     stone.vy = odm.uy * odm.endSpeed * 0.82;
+    if (vacanceGroundAt(stone.x, stone.y)){
+      stone.vacanceGuest = true; stone.vacanceReach = false;
+    }
     odm = null;
     updateStatus();
   }
@@ -8745,7 +8848,7 @@ function chainEscaping(s){
                 (2 * DRAG);
     return cStop > cExit + 18;
   }
-  if (fieldOutside(s.x, s.y) && !groundAt(s.x, s.y))
+  if (fieldOutside(s.x, s.y) && !groundAt(s.x, s.y, s))
     return true; // standing on pioneered land is not escaping
   var spd = Math.hypot(s.vx, s.vy);
   if (spd <= 70) return false;
@@ -10760,7 +10863,8 @@ function deathSound(hit){
 function deathTarget(stone, ux, uy){
   var best = null, bestScore = Infinity;
   stones.forEach(function(o){
-    if (!o.alive || o.color === stone.color || o.kaki || o.driving)
+    if ((!o.alive && !o.onVacation) ||
+        o.color === stone.color || o.kaki || o.driving)
       return;
     var dx = o.x - stone.x, dy = o.y - stone.y;
     var d = Math.hypot(dx, dy);
@@ -10784,7 +10888,7 @@ function deathSteer(x, y, vx, vy, target, dt, age){
   var dist = Math.hypot(dx, dy) || 1;
   var desX = dx / dist, desY = dy / dist;
   var edge = fieldEdgeDist(x, y);
-  if (edge < 210){
+  if (edge < 210 && fieldContains(target.x, target.y, 0)){
     var n = fieldNormalAt(x, y);
     var w = (210 - Math.max(-60, edge)) / 210 * 0.95;
     if (dist < 240) w *= dist / 240; // the prey stands at the edge: go get it
@@ -10814,7 +10918,7 @@ function deathGuidePoints(stone, ux, uy, speed, target){
     var st = deathSteer(x, y, vx, vy, target, dt, i * dt);
     vx = st.vx; vy = st.vy;
     x += vx * dt; y += vy * dt;
-    if (fieldOutside(x, y)){
+    if (fieldOutside(x, y) && fieldContains(target.x, target.y, 0)){
       var c = clampToField(x, y, 2);
       x = c.x; y = c.y;
       var n = fieldNormalAt(x, y);
@@ -11852,7 +11956,8 @@ function drawDeathOver(t){
       ctx.lineWidth = 7; ctx.lineCap = "round"; ctx.lineJoin = "round";
       ctx.stroke();
     }
-    if (!deathShot.hitDone && target && target.alive &&
+    if (!deathShot.hitDone && target &&
+        (target.alive || target.onVacation) &&
         !tobariHidden(target))
       drawDeathCrosshair(target, t, false);
   }
@@ -12248,6 +12353,8 @@ function makeStone(id, color, x, y, isChild){
           wetLevel:0, wetInside:null, // 野々村竜太郎: tear-soak level 0..5
           anzaiPower:false, // あきらめたら…: revived stone, flicks 30% harder
           onVacation:false, // バカンス: away on the island, off the board
+          vacanceGuest:false, // バカンス island guest: arrived by a reaching skill / bridge / swap, so the sand holds it
+          vacanceReach:false, // バカンス: this launch can cross the sea to the island (flying / high-speed skill)
           isagi:false, isagiCdStep:-9999, // 潔世一: this stone is イサギ / last shoot step
           carStyle:null, carAngle:0, driving:false,
           tile:null, // 白 / 發 / 中: look only, never a stat
@@ -16191,7 +16298,7 @@ function drawJetVictims(a, t){
     var blast = jetBlastSpeed(s, o, frac);
     var slide = blast * blast / (2 * FRICTION_DECEL * frictionMul(o.color, o));
     var ex = o.x - a.ux * slide, ey = o.y - a.uy * slide;
-    var falls = fieldOutside(ex, ey) && !groundAt(ex, ey);
+    var falls = fieldOutside(ex, ey) && !groundAt(ex, ey, o);
     var col = falls ? "rgba(217,53,44,.95)" : "rgba(242,140,40,.92)";
     var orad = o.r || R;
     // arrow: where the blast carries this ally
@@ -16921,7 +17028,7 @@ function drawAim(t){
       var comboReady = !orbitReady && power >= COMBO_PULL_MIN && o.color !== s.color &&
         comboActiveForStone(s) && !s.kakiPower && !o.atfield && !o.kaki;
       var falls = comboReady ||
-        (fieldOutside(ex, ey) && !groundAt(ex, ey));
+        (fieldOutside(ex, ey) && !groundAt(ex, ey, o));
       if (gungnirReady){
         // no bounce: the first skewerable stone rides the spear.
         // A stone that cannot be skewered gets wind instead, drawn
@@ -17147,7 +17254,7 @@ function drawAim(t){
       var slide = imp * imp / (2 * FRICTION_DECEL * frictionMul(o.color, o));
       var ex2 = o.x + wx * slide, ey2 = o.y + wy * slide;
       var windFalls = fieldOutside(ex2, ey2) &&
-                      !groundAt(ex2, ey2);
+                      !groundAt(ex2, ey2, o);
       var allyWind = o.color === s.color;
       ctx.beginPath(); ctx.arc(o.x, o.y, (o.r || R) + 11, 0, 6.29);
       ctx.strokeStyle = allyWind || windFalls
@@ -18578,7 +18685,8 @@ function updateDeathShot(dt){
   var stone = stoneById(deathShot.stoneId);
   if (!stone || !stone.alive || stone.kaki){ deathShot = null; return; }
   var target = stoneById(deathShot.targetId);
-  if (!target || !target.alive || target.kaki || target.driving){
+  if (!target || (!target.alive && !target.onVacation) ||
+      target.kaki || target.driving){
     /* the one locked target is gone before the hit could land:
        the hunt is spent — it never switches to another stone */
     deathShot.hitDone = true;
@@ -18617,6 +18725,16 @@ function updateDeathShot(dt){
 function stepPhysics(dt){
   if (phase === "over") return; // 先輩 froze the round mid-slide
   physicsStep++;
+  /* a バカンス guest back on the field (slid home, swapped or
+     teleported there) is an ordinary stone again: the island
+     footing never carries over to a fresh crossing attempt */
+  stones.forEach(function(s){
+    if (s.vacanceGuest && fieldContains(s.x, s.y, 0))
+      s.vacanceGuest = false;
+    if (s.vacanceReach && fieldContains(s.x, s.y, 0) &&
+        Math.hypot(s.vx, s.vy) < 8 && !(s.airT > 0))
+      s.vacanceReach = false;
+  });
   updateChipi(dt, true); // the dance clock and centre run with the physics
   /* グングニル: the spiral drill flies dead straight and its one
      skewered stone is locked to the shaft. The charge holds at
@@ -18638,7 +18756,7 @@ function stepPhysics(dt){
         spCarrier.vy = spear.uy * spAlong;
         spear.victims.slice().forEach(function(id){
           var v = stoneById(id), off = spear.offsets[id];
-          if (!v || !v.alive || !off){ removeFromSpear(v || {id:id}); return; }
+          if (!v || (!v.alive && !v.onVacation) || !off){ removeFromSpear(v || {id:id}); return; }
           var tgt = spear.targets && spear.targets[id];
           if (tgt){ // slide up the shaft toward the blade
             var tdx = tgt.dx - off.dx, tdy = tgt.dy - off.dy;
@@ -18658,7 +18776,7 @@ function stepPhysics(dt){
         var carrierAlong = (spCarrier.x - spear.x0) * spear.ux +
                            (spCarrier.y - spear.y0) * spear.uy;
         stones.forEach(function(o){
-          if (!o.alive || o.driving || o.id === spear.stoneId) return;
+          if ((!o.alive && !o.onVacation) || o.driving || o.id === spear.stoneId) return;
           if (isRyuOrbiting(o)) return; // mid-dance ghost: no gust
           if (spear.windApplied[o.id] || isSkewered(o) || o.kenbunGhost) return;
           var dx = o.x - spear.x0, dy = o.y - spear.y0;
@@ -18816,8 +18934,18 @@ function stepPhysics(dt){
       if (Math.abs(s.spin) < 0.02) s.spin = 0;
     }
     frontierLay(s); // フロンティアスピリット: the road grows under the pioneer
+    if (grassBridgeGroundAt(s.x, s.y)) s.vacanceReach = true;
+    /* a stone that reaches the island — over pioneered land, a
+       grass bridge, or on a reaching launch (hammer, war, isagi
+       shoot, bat flight, spear, hunter…) — is a guest there */
+    if (!s.vacanceGuest && vacanceGroundAt(s.x, s.y) &&
+        (s.vacanceReach || frontierGroundAt(s.x, s.y) ||
+         grassBridgeGroundAt(s.x, s.y))){
+      s.vacanceGuest = true;
+      s.vacanceReach = false;
+    }
     var outsideField = fieldOutside(s.x, s.y) &&
-                       !groundAt(s.x, s.y);
+                       !groundAt(s.x, s.y, s);
     /* 石川五右衛門: a centre inside the rift is in the hole, and
        the hole kills exactly like the fall line — except the
        死亡遊戯 stone (it does not fall this turn, hole or edge),
@@ -18827,21 +18955,20 @@ function stepPhysics(dt){
        under it (goemonPush, cleared when the slash phase ends;
        entering the hole after that kills as usual) */
     var inRift = !outsideField && rifts.length &&
-                 riftAt(s.x, s.y) && !groundAt(s.x, s.y) &&
+                 riftAt(s.x, s.y) && !groundAt(s.x, s.y, s) &&
                  !deathProtected(s) &&
                  !spearProtected(s) &&
                  !s.kakiShield && !isSkewered(s) && !s.goemonPush;
     if (outsideField || inRift){
-      /* バカンス: the island is real ground across the sea, so a
-         stone shot (or knocked) off the board straight at it —
-         or off the island straight back at the board — skims the
-         gap and lands instead of falling, as long as its slide
-         would carry it onto that ground. Too weak or off line,
-         it falls at the edge as usual. The spear carrier stops
-         at the line and the chain stone ricochets, as always. */
-      if (outsideField && !isRyuOrbiting(s) && !isSkewered(s) &&
-          !(spear && s.id === spear.stoneId) &&
-          !isChainStone(s) &&
+      /* バカンス: the island stands across the sea and an
+         ordinary stone cannot cross to it — shot or knocked
+         toward it, it falls at the edge into the sea. Only the
+         vacationer itself and a guest that arrived by 3P or
+         over a frontier road skim the gap, island-ward or back
+         to the board, as long as the slide would carry them
+         onto that ground. The spear carrier stops at the line
+         and the chain stone ricochets, as always. */
+      if (outsideField && !isChainStone(s) &&
           vacanceSeaCrossing(s.x, s.y, s.vx, s.vy, s))
         return;
       /* グングニル: the charging stone never falls this turn. It
@@ -19524,6 +19651,11 @@ function stepPhysics(dt){
            before the impulse, once per contact episode. */
         if (hpNewContact && a.alive && b.alive)
           tryIsagiContact(a, b, aApproach, bApproach);
+        /* a stone knocked flying by a reaching launch (hammer,
+           war, direct shoot, the wild car…) can itself land on
+           the island; an ordinary knockback cannot */
+        if (a.vacanceReach || a.driving) b.vacanceReach = true;
+        if (b.vacanceReach || b.driving) a.vacanceReach = true;
         var hitMag = Math.min(1, Math.abs(vn) / 620);
         clack(Math.pow(hitMag, 0.75), Math.min(1, Math.abs(vn) / 900));
         /* カキフライ: an armed flick that strikes an enemy fries it.
@@ -20385,6 +20517,14 @@ function fire(stone, vx, vy, fromRemote, opts){
     if (spearFx.length > 5) spearFx.shift();
     gungnirSound();
   }
+  /* バカンス island reach: flying / high-speed launches (hammer
+     release, 神千斬り, Ryoko, 死亡遊戯, グングニル, 龍の舞) and a
+     flick from a grass bridge can cross the sea and land on the
+     island; an ordinary flick cannot, however hard */
+  stone.vacanceReach = !!(opts.vacanceReach || sengiriFired ||
+    ryokoFired || deathFired || gungnirFired ||
+    isRyuOrbiting(stone) ||
+    grassBridgeGroundAt(stone.x, stone.y));
   /* バット: the stone that was shot swings its bat — right after
      it knocks an enemy back, or, if it never connects, once the
      shot has settled and before the turn passes */
@@ -21351,6 +21491,7 @@ function buildStateMsg(extra){
       wetLevel:s.wetLevel || 0,
       anzaiPower:!!s.anzaiPower,
       onVacation:!!s.onVacation,
+      vacanceGuest:!!s.vacanceGuest,
       busouStripped:!!s.busouStripped,
       child:!!s.child, copyChild:!!s.copyChild,
       batPower:s.batPower || 0,
@@ -21783,6 +21924,7 @@ function finishTurn(){
 
 function applyState(msg){
   clearTimeout(syncTimer);
+  updatePonkotsuMorph();
   if (typeof msg.highRarity === "boolean")
     highRarityMode = msg.highRarity;
   if (typeof msg.doubleSkill === "boolean")
@@ -21878,6 +22020,7 @@ function applyState(msg){
       s.ryokoRest = Math.max(0, Math.min(2, ms.ryokoRest | 0));
     s.anzaiPower = !!ms.anzaiPower;
     s.onVacation = !!ms.onVacation;
+    s.vacanceGuest = !!ms.vacanceGuest;
     s.busouStripped = !!ms.busouStripped;
     s.tile = (ms.tile === "haku" || ms.tile === "hatsu" ||
               ms.tile === "chun") ? ms.tile : null;
@@ -22360,6 +22503,8 @@ function startGame(newMode, color, firstTurn, opts){
             "perfectcopy", "tenhou"] : []}
     : {black:[], white:[]};            // rematch: skills keep stacking
   newlyPicked = {black:trialSkill ? [trialSkill] : [], white:[]};
+  if (trialSkill) updatePonkotsuMorph();
+  else ponkotsuMorph = {black:null, white:null};
   stopDraftSync();
   pendingRematch = null;
   Object.keys(pendingSkillPicks).forEach(function(r){
@@ -22679,6 +22824,7 @@ function applyOpponentSkill(skillId, round, quiet, pickIndex){
   return false; // stale pick from an earlier round
 }
 function beginDraft(){
+  ponkotsuMorph = {black:null, white:null}; // re-rolled at beginRound
   /* 狩りの祭典 lasts only the round it was picked in: before this
      round's offers are drawn it leaves both hands, so it can turn
      up in the offers again in a later round. Every terminal (and
@@ -23002,6 +23148,7 @@ function beginRound(){
   if (phase !== "draft") return;
   stopDraftSync();
   draft = null;
+  updatePonkotsuMorph(); // ポンコツの意地 becomes a common this round
   resetStones();
   turn = startTurn;
   $("draftOverlay").hidden = true;
@@ -23987,7 +24134,8 @@ function availableActiveSkills(color){
       return !kakiSealed[color] &&
              ownSelectable(color).length >= 1 &&
              stones.some(function(s){
-               return s.alive && s.color === other(color) && !s.kaki;
+               return (s.alive || s.onVacation) &&
+                      s.color === other(color) && !s.kaki;
              });
     if (id === "riderkick")
       /* a whiff is allowed, so the only gate is the seal */
@@ -24002,14 +24150,14 @@ function availableActiveSkills(color){
          (alive, not fried) stones anywhere on the board */
       return !kakiSealed[color] &&
              stones.filter(function(s){
-               return s.alive && !s.kaki;
+               return (s.alive || s.onVacation) && !s.kaki;
              }).length >= 2;
     if (id === "tobari")
       return !kakiSealed[color] && !tobari;
     if (id === "ben")
       return !kakiSealed[color] &&
              stones.filter(function(s){
-               return s.alive && !s.kaki;
+               return (s.alive || s.onVacation) && !s.kaki;
              }).length >= 2;
     if (id === "kaguya")
       /* reshape the whole field at random; while カキフライ has
@@ -24021,7 +24169,8 @@ function availableActiveSkills(color){
          vacuum will not start */
       return !kakiSealed[color] &&
              stones.some(function(s){
-               return s.alive && s.color === other(color) && !s.kaki;
+               return (s.alive || s.onVacation) &&
+                      s.color === other(color) && !s.kaki;
              });
     if (id === "chain")
       /* arm it and flick any ally: it speeds up and pierces.
@@ -24533,7 +24682,7 @@ function guidanceTextInner(){
       return who + "揺れて踊るコマをタップ（3個分の範囲で揺れる）";
     if (skillSelect.skillId === "long3p")
       return who + (skillSelect.stage
-        ? "着地する場所をタップ（盤の中だけ・着地で衝撃波）"
+        ? "着地する場所をタップ（盤の中かバカンスの島・着地で衝撃波）"
         : "飛ばすコマをタップ（残り" + skillUsesLeft(turn, "long3p") + "回）");
     if (skillSelect.skillId === "boogie")
       return who + (skillSelect.stage
@@ -25202,8 +25351,8 @@ function handleSkillTap(p){
   if (!skillSelect || phase !== "aim") return;
   if (skillSelect.skillId === "long3p" && skillSelect.stage){
     /* the landing spot: anywhere inside the field, never out */
-    if (!fieldContains(p.x, p.y, 12)){
-      skillSelect.hint = "盤の中を選んでね（盤外には着地できない）";
+    if (!fieldContains(p.x, p.y, 12) && !vacanceGroundAt(p.x, p.y)){
+      skillSelect.hint = "盤の中かバカンスの島を選んでね";
       tick(1, 620);
       updateStatus();
       return;
@@ -25263,7 +25412,7 @@ function handleSkillTap(p){
   if (skillSelect.skillId === "boogie"){
     var bBest = null, bBd = 1e9;
     stones.forEach(function(s){
-      if (!s.alive) return;
+      if (!s.alive && !s.onVacation) return;
       var d = Math.hypot(s.x - p.x, s.y - p.y);
       if (d < bBd){ bBd = d; bBest = s; }
     });
@@ -25308,7 +25457,8 @@ function handleSkillTap(p){
       return;
     }
     var bFirst = stoneById(skillSelect.firstId);
-    if (!bFirst || !bFirst.alive || bFirst.kaki){
+    if (!bFirst || (!bFirst.alive && !bFirst.onVacation) ||
+        bFirst.kaki){
       skillSelect = null; updateStatus(); return;
     }
     var bClone = kageCloneAt(p, other(turn));
@@ -25382,7 +25532,7 @@ function handleSkillTap(p){
     }
     var kBest = null, kBd = 1e9;
     stones.forEach(function(s){
-      if (!s.alive) return;
+      if (!s.alive && !s.onVacation) return;
       var d = Math.hypot(s.x - p.x, s.y - p.y);
       if (d < kBd){ kBd = d; kBest = s; }
     });
@@ -25408,7 +25558,8 @@ function handleSkillTap(p){
       return;
     }
     var kFirst = stoneById(skillSelect.firstId);
-    if (!kFirst || !kFirst.alive || kFirst.kaki){
+    if (!kFirst || (!kFirst.alive && !kFirst.onVacation) ||
+        kFirst.kaki){
       skillSelect.firstId = null;
       updateStatus();
       return;
@@ -25824,7 +25975,8 @@ function releaseHammer(remote){
                stack:armedStackFlags(spinner.color)});
   if (Math.hypot(vx, vy) > 1120) boom();
   fire(spinner, vx, vy, true,
-       {noRyu:true, loveOrigin:loveOrigin}); // already spun by the hammer
+       {noRyu:true, loveOrigin:loveOrigin,
+        vacanceReach:true}); // hammer throw: it flies to the island too
 }
 
 /* ---- 人体錬成 ----
@@ -26082,7 +26234,8 @@ function grantIsagi(color, stone, send){
 function isagiTargetFor(ally){
   var best = null, bestScore = 1e18;
   stones.forEach(function(foe){
-    if (!foe.alive || foe.color === ally.color || foe.kaki)
+    if ((!foe.alive && !foe.onVacation) ||
+        foe.color === ally.color || foe.kaki)
       return;
     var dx = foe.x - ally.x, dy = foe.y - ally.y;
     var dist = Math.hypot(dx, dy);
@@ -26142,6 +26295,7 @@ function tryIsagiShoot(ally, isagi, approach){
   ally.y = isagi.y + uy * clear;
   ally.vx = ux * speed;
   ally.vy = uy * speed;
+  ally.vacanceReach = true; // direct shoot: it can fly to the island
   ally.spin = (ally.spin || 0) + 3.2;
   ally.isagiCdStep = physicsStep;
   /* the pivot absorbs the pass and stays where he read it */
@@ -27197,20 +27351,33 @@ function segRectDist(x1, y1, x2, y2, r){
   return best;
 }
 /* why a cell cannot take the block, or null when it can */
+/* a bridge cell: off the field, but in the sea between the
+   board and a placed バカンス island — laid there, the block is
+   a stepping-stone platform a stone can slide across */
+function grassBridgeCellOk(col, row){
+  if (grassCellInsideField(col, row)) return false;
+  var c = grassCellCenter(col, row);
+  return ["black", "white"].some(function(color){
+    if (!vacance[color]) return false;
+    var spot = vacanceIslandSpot(color);
+    return Math.hypot(c.x - spot.x, c.y - spot.y) <= 640;
+  });
+}
 function grassCellProblem(col, row){
   if (typeof col !== "number" || typeof row !== "number" ||
       col !== Math.floor(col) || row !== Math.floor(row) ||
-      col < 0 || col > 11 || row < 0 || row > 11)
+      col < -5 || col > 16 || row < -5 || row > 16)
     return "盤外には置けないよ";
-  if (!grassCellInsideField(col, row))
-    return "フィールドの外には置けないよ";
+  if (!grassCellInsideField(col, row) &&
+      !grassBridgeCellOk(col, row))
+    return "フィールドの外には置けないよ（バカンスの島へは橋にできるよ）";
   var i, r = grassCellRect(col, row);
   for (i = 0; i < grassBlocks.length; i++)
     if (grassBlocks[i].col === col && grassBlocks[i].row === row)
       return "もうブロックがあるよ";
   for (i = 0; i < stones.length; i++){
     var st = stones[i];
-    if (st.alive &&
+    if ((st.alive || st.onVacation) &&
         pointRectDist(st.x, st.y, r) < (st.r || R) - 2)
       return "コマと重なってるよ";
   }
@@ -27227,8 +27394,8 @@ function grassCellProblem(col, row){
 }
 function grassCellOk(col, row){ return !grassCellProblem(col, row); }
 function grassAnyCell(){
-  for (var row = 0; row < 12; row++)
-    for (var col = 0; col < 12; col++)
+  for (var row = -5; row <= 16; row++)
+    for (var col = -5; col <= 16; col++)
       if (grassCellOk(col, row)) return true;
   return false;
 }
@@ -27238,7 +27405,7 @@ function cleanGrassBlock(raw){
   if (typeof col !== "number" || typeof row !== "number" ||
       !isFinite(col) || !isFinite(row)) return null;
   col = Math.floor(col); row = Math.floor(row);
-  if (col < 0 || col > 11 || row < 0 || row > 11) return null;
+  if (col < -5 || col > 16 || row < -5 || row > 16) return null;
   if (raw.owner !== "black" && raw.owner !== "white") return null;
   return {col:col, row:row, owner:raw.owner,
           seed:(typeof raw.seed === "number" && isFinite(raw.seed))
@@ -27296,7 +27463,8 @@ function activateGrass(color, cells, send, trusted){
          drift cannot make a block exist on one terminal only */
       var clean = cleanGrassBlock({col:col, row:row, owner:color,
                                    seed:raw.seed});
-      if (!clean || !grassCellInsideField(clean.col, clean.row))
+      if (!clean || (!grassCellInsideField(clean.col, clean.row) &&
+                     !grassBridgeCellOk(clean.col, clean.row)))
         return false;
       col = clean.col; row = clean.row;
       if (grassBlocks.some(function(b){
@@ -27424,8 +27592,8 @@ function drawGrassSelect(t){
   }
   if (placing){
     ctx.save();
-    for (var row = 0; row < 12; row++)
-      for (var col = 0; col < 12; col++){
+    for (var row = -5; row <= 16; row++)
+      for (var col = -5; col <= 16; col++){
         if (isPending(col, row) || !grassCellOk(col, row))
           continue;
         var r = grassCellRect(col, row);
@@ -27488,8 +27656,8 @@ function drawGrassSelect(t){
   }
   var problem = grassCellProblem(cell.col, cell.row);
   var rect = grassCellRect(
-    Math.max(0, Math.min(11, cell.col)),
-    Math.max(0, Math.min(11, cell.row)));
+    Math.max(-5, Math.min(16, cell.col)),
+    Math.max(-5, Math.min(16, cell.row)));
   var c = {x:rect.x + rect.w / 2, y:rect.y + rect.h / 2};
   ctx.save();
   if (problem){
@@ -27560,6 +27728,7 @@ function drawGrassFx(t){
 function grassCircleHit(s){
   var best = null, r = s.r || R;
   grassBlocks.forEach(function(b){
+    if (isGrassBridgeBlock(b)) return; // bridge top: footing, not a wall
     var rect = grassCellRect(b.col, b.row);
     var cx = Math.max(rect.x, Math.min(rect.x + rect.w, s.x));
     var cy = Math.max(rect.y, Math.min(rect.y + rect.h, s.y));
@@ -27647,6 +27816,7 @@ function resolveGrassOverlaps(){
 function grassRayHit(x, y, ux, uy, r, maxDist){
   var best = null;
   grassBlocks.forEach(function(b){
+    if (isGrassBridgeBlock(b)) return; // the guide slides over the bridge
     var rect = grassCellRect(b.col, b.row);
     var minX = rect.x - r, maxX = rect.x + rect.w + r;
     var minY = rect.y - r, maxY = rect.y + rect.h + r;
@@ -27683,7 +27853,8 @@ function pruneGrassBlocks(){
   if (!grassBlocks.length) return;
   var kept = [];
   grassBlocks.forEach(function(b){
-    if (grassCellInsideField(b.col, b.row)){ kept.push(b); return; }
+    if (grassCellInsideField(b.col, b.row) ||
+        grassBridgeCellOk(b.col, b.row)){ kept.push(b); return; }
     var c = grassCellCenter(b.col, b.row);
     grassFx.push({x:c.x, y:c.y, t0:performance.now(),
                   seed:b.seed, vanish:true});
@@ -27734,7 +27905,8 @@ function boogieTiming(){
 function activateBoogie(color, mine, foe, send, coords){
   if (phase !== "aim" || turn !== color || renseiState) return false;
   if (!mine || !foe || mine === foe) return false;
-  if (!mine.alive || !foe.alive) return false;
+  if ((!mine.alive && !mine.onVacation) ||
+      (!foe.alive && !foe.onVacation)) return false;
   if (mine.color !== color || foe.color !== other(color)) return false;
   if (mine.kaki || foe.kaki) return false;
   if (kakiSealed[color]) return false;
@@ -27749,7 +27921,7 @@ function activateBoogie(color, mine, foe, send, coords){
   cpuBoogiePreview = null;
   function spot(v, fallback){
     return (typeof v === "number" && isFinite(v))
-      ? Math.max(0, Math.min(BOARD_W, v)) : fallback;
+      ? Math.max(-520, Math.min(BOARD_W + 520, v)) : fallback;
   }
   coords = coords || {};
   boogieFx = {color:color, mineId:mine.id, foeId:foe.id,
@@ -27827,10 +27999,13 @@ function updateBoogie(dt){
   if (!boogieFx.swapped && boogieFx.t >= timing.clap){
     var mine = stoneById(boogieFx.mineId);
     var foe = stoneById(boogieFx.foeId);
-    if (mine && foe && mine.alive && foe.alive){
+    if (mine && foe &&
+        (mine.alive || mine.onVacation) &&
+        (foe.alive || foe.onVacation)){
       mine.x = boogieFx.x2; mine.y = boogieFx.y2;
       foe.x = boogieFx.x1; foe.y = boogieFx.y1;
       mine.vx = 0; mine.vy = 0; foe.vx = 0; foe.vy = 0;
+      vacanceLanding(mine); vacanceLanding(foe);
       checkPromotion(mine); checkPromotion(foe);
     }
     boogieFx.swapped = true;
@@ -28031,7 +28206,8 @@ function boogiekaiSwap(color, a, b, send, opts){
     if (simul.state !== "aim") return false;
   } else if (turn !== color) return false;
   if (!a || !b || a === b) return false;
-  if (!a.alive || !b.alive || a.kaki || b.kaki) return false;
+  if ((!a.alive && !a.onVacation) ||
+      (!b.alive && !b.onVacation) || a.kaki || b.kaki) return false;
   if (kakiSealed[color]) return false;
   var mahoSwap = (a.mahoraga && a.color !== color) ? a
     : (b.mahoraga && b.color !== color) ? b : null;
@@ -28047,12 +28223,13 @@ function boogiekaiSwap(color, a, b, send, opts){
   } else if (!(skillUses[color].boogiekai || 0)) return false;
   function spot(v, fallback){
     return (typeof v === "number" && isFinite(v))
-      ? Math.max(0, Math.min(BOARD_W, v)) : fallback;
+      ? Math.max(-520, Math.min(BOARD_W + 520, v)) : fallback;
   }
   var x1 = spot(opts.x1, a.x), y1 = spot(opts.y1, a.y);
   var x2 = spot(opts.x2, b.x), y2 = spot(opts.y2, b.y);
   a.x = x2; a.y = y2; b.x = x1; b.y = y1;
   a.vx = 0; a.vy = 0; b.vx = 0; b.vy = 0;
+  vacanceLanding(a); vacanceLanding(b);
   checkPromotion(a); checkPromotion(b);
   solveChains(); // links end exactly taut, never stretched
   resolveGrassOverlaps();
@@ -28528,7 +28705,7 @@ var ECLIPSE_R = GRID_STEP * 1.5; // ≈147: 半径1.5マス
 var ECLIPSE_HITS = 27;
 function eclipseTargets(color, x, y){
   return stones.filter(function(s){
-    return s.alive && s.color === other(color) &&
+    return (s.alive || s.onVacation) && s.color === other(color) &&
            Math.hypot(s.x - x, s.y - y) <= ECLIPSE_R;
   }).sort(function(a, b){ return a.id < b.id ? -1 : 1; });
 }
@@ -28578,13 +28755,14 @@ function activateEclipse(color, x, y, send, providedTargets){
   if (skillUsesLeft(color, "eclipse") <= 0) return false;
   if (typeof x !== "number" || typeof y !== "number" ||
       !isFinite(x) || !isFinite(y)) return false;
-  var pt = clampToField(x, y, 20);
+  var pt = clampSkillPoint(x, y, 20, 0.92);
   var targets;
   if (Array.isArray(providedTargets)){
     targets = providedTargets.map(function(id){
       return stoneById(id);
     }).filter(function(s){
-      return s && s.alive && s.color === other(color);
+      return s && (s.alive || s.onVacation) &&
+             s.color === other(color);
     });
   } else {
     targets = eclipseTargets(color, pt.x, pt.y);
@@ -28625,7 +28803,11 @@ function activateEclipse(color, x, y, send, providedTargets){
    Chains are severed, the gum lets go, and a tied rope axis
    still takes its partner down with it — the rope's price. */
 function eclipseDestroy(s){
-  if (!s || !s.alive) return;
+  if (!s || (!s.alive && !s.onVacation)) return;
+  if (s.onVacation){
+    if (vacance[s.color]) vacance[s.color].away = false;
+    s.onVacation = false; s.vacanceGuest = false;
+  }
   cancelLoveFor(s);
   severChainsFor(s);
   clearChainShotFor(s.id);
@@ -29145,6 +29327,7 @@ function warLaunch(){
     var vx = Math.cos(a) * WAR_SPEED;
     var vy = Math.sin(a) * WAR_SPEED;
     s.vx = vx; s.vy = vy;
+    s.vacanceReach = true; // 全面戦争: everyone flies, island included
     s.batPower = 0; s.batLaunch = null;
     setGodHandDir(s, vx, vy);
     if (isChipiDancer(s)) startChipiFlight(s, vx, vy);
@@ -30510,7 +30693,7 @@ function updateKageClones(dt){
     g.clones.forEach(function(c, i){
       if (!c.alive) return;
       var pos = kageCloneSpot(real, c);
-      if (fieldOutside(pos.x, pos.y) && !groundAt(pos.x, pos.y)){
+      if (fieldOutside(pos.x, pos.y) && !groundAt(pos.x, pos.y, real)){
         poofKageClone(color, i); // its spot left the board
         return;
       }
@@ -31603,10 +31786,73 @@ function frontierGroundAt(x, y){
   }
   return false;
 }
-/* standing ground off the field: pioneered road or a バカンス
-   island's sand — a centre on either does not fall */
-function groundAt(x, y){
-  return frontierGroundAt(x, y) || vacanceGroundAt(x, y);
+/* 草ブロック laid off the field toward a バカンス island is a
+   bridge platform, not a wall: its top is footing for anyone.
+   On-field blocks stay walls (grassCircleHit). */
+function isGrassBridgeBlock(b){
+  return !!b && !grassCellInsideField(b.col, b.row);
+}
+function grassBridgeGroundAt(x, y){
+  if (!grassBlocks.length) return false;
+  return grassBlocks.some(function(b){
+    if (!isGrassBridgeBlock(b)) return false;
+    var r = grassCellRect(b.col, b.row);
+    return x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
+  });
+}
+/* standing ground off the field for a given stone: pioneered
+   road and a grass bridge for anyone, a バカンス island's sand
+   only for the vacationer away on it, a guest that arrived
+   there by a reaching skill / bridge / swap / gather
+   (vacanceGuest), or a stone still flying there on one
+   (vacanceReach). An ordinary stone over the sand has no
+   footing and falls into the sea. */
+function groundAt(x, y, stone){
+  return frontierGroundAt(x, y) || grassBridgeGroundAt(x, y) ||
+    (!!stone && (stone.onVacation || stone.vacanceGuest ||
+                 stone.vacanceReach) &&
+     vacanceGroundAt(x, y));
+}
+/* clamp a chosen point onto an island's sand (scale shrinks the
+   ellipse so a cluster / landing fits), or onto the field */
+function clampToIsland(x, y, scale){
+  var isl = vacanceNearIsland(x, y);
+  if (!isl) return clampToField(x, y, 20);
+  var dx = (x - isl.x) / VACANCE_RX, dy = (y - isl.y) / VACANCE_RY;
+  var q = Math.hypot(dx, dy), lim = scale || 0.92;
+  if (q > lim){ dx *= lim / q; dy *= lim / q; }
+  return {x:isl.x + dx * VACANCE_RX, y:isl.y + dy * VACANCE_RY};
+}
+/* a chosen skill point: near an island it clamps onto the sand,
+   anywhere else onto the field — dragging out to the island
+   lands the point there instead of snapping back to the edge */
+function clampSkillPoint(x, y, margin, scale){
+  return vacanceNearIsland(x, y) && !fieldContains(x, y, 0)
+    ? clampToIsland(x, y, scale || 0.92)
+    : clampToField(x, y, margin || 0);
+}
+function clampGroundPoint(x, y, margin){
+  return vacanceGroundAt(x, y) ? clampToIsland(x, y, 0.92)
+                               : clampToField(x, y, margin || 0);
+}
+/* a stone teleported / gathered / swapped to rest: on the sand
+   it is a guest, back on the field an ordinary stone, and a
+   vacationer brought back onto the field ends its vacation */
+function vacanceLanding(s){
+  if (!s) return;
+  if (s.onVacation && fieldContains(s.x, s.y, 0)){
+    if (vacance[s.color]) vacance[s.color].away = false;
+    s.onVacation = false; s.vacanceGuest = false;
+    s.alive = true; s.falling = false; s.fallT = 0;
+    refreshStoneBody(s);
+    checkSangen();
+    return;
+  }
+  if (s.alive && vacanceGroundAt(s.x, s.y)){
+    s.vacanceGuest = true; s.vacanceReach = false;
+  } else if (s.alive && fieldContains(s.x, s.y, 0)){
+    s.vacanceGuest = false;
+  }
 }
 function frontierSound(laid){
   if (!soundOn) return;
@@ -31663,7 +31909,10 @@ function frontierLay(s){
     frontierShot.ux = s.vx / sp;
     frontierShot.uy = s.vy / sp;
   }
-  var out = (fieldOutside(s.x, s.y) && !vacanceGroundAt(s.x, s.y)) ||
+  /* the road keeps growing across a バカンス island's sand too:
+     pioneered land is the one road onto the island, and reaching
+     it that way makes the pioneer (and any follower) a guest */
+  var out = fieldOutside(s.x, s.y) ||
             (rifts.length && riftAt(s.x, s.y));
   if (!out){
     if (frontierShot.laid &&
@@ -31888,14 +32137,19 @@ function drawFrontierFx(t){
    frame in the blue surround like フロンティアスピリット land
    (black's to the left, white's to the right, the camera easing
    out to frame it whole), and one chosen ally goes there to
-   lounge under a parasol with a cocktail. The island is real
-   footing, not a picture: its sand (vacanceGroundAt) holds any
-   stone that lands on it, a stone shot straight at it skims the
-   sea gap and lands instead of falling (vacanceSeaCrossing —
-   and the same skim carries a stone off the island back onto
-   the board), and the vacationing stone itself keeps its
-   collision body (collideVacanceStones), so a visitor can bump
-   it around the island, knock it back onto the board (the
+   lounge under a parasol with a cocktail. The island is an
+   island: an ordinary stone shot or knocked toward it cannot
+   cross the sea and falls at the board's edge — the sand
+   (vacanceGroundAt) is footing only for the vacationer itself
+   and for a guest that arrives the two ways that can reach an
+   island, a 超長距離3Pシュート landing on it or a
+   フロンティアスピリット road pioneered out to it
+   (vacanceGuest; groundAt). The vacationer and a guest skim
+   the sea gap island-ward or back to the board
+   (vacanceSeaCrossing), and the vacationing stone keeps its
+   collision body (collideVacanceStones), so a guest — or any
+   stone that meets it near the board's edge — can bump it
+   around the island, knock it back onto the board (the
    vacation simply ends, a normal stone again) or knock it off
    the island into the sea, where the reserve is lost. While
    away it still does not count — alive=false, so aliveCount /
@@ -31921,10 +32175,11 @@ function vacanceIslandSpot(color){
   return color === "black" ? {x:-300, y:990}
                            : {x:BOARD_W + 300, y:BOARD_H - 990};
 }
-/* the island's sand is footing: a stone centre inside the ellipse
-   of a placed island stands on it and does not fall, whoever's
-   island it is and whether the vacationer is still away or the
-   island already stands empty */
+/* the island's sand, geometrically: a point inside the ellipse
+   of a placed island, whoever's island it is and whether the
+   vacationer is still away or the island already stands empty.
+   Whether that sand is footing for a given stone is groundAt's
+   call — the vacationer and guests only. */
 function vacanceGroundAt(x, y){
   if (phase === "menu" || phase === "draft") return false;
   return ["black", "white"].some(function(color){
@@ -31948,14 +32203,20 @@ function vacanceNearIsland(x, y){
   });
   return found;
 }
-/* skimming the sea between board and island: a stone off both
-   grounds whose slide runs straight at the island's sand (or,
-   leaving the island, straight back at the board) and would
-   carry it onto that ground does not fall in the gap. Judged
-   from position and velocity alone, so every terminal — CPU,
-   online, spectator, 同時発射 — skims or drops it together. */
+/* skimming the sea between board and island: only the
+   vacationer and a guest already island-side (3P / frontier
+   arrival) cross the gap — a slide running straight at the
+   island's sand, or straight back at the board, that would
+   carry them onto that ground does not fall in the gap. An
+   ordinary stone never skims: shot toward the island, it
+   falls at the edge. Judged from position, velocity and the
+   guest flag alone, so every terminal — CPU, online,
+   spectator, 同時発射 — skims or drops it together. */
 function vacanceSeaCrossing(x, y, vx, vy, stone){
   if (!vacance.black && !vacance.white) return false;
+  if (!stone || !(stone.onVacation || stone.vacanceGuest ||
+                  stone.vacanceReach))
+    return false;
   var spd = Math.hypot(vx, vy);
   if (!(spd > 60)) return false;
   var ux = vx / spd, uy = vy / spd;
@@ -32003,7 +32264,7 @@ function updateVacanceStone(s, dt){
     /* knocked all the way back onto the board: the vacation is
        over and it stands as a normal stone again */
     if (vacance[s.color]) vacance[s.color].away = false;
-    s.onVacation = false;
+    s.onVacation = false; s.vacanceGuest = false;
     s.alive = true; s.falling = false; s.fallT = 0;
     refreshStoneBody(s);
     clack(0.7);
@@ -32011,18 +32272,19 @@ function updateVacanceStone(s, dt){
     updateStatus();
     return;
   }
-  if (groundAt(s.x, s.y)) return; // still lounging on sand / road
+  if (groundAt(s.x, s.y, s)) return; // still lounging on sand / road
   if (vacanceSeaCrossing(s.x, s.y, s.vx, s.vy, s)) return;
   /* knocked off the island into the sea: the reserve is lost */
   if (vacance[s.color]) vacance[s.color].away = false;
-  s.onVacation = false;
+  s.onVacation = false; s.vacanceGuest = false;
   s.falling = true; s.fallT = 0; s.fallDur = 0.42;
   s.chainDrag = null;
   clack(0.5);
   updateStatus();
 }
-/* the vacationing stone is solid: any ordinary stone that reaches
-   the island bumps it with the normal impulse (an ATフィールド
+/* the vacationing stone is solid: a guest on the island (or any
+   stone that meets it near the board's edge) bumps it with the
+   normal impulse (an ATフィールド
    on either side still refuses, 武装色 / ノロノロ / あべこべ
    still soften or invert the blow), and it bumps back. Scripted
    flights keep their own rules, as with the clones: the slash
@@ -32034,15 +32296,44 @@ function collideVacanceStones(){
     if (!vac.onVacation || vac.alive || vac.falling) return;
     stones.forEach(function(o){
       if (o === vac || !o.alive || o.falling) return;
-      if (o.airT > 0 || o.driving || isOdmStone(o) ||
+      if (o.airT > 0 || isOdmStone(o) ||
           isSengiriDashing(o) || isRyokoStone(o) ||
-          isRyuOrbiting(o) || isSpearMember(o)) return;
-      if (phase !== "love" && deathShot &&
-          deathShot.stoneId === o.id) return; // the hunter passes by
+          isRyuOrbiting(o)) return;
       var dx = o.x - vac.x, dy = o.y - vac.y;
       var min = (vac.r || R) + (o.r || R);
       var d2 = dx * dx + dy * dy;
       if (d2 >= min * min || d2 === 0) return;
+      /* グングニル: the spear skewers the vacationer like any
+         stone and carries it; with a rider already aboard, the
+         wind blows it aside instead */
+      if (isSpearMember(o)){
+        var spCarrier2 = spearStone();
+        var closing2 = spCarrier2
+          ? -( (vac.vx - spCarrier2.vx) * dx +
+               (vac.vy - spCarrier2.vy) * dy ) / Math.sqrt(d2) : 0;
+        if (closing2 > 70 && !spear.victims.length && !vac.kaki){
+          skewerStone(vac);
+        } else if (spCarrier2){
+          var perp2 = (vac.x - spear.x0) * -spear.uy +
+                      (vac.y - spear.y0) * spear.ux;
+          applyGungnirWind(vac, perp2,
+            Math.hypot(spCarrier2.vx, spCarrier2.vy));
+        }
+        return;
+      }
+      /* 死亡遊戯: the hunter's one hit can be the vacationer */
+      if (phase !== "love" && deathShot &&
+          deathShot.stoneId === o.id){
+        if (deathShot.hitDone || deathShot.targetId !== vac.id)
+          return; // passes everyone else by
+        var dApproach2 = (o.vx * dx + o.vy * dy) / Math.sqrt(d2);
+        if (dApproach2 <= 0) return;
+        deathFx.push({x:vac.x, y:vac.y,
+                      t0:performance.now(), text:"命中！"});
+        if (deathFx.length > 4) deathFx.shift();
+        deathSound(true);
+        deathShot.hitDone = true;
+      }
       var d = Math.sqrt(d2), nx = dx / d, ny = dy / d;
       var rvx = o.vx - vac.vx, rvy = o.vy - vac.vy;
       var vn = rvx * nx + rvy * ny; // < 0: closing
@@ -32184,9 +32475,9 @@ function activateVacance(color, stone, send){
   skillUses[color].vacance++;
   skillSelect = null;
   var spot = vacanceIslandSpot(color);
-  /* a visitor may already be standing on the sand where the
-     island rises: the traveller lounges clear of it, the same
-     spot on every terminal */
+  /* a stone may already be standing on pioneered land where
+     the island rises: the traveller lounges clear of it, the
+     same spot on every terminal */
   var land = spot;
   var landOffsets = [[0, 0], [72, 0], [-72, 0], [0, 52], [0, -52],
                      [68, 42], [-68, -42], [68, -42], [-68, 42]];
@@ -32226,6 +32517,7 @@ function activateVacance(color, stone, send){
       hecateArmed.stoneId === stone.id)
     hecateArmed = null;
   stone.alive = false; stone.onVacation = true;
+  stone.vacanceGuest = false;
   stone.falling = false; stone.fallT = 0;
   stone.x = land.x; stone.y = land.y; stone.vx = 0; stone.vy = 0;
   stone.airT = 0; stone.carStyle = null; stone.driving = false;
@@ -32263,7 +32555,7 @@ function vacanceReturn(color){
   if (!stone || !stone.onVacation) return false;
   var spot = {x:stone.x, y:stone.y};
   v.away = false;
-  stone.onVacation = false;
+  stone.onVacation = false; stone.vacanceGuest = false;
   stone.alive = true; stone.falling = false; stone.fallT = 0;
   stone.x = BOARD_W / 2; stone.y = BOARD_H / 2;
   stone.vx = 0; stone.vy = 0; stone.airT = 0;
@@ -35271,7 +35563,7 @@ function activateRiderKick(color, x, y, send, riderIdx){
   if (skillUsesLeft(color, "riderkick") <= 0) return false;
   if (typeof x !== "number" || typeof y !== "number" ||
       !isFinite(x) || !isFinite(y)) return false;
-  var pt = clampToField(x, y, 20);
+  var pt = clampSkillPoint(x, y, 20, 0.92);
   var rider = (typeof riderIdx === "number" &&
                riderIdx >= 0 && riderIdx < HEISEI_RIDERS.length)
     ? riderIdx | 0
@@ -35299,7 +35591,7 @@ function riderStrike(){
   var fx = riderFx;
   kageCloneAreaHit(fx.x, fx.y, RIDER_R, fx.color);
   stones.forEach(function(o){
-    if (!o.alive || o.kaki || o.driving) return;
+    if ((!o.alive && !o.onVacation) || o.kaki || o.driving) return;
     var dx = o.x - fx.x, dy = o.y - fx.y;
     var d = Math.hypot(dx, dy);
     if (d > RIDER_R) return;
@@ -35316,8 +35608,9 @@ function riderStrike(){
                 (o.slowed && o.color !== fx.color ? 0.5 : 1) *
                 busouFactor(o, fx.color);
     busouPop(o, fx.color, power);
-    hpHit({color:fx.color}, o); // the shockwave is a hit
-    if (!o.alive) return; // vanished: no flight
+    if (o.alive) hpHit({color:fx.color}, o); // the shockwave is a hit
+    if (!o.alive && !o.onVacation) return;
+    o.vacanceReach = true; // shockwave flight can land on the island
     o.vx += ux * power;
     o.vy += uy * power;
     var osp = Math.hypot(o.vx, o.vy);
@@ -36784,7 +37077,7 @@ function activateFusion(color, a, b, send, provided){
   var py = (typeof provided.y === "number" && isFinite(provided.y))
     ? provided.y : (a.y + b.y) / 2;
   var fr = fusionRadiusFor(color, a.promoted || b.promoted, queen);
-  var clamped = clampToField(px, py, fr * 0.72);
+  var clamped = clampGroundPoint(px, py, fr * 0.72);
   px = clamped.x; py = clamped.y;
   /* never summon into a rift: slide toward the first material,
      which is standing somewhere safe, until the spot is clear */
@@ -36863,11 +37156,12 @@ function doFusionMerge(fx){
       if (d < 0.01){ dx = 1; dy = 0; d = 1; }
       a.x += dx / d * (min - d);
       a.y += dy / d * (min - d);
-      var cc = clampToField(a.x, a.y, (a.r || R) * 0.55);
+      var cc = clampGroundPoint(a.x, a.y, (a.r || R) * 0.55);
       a.x = cc.x; a.y = cc.y;
     });
     resolveGrassOverlaps();
   }
+  vacanceLanding(a); // fused on the island: the monster is a guest
   checkPromotion(a);
   updateStatus();
 }
@@ -38469,8 +38763,22 @@ function sengiriDashLen(s, ux, uy, spd){
   var edge = rayEdgeDist(s.x, s.y, ux, uy) - ((s.r || R) + 30);
   var pullStop = spd * spd /
     (2 * FRICTION_DECEL * frictionMul(s.color, s));
-  return Math.max(120, Math.min(edge,
+  var len = Math.max(120, Math.min(edge,
     Math.max(560, pullStop * 1.2)));
+  /* a hard dash aimed at a バカンス island crosses the sea and
+     lands on the sand: the cut reaches the island centre */
+  ["black", "white"].forEach(function(color){
+    if (!vacance[color]) return;
+    var spot = vacanceIslandSpot(color);
+    var dx = spot.x - s.x, dy = spot.y - s.y;
+    var along = dx * ux + dy * uy;
+    var perp = Math.abs(dx * -uy + dy * ux);
+    if (along > edge && perp < VACANCE_RY &&
+        pullStop * 1.2 > edge)
+      len = Math.max(len, Math.min(along,
+        Math.max(edge, pullStop * 1.2)));
+  });
+  return len;
 }
 function sengiriImpulse(perpAbs, mass){
   var closeness = Math.max(0, 1 - perpAbs / SENGIRI_HALF);
@@ -38488,7 +38796,7 @@ function startSengiriDash(stone, vx, vy){
     len -= 40;
   var victims = [];
   stones.forEach(function(o){
-    if (o === stone || !o.alive || o.kaki) return;
+    if (o === stone || (!o.alive && !o.onVacation) || o.kaki) return;
     if (o.driving || o.airT > 0) return;
     if (isOdmStone(o) || isRyokoStone(o) || isRyuOrbiting(o) ||
         isSpearMember(o) || isLoveReturning(o)) return;
@@ -38584,6 +38892,9 @@ function updateSengiri(dt){
     shooter.y = shot.y0 + shot.uy * shot.len;
     shooter.vx = 0; shooter.vy = 0;
     shooter.batLaunch = null;
+    if (vacanceGroundAt(shooter.x, shooter.y)){
+      shooter.vacanceGuest = true; shooter.vacanceReach = false;
+    }
     dustFx.push({x:shooter.x, y:shooter.y,
                  t0:performance.now(), r:20});
     if (dustFx.length > 40) dustFx.shift();
@@ -38597,7 +38908,9 @@ function updateSengiri(dt){
       var o = stoneById(v.id);
       var first = v.stage === 0;
       v.stage++;
-      if (!o || !o.alive || (o.kaki && !v.fried)) continue;
+      if (!o || (!o.alive && !o.onVacation) ||
+          (o.kaki && !v.fried)) continue;
+      o.vacanceReach = true; // cut flying: it can land on the island
       /* 重ねがけ: a stacked chain counts every enemy the
          cuts reach as pierced */
       if (first && shooter && o.color !== shooter.color)
@@ -39058,7 +39371,8 @@ function updateRyoko(dt){
       o.vy += (ryokoShot.uy * 0.72 + dy / d * 0.62) * imp;
       o.spin = (o.spin || 0) + 6;
       o.batLaunch = null;
-      if (!fryStone(s, o, true)) hpHit(s, o);
+      o.vacanceReach = true; // smashed flying: it can land on the island
+      if (!fryStone(s, o, true) && o.alive) hpHit(s, o);
       ryokoFx.push({x:o.x, y:o.y, t0:performance.now(),
                     text:"ドカン！", big:false});
       if (ryokoFx.length > 5) ryokoFx.shift();
@@ -39072,7 +39386,12 @@ function updateRyoko(dt){
       ryokoShot.speed < 620 || ryokoShot.age > 7){
     /* the speed is spent: it stops where it is — on the board,
        or on the island sand if the run ended out there */
-    if (!vacanceNearIsland(s.x, s.y)){
+    if (vacanceNearIsland(s.x, s.y) &&
+        !fieldContains(s.x, s.y, 0)){
+      var restI = clampToIsland(s.x, s.y, 0.9);
+      s.x = restI.x; s.y = restI.y;
+      s.vacanceGuest = true; s.vacanceReach = false;
+    } else if (!vacanceNearIsland(s.x, s.y)){
       var rest = clampToField(s.x, s.y, (s.r || R) * 0.6);
       s.x = rest.x; s.y = rest.y;
     }
@@ -40196,7 +40515,7 @@ function chipiAbsorb(){
    skill holds the centre at the line. */
 function chipiCentreFall(s){
   var outside = fieldOutside(chipi.cx, chipi.cy) &&
-                !groundAt(chipi.cx, chipi.cy);
+                !groundAt(chipi.cx, chipi.cy, s);
   var inRift = !outside && rifts.length &&
                riftAt(chipi.cx, chipi.cy) && !deathProtected(s) &&
                !spearProtected(s) && !s.kakiShield &&
@@ -40466,7 +40785,7 @@ function updateChipi(dt, inPhysics){
     if (chipiCentreFall(s)) return;
     if (!chipi) return;
     if (!fieldContains(chipi.cx, chipi.cy, 6) &&
-        !groundAt(chipi.cx, chipi.cy) &&
+        !groundAt(chipi.cx, chipi.cy, s) &&
         !vacanceSeaCrossing(chipi.cx, chipi.cy,
                             chipi.vx, chipi.vy, s) &&
         (spearProtected(s) || deathProtected(s) ||
@@ -40924,7 +41243,8 @@ function drawNonomuraFx(t){
    being chosen (online stream, local marker, CPU preview). */
 function demeTargets(color){
   return stones.filter(function(s){
-    if (!s.alive || s.color !== other(color) || s.kaki) return false;
+    if ((!s.alive && !s.onVacation) ||
+        s.color !== other(color) || s.kaki) return false;
     /* adapted to the vacuum: Mahoraga is not gathered again */
     if (s.mahoraga && mahoragaSeen(s.color, "deme") >= 1)
       return false;
@@ -40933,8 +41253,9 @@ function demeTargets(color){
 }
 function demeClampPoint(x, y){
   /* cluster radius + stone radius + fall-line margin, on
-     whatever shape the field currently is */
-  return clampToField(x, y, 160);
+     whatever shape the field currently is — or the middle of
+     a バカンス island, shrunk so the cluster fits the sand */
+  return clampSkillPoint(x, y, 160, 0.42);
 }
 function demeFinals(color, x, y, provided){
   var targets = demeTargets(color);
@@ -40943,7 +41264,7 @@ function demeFinals(color, x, y, provided){
     provided.slice(0, 8).forEach(function(f){
       if (!f || typeof f.x !== "number" || typeof f.y !== "number" ||
           !isFinite(f.x) || !isFinite(f.y)) return;
-      finals[f.id] = clampToField(f.x, f.y, 10);
+      finals[f.id] = clampGroundPoint(f.x, f.y, 10);
     });
     if (targets.every(function(s){ return finals[s.id]; }))
       return finals;
@@ -40978,11 +41299,13 @@ function demeFinals(color, x, y, provided){
      centre stays on the board — so the first physics step after
      the suction has nothing to blow apart */
   var others = stones.filter(function(s){
-    return s.alive && targets.indexOf(s) < 0;
+    return (s.alive || s.onVacation) && targets.indexOf(s) < 0;
   });
   for (var iter = 0; iter < 28; iter++){
     placed.forEach(function(pl){
-      var pc = clampToField(pl.x, pl.y, 10);
+      var pc = vacanceGroundAt(x, y)
+        ? clampToIsland(pl.x, pl.y, 0.85)
+        : clampToField(pl.x, pl.y, 10);
       pl.x = pc.x; pl.y = pc.y;
     });
     for (var a3 = 0; a3 < placed.length; a3++)
@@ -41010,7 +41333,7 @@ function demeFinals(color, x, y, provided){
     });
   }
   placed.forEach(function(pl){
-    finals[pl.s.id] = clampToField(pl.x, pl.y, 10);
+    finals[pl.s.id] = clampGroundPoint(pl.x, pl.y, 10);
   });
   return finals;
 }
@@ -41130,7 +41453,7 @@ function updateDeme(dt){
   var suckStart = 0.16, suckEnd = demeFx.dur - 0.16;
   demeFx.targets.forEach(function(tg, i){
     var s = stoneById(tg.id);
-    if (!s || !s.alive) return;
+    if (!s || (!s.alive && !s.onVacation)) return;
     var q = Math.max(0, Math.min(1,
       (demeFx.t - suckStart - tg.delay) /
       Math.max(0.1, suckEnd - suckStart - tg.delay)));
@@ -41150,8 +41473,9 @@ function updateDeme(dt){
   if (demeFx.t >= demeFx.dur){
     demeFx.targets.forEach(function(tg){
       var s = stoneById(tg.id);
-      if (!s || !s.alive) return;
+      if (!s || (!s.alive && !s.onVacation)) return;
       s.x = tg.toX; s.y = tg.toY; s.vx = 0; s.vy = 0;
+      vacanceLanding(s); // gathered onto the island: guests there
       checkPromotion(s); // gathered into the zone: it flips
     });
     demeFx = null;
@@ -41430,7 +41754,7 @@ function activateKaguya(color, send, shapeOpt){
      ground itself is gone. Chains and rope prices still apply. */
   stones.filter(function(st){
     return st.alive && fieldOutside(st.x, st.y) &&
-           !groundAt(st.x, st.y); // pioneered land / island holds
+           !groundAt(st.x, st.y, st); // pioneered land / island holds
   }).forEach(function(st){
     if (!st.alive) return; // already dragged down with a bunch
     var n = fieldNormalAt(st.x, st.y);
@@ -41595,7 +41919,7 @@ function benSound(){ // one shamisen pluck: snap, twang, decay
 }
 function benTargets(){
   return stones.filter(function(st){
-    return st.alive && !st.kaki;
+    return (st.alive || st.onVacation) && !st.kaki;
   }).sort(function(a, b){ return a.id < b.id ? -1 : 1; });
 }
 function activateBen(color, send, provided){
@@ -41613,7 +41937,7 @@ function activateBen(color, send, provided){
     provided.slice(0, 14).forEach(function(f){
       if (!f || typeof f.x !== "number" || typeof f.y !== "number" ||
           !isFinite(f.x) || !isFinite(f.y)) return;
-      finals[f.id] = clampToField(f.x, f.y, 0);
+      finals[f.id] = clampGroundPoint(f.x, f.y, 0);
     });
     if (!targets.every(function(st){ return finals[st.id]; }))
       finals = {};
@@ -41680,7 +42004,7 @@ function updateBen(dt){
   var pluck = benFx.dur * 0.34; // shamisen first, then everyone moves
   benFx.moves.forEach(function(mv, i){
     var st = stoneById(mv.id);
-    if (!st || !st.alive) return;
+    if (!st || (!st.alive && !st.onVacation)) return;
     var q = Math.max(0, Math.min(1,
       (benFx.t - pluck) / Math.max(0.1, benFx.dur - pluck - 0.12)));
     var e = q * q * (3 - 2 * q);
@@ -41698,8 +42022,9 @@ function updateBen(dt){
   if (benFx.t >= benFx.dur){
     benFx.moves.forEach(function(mv){
       var st = stoneById(mv.id);
-      if (!st || !st.alive) return;
+      if (!st || (!st.alive && !st.onVacation)) return;
       st.x = mv.toX; st.y = mv.toY; st.vx = 0; st.vy = 0;
+      vacanceLanding(st); // shuffled onto the island: a guest
       checkPromotion(st);
     });
     benFx = null;
@@ -42059,6 +42384,7 @@ function captureUndoState(){
               wetLevel:s.wetLevel || 0,
               anzaiPower:!!s.anzaiPower,
               onVacation:!!s.onVacation,
+      vacanceGuest:!!s.vacanceGuest,
               busouStripped:!!s.busouStripped,
               child:!!s.child, copyChild:!!s.copyChild,
               tile:(s.tile === "haku" || s.tile === "hatsu" ||
@@ -42233,6 +42559,7 @@ function cleanUndoSnap(raw){
                                           ms.wetLevel | 0)),
             anzaiPower:!!ms.anzaiPower,
             onVacation:!!ms.onVacation,
+            vacanceGuest:!!ms.vacanceGuest,
             busouStripped:!!ms.busouStripped,
             child:!!ms.child, copyChild:!!ms.copyChild,
             tile:(ms.tile === "haku" || ms.tile === "hatsu" ||
@@ -42631,6 +42958,7 @@ function applyUndoSnapshot(snap, color){
     s.ryokoRest = Math.max(0, Math.min(2, ms.ryokoRest | 0));
     s.anzaiPower = !!ms.anzaiPower;
     s.onVacation = !!ms.onVacation;
+    s.vacanceGuest = !!ms.vacanceGuest;
     s.busouStripped = !!ms.busouStripped;
     s.tile = (ms.tile === "haku" || ms.tile === "hatsu" ||
               ms.tile === "chun") ? ms.tile : null;
@@ -43091,7 +43419,7 @@ function batBatterReady(s){
     !isRyuOrbiting(s);
 }
 function batTargetOk(batter, o){
-  return o.alive && o.color !== batter.color && !o.kaki && !o.driving &&
+  return (o.alive || o.onVacation) && o.color !== batter.color && !o.kaki && !o.driving &&
     !o.kenbunGhost &&
     !(o.airT > 0) && !isSpearMember(o) && !isRyuOrbiting(o) &&
     !(hammer && o.id === hammer.spinnerId);
@@ -43177,8 +43505,8 @@ function applyBatHit(sw){
        and a stone that vanishes is not launched. The batter cracks
        nothing for swinging. Crashing into an enemy after the
        home-run flight cracks that enemy's heart on contact. */
-    hpHit(batter, o);
-    if (!o.alive) return;
+    if (o.alive) hpHit(batter, o);
+    if (!o.alive && !o.onVacation) return;
     var dx = o.x - batter.x, dy = o.y - batter.y;
     var d = Math.hypot(dx, dy) || 1;
     /* a gentle flick swings weakly (0.35x), a full-power flick
@@ -43191,6 +43519,7 @@ function applyBatHit(sw){
     o.vx = dx / d * speed;
     o.vy = dy / d * speed;
     o.airT = BAT_AIR; o.airDur = BAT_AIR; // arc over the board
+    o.vacanceReach = true; // home-run flight can land on the island
     /* remember the bat did this (and from where, for the trail):
        if this stone now falls off the board it is a home run.
        Cleared when it is saved at the edge, swapped away, or the
@@ -43347,6 +43676,9 @@ function carSwayOffset(sway, dist){
 }
 var carPopFx = []; // 車種名 pops: {x, y, t0, text} when a stone becomes a car
 function clampBoardPoint(p){
+  /* the route may run out to a バカンス island and explode there */
+  if (vacanceNearIsland(p.x, p.y) && !fieldContains(p.x, p.y, 0))
+    return clampToIsland(p.x, p.y, 0.92);
   return {x:Math.max(24, Math.min(BOARD_W - 24, p.x)),
           y:Math.max(24, Math.min(BOARD_H - 24, p.y))};
 }
@@ -43511,8 +43843,8 @@ function drivePointAt(dist){
   var x = pts[i - 1].x + (pts[i].x - pts[i - 1].x) * t - Math.sin(ang) * off;
   var y = pts[i - 1].y + (pts[i].y - pts[i - 1].y) * t + Math.cos(ang) * off;
   return {
-    x:Math.max(30, Math.min(BOARD_W - 30, x)),
-    y:Math.max(30, Math.min(BOARD_H - 30, y)),
+    x:Math.max(-520, Math.min(BOARD_W + 520, x)),
+    y:Math.max(-520, Math.min(BOARD_H + 520, y)),
     angle:ang
   };
 }
@@ -43621,7 +43953,7 @@ function explodeCar(){
     });
   }
   stones.forEach(function(s){
-    if (!s.alive || s === stone || s.kaki) return;
+    if ((!s.alive && !s.onVacation) || s === stone || s.kaki) return;
     var dx = s.x - ex, dy = s.y - ey;
     var d = Math.hypot(dx, dy);
     if (d > spec.blastR) return;
@@ -43639,8 +43971,10 @@ function explodeCar(){
        stone brought to zero explodes in turn, right here).
        A stacked カキフライ fries every enemy it catches
        instead, and the blast still throws them. */
-    if (!(stone && fryStone(stone, s, true))) hpHit(stone, s);
-    if (!s.alive) return; // vanished in the blast: no flight
+    if (s.alive && !(stone && fryStone(stone, s, true)))
+      hpHit(stone, s);
+    if (!s.alive && !s.onVacation) return;
+    s.vacanceReach = true; // blast flight can land on the island
     s.vx += ux * blast;
     s.vy += uy * blast;
     var sp = Math.hypot(s.vx, s.vy);
@@ -43710,7 +44044,7 @@ function applyRemoteSkillAction(msg, sender){
           typeof msg.vx === "number" && typeof msg.vy === "number"){
         s.x = msg.x; s.y = msg.y;
         fire(s, msg.vx, msg.vy, true,
-             {noRyu:true, loveOrigin:msg.love});
+             {noRyu:true, loveOrigin:msg.love, vacanceReach:true});
       }
       return true;
     }
@@ -44567,7 +44901,7 @@ var CPU_SKILL_VALUE = {
   fusion:87, matsuri:91, donchan:86, daiske:84, reborn:88,
   sengiri:92, ryoko:90, showtime:94, senpai:96, chipi:78, nonomura:85, sunkei:72, anzai:94,
   perfectcopy:93, long3p:86, rook:74, bishop:74, yayakoma:58,
-  zenmensenso:95, haku:52, hatsu:52, chun:52, kagebunshin:68, kaze:78, chobuku:96, hanten:92, chubukushishi:82, hungryspace:80, vacance:84, shokuun:64, frontier:82
+  zenmensenso:95, haku:52, hatsu:52, chun:52, kagebunshin:68, kaze:78, chobuku:96, hanten:92, chubukushishi:82, hungryspace:80, vacance:84, shokuun:64, frontier:82, isagi:84, ponkotsu:34
 };
 function cpuSkillValue(id){
   var v = CPU_SKILL_VALUE[id] || 50;
@@ -47190,7 +47524,7 @@ canvas.addEventListener("pointerdown", function(e){
     } else if (skillSelect.skillId === "eclipse"){
       /* tap sets the circle, drag adjusts it, release cuts;
          the centre is clamped inside the board */
-      skillSelect.point = clampToField(toBoard(e).x, toBoard(e).y, 20);
+      skillSelect.point = clampSkillPoint(toBoard(e).x, toBoard(e).y, 20, 0.92);
       skillSelect.dragging = true;
       skillSelect.pointerId = e.pointerId;
       skillSelect.hint = "";
@@ -47200,7 +47534,7 @@ canvas.addEventListener("pointerdown", function(e){
     } else if (skillSelect.skillId === "riderkick"){
       /* tap sets the landing point, drag adjusts it, release
          transforms and kicks */
-      skillSelect.point = clampToField(toBoard(e).x, toBoard(e).y, 20);
+      skillSelect.point = clampSkillPoint(toBoard(e).x, toBoard(e).y, 20, 0.92);
       skillSelect.dragging = true;
       skillSelect.pointerId = e.pointerId;
       skillSelect.hint = "";
@@ -47360,14 +47694,14 @@ canvas.addEventListener("pointermove", function(e){
   if (skillSelect && skillSelect.skillId === "eclipse" &&
       skillSelect.dragging && e.pointerId === skillSelect.pointerId){
     var ep = toBoard(e);
-    skillSelect.point = clampToField(ep.x, ep.y, 20);
+    skillSelect.point = clampSkillPoint(ep.x, ep.y, 20, 0.92);
     e.preventDefault();
     return;
   }
   if (skillSelect && skillSelect.skillId === "riderkick" &&
       skillSelect.dragging && e.pointerId === skillSelect.pointerId){
     var rp = toBoard(e);
-    skillSelect.point = clampToField(rp.x, rp.y, 20);
+    skillSelect.point = clampSkillPoint(rp.x, rp.y, 20, 0.92);
     e.preventDefault();
     return;
   }
@@ -47884,7 +48218,9 @@ function renderHeldSkills(seat){
           return f.owner === color && !f.taken;
         }).length : "";
   }
+  var morph = ponkotsuMorph[color];
   var sig = displayName(color) + "|" + (combo ? "combo|" : "") +
+    (morph ? "morph:" + morph + "|" : "") +
     (copied ? "copy:" + copied + ":" +
               (skillUses[color][copied] || 0) + "|" : "") +
     order.map(function(id){
@@ -47897,6 +48233,8 @@ function renderHeldSkills(seat){
   el.setAttribute("aria-label", displayName(seat) + "のスキル：" +
     ((order.length || copied) ? order.map(function(id){
       return SKILL_MAP[id].name +
+        (id === "ponkotsu" && morph
+          ? "（今ラウンドは" + SKILL_MAP[morph].name + "）" : "") +
         (counts[id] > 1 ? "×" + counts[id] : "") +
         (spent(id) ? "（使用済み）" : noticed(id) ? "（予告中）" :
          id === "abekobe" && abekobeStateVisible(color)
@@ -47922,6 +48260,8 @@ function renderHeldSkills(seat){
       (combo && (id === "danshari" || id === "brake" || id === "kin")
         ? " comboPart" : "") + '" data-skill-id="' + esc(id) +
       '" data-skill-name="' + esc(skill.name +
+        (id === "ponkotsu" && morph
+          ? "（今ラウンドは" + SKILL_MAP[morph].name + "）" : "") +
         (id === "abekobe" && abekobeStateVisible(color)
           ? (abekobeActive(color) ? "（ON）" : "（OFF）")
           : id === "bungee" && bungeeStateVisible(color)
