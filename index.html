@@ -369,6 +369,30 @@
   }
   @keyframes simulPop{0%{transform:scale(1.45); opacity:.4;}
     100%{transform:scale(1); opacity:1;}}
+  /* ---- 全面戦争: direction choice bar, bottom-left where the
+     skill bar sits (the skill bar itself hides while choosing) ---- */
+  #warBar{position:absolute; z-index:6; display:flex; flex-direction:column;
+    align-items:flex-start; gap:6px;
+    left:calc(10px + env(safe-area-inset-left,0px));
+    bottom:calc(26px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    max-width:min(80vw,340px);}
+  #warBar[hidden]{display:none;}
+  #warInfo{background:rgba(22,16,10,.88); color:#f7f1e3; font-weight:900;
+    font-size:.85rem; line-height:1.4; text-align:left;
+    border:1px solid rgba(255,211,77,.6); border-radius:14px;
+    padding:.45rem .8rem; box-shadow:0 8px 22px rgba(0,0,0,.35);}
+  #warInfo .warTime{color:#ffd34d; font-size:1.05rem;}
+  #warInfo .warTime.low{color:#ff8a7a;}
+  #btnWarDecide,#btnWarHandoff{border-radius:999px; font-size:1rem; font-weight:900;
+    padding:.65rem 1.3rem; min-height:3rem; color:#fff6e0;
+    background:linear-gradient(180deg,#d9352c,#a51f16);
+    border:2px solid #ffd34d; box-shadow:0 6px 0 #5f0f0a, 0 12px 26px rgba(0,0,0,.4);}
+  #btnWarDecide:active,#btnWarHandoff:active{transform:translateY(4px);
+    box-shadow:0 2px 0 #5f0f0a, 0 8px 18px rgba(0,0,0,.4);}
+  #btnWarDecide:disabled{opacity:.5; filter:grayscale(.5);}
+  #btnWarHandoff{background:linear-gradient(180deg,#3f5d86,#2c4566);
+    border-color:#cfe2f5; box-shadow:0 6px 0 #1b2c44, 0 12px 26px rgba(0,0,0,.4);}
+  body.trial #warBar{bottom:calc(80px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));}
   /* battle-menu / room mode selector */
   .modeSeg{margin:0 0 4px;}
   .modeNote{font-size:.8rem; line-height:1.5; margin:.1rem 0 .3rem;}
@@ -1906,6 +1930,11 @@
       <button type="button" id="btnSimulReady">発射準備OK</button>
     </div>
     <div id="simulCount" hidden aria-live="assertive"></div>
+    <div id="warBar" hidden>
+      <div id="warInfo" aria-live="polite"></div>
+      <button type="button" id="btnWarDecide">この方向で決定</button>
+      <button type="button" id="btnWarHandoff" hidden>相手に渡した（タップで次へ）</button>
+    </div>
     <div id="donchanUI" hidden>
       <div id="donJudge" class="donJudge" aria-live="polite"></div>
       <div id="donCount">0 ドン</div>
@@ -2586,7 +2615,7 @@
 /* ================= constants ================= */
 /* バージョン表示（画面右下の隅）。更新のたびにここだけ上げる:
    ver.YYYY.MM.DD-その日の何回目か */
-var GAME_VERSION = "ver.2026.12.20-5";
+var GAME_VERSION = "ver.2026.12.20-6";
 document.getElementById("versionTag").textContent = GAME_VERSION;
 var BOARD_W = 1400, BOARD_H = 1400;  // square board, go-board proportions
 var EDGE = 40;             // playable edge (stone center beyond this falls)
@@ -3116,6 +3145,9 @@ var SKILLS = [
   {id:"eclipse", name:"ジ・イクリプス", rarity:"legend", weight:1.75,
    tag:"自分の番に発動｜1試合1回",
    desc:"狭い範囲の相手を27回攻撃し、コマを切り刻む（問答無用で破壊）"},
+  {id:"zenmensenso", name:"全面戦争", rarity:"legend", weight:1.75,
+   tag:"自分の番に発動｜1ラウンド1回",
+   desc:"全員を全部一気に飛ばす。自分も相手も贄。"},
   {id:"deme", name:"デメちゃん", rarity:"legend", weight:1.75,
    tag:"自分の番に発動｜1ラウンド1回",
    desc:"相手の駒を、指定した好きな場所に同じ場所に集める。やっぱりそうだ　来週死ぬのあたしです。"},
@@ -3223,6 +3255,15 @@ var SKILLS = [
   {id:"yayakoma", name:"ヤヤコマのつつく", rarity:"common", weight:10,
    tag:"自分の番に発動｜1ラウンド1回",
    desc:"相手の駒を優しくつつく　やや困る"},
+  {id:"haku", name:"白", rarity:"common", weight:10,
+   tag:"自分の番に発動｜1ラウンド1回",
+   desc:"自分のコマが白になる。能力は通常のコマと変わらない。"},
+  {id:"hatsu", name:"發", rarity:"common", weight:10,
+   tag:"自分の番に発動｜1ラウンド1回",
+   desc:"自分のコマが發になる。能力は通常のコマと変わらない。"},
+  {id:"chun", name:"中", rarity:"common", weight:10,
+   tag:"自分の番に発動｜1ラウンド1回",
+   desc:"自分のコマが中になる。能力は通常のコマと変わらない。"},
   /* 天鳳 never comes from the weighted pool: drawOffers rolls it
      separately at exactly 0.001% for every single offer slot */
   {id:"tenhou", name:"天鳳", rarity:"legend", weight:0,
@@ -4319,6 +4360,41 @@ function skillArt(id){
       '<circle cx="116" cy="56" r="13" fill="none" stroke="#d9534a" stroke-width="2.6" stroke-dasharray="5 4"/>' +
       arrow(100, 76, 110, 76, "#17b26a", 3.6) +
       me(22, 80, 9),
+    /* 全面戦争: every stone on the board charges at once, dark
+       from the left and pale from the right, meeting in one big
+       explosion star in the middle — allies crash too */
+    zenmensenso:
+      '<path d="M6 14 h34 M2 30 h26 M8 62 h30 M4 78 h24" stroke="#e8843c" stroke-width="3.6" stroke-linecap="round"/>' +
+      '<path d="M126 14 h-34 M130 30 h-26 M124 62 h-30 M128 78 h-24" stroke="#3b82f6" stroke-width="3.6" stroke-linecap="round"/>' +
+      me(24, 24, 11) + ally(16, 46, 10) + me(26, 70, 11) +
+      foe(108, 24, 11) + foe(116, 46, 10) + foe(106, 70, 11) +
+      arrow(36, 24, 50, 34, "#d9352c", 4) +
+      arrow(28, 46, 46, 46, "#d9352c", 4.4) +
+      arrow(38, 70, 50, 58, "#d9352c", 4) +
+      arrow(96, 24, 82, 34, "#2563eb", 4) +
+      arrow(104, 46, 86, 46, "#2563eb", 4.4) +
+      arrow(94, 70, 82, 58, "#2563eb", 4) +
+      '<path d="M66 22 l5 13 l14 -5 l-7 12 l13 6 l-14 4 l6 13 l-12 -7 l-5 13 l-5 -13 l-12 7 l6 -13 l-14 -4 l13 -6 l-7 -12 l14 5 Z" fill="#f6c945" stroke="#c2571b" stroke-width="2.6" stroke-linejoin="round"/>' +
+      '<circle cx="66" cy="46" r="8" fill="#fff3c4"/>',
+    /* 白: the white dragon tile — an ivory mahjong tile with the
+       blue frame, standing on the board between two stones */
+    haku:
+      '<rect x="42" y="14" width="52" height="68" rx="8" fill="#d8c9a3" stroke="' + ink + '" stroke-width="3"/>' +
+      '<rect x="38" y="9" width="52" height="68" rx="8" fill="#fffdf2" stroke="' + ink + '" stroke-width="3.4"/>' +
+      '<rect x="48" y="19" width="32" height="48" rx="4" fill="none" stroke="#2563eb" stroke-width="5"/>' +
+      me(17, 78, 10) + foe(116, 78, 10),
+    /* 發: the green dragon tile */
+    hatsu:
+      '<rect x="42" y="14" width="52" height="68" rx="8" fill="#d8c9a3" stroke="' + ink + '" stroke-width="3"/>' +
+      '<rect x="38" y="9" width="52" height="68" rx="8" fill="#fffdf2" stroke="' + ink + '" stroke-width="3.4"/>' +
+      '<text x="64" y="62" font-size="46" font-weight="900" fill="#178a4c" text-anchor="middle" font-family="serif">發</text>' +
+      me(17, 78, 10) + foe(116, 78, 10),
+    /* 中: the red dragon tile */
+    chun:
+      '<rect x="42" y="14" width="52" height="68" rx="8" fill="#d8c9a3" stroke="' + ink + '" stroke-width="3"/>' +
+      '<rect x="38" y="9" width="52" height="68" rx="8" fill="#fffdf2" stroke="' + ink + '" stroke-width="3.4"/>' +
+      '<text x="64" y="62" font-size="46" font-weight="900" fill="#d9352c" text-anchor="middle" font-family="serif">中</text>' +
+      me(17, 78, 10) + foe(116, 78, 10),
     /* 天鳳: a golden phoenix spreads its wings over the board and
        the round is decided before a single stone is flicked */
     tenhou:
@@ -4496,6 +4572,9 @@ var cpuWildPreview = null;     // CPU wild route shown to a テレパシー hold
 var slowArmed = null;    // ノロノロビーム: {color, stoneId} chosen, awaiting the flick
 var boogieFx = null;     // 不義遊戯 clap in progress: {color, mineId, foeId, x1, y1, x2, y2, t, swapped}
 var boogiekaiFx = [];    // 「不義遊戯」改 claps: {x1, y1, x2, y2, t0} per swap
+var war = null;          // 全面戦争 in progress: {activator, angles, ready, stage, chooser, simul, deadline, timers...}
+var warFx = null;        // 全面戦争！ banner {t0}
+var warPreserve = null;  // armed stacks that ride through the war to the next flick
 var eclipseFx = null;    // ジ・イクリプス barrage: {color, x, y, t, dur, targets:[ids], slashes, struck, lastCount}
 var cpuEclipsePreview = null; // テレパシー telegraph of the CPU's eclipse spot
 var hecateArmed = null;  // へカート {color, stoneId} chosen, awaiting the pull
@@ -4607,8 +4686,8 @@ var revealTimer = null;
 var pendingShot = null;
 
 function freshSkillUses(){
-  return {black:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, boogiekai:0, eclipse:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, grass:0, goemon:0, kenbunshoku:0, conan:0, hecate:0, riderkick:0, ctrlz:0, fusion:0, donchan:0, daiske:0, reborn:0, sengiri:0, ryoko:0, showtime:0, chipi:0, nonomura:0, sunkei:0, anzai:0, perfectcopy:0, long3p:0, rook:0, bishop:0, yayakoma:0},
-          white:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, boogiekai:0, eclipse:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, grass:0, goemon:0, kenbunshoku:0, conan:0, hecate:0, riderkick:0, ctrlz:0, fusion:0, donchan:0, daiske:0, reborn:0, sengiri:0, ryoko:0, showtime:0, chipi:0, nonomura:0, sunkei:0, anzai:0, perfectcopy:0, long3p:0, rook:0, bishop:0, yayakoma:0}};
+  return {black:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, boogiekai:0, eclipse:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, grass:0, goemon:0, kenbunshoku:0, conan:0, hecate:0, riderkick:0, ctrlz:0, fusion:0, donchan:0, daiske:0, reborn:0, sengiri:0, ryoko:0, showtime:0, chipi:0, nonomura:0, sunkei:0, anzai:0, perfectcopy:0, long3p:0, rook:0, bishop:0, yayakoma:0, zenmensenso:0, haku:0, hatsu:0, chun:0},
+          white:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, boogiekai:0, eclipse:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, grass:0, goemon:0, kenbunshoku:0, conan:0, hecate:0, riderkick:0, ctrlz:0, fusion:0, donchan:0, daiske:0, reborn:0, sengiri:0, ryoko:0, showtime:0, chipi:0, nonomura:0, sunkei:0, anzai:0, perfectcopy:0, long3p:0, rook:0, bishop:0, yayakoma:0, zenmensenso:0, haku:0, hatsu:0, chun:0}};
 }
 function skillUsesLeft(color, id){
   /* once per round, however many stacks are held — except the
@@ -11468,6 +11547,7 @@ function makeStone(id, color, x, y, isChild){
           wetLevel:0, wetInside:null, // 野々村竜太郎: tear-soak level 0..5
           anzaiPower:false, // あきらめたら…: revived stone, flicks 30% harder
           carStyle:null, carAngle:0, driving:false,
+          tile:null, // 白 / 發 / 中: look only, never a stat
           r:stoneRadius(color), mass:stoneMass(color)};
   if (isChild) st.r = Math.max(16, st.r * 0.62); // only the child is small;
   return st;                                     // its weight stays normal
@@ -11658,6 +11738,7 @@ function resetStones(){
   sunkeiArmed = null; sunkeiShot = null;
   nonomuraTrails = []; nonomuraFx = [];
   demeFx = null; cpuDemePreview = null; eclipseFx = null; cpuEclipsePreview = null; riderFx = null; cpuRiderPreview = null;
+  stopWar(); warFx = null; warPreserve = null;
   kaguyaFx = null; benFx = null; fieldShape = "square";
   tobari = null; tobariFx = null;
   deathArmed = null; deathShot = null; spearGuard = null; deathFx = [];
@@ -13449,6 +13530,7 @@ function drawStone(s, t){
       if (s.fusion != null && s.chess !== "queen")
         drawFusionMonster(s, r, drawX, drawY, t);
       if (s.chess) drawChessPiece(s, r, drawX, drawY);
+      if (s.tile) drawMahjongTile(s, r, drawX, drawY);
     }
     ctx.restore();
   }
@@ -17345,6 +17427,7 @@ function render(t){
   drawDemeSelect(t);
   drawEclipseFx(t);
   drawEclipseSelect(t);
+  drawWar(t);
   drawHecateFx(t);
   drawSunkeiFx(t);
   drawRiderFx(t);
@@ -19597,7 +19680,8 @@ function finishSimulLaunch(){
   if (chipi && chipi.flying) landChipi();
   if (chipiSuspended()) parkChipi();
   stones.forEach(function(s){ s.kenbunGhost = false; });
-  clearArmedStack("black"); clearArmedStack("white");
+  if (warPreserve) warPreserve = null; // armed stacks ride through the war
+  else { clearArmedStack("black"); clearArmedStack("white"); }
   nonomuraShot = null; sengiriShot = null; sengiriBanner = null;
   sunkeiShot = null;
   shotStone = null; odm = null; chainShots = [];
@@ -19750,6 +19834,14 @@ function simulCpuPlan(){
 }
 function simulCpuAfterPlan(){
   if (!simul || !simul.cpuCapture) return;
+  if (war){
+    /* the CPU declared 全面戦争 instead of a launch plan: the
+       war owns the round now, its direction is already set */
+    simul.cpuCapture = false;
+    simulCpuRestore();
+    updateStatus();
+    return;
+  }
   if (simul.ready.white){
     simul.cpuCapture = false;
     simulCpuRestore();
@@ -20034,7 +20126,9 @@ function buildStateMsg(extra){
       wetLevel:s.wetLevel || 0,
       anzaiPower:!!s.anzaiPower,
       child:!!s.child, copyChild:!!s.copyChild,
-      batPower:s.batPower || 0}; })};
+      batPower:s.batPower || 0,
+      tile:(s.tile === "haku" || s.tile === "hatsu" ||
+            s.tile === "chun") ? s.tile : null}; })};
   if (extra) for (var k in extra) msg[k] = extra[k];
   return msg;
 }
@@ -20146,7 +20240,8 @@ function finishTurn(){
   /* arming lasts for the turn it was pressed on — except a
      stack armed before a グングニル declaration, which rides
      through this turn to the spear flight next turn */
-  clearArmedStack(turn);
+  if (warPreserve) warPreserve = null; // armed stacks ride through the war
+  else clearArmedStack(turn);
   nonomuraShot = null; // the tears stay all round
   sengiriShot = null; // the slash is spent; its trail fades on its own
   sengiriBanner = null;
@@ -20466,8 +20561,11 @@ function applyState(msg){
     if (typeof ms.ryokoRest === "number" && isFinite(ms.ryokoRest))
       s.ryokoRest = Math.max(0, Math.min(2, ms.ryokoRest | 0));
     s.anzaiPower = !!ms.anzaiPower;
+    s.tile = (ms.tile === "haku" || ms.tile === "hatsu" ||
+              ms.tile === "chun") ? ms.tile : null;
   });
   hammer = null; skillSelect = null; drive = null; comboShot = null;
+  stopWar();
   long3pFlight = null;
   hpPairs = {};
   gungnirArmed = null; spear = null; dotonShot = null;
@@ -20548,7 +20646,7 @@ function applyState(msg){
     ["black", "white"].forEach(function(c){
       var mu = msg.skillUses[c];
       if (!mu || typeof mu !== "object") return;
-      ["hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "kin", "odm", "chain", "slowbeam", "boogie", "boogiekai", "eclipse", "deme", "kaguya", "ben", "tobari", "deathgame", "sukuna", "godhand", "grass", "goemon", "kenbunshoku",  "conan", "hecate", "riderkick", "ctrlz", "fusion", "donchan", "daiske", "reborn", "sengiri", "ryoko", "showtime", "chipi", "nonomura", "sunkei", "anzai", "perfectcopy", "long3p", "rook", "bishop", "yayakoma"].forEach(function(id){
+      ["hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "kin", "odm", "chain", "slowbeam", "boogie", "boogiekai", "eclipse", "deme", "kaguya", "ben", "tobari", "deathgame", "sukuna", "godhand", "grass", "goemon", "kenbunshoku",  "conan", "hecate", "riderkick", "ctrlz", "fusion", "donchan", "daiske", "reborn", "sengiri", "ryoko", "showtime", "chipi", "nonomura", "sunkei", "anzai", "perfectcopy", "long3p", "rook", "bishop", "yayakoma", "zenmensenso", "haku", "hatsu", "chun"].forEach(function(id){
         if (typeof mu[id] === "number" && isFinite(mu[id]))
           skillUses[c][id] = Math.max(0, Math.min(9, mu[id] | 0));
       });
@@ -21854,7 +21952,7 @@ function showResult(){
    armed flag on the shot) is sent to the opponent and both
    terminals apply the same thing; the host's settled state then
    confirms skill uses, fried stones and the double action. */
-var ACTIVE_SKILLS = ["hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "odm", "chain", "slowbeam", "boogie", "boogiekai", "eclipse", "deme", "kaguya", "ben", "tobari", "deathgame", "sukuna", "godhand", "grass", "goemon", "conan", "hecate", "riderkick", "fusion", "rook", "bishop", "donchan", "daiske", "reborn", "sengiri", "ryoko", "showtime", "chipi", "nonomura", "sunkei", "perfectcopy", "long3p", "ctrlz", "yayakoma"]; // 狩りの祭典 is a one-round passive, never a button // あべこべ is a switch, not a once-per-round activation // バット / 龍の舞 / 酔拳 / HP / 土遁・土流壁 / 先輩 / あきらめたら… are passive; 伸縮自在の愛 is a switch like あべこべ
+var ACTIVE_SKILLS = ["hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "odm", "chain", "slowbeam", "boogie", "boogiekai", "eclipse", "deme", "kaguya", "ben", "tobari", "deathgame", "sukuna", "godhand", "grass", "goemon", "conan", "hecate", "riderkick", "fusion", "rook", "bishop", "donchan", "daiske", "reborn", "sengiri", "ryoko", "showtime", "chipi", "nonomura", "sunkei", "perfectcopy", "long3p", "ctrlz", "yayakoma", "zenmensenso", "haku", "hatsu", "chun"]; // 狩りの祭典 is a one-round passive, never a button // あべこべ is a switch, not a once-per-round activation // バット / 龍の舞 / 酔拳 / HP / 土遁・土流壁 / 先輩 / あきらめたら… are passive; 伸縮自在の愛 is a switch like あべこべ
 var skillBarSig = "";
 /* ---- 重ねがけ (stacking activations) ----
    Every flick-riding skill arms independently: pressing one
@@ -22622,6 +22720,25 @@ function availableActiveSkills(color){
                return s.alive && s.color === other(color) &&
                       !s.kaki && !isChipiDancer(s);
              });
+    if (id === "zenmensenso")
+      /* 全面戦争: every stone charges at once, both sides pick a
+         direction in secret. A sealed side cannot declare war,
+         and in 同時発射 a side that already readied its launch
+         cannot take it back to declare war instead */
+      return !kakiSealed[color] &&
+             !(simulMode && simul && simul.ready[color]) &&
+             stones.some(function(s){
+               return s.alive && s.color === color && !s.kaki;
+             });
+    if (id === "haku" || id === "hatsu" || id === "chun")
+      /* 白 / 發 / 中: one ally that is not a tile yet becomes
+         that tile, look only. A sealed side cannot transform,
+         and a fried stone is never chosen */
+      return !kakiSealed[color] &&
+             stones.some(function(s){
+               return s.alive && s.color === color && !s.kaki &&
+                      !s.tile;
+             });
     if (id === "conan")
       /* choose a stone and pull to aim the tranquilizer needle;
          a sealed side cannot fire it, fried foes are passed
@@ -22652,6 +22769,22 @@ function guidanceText(){
   return base;
 }
 function guidanceTextInner(){
+  if (phase === "war" && war){
+    if (war.stage === "countdown") return "全面戦争！全員突っ込む！";
+    if (war.stage === "handoff")
+      return "全面戦争：方向は決まった。相手に渡してね（画面は見せないで）";
+    if (mode === "spectator")
+      return "全面戦争：2人が方向をこっそり決めています…";
+    var wChooser = warChooser();
+    if (wChooser && war.ready[wChooser])
+      return "全面戦争：決定！相手の方向決定を待っています…";
+    if (mode === "cpu" && wChooser === "black")
+      return "全面戦争：ドラッグで方向を決めて「この方向で決定」！全コマがその方向へ突っ込む";
+    if (mode === "local" && wChooser)
+      return "全面戦争：" + displayName(wChooser) +
+        "の方向。ドラッグで決めて「この方向で決定」（相手は見ないで）";
+    return "全面戦争：ドラッグで方向を決めて「この方向で決定」！全コマがその方向へ突っ込む";
+  }
   if (phase === "rope") return ropeGuidance();
   if (simulMode && simul && phase === "aim" &&
       simul.state === "aim" && !skillSelect &&
@@ -23435,6 +23568,16 @@ function updateSkillBar(){
       } else if (id === "perfectcopy"){
         /* the opponent's held skills open as mirrored cards */
         openCopyPick(turn);
+        return;
+      } else if (id === "zenmensenso"){
+        /* no stone to choose: both sides pick a direction in
+           secret, then every stone charges at once */
+        activateWar(turn, true);
+        return;
+      } else if (id === "haku" || id === "hatsu" || id === "chun"){
+        /* no choice at all: one ally that is not a tile yet
+           becomes the tile by itself, then flick as normal */
+        grantTile(turn, id, true);
         return;
       } else if (id === "sukuna"){
         /* no choice at all: the fingers scatter, then the
@@ -26599,6 +26742,497 @@ function drawEclipseFx(t){
   ctx.strokeText(label, 0, 0);
   ctx.fillStyle = eclipseFx.struck ? "#f6c945" : "#ffffff";
   ctx.fillText(label, 0, 0);
+  ctx.restore();
+}
+
+/* ---- 全面戦争 ----
+   Legend, once per round, on your own turn, instead of the
+   normal flick: that turn alone becomes a simultaneous launch.
+   Both players secretly choose a direction only (the power is
+   one fixed strong speed for every stone), and on the 3-2-1
+   countdown every stone on the board charges along its owner's
+   chosen direction — ally-ally and foe-foe crashes included,
+   no fall protection, fried stones alone stay where they stand.
+   Armed skills are not spent on the war; they ride through to
+   the next flick. In 同時発射モード the war replaces that
+   launch: a side that already readied re-chooses a direction.
+   Online the angles are secret until the host broadcasts the
+   confirmed launch; spectators never see a direction early. */
+var WAR_SPEED = 1050; // fixed, strong, the same for every stone
+var WAR_TIME_MS = 30000;
+function warDefaultAngle(color){
+  return color === "black" ? -Math.PI / 2 : Math.PI / 2;
+}
+function warCpuAngle(color){
+  var mine = stones.filter(function(s){
+    return s.alive && s.color === color && !s.kaki; });
+  var foes = stones.filter(function(s){
+    return s.alive && s.color === other(color) && !s.kaki; });
+  var base = warDefaultAngle(color);
+  if (mine.length && foes.length){
+    var mx = 0, my = 0, fx = 0, fy = 0;
+    mine.forEach(function(s){ mx += s.x; my += s.y; });
+    foes.forEach(function(s){ fx += s.x; fy += s.y; });
+    var dx = fx / foes.length - mx / mine.length;
+    var dy = fy / foes.length - my / mine.length;
+    var cand = Math.atan2(dy, dx);
+    /* toward the opponent side, centred on their stones */
+    if (Math.cos(cand - base) > 0.15) base = cand;
+  }
+  return base + (Math.random() * 2 - 1) * 0.32;
+}
+function stopWar(){
+  if (war){
+    clearTimeout(war.timer); clearTimeout(war.tick);
+    clearTimeout(war.countTimer); clearTimeout(war.cpuTimer);
+    war = null;
+  }
+  var bar = $("warBar"); if (bar) bar.hidden = true;
+}
+function warChooser(){
+  if (!war) return null;
+  if (mode === "local") return war.chooser;
+  if (mode === "cpu") return "black";
+  if (isOnline()) return myColor;
+  return null; // spectator: watches, never chooses
+}
+function activateWar(color, send){
+  if (war || phase !== "aim" || renseiState) return false;
+  if (kakiSealed[color]) return false;
+  if (skillUsesLeft(color, "zenmensenso") <= 0) return false;
+  var inSimul = !!(simulMode && simul);
+  if (inSimul){
+    if (simul.state !== "aim" || simul.ready[color]) return false;
+  } else if (turn !== color) return false;
+  if (!stones.some(function(s){
+        return s.alive && s.color === color && !s.kaki; }))
+    return false;
+  skillUses[color].zenmensenso++;
+  skillSelect = null; aiming = null;
+  war = {activator:color, simul:inSimul, stage:"aim",
+         chooser:color, angle:warDefaultAngle(color),
+         angles:{black:null, white:null},
+         ready:{black:false, white:false},
+         deadline:performance.now() + WAR_TIME_MS,
+         timer:null, tick:null, countTimer:null, cpuTimer:null,
+         drag:null, epoch:roundEpoch,
+         count:inSimul ? simul.count : 0};
+  /* armed skills are not spent on the war: they stay armed
+     through it and fire on the next flick instead */
+  warPreserve = {black:true, white:true};
+  if (inSimul){
+    stopSimulTimers();
+    /* the war replaces this launch: a readied plan is discarded
+       and that side re-chooses a direction. The CPU's armed
+       stack was captured into its plan, so hand it back. */
+    ["black", "white"].forEach(function(c){
+      var plan = simul.plans[c];
+      if (plan && !plan.pass && plan.flags){
+        var keepFlags = {};
+        Object.keys(plan.flags).forEach(function(k){
+          if (k !== "gungnir") keepFlags[k] = plan.flags[k];
+        });
+        applyStackFlags(keepFlags, c, plan.stoneId);
+      }
+    });
+    simul.plans = {black:null, white:null};
+    simul.ready = {black:false, white:false};
+    simul.locked = null; simul.cpuGuide = null;
+    simul.state = "war";
+  }
+  phase = "war";
+  warFx = {t0:performance.now()};
+  boom();
+  if (!reducedMotion)
+    shakeFx = {t0:performance.now(), mag:0.8,
+               seed:Math.random() * 6.283};
+  if (mode === "local" || color === myColor ||
+      (mode === "cpu" && color === "black")){
+    try{ if (navigator.vibrate) navigator.vibrate([40, 30, 60]); }
+    catch(e){}
+  }
+  if (send && isOnline() && conn && conn.open)
+    conn.send({type:"warStart", round:roundNum,
+               shots:shotsTaken[color], activator:color,
+               simul:inSimul, count:war.count});
+  if (mode === "cpu"){
+    /* the CPU picks its direction in secret after a beat,
+       toward your side with a little wobble */
+    war.cpuTimer = setTimeout(function(){
+      if (!war || war.stage !== "aim" || war.ready.white) return;
+      war.angles.white = warCpuAngle("white");
+      war.ready.white = true;
+      updateStatus();
+      warMaybeCountdown();
+    }, 1300 + Math.random() * 1400);
+  }
+  war.timer = setTimeout(warTimeout, WAR_TIME_MS);
+  warTick();
+  updateStatus();
+  return true;
+}
+function warTick(){
+  if (!war || war.stage !== "aim" && war.stage !== "handoff") return;
+  if (!$("pauseOverlay").hidden){
+    /* the clock waits while the menu is open */
+    war.deadline += 200;
+    clearTimeout(war.timer);
+    war.timer = setTimeout(warTimeout,
+      Math.max(50, war.deadline - performance.now()));
+  }
+  updateWarBar();
+  war.tick = setTimeout(warTick, 200);
+}
+function warTimeout(){
+  if (!war || phase !== "war") return;
+  if (war.stage === "handoff"){ warHandoff(); return; }
+  if (war.stage !== "aim") return;
+  if (mode === "spectator"){
+    /* the host's confirmed launch is on its way */
+    war.timer = setTimeout(warTimeout, 4000);
+    return;
+  }
+  if (mode === "local"){
+    /* time up: straight at the opponent, automatically */
+    war.angle = warDefaultAngle(war.chooser);
+    warDecideLocal();
+    return;
+  }
+  if (mode === "cpu"){
+    if (!war.ready.black){
+      war.angles.black = warDefaultAngle("black");
+      war.ready.black = true;
+    }
+    if (!war.ready.white){
+      war.angles.white = warCpuAngle("white");
+      war.ready.white = true;
+    }
+    updateStatus();
+    warMaybeCountdown();
+    return;
+  }
+  if (mode === "guest"){
+    if (!war.ready[myColor]){
+      war.angles[myColor] = warDefaultAngle(myColor);
+      war.ready[myColor] = true;
+      if (conn && conn.open)
+        conn.send({type:"warAngle", round:roundNum,
+                   angle:war.angles[myColor]});
+      updateStatus();
+    }
+    return; // the host confirms the launch
+  }
+  if (mode === "host"){
+    ["black", "white"].forEach(function(c){
+      if (war.angles[c] === null)
+        war.angles[c] = warDefaultAngle(c);
+      war.ready[c] = true;
+    });
+    warMaybeCountdown();
+  }
+}
+function warDecideLocal(){
+  if (!war || war.stage !== "aim") return;
+  var chooser = warChooser();
+  if (!chooser || war.ready[chooser]) return;
+  war.angles[chooser] = war.angle;
+  war.ready[chooser] = true;
+  war.drag = null;
+  clack(0.9);
+  if (mode === "local"){
+    if (chooser === war.activator && !war.ready[other(chooser)]){
+      /* hide the direction: hand the device over first */
+      war.stage = "handoff";
+      clearTimeout(war.timer);
+      war.deadline = performance.now() + WAR_TIME_MS;
+      war.timer = setTimeout(warTimeout, WAR_TIME_MS);
+      updateStatus();
+      return;
+    }
+    updateStatus();
+    warMaybeCountdown();
+    return;
+  }
+  if (mode === "guest" && conn && conn.open)
+    /* the angle goes to the black seat only; the room relay
+       never shows it to spectators (see hostRelayGame) */
+    conn.send({type:"warAngle", round:roundNum, angle:war.angle});
+  if (mode === "host" && conn && conn.open)
+    conn.send({type:"warReadyState", round:roundNum,
+               color:chooser, ready:true});
+  updateStatus();
+  warMaybeCountdown();
+}
+function warHandoff(){
+  if (!war || war.stage !== "handoff") return;
+  war.stage = "aim";
+  war.chooser = other(war.activator);
+  war.angle = warDefaultAngle(war.chooser);
+  war.drag = null;
+  clearTimeout(war.timer);
+  war.deadline = performance.now() + WAR_TIME_MS;
+  war.timer = setTimeout(warTimeout, WAR_TIME_MS);
+  warTick();
+  clack(0.8);
+  updateStatus();
+}
+function warMaybeCountdown(){
+  if (!war || war.stage !== "aim") return;
+  if (!war.ready.black || !war.ready.white) return;
+  if (mode === "guest" || mode === "spectator") return;
+  if (war.angles.black === null || war.angles.white === null)
+    return;
+  if (mode === "host" && conn && conn.open)
+    /* both directions are public only now */
+    conn.send({type:"warLaunch", round:roundNum,
+               activator:war.activator, simul:war.simul,
+               count:war.count,
+               angles:{black:war.angles.black,
+                       white:war.angles.white}});
+  warCountdownStart(war.angles);
+}
+function warCountdownStart(angles){
+  if (!war) return;
+  clearTimeout(war.timer); clearTimeout(war.tick);
+  clearTimeout(war.cpuTimer);
+  war.stage = "countdown";
+  war.angles = {black:angles.black, white:angles.white};
+  war.ready = {black:true, white:true};
+  war.drag = null;
+  warFx = {t0:performance.now()};
+  updateStatus();
+  warCountdown(3);
+}
+function warCountdown(n){
+  if (!war || war.stage !== "countdown") return;
+  var el = $("simulCount");
+  if (n <= 0){
+    el.hidden = true;
+    warLaunch();
+    return;
+  }
+  el.hidden = false;
+  el.textContent = String(n);
+  el.classList.remove("pop");
+  void el.offsetWidth; // restart the pop animation
+  el.classList.add("pop");
+  tick(1, 660 + (3 - n) * 220);
+  war.countTimer = setTimeout(function(){ warCountdown(n - 1); },
+                               650);
+}
+function warLaunch(){
+  if (!war) return;
+  var activator = war.activator, inSimul = war.simul;
+  var angles = war.angles;
+  war = null;
+  var bar = $("warBar"); if (bar) bar.hidden = true;
+  phase = "moving";
+  movingT = 0; haouClock = 0;
+  hpPairs = {}; abekobePairs = {};
+  shotStone = null; comboShot = null; batPending = null;
+  dotonShot = null; loveShot = null; loveReturn = null;
+  if (!inSimul){
+    shotsTaken[activator]++; // the war is the activator's turn
+    lastShooter = activator;
+    turn = activator;
+  }
+  var launched = [];
+  stones.forEach(function(s){
+    if (!s.alive) return;
+    if (s.kaki){ s.vx = 0; s.vy = 0; return; } // fried: stays put
+    var a = angles[s.color];
+    var vx = Math.cos(a) * WAR_SPEED;
+    var vy = Math.sin(a) * WAR_SPEED;
+    s.vx = vx; s.vy = vy;
+    s.batPower = 0; s.batLaunch = null;
+    setGodHandDir(s, vx, vy);
+    if (isChipiDancer(s)) startChipiFlight(s, vx, vy);
+    launched.push({id:s.id, color:s.color});
+  });
+  if (inSimul && simul){
+    simul.state = "moving";
+    simul.shotStones = launched;
+    turn = simulLocalColor();
+  }
+  warFx = {t0:performance.now()};
+  boom();
+  if (!reducedMotion)
+    shakeFx = {t0:performance.now(), mag:0.95,
+               seed:Math.random() * 6.283};
+  try{ if (navigator.vibrate) navigator.vibrate([50, 30, 80]); }
+  catch(e){}
+  updateStatus();
+}
+function updateWarBar(){
+  var bar = $("warBar");
+  if (!bar) return;
+  var show = !!war && phase === "war" && mode !== "menu";
+  bar.hidden = !show;
+  if (!show) return;
+  var remain = Math.max(0,
+    Math.ceil((war.deadline - performance.now()) / 1000));
+  var chooser = warChooser();
+  var info = "全面戦争！";
+  if (war.stage === "countdown") info += "全員突っ込む！";
+  else if (war.stage === "handoff")
+    info += "方向決定。相手に渡してね";
+  else{
+    info += '<span class="warTime' + (remain <= 5 ? " low" : "") +
+      '">残り' + remain + "秒</span><br>";
+    if (mode === "spectator")
+      info += esc(displayName("black")) + "：" +
+        (war.ready.black ? "決定" : "考え中…") + "　" +
+        esc(displayName("white")) + "：" +
+        (war.ready.white ? "決定" : "考え中…");
+    else if (mode === "local")
+      info += esc(displayName(war.chooser)) +
+        "の方向をドラッグで決めてね";
+    else if (chooser && war.ready[chooser])
+      info += "決定！相手の方向決定を待っています…";
+    else
+      info += "ドラッグで方向を決めてね（相手には見えない）";
+  }
+  $("warInfo").innerHTML = info;
+  var decide = $("btnWarDecide"), handoff = $("btnWarHandoff");
+  var canDecide = war.stage === "aim" && !!chooser &&
+                  !war.ready[chooser];
+  decide.hidden = !canDecide;
+  decide.disabled = !canDecide;
+  handoff.hidden = war.stage !== "handoff";
+}
+function drawWar(t){
+  /* the 全面戦争！ banner, at declaration and again at launch */
+  if (warFx){
+    var age = t - warFx.t0;
+    if (age > 1600) warFx = null;
+    else{
+      var prog = age / 1600;
+      ctx.save();
+      ctx.globalAlpha = prog < 0.7 ? 1 : 1 - (prog - 0.7) / 0.3;
+      ctx.translate(BOARD_W / 2, BOARD_H / 2);
+      if (viewFlipped()) ctx.rotate(Math.PI);
+      var pop = reducedMotion ? 1
+        : 0.6 + Math.min(1, prog * 3.2) * 0.5;
+      ctx.scale(pop, pop);
+      ctx.rotate(reducedMotion ? 0 : -0.04);
+      ctx.font = "900 118px 'M PLUS Rounded 1c',sans-serif";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.lineWidth = 20; ctx.strokeStyle = "rgba(37,32,58,.94)";
+      ctx.strokeText("全面戦争！", 0, 0);
+      ctx.fillStyle = "#ffd34d";
+      ctx.fillText("全面戦争！", 0, 0);
+      ctx.restore();
+    }
+  }
+  if (!war || war.stage !== "aim" || phase !== "war") return;
+  var chooser = warChooser();
+  if (!chooser || war.ready[chooser]) return;
+  /* one arrow per charging stone, starting clear of the stone
+     itself so the finger never hides the direction */
+  var ux = Math.cos(war.angle), uy = Math.sin(war.angle);
+  ctx.save();
+  ctx.lineCap = "round"; ctx.lineJoin = "round";
+  stones.forEach(function(s){
+    if (!s.alive || s.color !== chooser || s.kaki) return;
+    var r = s.r || R;
+    var x1 = s.x + ux * (r + 16), y1 = s.y + uy * (r + 16);
+    var x2 = s.x + ux * (r + 128), y2 = s.y + uy * (r + 128);
+    [[15, "rgba(255,246,224,.95)"], [8, "#d9352c"]].forEach(
+      function(wc){
+        ctx.beginPath();
+        ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
+        var hx = x2 - ux * 34, hy = y2 - uy * 34;
+        ctx.moveTo(hx - uy * 22, hy + ux * 22);
+        ctx.lineTo(x2, y2);
+        ctx.lineTo(hx + uy * 22, hy - ux * 22);
+        ctx.strokeStyle = wc[1]; ctx.lineWidth = wc[0];
+        ctx.stroke();
+      });
+  });
+  if (war.drag){
+    /* a marker well ahead of the finger, along the direction */
+    var mx = war.drag.x + ux * 190, my = war.drag.y + uy * 190;
+    ctx.beginPath(); ctx.arc(mx, my, 26, 0, 6.29);
+    ctx.fillStyle = "rgba(217,53,44,.85)"; ctx.fill();
+    ctx.strokeStyle = "#fff6e0"; ctx.lineWidth = 5; ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/* ---- 白 / 發 / 中 ----
+   Commons, once per round each, on your own turn: one ally
+   that is not a tile yet becomes that mahjong tile by itself —
+   no choosing, and the three transformations never land on the
+   same stone. Look only: size, weight, power and collisions
+   are exactly a normal stone's. The turn does not end. */
+var TILE_NAMES = {haku:"白", hatsu:"發", chun:"中"};
+function grantTile(color, kind, send, providedId){
+  if (!TILE_NAMES[kind]) return false;
+  if (kakiSealed[color]) return false;
+  if (skillUsesLeft(color, kind) <= 0) return false;
+  var cands = stones.filter(function(s){
+    return s.alive && s.color === color && !s.kaki && !s.tile;
+  });
+  if (!cands.length) return false;
+  var stone = providedId ? stoneById(providedId) : null;
+  if (!stone || cands.indexOf(stone) < 0)
+    stone = cands[Math.floor(Math.random() * cands.length)];
+  skillUses[color][kind]++;
+  stone.tile = kind;
+  skillSelect = null;
+  chessFx.push({x:stone.x, y:stone.y, t0:performance.now(),
+                text:TILE_NAMES[kind] + "！"});
+  if (chessFx.length > 4) chessFx.shift();
+  if (send && isOnline() && conn && conn.open)
+    conn.send({type:"tile", round:roundNum,
+               shots:shotsTaken[color], kind:kind,
+               stoneId:stone.id});
+  clack(1);
+  tick(1, kind === "haku" ? 880 : kind === "hatsu" ? 1046 : 1318);
+  updateStatus();
+  return true;
+}
+/* the tile standing on its stone: ivory face, shaded side, the
+   owner's colour along the bottom edge so whose it is stays
+   readable. Drawn upright for the viewer. */
+function drawMahjongTile(s, r, x, y){
+  if (!s.tile || s.kaki) return;
+  var w = r * 1.5, h = r * 1.92;
+  ctx.save();
+  ctx.translate(x, y);
+  if (viewFlipped()) ctx.rotate(Math.PI);
+  ctx.lineJoin = "round";
+  function rr(rx, ry, rw, rh, rad){
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(rx, ry, rw, rh, rad);
+    else ctx.rect(rx, ry, rw, rh);
+  }
+  /* shaded side peeking out behind the face */
+  rr(-w / 2 + r * 0.1, -h / 2 + r * 0.14, w, h, r * 0.2);
+  ctx.fillStyle = "#c9b183"; ctx.fill();
+  ctx.strokeStyle = "rgba(37,32,58,.92)";
+  ctx.lineWidth = Math.max(2, r * 0.06); ctx.stroke();
+  rr(-w / 2, -h / 2, w, h, r * 0.2);
+  ctx.fillStyle = "#fffdf2"; ctx.fill();
+  ctx.strokeStyle = "rgba(37,32,58,.95)";
+  ctx.lineWidth = Math.max(2.4, r * 0.075); ctx.stroke();
+  if (s.tile === "haku"){
+    rr(-w * 0.32, -h * 0.36, w * 0.64, h * 0.72, r * 0.08);
+    ctx.strokeStyle = "#2563eb";
+    ctx.lineWidth = Math.max(3, r * 0.13); ctx.stroke();
+  } else {
+    ctx.font = "900 " + Math.round(r * 1.18) +
+      "px 'Hiragino Mincho ProN','Yu Mincho',serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillStyle = s.tile === "hatsu" ? "#178a4c" : "#d9352c";
+    ctx.fillText(TILE_NAMES[s.tile], 0, -r * 0.04);
+  }
+  /* owner's colour strip along the bottom edge */
+  rr(-w / 2 + r * 0.12, h / 2 - r * 0.24, w - r * 0.24, r * 0.13,
+     r * 0.06);
+  ctx.fillStyle = profiles[s.color].color; ctx.fill();
+  ctx.strokeStyle = "rgba(37,32,58,.55)";
+  ctx.lineWidth = Math.max(1.4, r * 0.035); ctx.stroke();
   ctx.restore();
 }
 
@@ -33874,6 +34508,8 @@ function captureUndoState(){
               wetLevel:s.wetLevel || 0,
               anzaiPower:!!s.anzaiPower,
               child:!!s.child, copyChild:!!s.copyChild,
+              tile:(s.tile === "haku" || s.tile === "hatsu" ||
+                    s.tile === "chun") ? s.tile : null,
               batPower:s.batPower || 0};
     }),
     skillUses:undoDeep(skillUses),
@@ -34024,6 +34660,8 @@ function cleanUndoSnap(raw){
                                           ms.wetLevel | 0)),
             anzaiPower:!!ms.anzaiPower,
             child:!!ms.child, copyChild:!!ms.copyChild,
+            tile:(ms.tile === "haku" || ms.tile === "hatsu" ||
+                  ms.tile === "chun") ? ms.tile : null,
             batPower:num(ms.batPower, 0, 1, 0)};
   });
   if (!snap.stones.length) return null;
@@ -34374,6 +35012,8 @@ function applyUndoSnapshot(snap, color){
     if (s.fusion === 3) s.chess = "queen";
     s.ryokoRest = Math.max(0, Math.min(2, ms.ryokoRest | 0));
     s.anzaiPower = !!ms.anzaiPower;
+    s.tile = (ms.tile === "haku" || ms.tile === "hatsu" ||
+              ms.tile === "chun") ? ms.tile : null;
     s.comboDoomed = false; s.airT = 0; s.driving = false;
     s.carStyle = null; s.kenbunGhost = false;
     delete s.ctrlzAlpha;
@@ -35523,6 +36163,22 @@ function applyRemoteSkillAction(msg, sender){
     activateRiderKick(sender, msg.x, msg.y, false, msg.rider);
     return true;
   }
+  if (msg.type === "warStart"){
+    /* 全面戦争: the declaration itself is public; each side
+       then chooses its direction in secret on its own screen */
+    if (phase !== "aim" || war) return war ? true : false;
+    if (!simulMode && turn !== sender) return false;
+    activateWar(sender, false);
+    return true;
+  }
+  if (msg.type === "tile"){
+    /* 白 / 發 / 中: the chosen stone travels with the action,
+       so the same stone wears the tile on every screen */
+    if (phase !== "aim" || (!simulMode && turn !== sender))
+      return false;
+    grantTile(sender, msg.kind, false, msg.stoneId);
+    return true;
+  }
   if (msg.type === "deme"){
     if (phase !== "aim" || turn !== sender) return false;
     /* the spot and every final position travel with the action,
@@ -36152,7 +36808,8 @@ var CPU_SKILL_VALUE = {
   busoshoku:64, haoshoku:88, kenbunshoku:60, conan:86, hecate:84, riderkick:85, ctrlz:88,
   fusion:87, matsuri:91, donchan:86, daiske:84, reborn:88,
   sengiri:92, ryoko:90, showtime:94, senpai:96, chipi:78, nonomura:85, sunkei:72, anzai:94,
-  perfectcopy:93, long3p:86, rook:74, bishop:74, yayakoma:58
+  perfectcopy:93, long3p:86, rook:74, bishop:74, yayakoma:58,
+  zenmensenso:95, haku:52, hatsu:52, chun:52
 };
 function cpuSkillValue(id){
   var v = CPU_SKILL_VALUE[id] || 50;
@@ -37963,6 +38620,26 @@ function cpuShot(){
            (remainingTurns() <= 3 && eclipsePlan.score >= 1.55)) &&
           Math.random() < 0.92 && cpuEclipse(eclipsePlan)) return;
     }
+    if (avail.indexOf("zenmensenso") >= 0 && !veilUp){
+      /* 全面戦争: worth it from behind, late, or when more foes
+         than allies are teetering near an edge — everyone flies,
+         so the CPU only declares when the trade favours it */
+      var warFoeEdge = foes.filter(function(f){
+        return fieldEdgeDist(f.x, f.y) < 340; }).length;
+      var warMineEdge = mine.filter(function(m){
+        return fieldEdgeDist(m.x, m.y) < 340; }).length;
+      var warBehind = aliveCount("white") <= aliveCount("black");
+      if ((warFoeEdge > warMineEdge ||
+           (warBehind && remainingTurns() <= 5) ||
+           remainingTurns() <= 2) &&
+          Math.random() < 0.85 &&
+          activateWar("white", false)) return;
+    }
+    ["haku", "hatsu", "chun"].forEach(function(tileKind){
+      /* 白 / 發 / 中: look only, so just transform and flick on */
+      if (avail.indexOf(tileKind) >= 0 && Math.random() < 0.9)
+        grantTile("white", tileKind, false);
+    });
     if (avail.indexOf("hecate") >= 0 && !veilUp){
       var hecatePlan = cpuHecatePlan();
       /* sniping spends the turn: two foes on the line, or one
@@ -38451,6 +39128,17 @@ function toBoard(e){
 }
 canvas.addEventListener("pointerdown", function(e){
   audio();
+  if (phase === "war" && war && war.stage === "aim"){
+    var wChooser = warChooser();
+    if (wChooser && !war.ready[wChooser]){
+      var wp = toBoard(e);
+      war.drag = {pointerId:e.pointerId, x:wp.x, y:wp.y,
+                  sx:wp.x, sy:wp.y};
+      try{ canvas.setPointerCapture(e.pointerId); }catch(err){}
+    }
+    e.preventDefault();
+    return;
+  }
   if (phase === "donchan"){
     donHit();
     e.preventDefault();
@@ -38610,6 +39298,16 @@ canvas.addEventListener("pointerdown", function(e){
   e.preventDefault();
 });
 canvas.addEventListener("pointermove", function(e){
+  if (phase === "war" && war && war.drag &&
+      e.pointerId === war.drag.pointerId){
+    var wp2 = toBoard(e);
+    war.drag.x = wp2.x; war.drag.y = wp2.y;
+    var wdx = wp2.x - war.drag.sx, wdy = wp2.y - war.drag.sy;
+    if (Math.hypot(wdx, wdy) > 24)
+      war.angle = Math.atan2(wdy, wdx);
+    e.preventDefault();
+    return;
+  }
   if (skillSelect && skillSelect.skillId === "long3p" &&
       skillSelect.stage){
     skillSelect.point = toBoard(e);
@@ -38990,7 +39688,15 @@ function finishGoemonCut(e, fireIt){
   }
   return true;
 }
+function finishWarDrag(e){
+  if (!war || !war.drag) return false;
+  if (e && e.pointerId !== undefined &&
+      e.pointerId !== war.drag.pointerId) return true;
+  war.drag = null;
+  return true;
+}
 canvas.addEventListener("pointerup", function(e){
+  if (finishWarDrag(e)) return;
   if (finishGrassPlace(e, true)) return;
   if (finishYayakomaDrag(e, true)) return;
   if (finishDemePoint(e, true)) return;
@@ -39004,6 +39710,7 @@ canvas.addEventListener("pointerup", function(e){
   endAim(e, true);
 });
 canvas.addEventListener("pointercancel", function(e){
+  if (finishWarDrag(e)) return;
   if (finishGrassPlace(e, false)) return;
   if (finishYayakomaDrag(e, false)) return;
   if (finishDemePoint(e, false)) return;
@@ -39017,6 +39724,7 @@ canvas.addEventListener("pointercancel", function(e){
   endAim(e, false);
 });
 window.addEventListener("pointerup", function(e){
+  if (finishWarDrag(e)) return;
   if (finishGrassPlace(e, true)) return;
   if (finishYayakomaDrag(e, true)) return;
   if (finishDemePoint(e, true)) return;
@@ -39030,6 +39738,7 @@ window.addEventListener("pointerup", function(e){
   endAim(e, true);
 });
 window.addEventListener("pointercancel", function(e){
+  if (finishWarDrag(e)) return;
   if (finishGrassPlace(e, false)) return;
   if (finishYayakomaDrag(e, false)) return;
   if (finishDemePoint(e, false)) return;
@@ -39400,7 +40109,8 @@ function updateStatus(){
       (score.black === MATCH_TARGET - 1 || score.white === MATCH_TARGET - 1)
         ? (narrow ? "マッチポイント！" : "ラウンド" + roundNum + "・マッチポイント") :
         (narrow ? "ラウンド" + roundNum : "ラウンド" + roundNum + "・3ラウンド先取");
-    if (phase === "draft") tt = "スキル選択中";
+    if (phase === "war") tt = "全面戦争";
+    else if (phase === "draft") tt = "スキル選択中";
     else if (phase === "rope") tt = "100均の紐";
     else if (phase === "hammer") tt = "ハンマー投げ";
     else if (phase === "drive") tt = "ワイルド・スピード";
@@ -39464,6 +40174,7 @@ function updateStatus(){
   $("turnText").textContent = tt;
   updateSkillBar();
   updateSimulBar();
+  updateWarBar();
 }
 function hideAllOverlays(){
   ["menuOverlay","roomOverlay","connectOverlay","resultOverlay","pauseOverlay","draftOverlay"]
@@ -39724,6 +40435,9 @@ function hostRelayGame(fromId, msg){
        (the launch host) alone — spectators and the white seat
        never see a plan before the confirmed launch */
     if (msg.type === "simulReady" && m.seat !== "black") return;
+    /* 全面戦争: a chosen direction is for the black seat (the
+       launch host) alone — spectators never see it early */
+    if (msg.type === "warAngle" && m.seat !== "black") return;
     var out = msg;
     if (isSpec && msg.type === "gungnirNotice" &&
         (msg.charge || msg.telepathyCharge)){
@@ -39813,6 +40527,7 @@ function handleGameMessage(msg, fromSeat, fromName){
            msg.type === "chipi" ||
            msg.type === "godhand" ||
            msg.type === "boogie" || msg.type === "boogiekai" || msg.type === "yayakoma" || msg.type === "eclipse" || msg.type === "hecate" || msg.type === "riderkick" ||
+           msg.type === "warStart" || msg.type === "tile" ||
            msg.type === "deme" ||
            msg.type === "kaguya" || msg.type === "ben" ||
            msg.type === "tobari" || msg.type === "abekobe" ||
@@ -39829,6 +40544,50 @@ function handleGameMessage(msg, fromSeat, fromName){
            msg.type === "perfectcopy" || msg.type === "long3p" ||
            msg.type === "wildDrive"){
     if (senderColor) queueOrApplyRemoteAction(msg, senderColor);
+  }
+  else if (msg.type === "warAngle"){
+    /* only the black seat collects directions */
+    if (mode === "host" && senderColor === "white" && war &&
+        msg.round === roundNum && war.stage === "aim" &&
+        typeof msg.angle === "number" && isFinite(msg.angle)){
+      war.angles.white = msg.angle;
+      war.ready.white = true;
+      if (conn && conn.open)
+        conn.send({type:"warReadyState", round:roundNum,
+                   color:"white", ready:true});
+      updateStatus();
+      warMaybeCountdown();
+    }
+  }
+  else if (msg.type === "warReadyState"){
+    if (war && msg.round === roundNum &&
+        (msg.color === "black" || msg.color === "white")){
+      war.ready[msg.color] = !!msg.ready;
+      updateStatus();
+    }
+  }
+  else if (msg.type === "warLaunch"){
+    /* both directions are public only in this confirmed launch */
+    if (msg.round !== roundNum) return;
+    if (war && (war.stage === "countdown" ||
+                war.stage === "moving")) return;
+    if (!war){
+      /* the declaration was missed: rebuild the war from the
+         launch itself so the charge still happens in step */
+      if (phase !== "aim") return;
+      var wAct = (msg.activator === "black" ||
+                  msg.activator === "white")
+        ? msg.activator : senderColor;
+      if (!wAct || !activateWar(wAct, false)) return;
+    }
+    var wAngles = {
+      black:(msg.angles && typeof msg.angles.black === "number" &&
+             isFinite(msg.angles.black))
+        ? msg.angles.black : warDefaultAngle("black"),
+      white:(msg.angles && typeof msg.angles.white === "number" &&
+             isFinite(msg.angles.white))
+        ? msg.angles.white : warDefaultAngle("white")};
+    warCountdownStart(wAngles);
   }
   else if (msg.type === "telepathyAim"){
     if (senderColor) applyTelepathyAim(msg, senderColor);
@@ -40994,6 +41753,12 @@ $("segRarityHigh").addEventListener("click", function(){
   audio(); menuHighRarity = true; renderMenuMode();
 });
 renderMenuMode();
+$("btnWarDecide").addEventListener("click", function(){
+  audio(); warDecideLocal();
+});
+$("btnWarHandoff").addEventListener("click", function(){
+  audio(); warHandoff();
+});
 $("btnSimulReady").addEventListener("click", function(){
   audio(); simulLocalReady();
 });
