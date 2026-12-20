@@ -2631,7 +2631,7 @@
 /* ================= constants ================= */
 /* バージョン表示（画面右下の隅）。更新のたびにここだけ上げる:
    ver.YYYY.MM.DD-その日の何回目か */
-var GAME_VERSION = "ver.2026.12.20-22";
+var GAME_VERSION = "ver.2026.12.20-23";
 document.getElementById("versionTag").textContent = GAME_VERSION;
 var BOARD_W = 1400, BOARD_H = 1400;  // square board, go-board proportions
 var EDGE = 40;             // playable edge (stone center beyond this falls)
@@ -4887,8 +4887,10 @@ var hpPairs = {};        // enemy pairs currently in contact: one hit per
                          // contact, however many physics steps it lasts
 var dotonShot = null;    // 土遁・土流壁: {stoneId, color, uses} for the stone flicked this turn only
 var dotonFx = [];        // 土遁・土流壁: {x, y, edge, t0, seed, power, length} earthen wall pops
-var loveShot = null;     // 伸縮自在の愛: {stoneId, color, x, y, cancelled, held}
-                         // for the stone its holder attacked with this turn
+var loveShots = [];      // 伸縮自在の愛: [{stoneId, color, x, y, cancelled, held}]
+                         // for the stone its holder attacked with this turn —
+                         // one per side, so 同時発射 keeps both gums: the
+                         // second launch must not overwrite the first
 var loveReturn = null;   // the gum pulling that stone home: {stoneId, color,
                          //  fromX, fromY, toX, toY, t, dur, arrived, settleT}
 var loveFx = [];         // 伸縮自在の愛: {x, y, t0, text} hold / return pops
@@ -7009,38 +7011,61 @@ function cleanLoveOrigin(raw, stone){
     return clampToField(raw.x, raw.y, 0);
   return {x:stone.x, y:stone.y};
 }
+function loveShotFor(s){
+  if (!s) return null;
+  for (var i = 0; i < loveShots.length; i++)
+    if (loveShots[i].stoneId === s.id &&
+        loveShots[i].color === s.color) return loveShots[i];
+  return null;
+}
+function clearLoveShots(){ loveShots = []; }
+function dropLoveShot(shot){
+  loveShots = loveShots.filter(function(sh){ return sh !== shot; });
+}
+function loveOriginFor(stone){
+  var shot = loveShotFor(stone);
+  return shot && !shot.cancelled ? {x:shot.x, y:shot.y} : null;
+}
 function armLoveShot(stone, origin){
   /* origin === null: the sender already decided there is no gum
      (switched OFF / sealed) — never re-arm from the stone's spot.
      origin === undefined: a local decision point, so the local
      switch decides. An origin object: the sender tied the gum;
      this terminal's copy of the opponent's secret switch must
-     not second-guess it. */
-  if (!stone || stone.kaki || !hasSkill(stone.color, "bungee") ||
+     not second-guess it.
+     Only this side's own gum is re-decided: in 同時発射 the other
+     side's launch in the same tick keeps its gum whether this
+     side has one or not (the old single record was overwritten
+     by whichever side fired second, so the first side's gum
+     silently vanished on alternate launches). */
+  if (!stone) return null;
+  loveShots = loveShots.filter(function(sh){
+    return sh.color !== stone.color;
+  });
+  if (stone.kaki || !hasSkill(stone.color, "bungee") ||
       kakiSealed[stone.color] || origin === null ||
-      (origin === undefined && !bungeeActive(stone.color))){
-    loveShot = null;
+      (origin === undefined && !bungeeActive(stone.color)))
     return null;
-  }
   var o = cleanLoveOrigin(origin, stone);
-  loveShot = {stoneId:stone.id, color:stone.color, x:o.x, y:o.y,
+  var shot = {stoneId:stone.id, color:stone.color, x:o.x, y:o.y,
               cancelled:false, held:false};
-  return loveShot;
+  loveShots.push(shot);
+  return shot;
 }
 function loveActiveFor(s){
-  /* an armed loveShot is authoritative for that attack (the
+  /* an armed gum record is authoritative for that attack (the
      opponent's switch is secret), but sealing the holder stops
      the hold and the return even while switched ON */
-  return !!(loveShot && s && loveShot.stoneId === s.id &&
-            loveShot.color === s.color && !loveShot.cancelled &&
+  var shot = loveShotFor(s);
+  return !!(shot && !shot.cancelled &&
             s.alive && !s.kaki && !s.comboDoomed &&
             !kakiSealed[s.color] &&
             hasSkill(s.color, "bungee"));
 }
 function cancelLoveFor(s){
-  if (loveShot && s && loveShot.stoneId === s.id &&
-      !loveShot.cancelled){
-    loveShot.cancelled = true;
+  var shot = loveShotFor(s);
+  if (shot && !shot.cancelled){
+    shot.cancelled = true;
     if (loveReturn && loveReturn.stoneId === s.id) loveReturn = null;
   }
 }
@@ -7076,7 +7101,11 @@ function loveSound(kind){ // elastic twang: hold, snap home, arrival pop
    100禁の術 is never even drawn for this stone. */
 function tryLoveHold(s){
   if (!loveActiveFor(s)) return false;
-  if (phase !== "moving" && phase !== "sync") return false;
+  /* "love" included: in 同時発射 the first gum's charge home can
+     knock the second attacker toward the edge before its own
+     return — its gum holds it there just the same */
+  if (phase !== "moving" && phase !== "sync" && phase !== "love")
+    return false;
   if (s.driving || s.airT > 0) return false;
   if (isRyuOrbiting(s)) return true; // mid-dance: gum stretches, dance goes on
   s.batLaunch = null; // held at the edge: no home-run credit
@@ -7087,8 +7116,9 @@ function tryLoveHold(s){
   s.x = held.x; s.y = held.y;
   if (spear && spear.stoneId === s.id)
     endSpear(); // the gum stops the spear; the rider drops where it rides
-  if (!loveShot.held){
-    loveShot.held = true;
+  var shot = loveShotFor(s);
+  if (shot && !shot.held){
+    shot.held = true;
     loveFx.push({x:s.x, y:s.y, t0:performance.now(),
                  text:"伸縮自在の愛！"});
     if (loveFx.length > 3) loveFx.shift();
@@ -7104,8 +7134,8 @@ function tryLoveHold(s){
    the nearest clear spot beside it when another stone is
    standing there. Deterministic ring search, so both online
    terminals pick the same spot from the same board. */
-function loveReturnSpot(stone){
-  var ox = loveShot.x, oy = loveShot.y;
+function loveReturnSpot(stone, shot){
+  var ox = shot.x, oy = shot.y;
   function clear(x, y){
     if (!fieldContains(x, y, 4)) return false;
     return stones.every(function(o){
@@ -7145,20 +7175,32 @@ function loveReturnSpot(stone){
    so the host only sends its settled state once the stone is
    home and everything it knocked loose on the way has settled. */
 function startLoveReturn(){
-  if (!loveShot) return false;
-  var stone = stoneById(loveShot.stoneId);
-  if (!stone || !loveActiveFor(stone)){
-    loveShot = null; loveReturn = null;
-    return false;
+  /* one gum contracts at a time, in launch order — in 同時発射
+     both attackers come home, the second return starting once
+     the first stone is home and everything it knocked loose
+     has settled (see updateLoveReturn). Every terminal armed
+     the records in the same order, so all agree. */
+  var stone = null, spot = null, dist = 0;
+  while (loveShots.length){
+    var shot = loveShots[0];
+    stone = stoneById(shot.stoneId);
+    if (!stone || !loveActiveFor(stone)){
+      dropLoveShot(shot);
+      stone = null;
+      continue;
+    }
+    spot = loveReturnSpot(stone, shot);
+    dist = Math.hypot(spot.x - stone.x, spot.y - stone.y);
+    if (dist < 10){ // barely moved: already home
+      stone.x = spot.x; stone.y = spot.y;
+      stone.vx = 0; stone.vy = 0;
+      dropLoveShot(shot);
+      stone = null;
+      continue;
+    }
+    break;
   }
-  var spot = loveReturnSpot(stone);
-  var dist = Math.hypot(spot.x - stone.x, spot.y - stone.y);
-  if (dist < 10){ // barely moved: already home
-    stone.x = spot.x; stone.y = spot.y;
-    stone.vx = 0; stone.vy = 0;
-    loveShot = null; loveReturn = null;
-    return false;
-  }
+  if (!stone){ loveReturn = null; return false; }
   stones.forEach(function(s){ s.vx = 0; s.vy = 0; });
   endSpear();
   /* the way home is a fresh charge: contact episodes from the
@@ -7221,8 +7263,12 @@ function updateLoveReturn(dt){
   }
   var stone = stoneById(loveReturn.stoneId);
   if (!stone || !stone.alive){
-    loveShot = null; loveReturn = null;
-    onSettled();
+    dropLoveShot(loveShotFor(stone) ||
+                 loveShots.filter(function(sh){
+                   return sh.stoneId === loveReturn.stoneId;
+                 })[0]);
+    loveReturn = null;
+    if (!startLoveReturn()) onSettled();
     return;
   }
   if (!loveReturn.arrived){
@@ -7258,14 +7304,20 @@ function updateLoveReturn(dt){
   if (loveReturn.arrived &&
       (allStopped() || loveReturn.settleT > 6)){
     stones.forEach(function(s){ s.vx = 0; s.vy = 0; });
-    loveShot = null; loveReturn = null;
-    onSettled();
+    dropLoveShot(loveShotFor(stone));
+    loveReturn = null;
+    /* 同時発射: the other side's gum contracts next, before the
+       launch is judged; only then does the turn pass */
+    if (!startLoveReturn()) onSettled();
   }
 }
 /* the gum strand, under the stones: a tapered pink ribbon from
    the anchor at the origin to the attacking stone, thinner and
    wobblier the further it stretches */
 function drawLoveGumUnder(t){
+  loveShots.forEach(function(shot){ drawLoveGumUnderOne(t, shot); });
+}
+function drawLoveGumUnderOne(t, loveShot){
   if (!loveShot || loveShot.cancelled) return;
   if (phase !== "hammer" && phase !== "moving" &&
       phase !== "sync" && phase !== "love") return;
@@ -7323,6 +7375,9 @@ function drawLoveGumUnder(t){
    where the strand meets the attacking stone — over the stones,
    so the return spot stays visible even when occupied */
 function drawLoveOver(t){
+  loveShots.forEach(function(shot){ drawLoveOverOne(t, shot); });
+}
+function drawLoveOverOne(t, loveShot){
   if (!loveShot || loveShot.cancelled) return;
   if (phase !== "hammer" && phase !== "moving" &&
       phase !== "sync" && phase !== "love") return;
@@ -7652,7 +7707,7 @@ function launchOdm(color, stone, ux, uy, pull, opts){
                shots:shotsTaken[color] - 1, stoneId:stone.id,
                vx:ux * speed, vy:uy * speed, decay:decay, pull:pull,
                stack:stackFlags,
-               love:loveShot ? {x:loveShot.x, y:loveShot.y} : null});
+               love:loveOriginFor(stone)});
   updateStatus();
   return true;
 }
@@ -10452,6 +10507,13 @@ function fireConan(stone, ux, uy, power, opts){
   skillUses[stone.color].conan++;
   countShotStone(stone); // the shot is the whole turn
   conanArmed = null; aiming = null; skillSelect = null;
+  /* 同時発射: the needle stone itself is the attacker — the gum
+     ties it home even though only the needle flies, so the
+     opponent's simultaneous launch cannot knock it away for
+     good. A plain turn's needle keeps the old behaviour (no
+     gum unless 立体機動装置 is stacked and flies it). */
+  if (opts.loveOrigin !== undefined)
+    armLoveShot(stone, opts.loveOrigin);
   startConanNeedle(stone, ux, uy, power);
   /* 重ねがけ: the whole armed stack fires with the needle —
      立体機動装置 flies, 野々村竜太郎 soaks the needle's
@@ -10460,7 +10522,9 @@ function fireConan(stone, ux, uy, power, opts){
     pullSpeed(power * MAX_PULL, stone.color, stone),
     {exclude:{conan:true}, pull:power,
      deathTargetId:opts.deathTargetId,
-     odmVector:opts.odmVector});
+     odmVector:opts.odmVector ||
+       (opts.loveOrigin !== undefined
+         ? {loveOrigin:opts.loveOrigin} : undefined)});
   if (!stackFlags.odm) phase = "conan";
   /* with 立体機動装置 stacked, launchOdm already set the
      moving / burstCharge phase and the needle flies along */
@@ -10535,6 +10599,7 @@ function resolveConanNeedle(){
   if (odm || ryokoShot || sengiriShot || deathShot || spear ||
       pendingBurst || !allStopped())
     return;
+  if (startLoveReturn()) return; // the gum contracts before judgement
   onSettled();
 }
 function updateConan(dt){
@@ -12395,7 +12460,7 @@ function resetStones(){
   ryuOrbit = null; ryuFx = []; ryuDrops = []; ryuRipples = [];
   batSwings = []; batPending = null; batFx = []; homeRunFx = null; suikenFx = [];
   dotonShot = null; dotonFx = [];
-  loveShot = null; loveReturn = null; loveFx = [];
+  clearLoveShots(); loveReturn = null; loveFx = [];
   odmArmed = null; odm = null; odmFx = []; odmHookFx = []; odmGasFx = [];
   chainArmed = null; chainShots = []; chains = []; chainFx = [];
   slowArmed = null; slowFx = [];
@@ -19943,7 +20008,8 @@ function fire(stone, vx, vy, fromRemote, opts){
     if (isArmed("conan", stone.color) && !stone.kaki &&
         !stone.asleep &&
         fireConan(stone, vx / stackSpd, vy / stackSpd,
-                  stackPull, {send:!fromRemote}))
+                  stackPull, {send:!fromRemote,
+                              loveOrigin:opts.loveOrigin}))
       return true;
     if (isArmed("odm", stone.color) &&
         launchOdm(stone.color, stone, vx / stackSpd,
@@ -20147,7 +20213,7 @@ function fire(stone, vx, vy, fromRemote, opts){
      龍の舞 it is the spot before the loop, for グングニル the spot
      the charged stone flies from. Only this stone can return. */
   if (Math.hypot(vx, vy) > 0) armLoveShot(stone, opts.loveOrigin);
-  else loveShot = null;
+  else armLoveShot(stone, null); // no flight, no gum — this side only
   /* 酔拳: the shooter's terminal rolls the deviation and sends the
      deviated velocity, so online both sides agree on the line */
   if (!fromRemote && !chessActive(stone)){
@@ -20354,7 +20420,7 @@ function fire(stone, vx, vy, fromRemote, opts){
                sunkei:sunkeiFired, frontier:frontierFired,
                chipiT:chipi ? chipi.t : null,
                death:deathShot ? deathShot.targetId : null,
-               love:loveShot ? {x:loveShot.x, y:loveShot.y} : null});
+               love:loveOriginFor(stone)});
   }
   if (pendingBurst){
     /* held at the flick spot while the dragon charges; the
@@ -20514,7 +20580,12 @@ function startSimulAim(){
         simul.plans[color] = {color:color, stoneId:stone.id,
           vx:Math.cos(g.angle) * speed,
           vy:Math.sin(g.angle) * speed,
-          flags:gflags, love:null,
+          flags:gflags,
+          /* the spear stone is this launch's attacker: tied home
+             when the gum was ON at declaration, exactly as a
+             normal flick (the old plan always carried null, so
+             the gum never fired on a simultaneous spear) */
+          love:g.love ? {x:stone.x, y:stone.y} : null,
           chipiT:chipi ? chipi.t : null, pass:false,
           gungnirAuto:true};
         simul.ready[color] = true;
@@ -20755,7 +20826,7 @@ function finishSimulLaunch(){
   chessGuard = {};
   conanNeedle = null; telepathyRemoteAim = null;
   cpuWildPreview = null;
-  loveShot = null; loveReturn = null; dotonShot = null;
+  clearLoveShots(); loveReturn = null; dotonShot = null;
   endSpear(); ryuOrbit = null;
   batSwings = []; batPending = null;
   stones.forEach(function(s){
@@ -21338,7 +21409,7 @@ function resolveTenhou(color){
   clearTimeout(gungnirAutoTimer);
   ryuOrbit = null; batSwings = []; batPending = null;
   dotonShot = null;
-  loveShot = null; loveReturn = null; odmArmed = null; odm = null;
+  clearLoveShots(); loveReturn = null; odmArmed = null; odm = null;
   chainArmed = null; slowArmed = null; chainShots = [];
   deathArmed = null; deathShot = null; spearGuard = null; abekobePairs = {};
   conanArmed = null; conanNeedle = null; hecateArmed = null; cpuHecatePreview = null;
@@ -21379,7 +21450,7 @@ function resolveDoubleTenhou(){
   clearTimeout(gungnirAutoTimer);
   ryuOrbit = null; batSwings = []; batPending = null;
   dotonShot = null;
-  loveShot = null; loveReturn = null; odmArmed = null; odm = null;
+  clearLoveShots(); loveReturn = null; odmArmed = null; odm = null;
   chainArmed = null; slowArmed = null; chainShots = [];
   deathArmed = null; deathShot = null; spearGuard = null; abekobePairs = {};
   conanArmed = null; conanNeedle = null; hecateArmed = null; cpuHecatePreview = null;
@@ -21460,7 +21531,7 @@ function finishTurn(){
   chessGuard = {}; // the edge guard belonged to that shot
   conanNeedle = null;
   telepathyRemoteAim = null; cpuWildPreview = null;
-  loveShot = null; loveReturn = null; // the gum belonged to that attack
+  clearLoveShots(); loveReturn = null; // the gum belonged to that attack
   dotonShot = null; // the wall belongs to the shot that just ended
   endSpear(); // riders are released wherever the spear stopped
   ryuOrbit = null;
@@ -21822,7 +21893,7 @@ function applyState(msg){
   long3pFlight = null;
   hpPairs = {};
   gungnirArmed = null; spear = null; dotonShot = null;
-  loveShot = null; loveReturn = null; odmArmed = null; odm = null;
+  clearLoveShots(); loveReturn = null; odmArmed = null; odm = null;
   chainArmed = null; slowArmed = null; chainShots = [];
   deathArmed = null; deathShot = null; spearGuard = null; abekobePairs = {};
   conanArmed = null; conanNeedle = null; hecateArmed = null; cpuHecatePreview = null;
@@ -23590,9 +23661,7 @@ function consumeArmedStack(stone, ux, uy, speed, opts){
         flags.odmVector = {vx:odm.ux * odm.speed,
                            vy:odm.uy * odm.speed,
                            decay:odm.decay, pull:odm.pull,
-                           loveOrigin:loveShot
-                             ? {x:loveShot.x, y:loveShot.y}
-                             : null};
+                           loveOrigin:loveOriginFor(stone)};
     } else {
       odmArmed = null; // cannot fly (rope / fried): lapses here
     }
@@ -23676,8 +23745,10 @@ function cleanGungnirCharge(raw, color){
     /* display-only: the opponent's terminal knows which stone is
        charging (for the ring) but never the direction or power */
     return {stoneId:stone.id, angle:null, power:null};
-  return {stoneId:stone.id, angle:raw.angle,
+  var cleaned = {stoneId:stone.id, angle:raw.angle,
           power:Math.max(0.12, Math.min(1, raw.power))};
+  if (typeof raw.love === "boolean") cleaned.love = raw.love;
+  return cleaned;
 }
 function declareGungnirNotice(color, send, charge){
   if (phase !== "aim" || turn !== color) return false;
@@ -23690,6 +23761,12 @@ function declareGungnirNotice(color, send, charge){
       stoneId:clean ? clean.stoneId : null,
       angle:clean ? clean.angle : null,
       power:clean ? clean.power : null,
+      /* the gum decision at declaration: the guest's rides in
+         its charge to the host (the launch host builds the
+         plan); the host's own is read locally and reaches the
+         other terminals in the confirmed launch plan */
+      love:clean && typeof clean.love === "boolean"
+        ? clean.love : bungeeActive(color),
       declaredAt:simul.count, flags:flags};
     gungnirCharge[color] = clean; // charging ring stays public
     gungnirNoticeFx.push({color:color, t0:performance.now()});
@@ -23703,7 +23780,11 @@ function declareGungnirNotice(color, send, charge){
       var smsg = {type:"gungnirNotice", round:roundNum,
                   shots:shotsTaken[color],
                   stoneId:clean ? clean.stoneId : null};
-      if (mode === "guest" && clean) smsg.charge = clean;
+      if (mode === "guest" && clean){
+        smsg.charge = {stoneId:clean.stoneId, angle:clean.angle,
+                       power:clean.power,
+                       love:simul.gungnir[color].love};
+      }
       if (telepathyActive(other(color)) && clean)
         smsg.telepathyCharge = clean;
       conn.send(smsg);
@@ -25670,7 +25751,7 @@ function updateHammer(dt){
   var spinner = stoneById(hammer.spinnerId);
   if (!spinner || !spinner.alive){
     hammer = null;
-    loveShot = null;
+    clearLoveShots();
     phase = "aim";
     updateStatus();
     return;
@@ -25728,7 +25809,7 @@ function releaseHammer(remote){
   }
   hammer = null;
   if (!spinner || !spinner.alive){
-    loveShot = null;
+    clearLoveShots();
     phase = "aim";
     updateStatus();
     return;
@@ -29050,7 +29131,7 @@ function warLaunch(){
   movingT = 0; haouClock = 0;
   hpPairs = {}; abekobePairs = {};
   shotStone = null; comboShot = null; batPending = null;
-  dotonShot = null; loveShot = null; loveReturn = null;
+  dotonShot = null; clearLoveShots(); loveReturn = null;
   if (!inSimul){
     shotsTaken[activator]++; // the war is the activator's turn
     lastShooter = activator;
@@ -42356,6 +42437,7 @@ function cleanUndoSnap(raw){
           ? Math.max(0.12, Math.min(1, g.power)) : null,
         declaredAt:Math.max(0, Math.min(SIMUL_LIMIT,
                                         g.declaredAt | 0)),
+        love:!!g.love,
         flags:(g.flags && typeof g.flags === "object")
           ? g.flags : {}};
   });
@@ -42661,7 +42743,7 @@ function applyUndoSnapshot(snap, color){
   chainArmed = null; slowArmed = null; chainShots = [];
   deathArmed = null; deathShot = null; spearGuard = null;
   conanArmed = null; conanNeedle = null; hecateArmed = null; cpuHecatePreview = null;
-  loveShot = null; loveReturn = null; dotonShot = null;
+  clearLoveShots(); loveReturn = null; dotonShot = null;
   ryuOrbit = null; batSwings = []; batPending = null;
   comboShot = null; hpPairs = {}; abekobePairs = {};
   shrineFx = null; telepathyRemoteAim = null;
@@ -43366,7 +43448,7 @@ function startDrive(color, stone, path, controller, opts){
     cum.push(cum[j - 1] + Math.hypot(pts[j].x - pts[j - 1].x,
                                      pts[j].y - pts[j - 1].y));
   comboShot = null; // nor on a drive
-  loveShot = null; // the car explodes and is lost: the gum cannot save it
+  clearLoveShots(); // the car explodes and is lost: the gum cannot save it
   dotonShot = null; // a drive is not a flick: no wall for the car
   skillUses[color].wild++;
   countShotStone(stone);
