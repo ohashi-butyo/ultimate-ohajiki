@@ -514,29 +514,6 @@
   #roomCode{font-size:2rem; font-weight:900; letter-spacing:.04em; margin:10px 0 2px;
     line-height:1.35; overflow-wrap:anywhere;
     font-family:"M PLUS Rounded 1c",sans-serif;}
-  .onlineNote{font-size:.85rem; line-height:1.65; margin:2px 2px 0;}
-  .roomListHead{display:flex; align-items:center; justify-content:space-between;
-    gap:8px; margin-top:6px;}
-  .roomListHead>span{font-weight:900; font-size:.95rem; color:var(--ink);}
-  .roomListHead .roomRefresh{flex:none; min-height:2.2rem; padding:.3rem .9rem;
-    font-size:.85rem;}
-  #roomList{display:flex; flex-direction:column; gap:8px;}
-  .roomListMsg{color:var(--sub); font-size:.88rem; font-weight:700;
-    line-height:1.6; padding:.7rem .4rem; text-align:center;}
-  .roomListItem{display:flex; align-items:center; gap:10px; width:100%;
-    text-align:left; padding:.65rem .8rem; border-radius:14px;
-    background:var(--panel2); color:var(--ink); border:1px solid var(--line);}
-  .roomListItem .rlStone{flex:none; width:34px; height:34px; border-radius:50%;}
-  .roomListItem .rlMain{flex:1; min-width:0;}
-  .roomListItem .rlName{display:block; font-weight:900; font-size:1rem;
-    line-height:1.3; overflow-wrap:anywhere;}
-  .roomListItem .rlMeta{display:block; color:var(--sub); font-size:.78rem;
-    font-weight:700; line-height:1.55;}
-  .roomListItem .rlTags{display:flex; flex-wrap:wrap; gap:4px; margin-top:3px;}
-  .roomListItem .rlTag{font-size:.68rem; font-weight:900; padding:.08rem .5rem;
-    border-radius:999px; background:#dff3ff; color:var(--ink);}
-  .roomListItem .rlTag.playing{background:#ffe9d6;}
-  .roomListItem .rlEnter{flex:none; font-weight:900; font-size:.9rem;}
   .spinner{width:34px;height:34px;margin:14px auto 4px;border-radius:50%;
     border:4px solid var(--line); border-top-color:var(--accent); animation:spin 0.9s linear infinite;}
   @keyframes spin{to{transform:rotate(360deg);}}
@@ -1320,11 +1297,6 @@
   .rules{color:var(--sub); font-weight:700;}
   .rulesSkills .rsDesc b{color:#0e9f4e;}
   .rulesSkills .rsRisk b{color:#ef4444;}
-  .roomListItem{background:#ffffff; border:3px solid var(--ink);
-    border-radius:14px; box-shadow:0 4px 0 var(--ink);}
-  .roomListItem:active{transform:translateY(3px); box-shadow:0 1px 0 var(--ink);}
-  .roomListItem .rlStone{border:2.5px solid var(--ink);}
-  .roomListItem .rlTag{border:2px solid var(--ink);}
   .spinner{border:5px solid #dff3ff; border-top-color:#ef4444;}
   .resultScore{background:#dff3ff; border:3px solid var(--ink);
     border-radius:14px; box-shadow:0 4px 0 var(--ink);}
@@ -2072,30 +2044,12 @@
           </div>
           <p class="modeNote" id="doubleNote">ラウンド前にスキルを1個選ぶいつものドラフト。</p>
           <div class="col">
-            <button class="primary" data-goto="viewOnline">オンライン対戦</button>
+            <button class="primary" id="btnOnline">オンライン対戦</button>
             <button id="btnLocal">同じ端末で2人対戦</button>
             <button id="btnCpu">CPUと対戦</button>
             <button data-goto="viewTrial">スキルのお試し</button>
           </div>
-        </div>
-
-        <!-- online -->
-        <div class="menuView" id="viewOnline" hidden>
-          <div class="settingsHead">
-            <span class="settingsTitle">オンライン対戦</span>
-            <button type="button" class="ghost" data-goto="viewBattle">← もどる</button>
-          </div>
-          <div class="col">
-            <p class="onlineNote">「部屋を作る」を押すだけで部屋ができるよ。入る時は下の一覧から開いている部屋を選んでね。部屋にはセット1とセット2があって、それぞれ対戦席に座って2人とも準備完了すると対戦開始。2つの対戦を同時に進められて、観戦席はセットごとに選べるよ。</p>
-            <button class="primary" id="btnCreate">部屋を作る</button>
-            <div class="roomListHead">
-              <span>開いている部屋</span>
-              <button type="button" class="ghost roomRefresh" id="btnRefreshRooms">更新</button>
-            </div>
-            <div id="roomList" aria-live="polite"></div>
-            <div class="err" id="menuErr"></div>
-            <button class="ghost" data-goto="viewBattle">← もどる</button>
-          </div>
+          <div class="err" id="menuErr" aria-live="polite" hidden></div>
         </div>
 
         <!-- settings -->
@@ -2221,7 +2175,7 @@
             <li><b>同時発射モード</b>：CPU戦とオンライン戦で選べる（同じ端末の2人対戦では選べない。オンラインは部屋のホストが決める）。ターン交代ではなく、両者が同時に狙いを決める。30秒以内に自分のコマを引っ張って狙いを決め、「発射準備OK」を押そう。相手の狙いは見えない（テレパシー保有者だけ相手のガイドが見える）。両者OKになるか時間切れで、カウントダウン（3・2・1）の後に両者のコマが同時に発射される。時間切れで準備OKを押していない場合はその回は発射なし（パス）。スキルは発射準備の前に構える／発動できて、重ねがけもそのまま使える。同時発射は10回までで、終わったら残り数→中心までの距離合計で判定。先に相手を全滅させたら勝ちで、3ラウンド先取は通常通り。ターン制のスキルは同時発射用に読み替える（コナンの睡眠は次の発射でそのコマが選べない、Daiske Holiは次の発射で相手だけ発射なし→その次は自分だけ発射なし、Ctrl+Zは直前の同時発射を巻き戻す、先輩の変換は1回の発射で1回までで、変換されたコマは次の発射で使えてその後に戻る、SHOW TIMEの打ち返しは相手の発射コマが触れた時に働く、Chipi Chapaはラウンド中ずっと揺れる）。ハンマー投げ・ワイルド・スピード・人体錬成は同時発射では出ない</li>
             <li><b>高レアリティモード</b>：対戦メニューでオンにすると、スキルの出現確率が上下ひっくり返る。レジェンドが一番出やすく、次にエピック、レア、コモンが一番出にくくなる。通常モード／同時発射モードとは別に組み合わせられて、CPU戦・同じ端末の2人対戦・オンライン戦で使える（オンラインは部屋のホストが決めて、部屋画面に表示される）。天鳳だけは対象外で、出現確率は今まで通り0.001%。スキルのお試しには影響しない</li>
             <li><b>スキル2個モード</b>：対戦メニューでオンにすると、ラウンド前のスキル選択が2回になる。1個目を選ぶともう一回ルーレットが回って3枚出るので、2個目も選ぼう。両プレイヤーとも2個ずつ選べて、選んだスキルは今まで通り次ラウンドにも積み重なる（保有済みのスキルは候補に出ない）。相手が選んだスキルは、2人とも選び終わるまで見えない。通常モード／同時発射モード、高レアリティモードとは別に組み合わせられて、CPU戦・同じ端末の2人対戦・オンライン戦で使える（オンラインは部屋のホストが決めて、部屋画面に表示される）。スキルのお試しには影響しない</li>
-            <li><b>オンライン</b>：「部屋を作る」で部屋を作るか、開いている部屋の一覧から選んで入る。部屋にはセット1とセット2があり、それぞれ対戦席の2人が準備完了で対戦開始。2つの対戦は同時に進められて、再戦や部屋に戻るのもセットごと。観戦席はセットごとに選べる。招待リンクでも入れる。名前とコマの見た目はみんなに見える</li>
+            <li><b>オンライン</b>：「オンライン対戦」を選ぶだけで、開いている部屋があればそのまま入り、なければ自動で部屋を作って入る。部屋にはセット1とセット2があり、それぞれ対戦席の2人が準備完了で対戦開始。2つの対戦は同時に進められて、再戦や部屋に戻るのもセットごと。観戦席はセットごとに選べる。招待リンクでも入れる。名前とコマの見た目はみんなに見える</li>
           </ul>
           <div class="col">
             <button class="ghost" data-goto="viewMain">← もどる</button>
@@ -2691,7 +2645,7 @@
 /* ================= constants ================= */
 /* バージョン表示（画面右下の隅）。更新のたびにここだけ上げる:
    ver.YYYY.MM.DD-その日の何回目か */
-var GAME_VERSION = "ver.2026.12.20-25";
+var GAME_VERSION = "ver.2026.12.20-26";
 document.getElementById("versionTag").textContent = GAME_VERSION;
 var BOARD_W = 1400, BOARD_H = 1400;  // square board, go-board proportions
 var EDGE = 40;             // playable edge (stone center beyond this falls)
@@ -2707,8 +2661,9 @@ var MATCH_TARGET = 3;      // first to 3 rounds wins the match
 var TURN_LIMIT = 14;       // shared total turns per round, both players combined;
                            // then count, then centre distance decides
 /* online rooms live at fixed PeerJS ids, one per room number:
-   creating a room claims the first free number, and the room
-   list probes every number to see which rooms are open */
+   choosing online probes every number, walks into an open room
+   if there is one, and otherwise claims the first free number
+   and hosts a new room there */
 var ROOM_PEER_PREFIX = "ohashi-ohajiki-room-"; // + room number
 var ROOM_SLOTS = 20; // rooms that can be open at the same time
 var LEGACY_PEER_PREFIX = "ohashi-koma-pass-"; // pre-list invite links only
@@ -48649,17 +48604,6 @@ function showMenuView(id){
   document.querySelectorAll(".menuView").forEach(function(v){
     v.hidden = v.id !== id;
   });
-  if (id === "viewOnline"){
-    refreshRoomList();
-    clearInterval(listAutoTimer);
-    listAutoTimer = setInterval(function(){
-      if (!$("viewOnline").hidden && !room && !listProbing)
-        refreshRoomList();
-    }, 20000);
-  } else {
-    clearInterval(listAutoTimer); listAutoTimer = null;
-    stopRoomListProbe();
-  }
 }
 document.querySelectorAll("[data-goto]").forEach(function(b){
   b.addEventListener("click", function(){ audio(); showMenuView(b.getAttribute("data-goto")); });
@@ -48690,11 +48634,12 @@ function showMenu(msg, view){
   resetGameView();
   hideAllOverlays();
   $("menuOverlay").hidden = false;
-  showMenuView(view || (msg ? "viewOnline" : "viewMain"));
+  showMenuView(view || (msg ? "viewBattle" : "viewMain"));
   $("stamps").style.display = "none";
   setStampsOpen(false);
   updateRoomBadge();
   $("menuErr").textContent = msg || "";
+  $("menuErr").hidden = !msg;
   updateStatus();
 }
 /* the room lobby, keeping the connection (and your seat) */
@@ -48745,14 +48690,17 @@ $("stampToggle").addEventListener("click", function(){
 });
 
 /* ================= online (PeerJS / WebRTC) =================
-   Rooms have numbers, not passwords: creating a room claims the
-   first free room number (a fixed PeerJS id per number), and
-   joining picks from the list of open rooms. The list is built
-   by probing every room number — a host answers a probe with
-   its room info (host name, head count, mode) without the
-   prober becoming a member. The invite link carries the room
-   number as ?room=r<number>; links from before the list existed
-   (?room=<word>) still connect the old way. */
+   There is no create-or-join choice: choosing online walks
+   straight into the room. Rooms live at fixed PeerJS ids, one
+   per room number, and entry probes every number — a host
+   answers a probe with its room info (head count above all)
+   without the prober becoming a member. An open room with a
+   free spot is joined as soon as it answers; if none is open,
+   the first free number is claimed and a new room is hosted
+   there. The invite link carries the room number as
+   ?room=r<number> and joins that room directly; links from
+   before room numbers (?room=<word>) still connect the old
+   way. */
 function roomSlotPeerId(slot){ return ROOM_PEER_PREFIX + slot; }
 /* invite links from before room numbers: the word was carried as
    the hex of its UTF-8 bytes (PeerJS ids allow [A-Za-z0-9_-]) */
@@ -48782,15 +48730,12 @@ function roomDisplayName(){
   return roomSlot ? "部屋" + roomSlot : "部屋";
 }
 
-/* ---- the open-room list ---- */
-var listPeer = null, listProbeEpoch = 0, listProbeTimer = null;
-var listAutoTimer = null, listProbing = false, listError = false;
-var listRooms = {}; // room number -> info from that room's host
-function stopRoomListProbe(){
-  listProbeEpoch++; // handlers from the old probe die quietly
-  clearTimeout(listProbeTimer); listProbeTimer = null;
-  if (listPeer){ try{ listPeer.destroy(); }catch(e){} listPeer = null; }
-  listProbing = false;
+/* ---- finding the room to walk into ---- */
+var probePeer = null, probeEpoch = 0, probeTimer = null;
+function stopRoomProbe(){
+  probeEpoch++; // handlers from the old probe die quietly
+  clearTimeout(probeTimer); probeTimer = null;
+  if (probePeer){ try{ probePeer.destroy(); }catch(e){} probePeer = null; }
 }
 function cleanRoomInfo(slot, msg){
   if (!msg || msg.type !== "roomInfo") return null;
@@ -48813,96 +48758,37 @@ function cleanRoomInfo(slot, msg){
     doubleSkill: !!msg.doubleSkill
   };
 }
-function renderRoomList(){
-  var list = $("roomList");
-  if (!list) return;
-  var slots = Object.keys(listRooms).map(Number)
-    .sort(function(a, b){ return a - b; });
-  list.innerHTML = "";
-  if (!slots.length){
-    var msg = document.createElement("div");
-    msg.className = "roomListMsg";
-    msg.textContent = listProbing
-      ? "開いている部屋を探しています…"
-      : listError
-        ? "部屋の一覧を読み込めなかったよ。「更新」をもう一度押してね。"
-        : "まだ開いている部屋がないよ。「部屋を作る」で最初の部屋を作ろう。";
-    list.appendChild(msg);
-    return;
-  }
-  slots.forEach(function(slot){
-    var info = listRooms[slot];
-    var b = document.createElement("button");
-    b.type = "button";
-    b.className = "roomListItem";
-    var title = info.hostName !== "なまえなし"
-      ? info.hostName + "の部屋" : "部屋" + slot;
-    var tags = "";
-    if (info.playingSets.length === 2)
-      tags += '<span class="rlTag playing">両セット対戦中</span>';
-    else if (info.playingSets.length === 1)
-      tags += '<span class="rlTag playing">セット' +
-        info.playingSets[0] + '対戦中</span>';
-    else if (info.playing)
-      tags += '<span class="rlTag playing">対戦中</span>';
-    if (info.highRarity) tags += '<span class="rlTag">高レアリティ</span>';
-    if (info.doubleSkill) tags += '<span class="rlTag">スキル2個</span>';
-    b.innerHTML =
-      '<span class="rlStone" aria-hidden="true"></span>' +
-      '<span class="rlMain"><span class="rlName">' + esc(title) + "</span>" +
-      '<span class="rlMeta">部屋' + slot + "・ホスト：" +
-        esc(info.hostName) + "・" + info.count + "人（対戦席 " +
-        info.seats + "/4）・" +
-        (info.simul ? "同時発射モード" : "通常モード") + "</span>" +
-      (tags ? '<span class="rlTags">' + tags + "</span>" : "") +
-      '</span><span class="rlEnter">入る ›</span>';
-    b.querySelector(".rlStone").style.background =
-      stoneGradientCss(info.hostColor);
-    b.setAttribute("aria-label", title + "に入る");
-    b.addEventListener("click", function(){
-      audio(); joinRoomSlot(slot);
-    });
-    list.appendChild(b);
-  });
-  if (listProbing){
-    var more = document.createElement("div");
-    more.className = "roomListMsg";
-    more.textContent = "ほかの部屋も探しています…";
-    list.appendChild(more);
-  }
-}
-/* probe every room number: a number with no host answers with a
-   peer-unavailable error, a host answers with its room info */
-function refreshRoomList(){
-  if (room) return;
-  stopRoomListProbe();
-  listRooms = {}; listError = false;
-  if (peerUnavailable()){
-    listError = true; renderRoomList(); return;
-  }
-  var epoch = listProbeEpoch;
-  listProbing = true;
-  renderRoomList();
+/* probe every room number: a number with no host answers with
+   a peer-unavailable error, a host answers with its room info.
+   done(slot, fullSlots) fires with the first open room that
+   still has a free spot, or done(null, fullSlots) once every
+   number has settled (or the probe itself failed / timed out)
+   with no such room; fullSlots lists the open-but-full rooms
+   seen along the way. */
+function probeOpenRooms(epoch, done){
+  stopRoomProbe();
+  var pEpoch = probeEpoch;
   var p = new Peer({debug:0});
-  listPeer = p;
-  var pending = ROOM_SLOTS, settled = {};
-  function finish(){
-    if (epoch !== listProbeEpoch) return;
-    clearTimeout(listProbeTimer); listProbeTimer = null;
-    if (listPeer === p){
+  probePeer = p;
+  var pending = ROOM_SLOTS, settled = {}, finished = false;
+  var fullSlots = [];
+  function finish(slot){
+    if (finished || pEpoch !== probeEpoch) return;
+    finished = true;
+    clearTimeout(probeTimer); probeTimer = null;
+    if (probePeer === p){
       try{ p.destroy(); }catch(e){}
-      listPeer = null;
+      probePeer = null;
     }
-    listProbing = false;
-    renderRoomList();
+    if (epoch === roomEpoch) done(slot || null, fullSlots);
   }
   function settle(slot){
     if (settled[slot]) return;
     settled[slot] = true;
-    if (--pending <= 0) finish();
+    if (--pending <= 0) finish(null);
   }
   p.on("open", function(){
-    if (epoch !== listProbeEpoch) return;
+    if (pEpoch !== probeEpoch) return;
     for (var slot = 1; slot <= ROOM_SLOTS; slot++){
       (function(slot){
         var c;
@@ -48915,12 +48801,13 @@ function refreshRoomList(){
         });
         c.on("data", function(msg){
           var info = cleanRoomInfo(slot, msg);
-          if (info && epoch === listProbeEpoch){
-            listRooms[slot] = info;
-            renderRoomList();
-          }
-          settle(slot);
           try{ c.close(); }catch(e){}
+          /* an open room with room in it: walk straight in.
+             A full room (16 members) is passed over — if
+             nothing else is open, a fresh room is created. */
+          if (info && info.count < 16){ finish(slot); return; }
+          if (info) fullSlots.push(slot);
+          settle(slot);
         });
         c.on("error", function(){ settle(slot); });
         c.on("close", function(){ settle(slot); });
@@ -48928,22 +48815,25 @@ function refreshRoomList(){
     }
   });
   p.on("error", function(err){
-    if (epoch !== listProbeEpoch) return;
+    if (pEpoch !== probeEpoch) return;
     if (err && err.type === "peer-unavailable"){
       var m = /ohashi-ohajiki-room-(\d+)/.exec(
         String((err && err.message) || ""));
       if (m) settle(Number(m[1]));
       return;
     }
-    listError = true;
-    finish();
+    /* the probe itself failed: fall through to creating, which
+       joins a taken number instead of claiming it */
+    finish(null);
   });
-  /* a slow host must not keep the list spinning forever */
-  listProbeTimer = setTimeout(finish, 9000);
+  /* a slow host must not keep entry waiting forever: if nothing
+     answered in time, creating runs into that host's taken
+     number and joins it instead */
+  probeTimer = setTimeout(function(){ finish(null); }, 9000);
 }
 function teardownPeer(){
   roomEpoch++; // handlers from the old room/peer die quietly
-  stopRoomListProbe();
+  stopRoomProbe();
   roomSlot = null; roomInviteParam = "";
   clearInterval(roomPingTimer); roomPingTimer = null;
   lastPingTick = 0; hostPingsSeen = false;
@@ -49991,12 +49881,12 @@ function leaveSpectate(){
 }
 function leaveRoom(){
   audio();
-  if (!room){ showMenu(null, "viewOnline"); return; }
+  if (!room){ showMenu(null, "viewBattle"); return; }
   if (room.isHost){ closeRoom(); return; }
   if (hostConn && hostConn.open){
     try{ hostConn.send({type:"roomLeave"}); }catch(e){}
   }
-  showMenu(null, "viewOnline");
+  showMenu(null, "viewBattle");
 }
 function closeRoom(){
   if (!room || !room.isHost || roomClosing) return;
@@ -50147,10 +50037,30 @@ function enterSpectatorSnapshot(snap, setNo){
   updateRoomBadge();
 }
 
-/* ---- create / join ---- */
-/* creating a room needs no input: claim the first free room
-   number and walk straight into the lobby */
-function createRoom(){
+/* ---- walking into the room ---- */
+/* choosing online is the whole operation: probe for an open
+   room and join it, or create one if none is open. A join that
+   fails because the room closed or filled in the meantime
+   simply starts over (autoRetries times) instead of asking
+   the player to pick anything. Invite links join their room
+   directly with no retries. */
+function enterOnline(autoRetries){
+  if (autoRetries === undefined) autoRetries = 2;
+  if (peerUnavailable()){ showMenu("オンライン接続の読み込みに失敗しました。通信環境を確認して再読み込みしてね。"); return; }
+  teardownPeer();
+  var epoch = roomEpoch;
+  hideAllOverlays();
+  $("connectOverlay").hidden = false;
+  $("connectMsg").textContent = "部屋を探しています…";
+  updateStatus();
+  probeOpenRooms(epoch, function(slot, fullSlots){
+    if (slot) joinRoomSlot(slot, autoRetries);
+    else createRoom(autoRetries, fullSlots);
+  });
+}
+/* no open room: claim the first free room number (skipping
+   numbers known to hold a full room) and host there */
+function createRoom(autoRetries, fullSlots){
   if (peerUnavailable()){ showMenu("オンライン接続の読み込みに失敗しました。通信環境を確認して再読み込みしてね。"); return; }
   teardownPeer();
   var epoch = roomEpoch;
@@ -50163,15 +50073,19 @@ function createRoom(){
           highRarity:menuHighRarity, doubleSkill:menuDoubleSkill};
   startRoomHeartbeat(epoch);
   refreshConnShim();
-  roomNoticeText = "部屋を作りました。席に座って、フレンドを待とう。";
+  roomNoticeText = "部屋ができました。席に座って、フレンドを待とう。";
   hideAllOverlays();
   $("connectOverlay").hidden = false;
-  $("connectMsg").textContent = "部屋を作っています…";
+  $("connectMsg").textContent = "部屋につないでいます…";
   updateStatus();
   (function trySlot(slot){
     if (epoch !== roomEpoch) return;
+    if (fullSlots && fullSlots.indexOf(slot) >= 0){
+      trySlot(slot + 1); // that number holds a full room
+      return;
+    }
     if (slot > ROOM_SLOTS){
-      showMenu("今は開いている部屋がいっぱいだよ。少し待ってからもう一度試すか、一覧から入ってね。");
+      showMenu("今は開いている部屋がいっぱいだよ。少し待ってからもう一度「オンライン対戦」を選んでね。");
       return;
     }
     var p = new Peer(roomSlotPeerId(slot), {debug:0});
@@ -50182,7 +50096,7 @@ function createRoom(){
       opened = true;
       roomSlot = slot;
       roomInviteParam = "r" + slot;
-      roomNoticeText = "部屋ができました。招待リンクを送るか、一覧から入ってもらってね。";
+      roomNoticeText = "部屋ができました。招待リンクを送るか、「オンライン対戦」を選んでもらってね。席に座って待とう。";
       hideAllOverlays();
       $("roomOverlay").hidden = false;
       renderRoom();
@@ -50195,10 +50109,13 @@ function createRoom(){
     p.on("error", function(err){
       if (epoch !== roomEpoch) return;
       if (err && err.type === "unavailable-id" && !opened){
-        /* that room number is taken: try the next one */
+        /* that room number is taken, so a room is already open
+           there (created while probing, or missed by the
+           probe): walk into that room instead of starting
+           another one */
         try{ p.destroy(); }catch(e){}
         if (peer === p) peer = null;
-        trySlot(slot + 1);
+        joinRoomSlot(slot, autoRetries);
         return;
       }
       if (!opened || (room && room.members.length <= 1))
@@ -50207,14 +50124,21 @@ function createRoom(){
   })(1);
 }
 
-function joinRoomSlot(slot){
+function joinRoomSlot(slot, autoRetries){
   joinRoomByPeerId(roomSlotPeerId(slot), "r" + slot, slot,
-                   "部屋" + slot);
+                   "部屋" + slot, autoRetries);
 }
-function joinRoomByPeerId(peerId, inviteParam, slot, label){
+function joinRoomByPeerId(peerId, inviteParam, slot, label,
+                          autoRetries){
   if (peerUnavailable()){ showMenu("オンライン接続の読み込みに失敗しました。通信環境を確認して再読み込みしてね。"); return; }
   teardownPeer();
   var epoch = roomEpoch;
+  /* auto entry retries from the probe when the room it picked
+     closed or filled before the join landed */
+  function retryOr(msg){
+    if (autoRetries > 0) enterOnline(autoRetries - 1);
+    else showMenu(msg);
+  }
   roomSlot = slot;
   roomInviteParam = inviteParam;
   room = {isHost:false, myId:null, sets:freshRoomSets(), members:[],
@@ -50230,18 +50154,19 @@ function joinRoomByPeerId(peerId, inviteParam, slot, label){
   peer.on("open", function(){
     if (epoch !== roomEpoch) return;
     hostConn = peer.connect(peerId, {reliable:true});
-    bindHostConn(hostConn, epoch);
+    bindHostConn(hostConn, epoch, autoRetries);
     setTimeout(function(){
       if (epoch === roomEpoch && room && !room.myId)
-        showMenu("部屋に入れませんでした。一覧から開いている部屋を選んでね。");
+        retryOr("部屋に入れませんでした。もう一度「オンライン対戦」を選んでね。");
     }, 12000);
   });
   peer.on("error", function(err){
     if (epoch !== roomEpoch) return;
-    if (err && err.type === "peer-unavailable"){
-      showMenu("その部屋はもう閉じているみたい。一覧から別の部屋を選んでね。");
+    if (err && err.type === "peer-unavailable" &&
+        !(room && room.myId)){
+      retryOr("その部屋はもう閉じているみたい。「オンライン対戦」を選ぶと、開いている部屋にそのまま入るか、新しい部屋が自動でできるよ。");
     } else if (room && !room.myId){
-      showMenu("接続エラーが起きました。もう一度試してね。");
+      retryOr("接続エラーが起きました。もう一度試してね。");
     }
   });
 }
@@ -50264,7 +50189,8 @@ function bindMemberConn(c, epoch){
       return;
     if (!memberId){
       if (msg.type === "roomProbe"){
-        /* the room list is asking who is here: answer and hang up */
+        /* an auto-entry probe is asking who is here: answer
+           and hang up, without it becoming a member */
         var hostM = null, seatCount = 0;
         room.members.forEach(function(m){
           if (m.host) hostM = m;
@@ -50479,7 +50405,7 @@ function startRoomHeartbeat(epoch){
 }
 
 /* member side: the connection to the host */
-function bindHostConn(c, epoch){
+function bindHostConn(c, epoch, autoRetries){
   c.on("open", function(){
     if (epoch !== roomEpoch) return;
     try{
@@ -50547,24 +50473,32 @@ function bindHostConn(c, epoch){
     }
     else if (msg.type === "roomClosed")
       showMenu("ホストが部屋を閉じました。");
-    else if (msg.type === "roomFull")
-      showMenu("この部屋は満員です。一覧から別の部屋を選ぶか、自分で部屋を作ってね。");
+    else if (msg.type === "roomFull"){
+      /* filled up between probe and join: start over, and the
+         next probe passes this room by and creates a fresh one */
+      if (autoRetries > 0) enterOnline(autoRetries - 1);
+      else showMenu("この部屋は満員です。「オンライン対戦」を選ぶと、別の部屋にそのまま入るか、新しい部屋が自動でできるよ。");
+    }
   });
   c.on("close", function(){
     if (epoch !== roomEpoch || hostConn !== c) return;
-    showMenu("ホストとの接続が切れました。部屋が閉じました。");
+    if (room && !room.myId && autoRetries > 0)
+      enterOnline(autoRetries - 1);
+    else
+      showMenu("ホストとの接続が切れました。部屋が閉じました。");
   });
   c.on("error", function(){
     if (epoch !== roomEpoch || hostConn !== c) return;
-    if (room && !room.myId)
-      showMenu("接続エラーが起きました。もう一度試してね。");
+    if (room && !room.myId){
+      if (autoRetries > 0) enterOnline(autoRetries - 1);
+      else showMenu("接続エラーが起きました。もう一度試してね。");
+    }
   });
 }
 
 /* ================= buttons ================= */
-$("btnCreate").addEventListener("click", function(){ audio(); createRoom(); });
-$("btnRefreshRooms").addEventListener("click", function(){
-  audio(); $("menuErr").textContent = ""; refreshRoomList();
+$("btnOnline").addEventListener("click", function(){
+  audio(); enterOnline();
 });
 $("btnLocal").addEventListener("click", function(){ audio(); startGame("local", null, "black", {highRarity:menuHighRarity, doubleSkill:menuDoubleSkill}); });
 $("btnCpu").addEventListener("click", function(){
