@@ -514,15 +514,29 @@
   #roomCode{font-size:2rem; font-weight:900; letter-spacing:.04em; margin:10px 0 2px;
     line-height:1.35; overflow-wrap:anywhere;
     font-family:"M PLUS Rounded 1c",sans-serif;}
-  input#passInput{text-transform:none; letter-spacing:.06em; font-size:1.15rem;
-    padding:.8rem .9rem;}
-  .passNote{font-size:.85rem; line-height:1.65; margin:2px 2px 0;}
-  .passHistoryLabel{font-size:.72rem; font-weight:900; color:var(--sub);
-    letter-spacing:.14em; margin:2px 0 6px;}
-  .passHistory{display:flex; flex-wrap:wrap; gap:6px; justify-content:center;}
-  .passHistory button{border-radius:999px; font-size:.85rem; font-weight:700;
-    padding:.35rem .85rem; min-height:2.2rem; background:var(--panel2);
-    color:var(--ink); border:1px solid var(--line); overflow-wrap:anywhere;}
+  .onlineNote{font-size:.85rem; line-height:1.65; margin:2px 2px 0;}
+  .roomListHead{display:flex; align-items:center; justify-content:space-between;
+    gap:8px; margin-top:6px;}
+  .roomListHead>span{font-weight:900; font-size:.95rem; color:var(--ink);}
+  .roomListHead .roomRefresh{flex:none; min-height:2.2rem; padding:.3rem .9rem;
+    font-size:.85rem;}
+  #roomList{display:flex; flex-direction:column; gap:8px;}
+  .roomListMsg{color:var(--sub); font-size:.88rem; font-weight:700;
+    line-height:1.6; padding:.7rem .4rem; text-align:center;}
+  .roomListItem{display:flex; align-items:center; gap:10px; width:100%;
+    text-align:left; padding:.65rem .8rem; border-radius:14px;
+    background:var(--panel2); color:var(--ink); border:1px solid var(--line);}
+  .roomListItem .rlStone{flex:none; width:34px; height:34px; border-radius:50%;}
+  .roomListItem .rlMain{flex:1; min-width:0;}
+  .roomListItem .rlName{display:block; font-weight:900; font-size:1rem;
+    line-height:1.3; overflow-wrap:anywhere;}
+  .roomListItem .rlMeta{display:block; color:var(--sub); font-size:.78rem;
+    font-weight:700; line-height:1.55;}
+  .roomListItem .rlTags{display:flex; flex-wrap:wrap; gap:4px; margin-top:3px;}
+  .roomListItem .rlTag{font-size:.68rem; font-weight:900; padding:.08rem .5rem;
+    border-radius:999px; background:#dff3ff; color:var(--ink);}
+  .roomListItem .rlTag.playing{background:#ffe9d6;}
+  .roomListItem .rlEnter{flex:none; font-weight:900; font-size:.9rem;}
   .spinner{width:34px;height:34px;margin:14px auto 4px;border-radius:50%;
     border:4px solid var(--line); border-top-color:var(--accent); animation:spin 0.9s linear infinite;}
   @keyframes spin{to{transform:rotate(360deg);}}
@@ -1306,8 +1320,11 @@
   .rules{color:var(--sub); font-weight:700;}
   .rulesSkills .rsDesc b{color:#0e9f4e;}
   .rulesSkills .rsRisk b{color:#ef4444;}
-  .passHistory button{background:#dff3ff; color:var(--ink); border-radius:10px;
-    border:2.5px solid var(--ink); box-shadow:0 3px 0 var(--ink);}
+  .roomListItem{background:#ffffff; border:3px solid var(--ink);
+    border-radius:14px; box-shadow:0 4px 0 var(--ink);}
+  .roomListItem:active{transform:translateY(3px); box-shadow:0 1px 0 var(--ink);}
+  .roomListItem .rlStone{border:2.5px solid var(--ink);}
+  .roomListItem .rlTag{border:2px solid var(--ink);}
   .spinner{border:5px solid #dff3ff; border-top-color:#ef4444;}
   .resultScore{background:#dff3ff; border:3px solid var(--ink);
     border-radius:14px; box-shadow:0 4px 0 var(--ink);}
@@ -1478,9 +1495,29 @@
     #skillNameTip{transition:none; transform:none;}
   }
 
-  /* ---- room lobby: two battle seats + spectator seats ---- */
+  /* ---- room lobby: two battle sets, each with its own
+     battle seats and spectator seats ---- */
   #roomOverlay{z-index:6; background:rgba(37,48,74,.38);}
-  #roomOverlay .card{width:min(96vw,560px);}
+  #roomOverlay .card{width:min(96vw,600px);}
+  .roomSet{margin-top:14px; border:3px solid var(--ink); border-radius:18px;
+    padding:12px 12px 14px; background:#fff8e1; text-align:left;
+    box-shadow:0 4px 0 var(--ink);}
+  .roomSet.set2{background:#e8f6ff;}
+  .roomSetHead{display:flex; align-items:center; justify-content:space-between;
+    gap:8px;}
+  .roomSetTitle{font-family:"M PLUS Rounded 1c",sans-serif; font-weight:800;
+    font-size:1.08rem; letter-spacing:.06em;}
+  .roomSetBadge{display:inline-block; padding:.1rem .65rem; border-radius:999px;
+    background:#ffffff; border:2.5px solid var(--ink);
+    font-size:.74rem; font-weight:800;}
+  .roomSetBadge.playing{background:#ef4444; color:#ffffff;}
+  .roomSet .roomSeats{margin-top:10px;}
+  .roomSet .seatCard{background:#ffffff;}
+  .roomSet .seatCard.whiteSeat{background:#fffdf4;}
+  .roomSet .seatCard.mine{background:#ffe9a8;}
+  .roomSet .seatCard.ready{background:#d9f7e3;}
+  .roomSet .seatStone{width:50px; height:50px; margin:6px auto 4px;}
+  .roomSet .roomSection{margin-top:12px;}
   .roomHead{display:flex; align-items:center; justify-content:center; gap:10px;}
   .roomHead h2{margin:0;}
   #roomPhaseBadge{display:inline-block; padding:.12rem .7rem; border-radius:999px;
@@ -1553,10 +1590,12 @@
   @media (max-width:560px){
     #roomOverlay{padding:10px;}
     #roomOverlay .card{padding:16px 12px;}
+    .roomSet{padding:10px 9px 12px;}
     .roomSeats{gap:6px;}
     .roomVs{font-size:1.05rem;}
     .seatCard{padding:10px 6px 8px;}
     .seatStone{width:52px; height:52px;}
+    .roomSet .seatStone{width:44px; height:44px;}
     .seatName{font-size:.95rem;}
     .seatBtns button{font-size:.86rem; padding:.55rem .15rem;}
   }
@@ -2047,16 +2086,13 @@
             <button type="button" class="ghost" data-goto="viewBattle">← もどる</button>
           </div>
           <div class="col">
-            <p class="passNote">合言葉を決めて「部屋を作る」か、同じ合言葉で「入る」してね。部屋では対戦席に座って2人とも準備完了すると対戦開始。観戦席から見ることもできるよ。合言葉はこの端末に残るので、次回もそのまま使えるよ。</p>
-            <input id="passInput" maxlength="20" placeholder="合言葉（例：さくらもち）" autocomplete="off" aria-label="合言葉" />
-            <div id="passHistoryWrap" hidden>
-              <div class="passHistoryLabel">前に使った合言葉</div>
-              <div class="passHistory" id="passHistory"></div>
+            <p class="onlineNote">「部屋を作る」を押すだけで部屋ができるよ。入る時は下の一覧から開いている部屋を選んでね。部屋にはセット1とセット2があって、それぞれ対戦席に座って2人とも準備完了すると対戦開始。2つの対戦を同時に進められて、観戦席はセットごとに選べるよ。</p>
+            <button class="primary" id="btnCreate">部屋を作る</button>
+            <div class="roomListHead">
+              <span>開いている部屋</span>
+              <button type="button" class="ghost roomRefresh" id="btnRefreshRooms">更新</button>
             </div>
-            <div class="row">
-              <button class="primary" id="btnCreate">部屋を作る</button>
-              <button id="btnJoin">入る</button>
-            </div>
+            <div id="roomList" aria-live="polite"></div>
             <div class="err" id="menuErr"></div>
             <button class="ghost" data-goto="viewBattle">← もどる</button>
           </div>
@@ -2131,7 +2167,7 @@
               <span class="muteLabel">ミュート</span>
               <button type="button" id="btnMute" aria-pressed="false">オフ</button>
             </div>
-            <p class="profileNote">音量・ミュート・名前・コマ・描いた絵・オンラインの合言葉はこの端末に保存されて、次回も残るよ。</p>
+            <p class="profileNote">音量・ミュート・名前・コマ・描いた絵はこの端末に保存されて、次回も残るよ。</p>
           </div>
           <div class="stickyActions">
             <button class="primary" data-goto="viewMain">決定</button>
@@ -2185,7 +2221,7 @@
             <li><b>同時発射モード</b>：CPU戦とオンライン戦で選べる（同じ端末の2人対戦では選べない。オンラインは部屋のホストが決める）。ターン交代ではなく、両者が同時に狙いを決める。30秒以内に自分のコマを引っ張って狙いを決め、「発射準備OK」を押そう。相手の狙いは見えない（テレパシー保有者だけ相手のガイドが見える）。両者OKになるか時間切れで、カウントダウン（3・2・1）の後に両者のコマが同時に発射される。時間切れで準備OKを押していない場合はその回は発射なし（パス）。スキルは発射準備の前に構える／発動できて、重ねがけもそのまま使える。同時発射は10回までで、終わったら残り数→中心までの距離合計で判定。先に相手を全滅させたら勝ちで、3ラウンド先取は通常通り。ターン制のスキルは同時発射用に読み替える（コナンの睡眠は次の発射でそのコマが選べない、Daiske Holiは次の発射で相手だけ発射なし→その次は自分だけ発射なし、Ctrl+Zは直前の同時発射を巻き戻す、先輩の変換は1回の発射で1回までで、変換されたコマは次の発射で使えてその後に戻る、SHOW TIMEの打ち返しは相手の発射コマが触れた時に働く、Chipi Chapaはラウンド中ずっと揺れる）。ハンマー投げ・ワイルド・スピード・人体錬成は同時発射では出ない</li>
             <li><b>高レアリティモード</b>：対戦メニューでオンにすると、スキルの出現確率が上下ひっくり返る。レジェンドが一番出やすく、次にエピック、レア、コモンが一番出にくくなる。通常モード／同時発射モードとは別に組み合わせられて、CPU戦・同じ端末の2人対戦・オンライン戦で使える（オンラインは部屋のホストが決めて、部屋画面に表示される）。天鳳だけは対象外で、出現確率は今まで通り0.001%。スキルのお試しには影響しない</li>
             <li><b>スキル2個モード</b>：対戦メニューでオンにすると、ラウンド前のスキル選択が2回になる。1個目を選ぶともう一回ルーレットが回って3枚出るので、2個目も選ぼう。両プレイヤーとも2個ずつ選べて、選んだスキルは今まで通り次ラウンドにも積み重なる（保有済みのスキルは候補に出ない）。相手が選んだスキルは、2人とも選び終わるまで見えない。通常モード／同時発射モード、高レアリティモードとは別に組み合わせられて、CPU戦・同じ端末の2人対戦・オンライン戦で使える（オンラインは部屋のホストが決めて、部屋画面に表示される）。スキルのお試しには影響しない</li>
-            <li><b>オンライン</b>：合言葉で部屋を作る／入る。対戦席の2人が準備完了で対戦開始、観戦席から観戦もできる。招待リンクでも入れる。名前とコマの見た目はみんなに見える</li>
+            <li><b>オンライン</b>：「部屋を作る」で部屋を作るか、開いている部屋の一覧から選んで入る。部屋にはセット1とセット2があり、それぞれ対戦席の2人が準備完了で対戦開始。2つの対戦は同時に進められて、再戦や部屋に戻るのもセットごと。観戦席はセットごとに選べる。招待リンクでも入れる。名前とコマの見た目はみんなに見える</li>
           </ul>
           <div class="col">
             <button class="ghost" data-goto="viewMain">← もどる</button>
@@ -2194,7 +2230,7 @@
       </div>
     </div>
 
-    <!-- room lobby: battle seats + spectator seats -->
+    <!-- room lobby: two battle sets, each with battle + spectator seats -->
     <div class="overlay" id="roomOverlay" hidden>
       <div class="card">
         <div class="roomHead">
@@ -2203,6 +2239,48 @@
         </div>
         <div id="roomCode">------</div>
         <p id="roomHint"></p>
+        <div class="roomSet set1" id="roomSet1">
+          <div class="roomSetHead">
+            <span class="roomSetTitle">セット1</span>
+            <span class="roomSetBadge" id="setBadge1">待機中</span>
+          </div>
+          <div class="roomSeats">
+            <div class="seatCard" id="seat1Black"></div>
+            <div class="roomVs" aria-hidden="true">VS</div>
+            <div class="seatCard whiteSeat" id="seat1White"></div>
+          </div>
+          <div class="roomSection">
+            <div class="roomSectionTitle">観戦席 <span id="specCount1"></span></div>
+            <div class="chipList" id="specList1"></div>
+            <div class="roomSpecBtns">
+              <button type="button" class="primary" id="btnWatch1" data-watch-set="1" hidden>対戦を見る</button>
+              <button type="button" id="btnSpecSeat1" data-spec-set="1">観戦席に座る</button>
+            </div>
+          </div>
+        </div>
+        <div class="roomSet set2" id="roomSet2">
+          <div class="roomSetHead">
+            <span class="roomSetTitle">セット2</span>
+            <span class="roomSetBadge" id="setBadge2">待機中</span>
+          </div>
+          <div class="roomSeats">
+            <div class="seatCard" id="seat2Black"></div>
+            <div class="roomVs" aria-hidden="true">VS</div>
+            <div class="seatCard whiteSeat" id="seat2White"></div>
+          </div>
+          <div class="roomSection">
+            <div class="roomSectionTitle">観戦席 <span id="specCount2"></span></div>
+            <div class="chipList" id="specList2"></div>
+            <div class="roomSpecBtns">
+              <button type="button" class="primary" id="btnWatch2" data-watch-set="2" hidden>対戦を見る</button>
+              <button type="button" id="btnSpecSeat2" data-spec-set="2">観戦席に座る</button>
+            </div>
+          </div>
+        </div>
+        <div class="roomSection" id="standSection" hidden>
+          <div class="roomSectionTitle">入室中</div>
+          <div class="chipList" id="standList"></div>
+        </div>
         <div id="roomModeRow">
           <div class="seg modeSeg" role="group" aria-label="対戦モード">
             <button type="button" id="roomModeNormal" class="active" aria-pressed="true">通常モード</button>
@@ -2220,27 +2298,9 @@
           </div>
           <p id="roomDoubleNote"></p>
         </div>
-        <div class="roomSeats">
-          <div class="seatCard" id="seatBlack"></div>
-          <div class="roomVs" aria-hidden="true">VS</div>
-          <div class="seatCard whiteSeat" id="seatWhite"></div>
-        </div>
-        <div class="roomSection">
-          <div class="roomSectionTitle">観戦席 <span id="specCount"></span></div>
-          <div class="chipList" id="specList"></div>
-          <div class="roomSpecBtns">
-            <button type="button" class="primary" id="btnWatch" hidden>対戦を見る</button>
-            <button type="button" id="btnSpecSeat">観戦席に座る</button>
-          </div>
-        </div>
-        <div class="roomSection" id="standSection" hidden>
-          <div class="roomSectionTitle">入室中</div>
-          <div class="chipList" id="standList"></div>
-        </div>
         <p id="roomNotice" aria-live="polite"></p>
         <div class="row">
           <button class="primary" id="btnCopyInvite">招待リンクをコピー</button>
-          <button id="btnCopyCode">合言葉をコピー</button>
         </div>
         <div class="col">
           <button class="ghost" id="btnLeaveRoom">部屋を出る</button>
@@ -2631,7 +2691,7 @@
 /* ================= constants ================= */
 /* バージョン表示（画面右下の隅）。更新のたびにここだけ上げる:
    ver.YYYY.MM.DD-その日の何回目か */
-var GAME_VERSION = "ver.2026.12.20-24";
+var GAME_VERSION = "ver.2026.12.20-25";
 document.getElementById("versionTag").textContent = GAME_VERSION;
 var BOARD_W = 1400, BOARD_H = 1400;  // square board, go-board proportions
 var EDGE = 40;             // playable edge (stone center beyond this falls)
@@ -2646,7 +2706,12 @@ var PULL_CURVE = 0.85;     // short pulls already move the stone for fine placem
 var MATCH_TARGET = 3;      // first to 3 rounds wins the match
 var TURN_LIMIT = 14;       // shared total turns per round, both players combined;
                            // then count, then centre distance decides
-var PEER_PREFIX = "ohashi-koma-pass-"; // + hex of the passphrase (see passPeerId)
+/* online rooms live at fixed PeerJS ids, one per room number:
+   creating a room claims the first free number, and the room
+   list probes every number to see which rooms are open */
+var ROOM_PEER_PREFIX = "ohashi-ohajiki-room-"; // + room number
+var ROOM_SLOTS = 20; // rooms that can be open at the same time
+var LEGACY_PEER_PREFIX = "ohashi-koma-pass-"; // pre-list invite links only
 
 
 /* ================= field shapes （大筒木カグヤ) =================
@@ -2962,15 +3027,21 @@ var celebrate = null;      // active victory celebration, if any
 var confetti = [], confettiRaf = 0, resultTimer = null;
 var reducedMotion = !!(window.matchMedia &&
   window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-var peer = null, conn = null, roomPass = ""; // passphrase of the current room
+var peer = null, conn = null;
+var roomSlot = null;      // room number of the current room (host or guest)
+var roomInviteParam = ""; // ?room= value that rejoins this room
 /* room lobby (Master-Duel style): the room host is the hub every
-   member connects to; two battle seats (black / white) plus any
-   number of spectator seats. conn above is a shim whose send()
+   member connects to. The room holds two battle sets (セット1 /
+   セット2), each with black / white battle seats and its own
+   spectator seats, so two matches run side by side without ever
+   mixing: seats are "s1black" / "s1white" / "spec1" / "s2black" /
+   "s2white" / "spec2". conn above is a shim whose send()
    routes game messages through the room: to the other seated
    player and every spectator (telepathy aim stays player-only).
    mode "host" / "guest" keep their old meaning — the black-seat /
    white-seat player — whoever owns the room. */
-var room = null;        // {isHost, myId, phase:"lobby"|"playing", members, matchBlack, matchWhite}
+var room = null;        // {isHost, myId, members, sets:{1,2}, simul, ...}
+                        // each set: {phase:"lobby"|"playing", matchBlack, matchWhite}
 var roomConns = {};     // host side: memberId -> DataConnection
 var hostConn = null;    // member side: connection to the room host
 var roomEpoch = 0;      // bumped on teardown so stale conn handlers die quietly
@@ -2986,8 +3057,6 @@ var roomNoticeText = "";
 var hostCloseArmed = false, hostCloseTimer = null, roomClosing = false;
 var snapWaiters = [], snapPollTimer = null, snapPollTries = 0;
 var specPendingPicks = {black:[], white:[]}; // spectator: early draft picks (queue per colour)
-var lastPass = "";       // passphrase as last typed, restored into the input
-var passHistory = [];    // passphrases actually used, newest first (max 5)
 var pendingState = null, syncTimer = null;
 var cpuTimer = null;
 var roundEpoch = 0;        // bumped at every fresh start (startGame /
@@ -3026,8 +3095,7 @@ function saveSettings(){
     localStorage.setItem(SETTINGS_KEY, JSON.stringify({
       volume:soundVolume, muted:soundMuted, clientId:clientId,
       myProfile:myProfile, rivalProfile:rivalProfile,
-      rivalTouched:rivalTouched,
-      lastPass:lastPass, passHistory:passHistory
+      rivalTouched:rivalTouched
     }));
   }catch(e){ /* storage unavailable: settings just won't persist */ }
 }
@@ -3046,12 +3114,6 @@ function saveSettings(){
   rivalProfile = cleanProfile(saved.rivalProfile,
     {name:"", color:"#f4efe2", design:"none", shape:"circle", art:"", face:false});
   rivalTouched = !!saved.rivalTouched;
-  if (typeof saved.lastPass === "string")
-    lastPass = saved.lastPass.slice(0, 20);
-  if (Array.isArray(saved.passHistory))
-    passHistory = saved.passHistory.filter(function(p){
-      return typeof p === "string" && p.trim();
-    }).map(function(p){ return p.slice(0, 20); }).slice(0, 5);
 })();
 /* this device's room identity: generated once and kept in
    settings, so rejoining, reconnecting or reloading the page
@@ -48587,6 +48649,17 @@ function showMenuView(id){
   document.querySelectorAll(".menuView").forEach(function(v){
     v.hidden = v.id !== id;
   });
+  if (id === "viewOnline"){
+    refreshRoomList();
+    clearInterval(listAutoTimer);
+    listAutoTimer = setInterval(function(){
+      if (!$("viewOnline").hidden && !room && !listProbing)
+        refreshRoomList();
+    }, 20000);
+  } else {
+    clearInterval(listAutoTimer); listAutoTimer = null;
+    stopRoomListProbe();
+  }
 }
 document.querySelectorAll("[data-goto]").forEach(function(b){
   b.addEventListener("click", function(){ audio(); showMenuView(b.getAttribute("data-goto")); });
@@ -48672,74 +48745,206 @@ $("stampToggle").addEventListener("click", function(){
 });
 
 /* ================= online (PeerJS / WebRTC) =================
-   God-Field style rooms: the two players agree on a passphrase
-   (合言葉). One creates the room, the other joins with the same
-   passphrase. The passphrase is kept on this device (last typed
-   value + a short history) so it is already filled in next time,
-   and it travels in the invite link as ?room=<passphrase>. */
-/* matching is forgiving: full/half width, letter case and stray
-   spaces do not matter, so 「さくらもち」 and 「 さくらもち 」 meet */
-function normalizePass(pass){
-  var s = String(pass || "");
-  if (s.normalize) s = s.normalize("NFKC");
-  return s.trim().replace(/\s+/g, " ").toLowerCase();
-}
-function displayPass(pass){
-  return String(pass || "").trim().replace(/\s+/g, " ").slice(0, 20);
-}
-/* PeerJS ids only allow [A-Za-z0-9_-], so a Japanese passphrase is
-   carried as the hex of its UTF-8 bytes */
-function passPeerId(pass){
-  var s = normalizePass(pass), bytes = [], i;
+   Rooms have numbers, not passwords: creating a room claims the
+   first free room number (a fixed PeerJS id per number), and
+   joining picks from the list of open rooms. The list is built
+   by probing every room number — a host answers a probe with
+   its room info (host name, head count, mode) without the
+   prober becoming a member. The invite link carries the room
+   number as ?room=r<number>; links from before the list existed
+   (?room=<word>) still connect the old way. */
+function roomSlotPeerId(slot){ return ROOM_PEER_PREFIX + slot; }
+/* invite links from before room numbers: the word was carried as
+   the hex of its UTF-8 bytes (PeerJS ids allow [A-Za-z0-9_-]) */
+function legacyPeerId(word){
+  var t = String(word || "");
+  if (t.normalize) t = t.normalize("NFKC");
+  t = t.trim().replace(/\s+/g, " ").toLowerCase();
+  var bytes = [], i;
   if (window.TextEncoder){
-    var enc = new TextEncoder().encode(s);
+    var enc = new TextEncoder().encode(t);
     for (i = 0; i < enc.length; i++) bytes.push(enc[i]);
   } else {
-    var u = unescape(encodeURIComponent(s));
+    var u = unescape(encodeURIComponent(t));
     for (i = 0; i < u.length; i++) bytes.push(u.charCodeAt(i));
   }
   var hex = "";
   for (i = 0; i < bytes.length; i++)
     hex += ("0" + bytes[i].toString(16)).slice(-2);
-  return PEER_PREFIX + hex;
+  return LEGACY_PEER_PREFIX + hex;
 }
-function renderPassHistory(){
-  var wrap = $("passHistoryWrap"), list = $("passHistory");
-  if (!wrap || !list) return;
+/* what the current room is called in its lobby header */
+function roomDisplayName(){
+  var host = null;
+  if (room) room.members.forEach(function(m){ if (m.host) host = m; });
+  var n = host ? memberName(host) : "";
+  if (n && n !== "なまえなし") return n + "の部屋";
+  return roomSlot ? "部屋" + roomSlot : "部屋";
+}
+
+/* ---- the open-room list ---- */
+var listPeer = null, listProbeEpoch = 0, listProbeTimer = null;
+var listAutoTimer = null, listProbing = false, listError = false;
+var listRooms = {}; // room number -> info from that room's host
+function stopRoomListProbe(){
+  listProbeEpoch++; // handlers from the old probe die quietly
+  clearTimeout(listProbeTimer); listProbeTimer = null;
+  if (listPeer){ try{ listPeer.destroy(); }catch(e){} listPeer = null; }
+  listProbing = false;
+}
+function cleanRoomInfo(slot, msg){
+  if (!msg || msg.type !== "roomInfo") return null;
+  var name = String(msg.hostName || "").replace(/[<>]/g, "").slice(0, 12);
+  var count = Math.floor(Number(msg.count));
+  var seats = Math.floor(Number(msg.seats));
+  return {
+    slot: slot,
+    hostName: name || "なまえなし",
+    hostColor: /^#[0-9a-fA-F]{6}$/.test(msg.hostColor || "")
+      ? msg.hostColor : "#26262c",
+    count: isFinite(count) ? Math.max(1, Math.min(16, count)) : 1,
+    seats: isFinite(seats) ? Math.max(0, Math.min(4, seats)) : 0,
+    playing: msg.phase === "playing",
+    playingSets: Array.isArray(msg.playingSets)
+      ? msg.playingSets.filter(function(n){ return n === 1 || n === 2; })
+      : [],
+    simul: !!msg.simul,
+    highRarity: !!msg.highRarity,
+    doubleSkill: !!msg.doubleSkill
+  };
+}
+function renderRoomList(){
+  var list = $("roomList");
+  if (!list) return;
+  var slots = Object.keys(listRooms).map(Number)
+    .sort(function(a, b){ return a - b; });
   list.innerHTML = "";
-  wrap.hidden = !passHistory.length;
-  passHistory.forEach(function(p){
+  if (!slots.length){
+    var msg = document.createElement("div");
+    msg.className = "roomListMsg";
+    msg.textContent = listProbing
+      ? "開いている部屋を探しています…"
+      : listError
+        ? "部屋の一覧を読み込めなかったよ。「更新」をもう一度押してね。"
+        : "まだ開いている部屋がないよ。「部屋を作る」で最初の部屋を作ろう。";
+    list.appendChild(msg);
+    return;
+  }
+  slots.forEach(function(slot){
+    var info = listRooms[slot];
     var b = document.createElement("button");
     b.type = "button";
-    b.textContent = p;
-    b.setAttribute("aria-label", "合言葉「" + p + "」を使う");
+    b.className = "roomListItem";
+    var title = info.hostName !== "なまえなし"
+      ? info.hostName + "の部屋" : "部屋" + slot;
+    var tags = "";
+    if (info.playingSets.length === 2)
+      tags += '<span class="rlTag playing">両セット対戦中</span>';
+    else if (info.playingSets.length === 1)
+      tags += '<span class="rlTag playing">セット' +
+        info.playingSets[0] + '対戦中</span>';
+    else if (info.playing)
+      tags += '<span class="rlTag playing">対戦中</span>';
+    if (info.highRarity) tags += '<span class="rlTag">高レアリティ</span>';
+    if (info.doubleSkill) tags += '<span class="rlTag">スキル2個</span>';
+    b.innerHTML =
+      '<span class="rlStone" aria-hidden="true"></span>' +
+      '<span class="rlMain"><span class="rlName">' + esc(title) + "</span>" +
+      '<span class="rlMeta">部屋' + slot + "・ホスト：" +
+        esc(info.hostName) + "・" + info.count + "人（対戦席 " +
+        info.seats + "/4）・" +
+        (info.simul ? "同時発射モード" : "通常モード") + "</span>" +
+      (tags ? '<span class="rlTags">' + tags + "</span>" : "") +
+      '</span><span class="rlEnter">入る ›</span>';
+    b.querySelector(".rlStone").style.background =
+      stoneGradientCss(info.hostColor);
+    b.setAttribute("aria-label", title + "に入る");
     b.addEventListener("click", function(){
-      audio();
-      $("passInput").value = p;
-      lastPass = p;
-      $("menuErr").textContent = "";
-      saveSettings();
+      audio(); joinRoomSlot(slot);
     });
     list.appendChild(b);
   });
+  if (listProbing){
+    var more = document.createElement("div");
+    more.className = "roomListMsg";
+    more.textContent = "ほかの部屋も探しています…";
+    list.appendChild(more);
+  }
 }
-/* a passphrase that was actually used goes to the front of the
-   history and becomes the value restored next time */
-function rememberPass(pass){
-  var shown = displayPass(pass), key = normalizePass(pass);
-  if (!key) return shown;
-  passHistory = passHistory.filter(function(p){
-    return normalizePass(p) !== key;
+/* probe every room number: a number with no host answers with a
+   peer-unavailable error, a host answers with its room info */
+function refreshRoomList(){
+  if (room) return;
+  stopRoomListProbe();
+  listRooms = {}; listError = false;
+  if (peerUnavailable()){
+    listError = true; renderRoomList(); return;
+  }
+  var epoch = listProbeEpoch;
+  listProbing = true;
+  renderRoomList();
+  var p = new Peer({debug:0});
+  listPeer = p;
+  var pending = ROOM_SLOTS, settled = {};
+  function finish(){
+    if (epoch !== listProbeEpoch) return;
+    clearTimeout(listProbeTimer); listProbeTimer = null;
+    if (listPeer === p){
+      try{ p.destroy(); }catch(e){}
+      listPeer = null;
+    }
+    listProbing = false;
+    renderRoomList();
+  }
+  function settle(slot){
+    if (settled[slot]) return;
+    settled[slot] = true;
+    if (--pending <= 0) finish();
+  }
+  p.on("open", function(){
+    if (epoch !== listProbeEpoch) return;
+    for (var slot = 1; slot <= ROOM_SLOTS; slot++){
+      (function(slot){
+        var c;
+        try{
+          c = p.connect(roomSlotPeerId(slot),
+                        {reliable:true, metadata:{probe:true}});
+        }catch(e){ settle(slot); return; }
+        c.on("open", function(){
+          try{ c.send({type:"roomProbe"}); }catch(e){}
+        });
+        c.on("data", function(msg){
+          var info = cleanRoomInfo(slot, msg);
+          if (info && epoch === listProbeEpoch){
+            listRooms[slot] = info;
+            renderRoomList();
+          }
+          settle(slot);
+          try{ c.close(); }catch(e){}
+        });
+        c.on("error", function(){ settle(slot); });
+        c.on("close", function(){ settle(slot); });
+      })(slot);
+    }
   });
-  passHistory.unshift(shown);
-  passHistory = passHistory.slice(0, 5);
-  lastPass = shown;
-  saveSettings();
-  renderPassHistory();
-  return shown;
+  p.on("error", function(err){
+    if (epoch !== listProbeEpoch) return;
+    if (err && err.type === "peer-unavailable"){
+      var m = /ohashi-ohajiki-room-(\d+)/.exec(
+        String((err && err.message) || ""));
+      if (m) settle(Number(m[1]));
+      return;
+    }
+    listError = true;
+    finish();
+  });
+  /* a slow host must not keep the list spinning forever */
+  listProbeTimer = setTimeout(finish, 9000);
 }
 function teardownPeer(){
   roomEpoch++; // handlers from the old room/peer die quietly
+  stopRoomListProbe();
+  roomSlot = null; roomInviteParam = "";
   clearInterval(roomPingTimer); roomPingTimer = null;
   lastPingTick = 0; hostPingsSeen = false;
   telepathyRemoteAim = null; telepathyAimSent = null;
@@ -48777,19 +48982,55 @@ function memberByClientId(cid){
     if (room.members[i].clientId === cid) return room.members[i];
   return null;
 }
-function seatMember(color){
+/* a seat names its set and its colour: s1black, s2white, spec1… */
+function seatSet(seat){
+  if (seat === "s1black" || seat === "s1white" || seat === "spec1") return 1;
+  if (seat === "s2black" || seat === "s2white" || seat === "spec2") return 2;
+  return null;
+}
+function seatColor(seat){
+  if (seat === "s1black" || seat === "s2black") return "black";
+  if (seat === "s1white" || seat === "s2white") return "white";
+  return null;
+}
+function isBattleSeat(seat){ return !!seatColor(seat); }
+function isSpecSeat(seat){ return seat === "spec1" || seat === "spec2"; }
+/* seats from before the two sets (an older client) land in set 1 */
+function normalizeSeat(seat){
+  if (seat === "black") return "s1black";
+  if (seat === "white") return "s1white";
+  if (seat === "spec") return "spec1";
+  return seatSet(seat) ? seat : null;
+}
+function freshRoomSets(){
+  return {1:{phase:"lobby", matchBlack:null, matchWhite:null},
+          2:{phase:"lobby", matchBlack:null, matchWhite:null}};
+}
+function setPlaying(setNo){
+  return !!(room && room.sets && room.sets[setNo] &&
+            room.sets[setNo].phase === "playing");
+}
+function anySetPlaying(){ return setPlaying(1) || setPlaying(2); }
+function mySet(){
+  var me = myMember();
+  return me ? seatSet(me.seat) : null;
+}
+function seatMember(setNo, color){
   if (!room) return null;
+  var seat = "s" + setNo + color;
   for (var i = 0; i < room.members.length; i++)
-    if (room.members[i].seat === color) return room.members[i];
+    if (room.members[i].seat === seat) return room.members[i];
   return null;
 }
 function memberName(m){
   var n = m && m.profile ? (m.profile.name || "").trim() : "";
   return n || "なまえなし";
 }
-function roomSpecCount(){
+function roomSpecCount(setNo){
   if (!room) return 0;
-  return room.members.filter(function(m){ return m.seat === "spec"; }).length;
+  return room.members.filter(function(m){
+    return m.seat === "spec" + setNo;
+  }).length;
 }
 /* conn is the game layer's one channel; in a room it routes
    through the host to the other player and the spectators */
@@ -48799,16 +49040,17 @@ function refreshConnShim(){
 function updateRoomBadge(){
   var badge = $("roomBadge");
   if (!badge) return;
-  var inGame = room && room.phase === "playing" &&
+  var setNo = mySet();
+  var inGame = room && setNo && setPlaying(setNo) &&
                (isOnline() || mode === "spectator");
-  var specs = roomSpecCount();
+  var specs = setNo ? roomSpecCount(setNo) : 0;
   if (!inGame || (mode !== "spectator" && !specs)){
     badge.hidden = true;
     return;
   }
   badge.hidden = false;
   badge.textContent = (mode === "spectator" ? "観戦中" : "対戦中") +
-    (specs ? "・観戦 " + specs + "人" : "");
+    "・セット" + setNo + (specs ? "・観戦 " + specs + "人" : "");
 }
 
 /* ---- game-message relay (host is the hub) ---- */
@@ -48827,23 +49069,27 @@ function hostRelayGame(fromId, msg){
   if (!room || !room.isHost || !msg || !msg.type) return;
   var from = memberById(fromId);
   if (!from) return;
-  var fromPlayer = from.seat === "black" || from.seat === "white";
-  /* only the seated players play; spectators may stamp */
-  if (!fromPlayer && msg.type !== "stamp") return;
-  if (msg.type === "state" && from.seat !== "black") return;
+  var fromSet = seatSet(from.seat);
+  var fromColor = seatColor(from.seat);
+  /* only the seated players play; spectators may stamp, and only
+     inside their own set — the two matches never mix */
+  if (!fromSet) return;
+  if (!fromColor && msg.type !== "stamp") return;
+  if (msg.type === "state" && fromColor !== "black") return;
   room.members.forEach(function(m){
     if (m.id === fromId) return;
-    var isPlayer = m.seat === "black" || m.seat === "white";
-    var isSpec = m.seat === "spec";
-    if (!isPlayer && !isSpec) return; // standing members stay in the lobby
+    if (seatSet(m.seat) !== fromSet) return; // the other set / standing
+    var isPlayer = isBattleSeat(m.seat);
+    var isSpec = isSpecSeat(m.seat);
+    if (!isPlayer && !isSpec) return;
     if (msg.type === "telepathyAim" && !isPlayer) return; // holder's secret
     /* 同時発射: the guest's secret plan is for the black seat
        (the launch host) alone — spectators and the white seat
        never see a plan before the confirmed launch */
-    if (msg.type === "simulReady" && m.seat !== "black") return;
+    if (msg.type === "simulReady" && seatColor(m.seat) !== "black") return;
     /* 全面戦争: a chosen direction is for the black seat (the
        launch host) alone — spectators never see it early */
-    if (msg.type === "warAngle" && m.seat !== "black") return;
+    if (msg.type === "warAngle" && seatColor(m.seat) !== "black") return;
     var out = msg;
     if (isSpec && msg.type === "hungry" &&
         (typeof msg.x === "number" || typeof msg.y === "number")){
@@ -48862,12 +49108,12 @@ function hostRelayGame(fromId, msg){
       });
     }
     if (m.id === room.myId){
-      handleGameMessage(out, from.seat, memberName(from));
+      handleGameMessage(out, fromColor || "spec", memberName(from));
     } else {
       var c = roomConns[m.id];
       if (c && c.open){
         try{
-          c.send({type:"roomGame", fromSeat:from.seat,
+          c.send({type:"roomGame", fromSeat:fromColor || "spec",
                   fromName:memberName(from), msg:out});
         }catch(e){}
       }
@@ -49345,8 +49591,13 @@ function applySpectatorPick(color, skillId, round, pickIndex){
 
 /* ---- room state sync ---- */
 function roomStatePayload(){
-  return {phase:room.phase, matchBlack:room.matchBlack,
-          matchWhite:room.matchWhite, simul:!!room.simul,
+  return {sets:{1:{phase:room.sets[1].phase,
+                   matchBlack:room.sets[1].matchBlack,
+                   matchWhite:room.sets[1].matchWhite},
+                2:{phase:room.sets[2].phase,
+                   matchBlack:room.sets[2].matchBlack,
+                   matchWhite:room.sets[2].matchWhite}},
+          simul:!!room.simul,
           highRarity:!!room.highRarity, doubleSkill:!!room.doubleSkill,
           members:room.members.map(function(m){
             return {id:m.id, profile:m.profile, seat:m.seat,
@@ -49367,9 +49618,17 @@ function broadcastRoomState(notice){
 }
 function applyRoomState(state, notice){
   if (!room || !state || !Array.isArray(state.members)) return;
-  room.phase = state.phase === "playing" ? "playing" : "lobby";
-  room.matchBlack = state.matchBlack || null;
-  room.matchWhite = state.matchWhite || null;
+  room.sets = freshRoomSets();
+  [1, 2].forEach(function(setNo){
+    var st = state.sets && state.sets[setNo];
+    if (!st && setNo === 1 && state.phase)
+      st = state; // a room from before the two sets: it is set 1
+    if (!st) return;
+    room.sets[setNo].phase =
+      st.phase === "playing" ? "playing" : "lobby";
+    room.sets[setNo].matchBlack = st.matchBlack || null;
+    room.sets[setNo].matchWhite = st.matchWhite || null;
+  });
   room.simul = !!state.simul;
   room.highRarity = !!state.highRarity;
   room.doubleSkill = !!state.doubleSkill;
@@ -49383,11 +49642,10 @@ function applyRoomState(state, notice){
     seenIds[id] = true;
     return true;
   }).map(function(m){
-    var seat = (m.seat === "black" || m.seat === "white" ||
-                m.seat === "spec") ? m.seat : null;
-    if ((seat === "black" || seat === "white") && seenSeats[seat])
+    var seat = normalizeSeat(m.seat);
+    if (isBattleSeat(seat) && seenSeats[seat])
       seat = null; // second claim on a battle seat: standing
-    if (seat === "black" || seat === "white") seenSeats[seat] = true;
+    if (isBattleSeat(seat)) seenSeats[seat] = true;
     return {id:String(m.id), profile:cleanProfile(m.profile),
             seat:seat, ready:!!m.ready, host:!!m.host};
   });
@@ -49397,26 +49655,26 @@ function applyRoomState(state, notice){
 }
 
 /* ---- room lobby rendering ---- */
-function badgesHtml(m, playing){
+function badgesHtml(m){
   var out = "";
   if (m.host) out += '<span class="badge host">ホスト</span>';
   if (room && m.id === room.myId) out += '<span class="badge you">あなた</span>';
-  if (playing && (m.seat === "black" || m.seat === "white"))
+  if (isBattleSeat(m.seat) && setPlaying(seatSet(m.seat)))
     out += '<span class="badge playing">対戦中</span>';
-  else if (m.ready && (m.seat === "black" || m.seat === "white"))
+  else if (m.ready && isBattleSeat(m.seat))
     out += '<span class="badge ready">準備完了</span>';
   return out;
 }
-function seatCardHtml(color){
-  var m = seatMember(color);
+function seatCardHtml(setNo, color){
+  var m = seatMember(setNo, color);
   var me = myMember();
-  var playing = room.phase === "playing";
-  var label = color === "black" ? "対戦席1・黒（先手）" : "対戦席2・白";
+  var playing = setPlaying(setNo);
+  var label = color === "black" ? "黒（先手）" : "白";
   var html = '<div class="seatLabel">' + label + "</div>";
   if (m){
-    html += '<div class="seatStone" data-stone="' + color + '"></div>' +
+    html += '<div class="seatStone" data-stone="' + setNo + color + '"></div>' +
       '<div class="seatName">' + esc(memberName(m)) + "</div>" +
-      '<div class="seatBadges">' + badgesHtml(m, playing) + "</div>";
+      '<div class="seatBadges">' + badgesHtml(m) + "</div>";
     if (me && m.id === me.id){
       html += '<div class="seatBtns">' +
         '<button type="button" class="' + (m.ready ? "readyOn" : "primary") +
@@ -49426,63 +49684,78 @@ function seatCardHtml(color){
         (playing ? " disabled" : "") + ">席を立つ</button></div>";
     }
   } else {
+    var locked = me && isBattleSeat(me.seat) && setPlaying(seatSet(me.seat));
     html += '<div class="seatStone empty" aria-hidden="true">？</div>' +
       '<div class="seatName">空席</div><div class="seatBadges"></div>' +
       '<div class="seatBtns"><button type="button" class="primary" ' +
-      'data-room-action="seat-' + color + '"' +
-      (playing ? " disabled" : "") + ">" +
-      (me && (me.seat === "black" || me.seat === "white")
-        ? "この席に移る" : "この席に座る") + "</button></div>";
+      'data-room-action="seat" data-seat="s' + setNo + color + '"' +
+      (playing || locked ? " disabled" : "") + ">" +
+      (me && me.seat ? "この席に移る" : "この席に座る") + "</button></div>";
   }
   return html;
 }
 function chipHtml(m){
   return '<span class="memberChip"><span class="chipStone" data-chip="' +
     esc(m.id) + '"></span><span class="chipName">' + esc(memberName(m)) +
-    "</span>" + badgesHtml(m, room.phase === "playing") + "</span>";
+    "</span>" + badgesHtml(m) + "</span>";
 }
 function renderRoom(){
   if (!room) return;
   var me = myMember();
-  var playing = room.phase === "playing";
-  $("roomCode").textContent = roomPass;
+  var mySeat = me ? me.seat : null;
+  var playingCount = (setPlaying(1) ? 1 : 0) + (setPlaying(2) ? 1 : 0);
+  $("roomCode").textContent = roomDisplayName();
   var badge = $("roomPhaseBadge");
-  badge.textContent = playing ? "対戦中" : "待機中";
-  badge.className = playing ? "playing" : "";
+  badge.textContent = playingCount === 2 ? "2セット対戦中"
+    : playingCount === 1 ? "1セット対戦中" : "待機中";
+  badge.className = playingCount ? "playing" : "";
   badge.id = "roomPhaseBadge";
-  var black = seatMember("black"), white = seatMember("white");
-  $("roomHint").textContent = playing
-    ? "対戦中だよ。観戦席に座ると対戦を見られるよ。"
-    : (black && white)
-      ? "2人そろったよ。両方「準備完了」を押すと対戦開始！"
-      : "対戦席に座って、2人そろったら準備完了を押してね。観戦席でも見られるよ。";
-  ["black", "white"].forEach(function(color){
-    var card = $(color === "black" ? "seatBlack" : "seatWhite");
-    var m = seatMember(color);
-    card.className = "seatCard" + (color === "white" ? " whiteSeat" : "") +
-      (m && me && m.id === me.id ? " mine" : "") +
-      (m && m.ready && !playing ? " ready" : "");
-    card.innerHTML = seatCardHtml(color);
-    var stone = card.querySelector("[data-stone]");
-    if (stone && m) stone.style.background = stoneBgCss(m.profile);
+  $("roomHint").textContent = playingCount === 2
+    ? "両セットとも対戦中だよ。観戦席から見られるよ。"
+    : playingCount === 1
+      ? "セット" + (setPlaying(1) ? 1 : 2) +
+        "は対戦中。もう一方のセットでも対戦できるよ。"
+      : "セット1・セット2それぞれ対戦席に座って、2人とも準備完了すると対戦開始。観戦席はセットごとに選べるよ。";
+  [1, 2].forEach(function(setNo){
+    var playing = setPlaying(setNo);
+    var setBadge = $("setBadge" + setNo);
+    setBadge.textContent = playing ? "対戦中" : "待機中";
+    setBadge.className = "roomSetBadge" + (playing ? " playing" : "");
+    ["black", "white"].forEach(function(color){
+      var card = $("seat" + setNo + (color === "black" ? "Black" : "White"));
+      var m = seatMember(setNo, color);
+      card.className = "seatCard" + (color === "white" ? " whiteSeat" : "") +
+        (m && me && m.id === me.id ? " mine" : "") +
+        (m && m.ready && !playing ? " ready" : "");
+      card.innerHTML = seatCardHtml(setNo, color);
+      var stone = card.querySelector("[data-stone]");
+      if (stone && m) stone.style.background = stoneBgCss(m.profile);
+    });
+    var specs = room.members.filter(function(m){
+      return m.seat === "spec" + setNo;
+    });
+    $("specCount" + setNo).textContent =
+      specs.length ? "（" + specs.length + "人）" : "";
+    $("specList" + setNo).innerHTML = specs.length
+      ? specs.map(chipHtml).join("")
+      : '<span class="chipEmpty">まだ誰もいないよ</span>';
+    var specBtn = $("btnSpecSeat" + setNo);
+    specBtn.textContent = mySeat === "spec" + setNo
+      ? "観戦席を立つ"
+      : isSpecSeat(mySeat) ? "こちらの観戦席に移る" : "観戦席に座る";
+    specBtn.disabled = !!(me && isBattleSeat(mySeat) &&
+                          setPlaying(seatSet(mySeat)));
+    $("btnWatch" + setNo).hidden =
+      !(playing && mySeat === "spec" + setNo && mode === "menu");
   });
-  var specs = room.members.filter(function(m){ return m.seat === "spec"; });
   var standing = room.members.filter(function(m){ return !m.seat; });
-  $("specCount").textContent = specs.length ? "（" + specs.length + "人）" : "";
-  $("specList").innerHTML = specs.length
-    ? specs.map(chipHtml).join("")
-    : '<span class="chipEmpty">まだ誰もいないよ</span>';
   $("standSection").hidden = !standing.length;
   $("standList").innerHTML = standing.map(chipHtml).join("");
   room.members.forEach(function(m){
     var chip = document.querySelector('[data-chip="' + m.id + '"]');
     if (chip) chip.style.background = stoneBgCss(m.profile);
   });
-  var specBtn = $("btnSpecSeat");
-  var mySeat = me ? me.seat : null;
-  specBtn.textContent = mySeat === "spec" ? "観戦席を立つ" : "観戦席に座る";
-  specBtn.disabled = playing && (mySeat === "black" || mySeat === "white");
-  $("btnWatch").hidden = !(playing && mySeat === "spec" && mode === "menu");
+  var anyPlaying = playingCount > 0;
   var modeNormal = $("roomModeNormal"),
       modeSimul = $("roomModeSimul");
   if (modeNormal && modeSimul){
@@ -49492,12 +49765,12 @@ function renderRoom(){
       room.simul ? "false" : "true");
     modeSimul.setAttribute("aria-pressed",
       room.simul ? "true" : "false");
-    var canPick = room.isHost && !playing;
+    var canPick = room.isHost && !anyPlaying;
     modeNormal.disabled = !canPick;
     modeSimul.disabled = !canPick;
     $("roomModeNote").textContent = room.simul
-      ? "同時発射モード：30秒で狙いを決めて、カウントダウンで両者同時に発射（10回まで）。"
-      : "通常モード：ターン交代で交互に弾く。";
+      ? "同時発射モード：30秒で狙いを決めて、カウントダウンで両者同時に発射（10回まで）。両セット共通。"
+      : "通常モード：ターン交代で交互に弾く。両セット共通。";
     if (!room.isHost)
       $("roomModeNote").textContent += "モードはホストが決めるよ。";
   }
@@ -49510,12 +49783,12 @@ function renderRoom(){
       room.highRarity ? "false" : "true");
     rarityHigh.setAttribute("aria-pressed",
       room.highRarity ? "true" : "false");
-    var canPickRarity = room.isHost && !playing;
+    var canPickRarity = room.isHost && !anyPlaying;
     rarityNormal.disabled = !canPickRarity;
     rarityHigh.disabled = !canPickRarity;
     $("roomRarityNote").textContent = room.highRarity
-      ? "高レアリティモード：レジェンド・エピックが出やすく、コモンが出にくい（天鳳は0.001%のまま）。"
-      : "通常の確率：コモンが出やすい。";
+      ? "高レアリティモード：レジェンド・エピックが出やすく、コモンが出にくい（天鳳は0.001%のまま）。両セット共通。"
+      : "通常の確率：コモンが出やすい。両セット共通。";
     if (!room.isHost)
       $("roomRarityNote").textContent += "ホストが決めるよ。";
   }
@@ -49528,12 +49801,12 @@ function renderRoom(){
       room.doubleSkill ? "false" : "true");
     doubleOn.setAttribute("aria-pressed",
       room.doubleSkill ? "true" : "false");
-    var canPickDouble = room.isHost && !playing;
+    var canPickDouble = room.isHost && !anyPlaying;
     doubleNormal.disabled = !canPickDouble;
     doubleOn.disabled = !canPickDouble;
     $("roomDoubleNote").textContent = room.doubleSkill
-      ? "スキル2個モード：ラウンド前にルーレット2回で、1人2個ずつスキルを選ぶ。"
-      : "スキル1個（通常）：ラウンド前に1人1個ずつスキルを選ぶ。";
+      ? "スキル2個モード：ラウンド前にルーレット2回で、1人2個ずつスキルを選ぶ。両セット共通。"
+      : "スキル1個（通常）：ラウンド前に1人1個ずつスキルを選ぶ。両セット共通。";
     if (!room.isHost)
       $("roomDoubleNote").textContent += "ホストが決めるよ。";
   }
@@ -49555,68 +49828,81 @@ function renderRoom(){
   }
 }
 
-/* ---- seats, ready, match start ---- */
+/* ---- seats, ready, match start (per set) ---- */
 function hostSetSeat(member, seat){
   if (!room || !room.isHost || !member) return false;
-  if (seat !== null && seat !== "black" && seat !== "white" && seat !== "spec")
+  seat = seat ? normalizeSeat(seat) : null;
+  if (seat && !seatSet(seat)) return false;
+  /* a battle seat in a playing set is locked until that match ends;
+     the other set stays open the whole time */
+  if (isBattleSeat(member.seat) && setPlaying(seatSet(member.seat)))
     return false;
-  if (room.phase === "playing"){
-    /* battle seats are locked mid-match; spectators may come and go */
-    if (member.seat === "black" || member.seat === "white") return false;
-    if (seat === "black" || seat === "white") return false;
-  } else if (seat === "black" || seat === "white"){
-    var occ = seatMember(seat);
+  if (isBattleSeat(seat)){
+    if (setPlaying(seatSet(seat))) return false;
+    var occ = seatMember(seatSet(seat), seatColor(seat));
     if (occ && occ.id !== member.id) return false;
   }
   if (member.seat === seat) return true;
   member.seat = seat;
   member.ready = false;
-  var notice = memberName(member) + (seat === "black" || seat === "white"
-    ? "が対戦席に座りました。"
-    : seat === "spec" ? "が観戦席に座りました。" : "が席を立ちました。");
+  var notice = memberName(member) + (isBattleSeat(seat)
+    ? "がセット" + seatSet(seat) + "の対戦席に座りました。"
+    : isSpecSeat(seat)
+      ? "がセット" + seatSet(seat) + "の観戦席に座りました。"
+      : "が席を立ちました。");
   broadcastRoomState(notice);
-  if (room.phase === "playing" && seat === "spec")
-    requestSnapshot(member.id); // mid-match spectator: send the board
+  if (isSpecSeat(seat) && setPlaying(seatSet(seat)))
+    requestSnapshot(member.id, seatSet(seat)); // mid-match spectator
   return true;
 }
 function hostSetReady(member, ready){
-  if (!room || !room.isHost || !member || room.phase !== "lobby") return;
-  if (member.seat !== "black" && member.seat !== "white") return;
+  if (!room || !room.isHost || !member) return;
+  if (!isBattleSeat(member.seat)) return;
+  if (setPlaying(seatSet(member.seat))) return;
   member.ready = !!ready;
   broadcastRoomState(ready ? memberName(member) + "が準備完了！" : null);
   checkStartMatch();
 }
+/* either set starts as soon as its two players are ready,
+   whatever the other set is doing */
 function checkStartMatch(){
-  if (!room || !room.isHost || room.phase !== "lobby") return;
-  var black = seatMember("black"), white = seatMember("white");
-  if (!black || !white || !black.ready || !white.ready) return;
-  room.phase = "playing";
-  room.matchBlack = black.id;
-  room.matchWhite = white.id;
-  room.members.forEach(function(m){ m.ready = false; });
-  var profs = {black:black.profile, white:white.profile};
-  Object.keys(roomConns).forEach(function(id){
-    var c = roomConns[id];
-    if (c && c.open){
-      try{ c.send({type:"roomStart", profiles:profs,
-                   simul:!!room.simul,
-                   highRarity:!!room.highRarity,
-                   doubleSkill:!!room.doubleSkill}); }catch(e){}
-    }
+  if (!room || !room.isHost) return;
+  [1, 2].forEach(function(setNo){
+    if (setPlaying(setNo)) return;
+    var black = seatMember(setNo, "black"),
+        white = seatMember(setNo, "white");
+    if (!black || !white || !black.ready || !white.ready) return;
+    room.sets[setNo].phase = "playing";
+    room.sets[setNo].matchBlack = black.id;
+    room.sets[setNo].matchWhite = white.id;
+    black.ready = false; white.ready = false;
+    var profs = {black:black.profile, white:white.profile};
+    room.members.forEach(function(m){
+      if (seatSet(m.seat) !== setNo || m.id === room.myId) return;
+      var c = roomConns[m.id];
+      if (c && c.open){
+        try{ c.send({type:"roomStart", set:setNo, profiles:profs,
+                     simul:!!room.simul,
+                     highRarity:!!room.highRarity,
+                     doubleSkill:!!room.doubleSkill}); }catch(e){}
+      }
+    });
+    broadcastRoomState("セット" + setNo + "の対戦開始！");
+    if (mySet() === setNo) enterMatch(setNo, profs);
+    else updateRoomBadge();
   });
-  broadcastRoomState("対戦開始！");
-  enterMatch(profs);
 }
-function enterMatch(profs){
+function enterMatch(setNo, profs){
   var me = myMember();
-  if (!me) return;
+  if (!me || seatSet(me.seat) !== setNo){ renderRoom(); return; }
   specPendingPicks = {black:[], white:[]};
   var simulOpt = !!(room && room.simul);
   var rarityOpt = !!(room && room.highRarity);
   var doubleOpt = !!(room && room.doubleSkill);
-  if (me.seat === "black") startGame("host", "black", "black", {profiles:profs, simul:simulOpt, highRarity:rarityOpt, doubleSkill:doubleOpt});
-  else if (me.seat === "white") startGame("guest", "white", "black", {profiles:profs, simul:simulOpt, highRarity:rarityOpt, doubleSkill:doubleOpt});
-  else if (me.seat === "spec") startGame("spectator", null, "black", {profiles:profs, simul:simulOpt, highRarity:rarityOpt, doubleSkill:doubleOpt});
+  var color = seatColor(me.seat);
+  if (color === "black") startGame("host", "black", "black", {profiles:profs, simul:simulOpt, highRarity:rarityOpt, doubleSkill:doubleOpt});
+  else if (color === "white") startGame("guest", "white", "black", {profiles:profs, simul:simulOpt, highRarity:rarityOpt, doubleSkill:doubleOpt});
+  else if (isSpecSeat(me.seat)) startGame("spectator", null, "black", {profiles:profs, simul:simulOpt, highRarity:rarityOpt, doubleSkill:doubleOpt});
   else renderRoom(); // standing: stay in the lobby while they play
   updateRoomBadge();
 }
@@ -49635,43 +49921,67 @@ function requestReadyToggle(){
   else if (hostConn && hostConn.open)
     hostConn.send({type:"roomReady", ready:!me.ready});
 }
-function requestWatch(){
+function requestWatch(setNo){
   audio();
   if (!room) return;
-  if (room.isHost) requestSnapshot(room.myId);
-  else if (hostConn && hostConn.open) hostConn.send({type:"roomWatch"});
+  if (room.isHost) requestSnapshot(room.myId, setNo);
+  else if (hostConn && hostConn.open)
+    hostConn.send({type:"roomWatch", set:setNo});
 }
 
-/* ---- match end / abort / leaving ---- */
-function hostBackToLobby(){
-  if (!room || !room.isHost || room.phase !== "playing") return;
-  room.phase = "lobby";
-  room.matchBlack = null; room.matchWhite = null;
-  room.members.forEach(function(m){ m.ready = false; });
-  broadcastRoomState("対戦が終わりました。席を替えてまた戦えるよ。");
+/* ---- match end / abort / leaving (per set) ---- */
+function hostBackToLobby(setNo){
+  if (!room || !room.isHost || !setPlaying(setNo)) return;
+  room.sets[setNo].phase = "lobby";
+  room.sets[setNo].matchBlack = null;
+  room.sets[setNo].matchWhite = null;
+  room.members.forEach(function(m){
+    if (seatSet(m.seat) === setNo) m.ready = false;
+  });
+  room.members.forEach(function(m){
+    if (seatSet(m.seat) !== setNo || m.id === room.myId) return;
+    var c = roomConns[m.id];
+    if (c && c.open){
+      try{ c.send({type:"roomAbort", set:setNo,
+                   notice:"セット" + setNo +
+                     "の対戦が終わりました。席を替えてまた戦えるよ。"}); }
+      catch(e){}
+    }
+  });
+  broadcastRoomState("セット" + setNo +
+    "の対戦が終わりました。席を替えてまた戦えるよ。");
 }
 function returnToRoom(){
   closePauseMenu();
   if (!room){ showMenu(); return; }
-  if (room.isHost) hostBackToLobby();
+  var setNo = mySet();
+  if (room.isHost) hostBackToLobby(setNo);
   else if (hostConn && hostConn.open) hostConn.send({type:"roomBack"});
   showLobbyLocally("部屋に戻りました。席を替えてまた戦えるよ。");
 }
-function abortMatch(notice, quitterId){
-  if (!room || !room.isHost) return;
-  room.phase = "lobby";
-  room.matchBlack = null; room.matchWhite = null;
-  room.members.forEach(function(m){ m.ready = false; });
+/* one set's match ends; the other set plays on untouched */
+function abortMatch(setNo, notice, quitterId){
+  if (!room || !room.isHost || !setNo) return;
+  var hostInSet = mySet() === setNo; // before the quitter's seat empties
+  room.sets[setNo].phase = "lobby";
+  room.sets[setNo].matchBlack = null;
+  room.sets[setNo].matchWhite = null;
+  room.members.forEach(function(m){
+    if (seatSet(m.seat) === setNo) m.ready = false;
+  });
   var q = quitterId ? memberById(quitterId) : null;
-  if (q && (q.seat === "black" || q.seat === "white")) q.seat = null;
-  Object.keys(roomConns).forEach(function(id){
-    var c = roomConns[id];
+  if (q && isBattleSeat(q.seat) && seatSet(q.seat) === setNo)
+    q.seat = null;
+  room.members.forEach(function(m){
+    if (seatSet(m.seat) !== setNo || m.id === room.myId) return;
+    var c = roomConns[m.id];
     if (c && c.open){
-      try{ c.send({type:"roomAbort", notice:notice}); }catch(e){}
+      try{ c.send({type:"roomAbort", set:setNo, notice:notice}); }
+      catch(e){}
     }
   });
   broadcastRoomState(notice);
-  if (mode !== "menu") showLobbyLocally(notice);
+  if (mode !== "menu" && hostInSet) showLobbyLocally(notice);
   else renderRoom();
 }
 function leaveSpectate(){
@@ -49702,7 +50012,7 @@ function closeRoom(){
   setTimeout(function(){ showMenu("部屋を閉じました。"); }, 450);
 }
 
-/* ---- mid-match spectator snapshot (from the black seat) ---- */
+/* ---- mid-match spectator snapshot (from the set's black seat) ---- */
 function buildSnapshot(){
   return {
     profiles:{black:profiles.black, white:profiles.white},
@@ -49716,18 +50026,21 @@ function buildSnapshot(){
     state:buildStateMsg()
   };
 }
-function requestSnapshot(forId){
-  if (!room || !room.isHost || room.phase !== "playing") return;
-  var black = seatMember("black");
+function requestSnapshot(forId, setNo){
+  if (!room || !room.isHost || !setPlaying(setNo)) return;
+  var black = seatMember(setNo, "black");
   if (!black) return;
-  if (black.id === room.myId){ queueSnapshot(forId); return; }
+  if (black.id === room.myId){ queueSnapshot(forId, setNo); return; }
   var c = roomConns[black.id];
   if (c && c.open){
-    try{ c.send({type:"roomSnapReq", forId:forId}); }catch(e){}
+    try{ c.send({type:"roomSnapReq", forId:forId, set:setNo}); }catch(e){}
   }
 }
-function queueSnapshot(forId){
-  if (snapWaiters.indexOf(forId) < 0) snapWaiters.push(forId);
+function queueSnapshot(forId, setNo){
+  var already = snapWaiters.some(function(w){
+    return w.forId === forId && w.set === setNo;
+  });
+  if (!already) snapWaiters.push({forId:forId, set:setNo});
   snapPollTries = 0;
   pollSnapshots();
 }
@@ -49744,27 +50057,29 @@ function pollSnapshots(){
   var snap = buildSnapshot();
   var waiters = snapWaiters;
   snapWaiters = [];
-  waiters.forEach(function(forId){ deliverSnapshot(forId, snap); });
+  waiters.forEach(function(w){ deliverSnapshot(w.forId, w.set, snap); });
 }
-function deliverSnapshot(forId, snap){
+function deliverSnapshot(forId, setNo, snap){
   if (!room) return;
   if (room.isHost){
-    if (forId === room.myId) enterSpectatorSnapshot(snap);
+    if (forId === room.myId) enterSpectatorSnapshot(snap, setNo);
     else {
       var c = roomConns[forId];
       if (c && c.open){
-        try{ c.send({type:"roomSnap", snap:snap}); }catch(e){}
+        try{ c.send({type:"roomSnap", set:setNo, snap:snap}); }catch(e){}
       }
     }
   } else if (hostConn && hostConn.open){
-    try{ hostConn.send({type:"roomSnapReply", forId:forId, snap:snap}); }
-    catch(e){}
+    try{
+      hostConn.send({type:"roomSnapReply", forId:forId,
+                     set:setNo, snap:snap});
+    }catch(e){}
   }
 }
-function enterSpectatorSnapshot(snap){
+function enterSpectatorSnapshot(snap, setNo){
   var me = myMember();
-  if (!room || !me || me.seat !== "spec" || room.phase !== "playing" ||
-      !snap || !snap.state) return;
+  if (!room || !me || me.seat !== "spec" + setNo ||
+      !setPlaying(setNo) || !snap || !snap.state) return;
   roundEpoch++;
   trialSkill = null; trialSkills = [];
   simulMode = !!(snap.state && snap.state.simul);
@@ -49833,87 +50148,98 @@ function enterSpectatorSnapshot(snap){
 }
 
 /* ---- create / join ---- */
-function createRoom(pass){
-  if (!normalizePass(pass)){
-    $("menuErr").textContent = "合言葉を入れてね。みんなで同じ言葉を決めよう。";
-    $("passInput").focus();
-    return;
-  }
-  roomPass = rememberPass(pass);
+/* creating a room needs no input: claim the first free room
+   number and walk straight into the lobby */
+function createRoom(){
   if (peerUnavailable()){ showMenu("オンライン接続の読み込みに失敗しました。通信環境を確認して再読み込みしてね。"); return; }
   teardownPeer();
   var epoch = roomEpoch;
-  room = {isHost:true, myId:"host", phase:"lobby",
+  room = {isHost:true, myId:"host", sets:freshRoomSets(),
           members:[{id:"host", clientId:myClientId(),
                     profile:cleanProfile(myProfile),
                     seat:null, ready:false, host:true,
                     lastSeen:Date.now()}],
-          matchBlack:null, matchWhite:null, simul:menuSimul,
+          simul:menuSimul,
           highRarity:menuHighRarity, doubleSkill:menuDoubleSkill};
   startRoomHeartbeat(epoch);
   refreshConnShim();
   roomNoticeText = "部屋を作りました。席に座って、フレンドを待とう。";
   hideAllOverlays();
-  $("roomOverlay").hidden = false;
-  renderRoom();
+  $("connectOverlay").hidden = false;
+  $("connectMsg").textContent = "部屋を作っています…";
   updateStatus();
-  peer = new Peer(passPeerId(roomPass), {debug:0});
-  peer.on("open", function(){
+  (function trySlot(slot){
     if (epoch !== roomEpoch) return;
-    roomNoticeText = "部屋ができました。招待リンクか合言葉をフレンドに伝えてね。";
-    renderRoom();
-  });
-  peer.on("connection", function(c){
-    if (epoch !== roomEpoch){ try{ c.close(); }catch(e){} return; }
-    bindMemberConn(c, epoch);
-  });
-  peer.on("error", function(err){
-    if (epoch !== roomEpoch) return;
-    if (err && err.type === "unavailable-id"){
-      showMenu("合言葉「" + roomPass + "」の部屋はもうあるよ。" +
-        "相手が作っているなら、そのまま「入る」を押してね。" +
-        "知らない人の部屋かもしれない時は、別の合言葉にしよう。");
+    if (slot > ROOM_SLOTS){
+      showMenu("今は開いている部屋がいっぱいだよ。少し待ってからもう一度試すか、一覧から入ってね。");
       return;
     }
-    if (room && room.members.length <= 1)
-      showMenu("接続エラーが起きました。もう一度試してね。");
-  });
+    var p = new Peer(roomSlotPeerId(slot), {debug:0});
+    peer = p;
+    var opened = false;
+    p.on("open", function(){
+      if (epoch !== roomEpoch) return;
+      opened = true;
+      roomSlot = slot;
+      roomInviteParam = "r" + slot;
+      roomNoticeText = "部屋ができました。招待リンクを送るか、一覧から入ってもらってね。";
+      hideAllOverlays();
+      $("roomOverlay").hidden = false;
+      renderRoom();
+      updateStatus();
+    });
+    p.on("connection", function(c){
+      if (epoch !== roomEpoch){ try{ c.close(); }catch(e){} return; }
+      bindMemberConn(c, epoch);
+    });
+    p.on("error", function(err){
+      if (epoch !== roomEpoch) return;
+      if (err && err.type === "unavailable-id" && !opened){
+        /* that room number is taken: try the next one */
+        try{ p.destroy(); }catch(e){}
+        if (peer === p) peer = null;
+        trySlot(slot + 1);
+        return;
+      }
+      if (!opened || (room && room.members.length <= 1))
+        showMenu("接続エラーが起きました。もう一度試してね。");
+    });
+  })(1);
 }
 
-function joinRoom(pass){
-  if (!normalizePass(pass)){
-    $("menuErr").textContent = "合言葉を入れてね。部屋を作った人と同じ言葉だよ。";
-    $("passInput").focus();
-    return;
-  }
-  roomPass = rememberPass(pass);
+function joinRoomSlot(slot){
+  joinRoomByPeerId(roomSlotPeerId(slot), "r" + slot, slot,
+                   "部屋" + slot);
+}
+function joinRoomByPeerId(peerId, inviteParam, slot, label){
   if (peerUnavailable()){ showMenu("オンライン接続の読み込みに失敗しました。通信環境を確認して再読み込みしてね。"); return; }
   teardownPeer();
   var epoch = roomEpoch;
-  room = {isHost:false, myId:null, phase:"lobby", members:[],
-          matchBlack:null, matchWhite:null, simul:false,
+  roomSlot = slot;
+  roomInviteParam = inviteParam;
+  room = {isHost:false, myId:null, sets:freshRoomSets(), members:[],
+          simul:false,
           highRarity:false, doubleSkill:false};
   lastHostMsgAt = Date.now();
   startRoomHeartbeat(epoch);
   refreshConnShim();
   hideAllOverlays();
   $("connectOverlay").hidden = false;
-  $("connectMsg").textContent = "合言葉「" + roomPass + "」の部屋につないでいます…";
+  $("connectMsg").textContent = label + "につないでいます…";
   peer = new Peer({debug:0});
   peer.on("open", function(){
     if (epoch !== roomEpoch) return;
-    hostConn = peer.connect(passPeerId(roomPass), {reliable:true});
+    hostConn = peer.connect(peerId, {reliable:true});
     bindHostConn(hostConn, epoch);
     setTimeout(function(){
       if (epoch === roomEpoch && room && !room.myId)
-        showMenu("部屋に入れませんでした。合言葉と、相手が部屋を作っているか確認してね。");
+        showMenu("部屋に入れませんでした。一覧から開いている部屋を選んでね。");
     }, 12000);
   });
   peer.on("error", function(err){
     if (epoch !== roomEpoch) return;
     if (err && err.type === "peer-unavailable"){
-      showMenu("合言葉「" + roomPass + "」の部屋が見つかりません。" +
-        "相手が先に「部屋を作る」を押しているか、合言葉が同じか確認してね。");
+      showMenu("その部屋はもう閉じているみたい。一覧から別の部屋を選んでね。");
     } else if (room && !room.myId){
       showMenu("接続エラーが起きました。もう一度試してね。");
     }
@@ -49937,6 +50263,27 @@ function bindMemberConn(c, epoch){
     if (epoch !== roomEpoch || !room || !room.isHost || !msg || !msg.type)
       return;
     if (!memberId){
+      if (msg.type === "roomProbe"){
+        /* the room list is asking who is here: answer and hang up */
+        var hostM = null, seatCount = 0;
+        room.members.forEach(function(m){
+          if (m.host) hostM = m;
+          if (isBattleSeat(m.seat)) seatCount++;
+        });
+        try{
+          c.send({type:"roomInfo",
+                  hostName:hostM ? memberName(hostM) : "",
+                  hostColor:hostM ? hostM.profile.color : "",
+                  count:room.members.length, seats:seatCount,
+                  phase:anySetPlaying() ? "playing" : "lobby",
+                  playingSets:[1, 2].filter(setPlaying),
+                  simul:!!room.simul,
+                  highRarity:!!room.highRarity,
+                  doubleSkill:!!room.doubleSkill});
+        }catch(e){}
+        setTimeout(function(){ try{ c.close(); }catch(e){} }, 300);
+        return;
+      }
       if (msg.type !== "roomJoin") return;
       var cid = typeof msg.clientId === "string"
         ? msg.clientId.slice(0, 64) : "";
@@ -49948,8 +50295,8 @@ function bindMemberConn(c, epoch){
         setTimeout(function(){ try{ c.close(); }catch(e){} }, 300);
         return;
       }
-      if (existing && room.phase === "playing" &&
-          (existing.seat === "black" || existing.seat === "white")){
+      if (existing && isBattleSeat(existing.seat) &&
+          setPlaying(seatSet(existing.seat))){
         var oldConn = roomConns[existing.id];
         if (oldConn && oldConn !== c){
           try{ oldConn.send({type:"roomReplaced"}); }catch(e){}
@@ -49978,8 +50325,9 @@ function bindMemberConn(c, epoch){
           }, 300);
         }
         broadcastRoomState(memberName(existing) + "が再接続しました。");
-        if (room.phase === "playing" && existing.seat === "spec")
-          requestSnapshot(memberId); // rejoined spectator: the board
+        if (isSpecSeat(existing.seat) &&
+            setPlaying(seatSet(existing.seat)))
+          requestSnapshot(memberId, seatSet(existing.seat));
         checkStartMatch();
         return;
       }
@@ -50001,8 +50349,8 @@ function bindMemberConn(c, epoch){
                 state:roomStatePayload()});
       }catch(e){}
       broadcastRoomState(memberName(member) + "が入室しました。" +
-        (room.phase === "playing"
-          ? "対戦中だよ。観戦席に座ると見られるよ。" : ""));
+        (anySetPlaying()
+          ? "対戦中のセットがあるよ。観戦席に座ると見られるよ。" : ""));
       return;
     }
     /* a replaced connection is mute: only the member's current
@@ -50015,28 +50363,33 @@ function bindMemberConn(c, epoch){
     if (msg.type === "roomSeat") hostSetSeat(m, msg.seat || null);
     else if (msg.type === "roomReady") hostSetReady(m, !!msg.ready);
     else if (msg.type === "roomWatch"){
-      if (m.seat === "spec" && room.phase === "playing")
-        requestSnapshot(memberId);
+      if (isSpecSeat(m.seat) && setPlaying(seatSet(m.seat)))
+        requestSnapshot(memberId, seatSet(m.seat));
     }
     else if (msg.type === "roomGame") hostRelayGame(memberId, msg.msg);
     else if (msg.type === "roomBack"){
-      if (m.seat === "black" || m.seat === "white" || m.seat === "spec")
-        hostBackToLobby();
+      if (seatSet(m.seat)) hostBackToLobby(seatSet(m.seat));
     }
     else if (msg.type === "roomQuitMatch"){
-      if (room.phase === "playing" &&
-          (m.seat === "black" || m.seat === "white"))
-        abortMatch(memberName(m) +
-          "が対戦をやめました。みんな部屋に戻ります。", memberId);
+      if (isBattleSeat(m.seat) && setPlaying(seatSet(m.seat)))
+        abortMatch(seatSet(m.seat), memberName(m) +
+          "が対戦をやめました。セット" + seatSet(m.seat) +
+          "のみんなは部屋に戻ります。", memberId);
     }
     else if (msg.type === "roomSnapReply"){
-      /* the black seat answered a spectator snapshot request */
-      if (m.seat === "black" && msg.snap){
-        if (msg.forId === room.myId) enterSpectatorSnapshot(msg.snap);
+      /* a set's black seat answered a spectator snapshot request */
+      var snapSet = (msg.set === 1 || msg.set === 2) ? msg.set : null;
+      if (snapSet && m.seat === "s" + snapSet + "black" && msg.snap){
+        if (msg.forId === room.myId)
+          enterSpectatorSnapshot(msg.snap, snapSet);
         else {
+          var targetM = memberById(msg.forId);
           var target = roomConns[msg.forId];
-          if (target && target.open){
-            try{ target.send({type:"roomSnap", snap:msg.snap}); }catch(e){}
+          if (targetM && targetM.seat === "spec" + snapSet &&
+              target && target.open){
+            try{
+              target.send({type:"roomSnap", set:snapSet, snap:msg.snap});
+            }catch(e){}
           }
         }
       }
@@ -50063,11 +50416,14 @@ function removeMember(id, reason){
   if (!m || m.host) return; // the host member is never removed
   room.members = room.members.filter(function(x){ return x.id !== id; });
   delete roomConns[id];
-  var wasMatchPlayer = room.phase === "playing" &&
-    (room.matchBlack === id || room.matchWhite === id);
+  var goneSet = isBattleSeat(m.seat) ? seatSet(m.seat) : null;
+  var wasMatchPlayer = goneSet && setPlaying(goneSet) &&
+    (room.sets[goneSet].matchBlack === id ||
+     room.sets[goneSet].matchWhite === id);
   if (wasMatchPlayer){
-    abortMatch(memberName(m) +
-      "との接続が切れました。対戦は終了して、みんな部屋に戻ります。", null);
+    abortMatch(goneSet, memberName(m) +
+      "との接続が切れました。セット" + goneSet +
+      "の対戦は終了して、そのセットのみんなは部屋に戻ります。", null);
   } else {
     broadcastRoomState(memberName(m) +
       (reason === "leave" ? "が部屋を出ました。" : "との接続が切れました。"));
@@ -50154,12 +50510,9 @@ function bindHostConn(c, epoch){
     }
     if (msg.type === "roomWelcome"){
       room.myId = msg.myId;
-      applyRoomState(msg.state, room.phase === "playing"
-        ? "部屋に入りました。対戦中だよ。観戦席に座ると見られるよ。"
-        : "部屋に入りました。席を選んでね。");
-      /* applyRoomState set the phase; fix the notice wording */
-      roomNoticeText = room.phase === "playing"
-        ? "部屋に入りました。対戦中だよ。観戦席に座ると見られるよ。"
+      applyRoomState(msg.state);
+      roomNoticeText = anySetPlaying()
+        ? "部屋に入りました。対戦中のセットがあるよ。観戦席に座ると見られるよ。"
         : "部屋に入りました。席を選んでね。";
       hideAllOverlays();
       $("roomOverlay").hidden = false;
@@ -50168,25 +50521,34 @@ function bindHostConn(c, epoch){
     }
     else if (msg.type === "roomState") applyRoomState(msg.state, msg.notice);
     else if (msg.type === "roomStart"){
-      room.phase = "playing";
+      var startSet = (msg.set === 1 || msg.set === 2) ? msg.set : 1;
+      room.sets[startSet].phase = "playing";
       room.simul = !!msg.simul;
       room.highRarity = !!msg.highRarity;
       room.doubleSkill = !!msg.doubleSkill;
-      enterMatch(msg.profiles);
+      enterMatch(startSet, msg.profiles);
     }
     else if (msg.type === "roomGame")
       handleGameMessage(msg.msg, msg.fromSeat, msg.fromName);
-    else if (msg.type === "roomSnap") enterSpectatorSnapshot(msg.snap);
-    else if (msg.type === "roomSnapReq") queueSnapshot(msg.forId);
+    else if (msg.type === "roomSnap")
+      enterSpectatorSnapshot(msg.snap,
+        (msg.set === 1 || msg.set === 2) ? msg.set : 1);
+    else if (msg.type === "roomSnapReq")
+      queueSnapshot(msg.forId,
+        (msg.set === 1 || msg.set === 2) ? msg.set : 1);
     else if (msg.type === "roomAbort"){
-      room.phase = "lobby";
-      if (mode !== "menu") showLobbyLocally(msg.notice);
+      var abortSet = (msg.set === 1 || msg.set === 2) ? msg.set : 1;
+      room.sets[abortSet].phase = "lobby";
+      room.sets[abortSet].matchBlack = null;
+      room.sets[abortSet].matchWhite = null;
+      if (mode !== "menu" && mySet() === abortSet)
+        showLobbyLocally(msg.notice);
       else { roomNoticeText = msg.notice || ""; renderRoom(); }
     }
     else if (msg.type === "roomClosed")
       showMenu("ホストが部屋を閉じました。");
     else if (msg.type === "roomFull")
-      showMenu("この部屋は満員です。別の合言葉で部屋を作ってね。");
+      showMenu("この部屋は満員です。一覧から別の部屋を選ぶか、自分で部屋を作ってね。");
   });
   c.on("close", function(){
     if (epoch !== roomEpoch || hostConn !== c) return;
@@ -50200,17 +50562,9 @@ function bindHostConn(c, epoch){
 }
 
 /* ================= buttons ================= */
-$("btnCreate").addEventListener("click", function(){ audio(); createRoom($("passInput").value); });
-$("btnJoin").addEventListener("click", function(){ audio(); joinRoom($("passInput").value); });
-$("passInput").addEventListener("keydown", function(e){
-  if (e.key === "Enter") joinRoom($("passInput").value);
-});
-/* whatever is typed stays on this device, so the passphrase is
-   already in the box when the page is opened again */
-$("passInput").addEventListener("input", function(){
-  lastPass = $("passInput").value.slice(0, 20);
-  $("menuErr").textContent = "";
-  saveSettings();
+$("btnCreate").addEventListener("click", function(){ audio(); createRoom(); });
+$("btnRefreshRooms").addEventListener("click", function(){
+  audio(); $("menuErr").textContent = ""; refreshRoomList();
 });
 $("btnLocal").addEventListener("click", function(){ audio(); startGame("local", null, "black", {highRarity:menuHighRarity, doubleSkill:menuDoubleSkill}); });
 $("btnCpu").addEventListener("click", function(){
@@ -50282,7 +50636,7 @@ $("btnSimulReady").addEventListener("click", function(){
 /* room lobby: only the host picks the mode, before the match */
 function pickRoomMode(simulPick){
   audio();
-  if (!room || !room.isHost || room.phase === "playing") return;
+  if (!room || !room.isHost || anySetPlaying()) return;
   room.simul = !!simulPick;
   broadcastRoomState(simulPick
     ? "同時発射モードになりました。"
@@ -50298,7 +50652,7 @@ $("roomModeSimul").addEventListener("click", function(){
    the match; the choice shows on every member's room screen */
 function pickRoomRarity(highPick){
   audio();
-  if (!room || !room.isHost || room.phase === "playing") return;
+  if (!room || !room.isHost || anySetPlaying()) return;
   room.highRarity = !!highPick;
   broadcastRoomState(highPick
     ? "高レアリティモードになりました。"
@@ -50314,7 +50668,7 @@ $("roomRarityHigh").addEventListener("click", function(){
    the match; the choice shows on every member's room screen */
 function pickRoomDouble(doublePick){
   audio();
-  if (!room || !room.isHost || room.phase === "playing") return;
+  if (!room || !room.isHost || anySetPlaying()) return;
   room.doubleSkill = !!doublePick;
   broadcastRoomState(doublePick
     ? "スキル2個モードになりました。"
@@ -50509,16 +50863,20 @@ $("roomOverlay").addEventListener("click", function(e){
   var btn = e.target.closest ? e.target.closest("[data-room-action]") : null;
   if (!btn || btn.disabled) return;
   var action = btn.getAttribute("data-room-action");
-  if (action === "seat-black") requestSeat("black");
-  else if (action === "seat-white") requestSeat("white");
+  if (action === "seat") requestSeat(btn.getAttribute("data-seat"));
   else if (action === "stand") requestSeat(null);
   else if (action === "ready") requestReadyToggle();
 });
-$("btnSpecSeat").addEventListener("click", function(){
-  var me = myMember();
-  requestSeat(me && me.seat === "spec" ? null : "spec");
+[1, 2].forEach(function(setNo){
+  $("btnSpecSeat" + setNo).addEventListener("click", function(){
+    var me = myMember();
+    requestSeat(me && me.seat === "spec" + setNo
+      ? null : "spec" + setNo);
+  });
+  $("btnWatch" + setNo).addEventListener("click", function(){
+    requestWatch(setNo);
+  });
 });
-$("btnWatch").addEventListener("click", requestWatch);
 $("btnLeaveRoom").addEventListener("click", function(){
   audio();
   if (room && room.isHost && !hostCloseArmed){
@@ -50548,15 +50906,12 @@ function copyWithFeedback(btn, text, resetLabel){
     navigator.clipboard.writeText(text).then(done, function(){});
   }
 }
-$("btnCopyCode").addEventListener("click", function(){
-  copyWithFeedback($("btnCopyCode"), roomPass, "合言葉をコピー");
-});
 $("btnCopyInvite").addEventListener("click", function(){
-  /* invite link carries the passphrase: opening it joins the room.
-     It points at the public GitHub Pages copy so it works wherever
-     this page itself was opened from. */
-  var url = "https://rikuroid0928.github.io/koma-otoshi/?room=" +
-    encodeURIComponent(roomPass);
+  /* invite link carries the room number: opening it joins the
+     room. It points at the public GitHub Pages copy so it works
+     wherever this page itself was opened from. */
+  var url = "https://ohashi-butyo.github.io/ultimate-ohajiki/?room=" +
+    encodeURIComponent(roomInviteParam);
   copyWithFeedback($("btnCopyInvite"), url, "招待リンクをコピー");
 });
 $("btnRematch").addEventListener("click", function(){
@@ -50605,7 +50960,7 @@ function setPauseState(confirming){
     $("pauseText").textContent = mode === "spectator"
       ? "観戦席を立って、部屋の画面に戻ります。"
       : inRoom
-        ? "対戦は終了して、みんな部屋の画面に戻ります。"
+        ? "対戦は終了して、このセットのみんなは部屋の画面に戻ります。"
         : isOnline()
           ? "フレンドとの接続が切れて、対戦は終了します。"
           : "対戦は終了して、メニューに戻ります。";
@@ -50642,8 +50997,9 @@ function quitMatch(){
   if (room && mode === "spectator"){ leaveSpectate(); return; }
   if (room && isOnline()){
     if (room.isHost){
-      abortMatch(memberName(myMember()) +
-        "が対戦をやめました。みんな部屋に戻ります。", room.myId);
+      abortMatch(mySet(), memberName(myMember()) +
+        "が対戦をやめました。セット" + mySet() +
+        "のみんなは部屋に戻ります。", room.myId);
     } else {
       if (hostConn && hostConn.open)
         hostConn.send({type:"roomQuitMatch"});
@@ -51052,15 +51408,17 @@ resize();
 syncSoundUI();
 refreshEditor();
 updateStatus();
-/* restore the passphrase from last time into the box, with the
-   recent ones as tappable chips below it */
-renderPassHistory();
-$("passInput").value = lastPass || passHistory[0] || "";
+/* an invite link (?room=r<number>) joins that room straight away;
+   links from before room numbers (?room=<word>) still connect */
 var params = new URLSearchParams(window.location.search);
 var roomParam = params.get("room");
 if (roomParam){
-  $("passInput").value = displayPass(roomParam);
-  joinRoom(roomParam);
+  var slotMatch = /^r(\d{1,2})$/.exec(roomParam);
+  if (slotMatch && Number(slotMatch[1]) >= 1 &&
+      Number(slotMatch[1]) <= ROOM_SLOTS)
+    joinRoomSlot(Number(slotMatch[1]));
+  else
+    joinRoomByPeerId(legacyPeerId(roomParam), roomParam, null, "部屋");
 }
 })();
 </script>
