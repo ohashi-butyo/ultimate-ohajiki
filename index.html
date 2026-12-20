@@ -2617,7 +2617,7 @@
 /* ================= constants ================= */
 /* バージョン表示（画面右下の隅）。更新のたびにここだけ上げる:
    ver.YYYY.MM.DD-その日の何回目か */
-var GAME_VERSION = "ver.2026.12.20-13";
+var GAME_VERSION = "ver.2026.12.20-14";
 document.getElementById("versionTag").textContent = GAME_VERSION;
 var BOARD_W = 1400, BOARD_H = 1400;  // square board, go-board proportions
 var EDGE = 40;             // playable edge (stone center beyond this falls)
@@ -13018,12 +13018,13 @@ var cssW = 432, cssH = 300, dpr = 1;
    shorter side of the play area, centred, with the blue surround
    showing on the longer side. When フロンティアスピリット land
    (or a stone riding it) reaches past the board frame into that
-   blue area, the camera eases out and over just enough to keep
-   the whole board and the new land on screen — on a phone that
-   means shrinking a little, on a wide desktop the land simply
-   stretches into the blue. The world itself never changes size,
-   so CPU / online / spectator / 同時発射 all lay and judge the
-   same land; only each screen's framing differs. */
+   blue area — or a バカンス island stands out there — the camera
+   eases out and over just enough to keep the whole board and
+   that land on screen: on a phone that means shrinking a
+   little, on a wide desktop it simply stretches into the blue.
+   The world itself never changes size, so CPU / online /
+   spectator / 同時発射 all lay and judge the same land; only
+   each screen's framing differs. */
 var viewScale = 0, viewCX = BOARD_W / 2, viewCY = BOARD_H / 2;
 var viewLastT = 0, bgOffX = 0, bgOffY = 0;
 function baseViewScale(){
@@ -13043,6 +13044,18 @@ function viewTarget(){
       grow(g.x2, g.y2, FRONTIER_HALF + 16);
     });
     frontierFlags.forEach(function(f){ grow(f.x, f.y, 110); });
+  }
+  /* バカンス: the island stands well past the frame in the blue
+     surround (black's to the left, white's to the right); frame
+     the whole of it — sea, parasol, palm and label — for as long
+     as it stands, empty after the jet home included */
+  if (typeof vacance !== "undefined" &&
+      phase !== "menu" && phase !== "draft"){
+    ["black", "white"].forEach(function(color){
+      if (!vacance[color]) return;
+      var spot = vacanceIslandSpot(color);
+      grow(spot.x, spot.y, 200);
+    });
   }
   stones.forEach(function(st){
     if ((st.alive || st.falling) &&
@@ -18058,7 +18071,7 @@ function render(t){
   drawRifts(t); // 石川五右衛門's tear in the board, under the stones
   drawFrontierGround(t); // フロンティアスピリット: the pioneered road
   drawHungryHoles(t); // ハングリースペース: faint for the owner, invisible to the foe
-  drawVacanceIslands(t); // バカンス: the elegant island off the board corner
+  drawVacanceIslands(t); // バカンス: the elegant island out in the blue
   drawShokuItems(t); // 食運: the dish, in plain sight of both sides
   drawSukunaUnder(t); // cursed fingers lie on the board, no collision
   // jet guide wash + plume sit under the stones
@@ -31104,9 +31117,11 @@ function drawFrontierFx(t){
 
 /* ---- バカンス ----
    Epic, once per round, fired on your own turn without spending
-   it: an elegant island is placed off the board (black's in the
-   bottom-left corner, white's in the top-right, outside the fall
-   line) and one chosen ally goes there to lounge under a parasol
+   it: an elegant island is placed off the board, well past the
+   frame in the blue surround like フロンティアスピリット land
+   (black's to the left, white's to the right, the camera easing
+   out to frame it whole), and one chosen ally goes there to
+   lounge under a parasol
    with a cocktail. While away the stone is simply not on the
    board — alive=false, so no attack reaches it and aliveCount /
    centre distance never see it — and sideOut never calls its
@@ -31121,8 +31136,14 @@ function drawFrontierFx(t){
    state (island + away flag + the stone itself) confirms it for
    the guest and spectators; Ctrl+Z snapshots carry all of it. */
 function vacanceIslandSpot(color){
-  return color === "black" ? {x:122, y:BOARD_H - 122}
-                           : {x:BOARD_W - 122, y:122};
+  /* clear of the frame by a good stretch of blue: the sea's edge
+     sits ~110 short of the board, so the island reads as its own
+     place out there, never as a corner of the board, while the
+     camera's shrink on a phone stays as small as it can. The two
+     spots are 180-degree turns of each other, so each side sees
+     its own island at the lower left of its own screen. */
+  return color === "black" ? {x:-300, y:990}
+                           : {x:BOARD_W + 300, y:BOARD_H - 990};
 }
 function vacanceReserve(color){
   var v = vacance[color];
