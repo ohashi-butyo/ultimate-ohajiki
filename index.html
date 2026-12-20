@@ -2615,7 +2615,7 @@
 /* ================= constants ================= */
 /* バージョン表示（画面右下の隅）。更新のたびにここだけ上げる:
    ver.YYYY.MM.DD-その日の何回目か */
-var GAME_VERSION = "ver.2026.12.20-9";
+var GAME_VERSION = "ver.2026.12.20-10";
 document.getElementById("versionTag").textContent = GAME_VERSION;
 var BOARD_W = 1400, BOARD_H = 1400;  // square board, go-board proportions
 var EDGE = 40;             // playable edge (stone center beyond this falls)
@@ -3276,6 +3276,9 @@ var SKILLS = [
   {id:"hanten", name:"反転", rarity:"legend", weight:1.75,
    tag:"自分の番に発動｜1試合1回",
    desc:"そのラウンド相手と自分を反転する。盤面が回転し駒とスキルが変わる。そのラウンド後元に戻る。"},
+  {id:"hungryspace", name:"ハングリースペース", rarity:"epic", weight:3.5,
+   tag:"自分の番に発動｜1ラウンド1回",
+   desc:"透明で見えない穴を設置する、そこに引っかかったたらスピードが奪われる"},
   /* 天鳳 never comes from the weighted pool: drawOffers rolls it
      separately at exactly 0.001% for every single offer slot */
   {id:"chubukushishi", name:"誅伏賜死", rarity:"epic", weight:3.5,
@@ -4588,6 +4591,26 @@ function skillArt(id){
       '<rect x="86" y="13" width="24" height="10" rx="3.4" fill="#6e4520"/>' +
       '<rect x="96.4" y="13" width="3.2" height="10" fill="#fbbf24"/></g>' +
       burst(98, 44, 6, "#fde68a"),
+    /* ハングリースペース: a transparent hole (dashed rim, swirling
+       centre) with a hand reaching out of it; the foe stone's speed
+       lines die as it reaches the hole */
+    hungryspace:
+      '<path d="M6 30 h26 M2 44 h22 M8 58 h18" stroke="#94a3b8" stroke-width="3.6" stroke-linecap="round"/>' +
+      foe(38, 44, 13) +
+      '<ellipse cx="82" cy="52" rx="34" ry="27" fill="rgba(88,28,135,.20)"/>' +
+      '<ellipse cx="82" cy="52" rx="34" ry="27" fill="none" stroke="#7c3aed" stroke-width="3" stroke-dasharray="7 6"/>' +
+      '<ellipse cx="82" cy="52" rx="20" ry="15" fill="rgba(46,16,101,.35)"/>' +
+      '<path d="M66 52 a16 12 0 0 1 28 -6 M98 52 a16 12 0 0 1 -28 6" fill="none" stroke="rgba(196,181,253,.9)" stroke-width="3" stroke-linecap="round"/>' +
+      /* the hand rising out of the hole, fingers curled to grab */
+      '<g stroke="' + ink + '" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">' +
+      '<path d="M78 58 L74 34 q-1 -7 5 -8 q6 -1 7 6 l2 12" fill="#f2c79b"/>' +
+      '<path d="M86 44 L84 24 q0 -7 6 -7 q6 0 6 7 l1 16" fill="#f2c79b"/>' +
+      '<path d="M95 42 L97 23 q1 -6 6 -5 q5 1 4 7 l-3 17" fill="#f2c79b"/>' +
+      '<path d="M103 46 L110 30 q2 -5 7 -3 q4 2 2 7 l-7 14" fill="#f2c79b"/>' +
+      '<path d="M74 58 q-12 -2 -13 -10 q0 -6 6 -6 q5 0 9 6" fill="#f2c79b"/>' +
+      '<path d="M72 62 q10 8 24 4 q12 -3 14 -14 l-4 -10 q-16 6 -30 2 Z" fill="#f2c79b"/></g>' +
+      arrow(52, 44, 62, 47, "#d9534a", 3.4) +
+      me(20, 78, 10),
     /* 天鳳: a golden phoenix spreads its wings over the board and
        the round is decided before a single stone is flicked */
     tenhou:
@@ -4784,6 +4807,13 @@ var kageGroups = {black:null, white:null};
                          // offset from the real stone and look identical
 var kageFx = [];         // clone smoke {x, y, r, t0} and the shout {text, x, y, t0}
 var windState = null;    // 風 {color, ux, uy, turnsLeft, t0} — blows for 3 turns
+var hungryHoles = {black:null, white:null};
+                         // ハングリースペース: {x, y, revealed, inside:{}}
+                         // per colour, one hole for the round. x/y are
+                         // null on every terminal but the owner's —
+                         // the spot is never transmitted — until a
+                         // stone is caught and the hole is revealed
+var hungryFx = [];       // ハングリースペース place banner / catch pops
 var windFx = [];         // 風 banner pops {x, y, ux, uy, t0, text}
 var mahoragaActive = {black:false, white:false}; // 調伏の儀: CPU runs this side
 var mahoragaAdapt = {black:null, white:null};    // {stage, seen:{}, sealTurns, wheelT0, lastAttackKey}
@@ -4897,8 +4927,8 @@ var revealTimer = null;
 var pendingShot = null;
 
 function freshSkillUses(){
-  return {black:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, boogiekai:0, eclipse:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, grass:0, goemon:0, kenbunshoku:0, conan:0, hecate:0, riderkick:0, ctrlz:0, fusion:0, donchan:0, daiske:0, reborn:0, sengiri:0, ryoko:0, showtime:0, chipi:0, nonomura:0, sunkei:0, anzai:0, perfectcopy:0, long3p:0, rook:0, bishop:0, yayakoma:0, zenmensenso:0, haku:0, hatsu:0, chun:0, kagebunshin:0, kaze:0, chobuku:0, hanten:0, chubukushishi:0},
-          white:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, boogiekai:0, eclipse:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, grass:0, goemon:0, kenbunshoku:0, conan:0, hecate:0, riderkick:0, ctrlz:0, fusion:0, donchan:0, daiske:0, reborn:0, sengiri:0, ryoko:0, showtime:0, chipi:0, nonomura:0, sunkei:0, anzai:0, perfectcopy:0, long3p:0, rook:0, bishop:0, yayakoma:0, zenmensenso:0, haku:0, hatsu:0, chun:0, kagebunshin:0, kaze:0, chobuku:0, hanten:0, chubukushishi:0}};
+  return {black:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, boogiekai:0, eclipse:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, grass:0, goemon:0, kenbunshoku:0, conan:0, hecate:0, riderkick:0, ctrlz:0, fusion:0, donchan:0, daiske:0, reborn:0, sengiri:0, ryoko:0, showtime:0, chipi:0, nonomura:0, sunkei:0, anzai:0, perfectcopy:0, long3p:0, rook:0, bishop:0, yayakoma:0, zenmensenso:0, haku:0, hatsu:0, chun:0, kagebunshin:0, kaze:0, chobuku:0, hanten:0, chubukushishi:0, hungryspace:0},
+          white:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, boogiekai:0, eclipse:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, grass:0, goemon:0, kenbunshoku:0, conan:0, hecate:0, riderkick:0, ctrlz:0, fusion:0, donchan:0, daiske:0, reborn:0, sengiri:0, ryoko:0, showtime:0, chipi:0, nonomura:0, sunkei:0, anzai:0, perfectcopy:0, long3p:0, rook:0, bishop:0, yayakoma:0, zenmensenso:0, haku:0, hatsu:0, chun:0, kagebunshin:0, kaze:0, chobuku:0, hanten:0, chubukushishi:0, hungryspace:0}};
 }
 function skillUsesLeft(color, id){
   /* once per round, however many stacks are held — except the
@@ -12131,6 +12161,7 @@ function resetStones(){
   kageGroups = {black:null, white:null}; kageFx = [];
   clearChubuku();
   windState = null; windFx = [];
+  hungryHoles = {black:null, white:null}; hungryFx = [];
   mahoragaActive = {black:false, white:false};
   mahoragaAdapt = {black:null, white:null};
   mahoragaFx = []; mahoragaSummon = null; mahoragaSlain = null;
@@ -17812,6 +17843,7 @@ function render(t){
   drawBoard(t);
   drawNaruZones(t);
   drawRifts(t); // 石川五右衛門's tear in the board, under the stones
+  drawHungryHoles(t); // ハングリースペース: faint for the owner, invisible to the foe
   drawSukunaUnder(t); // cursed fingers lie on the board, no collision
   // jet guide wash + plume sit under the stones
   var aimNow = currentAim();
@@ -17909,6 +17941,8 @@ function render(t){
   drawMahoragaFx(t);
   drawHantenFx(t);
   drawWindSelect(t);
+  drawHungrySelect(t);
+  drawHungryFx(t);
   drawRiderFx(t);
   drawRiderSelect(t);
   drawGoemonSelect(t);
@@ -18301,6 +18335,7 @@ function stepPhysics(dt){
         s.vy += windState.uy * windAcc * dt;
       }
     }
+    hungryDrain(s, dt); // ハングリースペース: the hole steals speed
     if (s.spin){
       s.angle = (s.angle || 0) + s.spin * dt;
       s.spin *= Math.exp(-2.4 * dt);
@@ -19180,6 +19215,7 @@ function stepPhysics(dt){
   /* あきらめたらそこで試合終了ですよ: the instant a side hits
      zero stones, mid-slide included, one stone revives before
      the round can be lost */
+  collideKageClones(); // 影分身: clones are solid until they poof
   anzaiCheckRevives();
   /* Chipi Chapa: whatever this step did to the dancer stone —
      knockback, a bat launch, a chain drag — becomes centre
@@ -20290,8 +20326,9 @@ function finishSimulLaunch(){
         chubukuPenaltyAt.freeze[c] <= simul.count - 2)
       chubukuFreeze[c] = false;
     if (chubukuSeal[c] > 0 &&
-        chubukuPenaltyAt.seal[c] <= simul.count - 3)
-      chubukuSeal[c] = 0; // two launches sealed
+        chubukuPenaltyAt.seal[c] <=
+          simul.count - 1 - (chubukuSealDur[c] || 2))
+      chubukuSeal[c] = 0; // sealed for that many launches
     if (chubukuLight[c] > 0 &&
         chubukuPenaltyAt.light[c] < simul.count - 1){
       chubukuLight[c]--;
@@ -20710,6 +20747,7 @@ function buildStateMsg(extra){
     wind:windStateMsg(),
     kage:kageStateMsg(),
     chubuku:chubukuStateMsg(),
+    hungry:hungryStateMsg(),
     mahoraga:mahoragaStateMsg(),
     swap:!!swapActive, winnerSeat:winnerSeat,
     /* ドンちゃん騒ぎ's earned power and Daiske Holi's owed turns
@@ -20841,6 +20879,7 @@ function resolveTenhou(color){
   kageGroups = {black:null, white:null}; kageFx = [];
   clearChubuku();
   windState = null; windFx = [];
+  hungryHoles = {black:null, white:null}; hungryFx = [];
   mahoragaSummon = null;
   sukunaPendingShrine = null; shrineFx = null;
   telepathyRemoteAim = null; cpuWildPreview = null;
@@ -20876,6 +20915,7 @@ function resolveDoubleTenhou(){
   kageGroups = {black:null, white:null}; kageFx = [];
   clearChubuku();
   windState = null; windFx = [];
+  hungryHoles = {black:null, white:null}; hungryFx = [];
   mahoragaSummon = null;
   sukunaPendingShrine = null; shrineFx = null;
   telepathyRemoteAim = null; cpuWildPreview = null;
@@ -21373,7 +21413,7 @@ function applyState(msg){
     ["black", "white"].forEach(function(c){
       var mu = msg.skillUses[c];
       if (!mu || typeof mu !== "object") return;
-      ["hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "kin", "odm", "chain", "slowbeam", "boogie", "boogiekai", "eclipse", "deme", "kaguya", "ben", "tobari", "deathgame", "sukuna", "godhand", "grass", "goemon", "kenbunshoku",  "conan", "hecate", "riderkick", "ctrlz", "fusion", "donchan", "daiske", "reborn", "sengiri", "ryoko", "showtime", "chipi", "nonomura", "sunkei", "anzai", "perfectcopy", "long3p", "rook", "bishop", "yayakoma", "zenmensenso", "haku", "hatsu", "chun", "kagebunshin", "kaze", "chobuku", "hanten", "chubukushishi"].forEach(function(id){
+      ["hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "kin", "odm", "chain", "slowbeam", "boogie", "boogiekai", "eclipse", "deme", "kaguya", "ben", "tobari", "deathgame", "sukuna", "godhand", "grass", "goemon", "kenbunshoku",  "conan", "hecate", "riderkick", "ctrlz", "fusion", "donchan", "daiske", "reborn", "sengiri", "ryoko", "showtime", "chipi", "nonomura", "sunkei", "anzai", "perfectcopy", "long3p", "rook", "bishop", "yayakoma", "zenmensenso", "haku", "hatsu", "chun", "kagebunshin", "kaze", "chobuku", "hanten", "chubukushishi", "hungryspace"].forEach(function(id){
         if (typeof mu[id] === "number" && isFinite(mu[id]))
           skillUses[c][id] = Math.max(0, Math.min(9, mu[id] | 0));
       });
@@ -21467,6 +21507,7 @@ function applyState(msg){
   applyKageState(msg.kage); // the host's clones are authoritative
   applyChubukuState(msg.chubuku); // sentence + penalties agree
   windState = cleanWind(msg.wind); // the host's wind is authoritative
+  applyHungryState(msg.hungry); // holes: revealed spots only, never a secret one
   if (typeof msg.swap === "boolean") swapActive = msg.swap;
   winnerSeat = (msg.winnerSeat === "black" ||
                 msg.winnerSeat === "white") ? msg.winnerSeat
@@ -22691,7 +22732,7 @@ function showResult(){
    armed flag on the shot) is sent to the opponent and both
    terminals apply the same thing; the host's settled state then
    confirms skill uses, fried stones and the double action. */
-var ACTIVE_SKILLS = ["hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "odm", "chain", "slowbeam", "boogie", "boogiekai", "eclipse", "deme", "kaguya", "ben", "tobari", "deathgame", "sukuna", "godhand", "grass", "goemon", "conan", "hecate", "riderkick", "fusion", "rook", "bishop", "donchan", "daiske", "reborn", "sengiri", "ryoko", "showtime", "chipi", "nonomura", "sunkei", "perfectcopy", "long3p", "ctrlz", "yayakoma", "zenmensenso", "kagebunshin", "kaze", "chobuku", "hanten", "chubukushishi"]; // 白 / 發 / 中 are 常時 passives, never buttons // 狩りの祭典 is a one-round passive, never a button // あべこべ is a switch, not a once-per-round activation // バット / 龍の舞 / 酔拳 / HP / 土遁・土流壁 / 先輩 / あきらめたら… are passive; 伸縮自在の愛 is a switch like あべこべ
+var ACTIVE_SKILLS = ["hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "odm", "chain", "slowbeam", "boogie", "boogiekai", "eclipse", "deme", "kaguya", "ben", "tobari", "deathgame", "sukuna", "godhand", "grass", "goemon", "conan", "hecate", "riderkick", "fusion", "rook", "bishop", "donchan", "daiske", "reborn", "sengiri", "ryoko", "showtime", "chipi", "nonomura", "sunkei", "perfectcopy", "long3p", "ctrlz", "yayakoma", "zenmensenso", "kagebunshin", "kaze", "chobuku", "hanten", "chubukushishi", "hungryspace"]; // 白 / 發 / 中 are 常時 passives, never buttons // 狩りの祭典 is a one-round passive, never a button // あべこべ is a switch, not a once-per-round activation // バット / 龍の舞 / 酔拳 / HP / 土遁・土流壁 / 先輩 / あきらめたら… are passive; 伸縮自在の愛 is a switch like あべこべ
 var skillBarSig = "";
 /* ---- 重ねがけ (stacking activations) ----
    Every flick-riding skill arms independently: pressing one
@@ -23049,7 +23090,8 @@ function gungnirNoticeState(color){
 function canDeclareGungnirNotice(color){
   if (chubukuSeal[color] > 0) return false; // 誅伏賜死の罰: 封印
   var chubukuRule = chubukuRuleAgainst(color);
-  if (chubukuRule && chubukuRule.rule === "noskill") return false;
+  if (chubukuRule && chubukuHasRule(chubukuRule, "noskill"))
+    return false;
   if (simulMode && simul)
     return hasSkill(color, "gungnir") &&
            skillUsesLeft(color, "gungnir") > 0 &&
@@ -23473,6 +23515,11 @@ function availableActiveSkills(color){
          readied launch stands */
       return !kakiSealed[color] && !chubukuRules[color] &&
              !(simulMode && simul && simul.ready[color]);
+    if (id === "hungryspace")
+      /* lay the invisible hole anywhere on the board, then flick
+         as normal; a sealed side cannot, and one hole per side
+         stands for the round */
+      return !kakiSealed[color] && !hungryHoles[color];
     if (id === "perfectcopy")
       /* copy one of the opponent's visible held skills for this
          turn; a sealed side cannot, and with nothing copyable
@@ -23542,7 +23589,7 @@ function guidanceText(){
     if (sentence){
       var sText = "誅伏賜死：" +
         whoLabel(other(sentence.activator)) + "は「" +
-        chubukuRuleText(sentence.rule) + "」" +
+        chubukuSentenceText(sentence) + "」" +
         (sentence.stage === "pending" ? "（次の番に適用）" : "");
       base = base ? base + "｜" + sText : sText;
     }
@@ -23796,6 +23843,8 @@ function guidanceTextInner(){
       return who + "分身させるコマをタップ（3つに増えて位置が入れ替わる）";
     if (skillSelect.skillId === "kaze")
       return who + "ドラッグして風の向きを指定、離すと3ターン風が吹く（この番も数える）";
+    if (skillSelect.skillId === "hungryspace")
+      return who + "透明な穴を置く場所をタップ（ドラッグで調整、離すと設置・相手には見えない）";
     if (skillSelect.skillId === "deme")
       return who + "相手を集める場所をタップ（ドラッグで調整、離すと吸引）";
     if (skillSelect.skillId === "eclipse")
@@ -28770,15 +28819,14 @@ function cpuSunkei(plan){
    clones ride at a fixed offset from the real stone: flick the
    group (grabbing any of the three) and all three move with
    exactly the same motion, and they stay after the attack.
-   A clone struck by an enemy stone or skill vanishes in smoke;
-   the real one is knocked about as usual. While the owner's
-   own attack is resolving — the real stone flicked, or the
-   owner's skill attack — clones never vanish, even sweeping
-   through an enemy stone or past the fall line; a clone spot
-   still off the board once the attack settles falls then.
-   Clones never knock
-   anything, never count as stones, and fall away if their spot
-   leaves the board or the real stone is lost. The owner alone
+   A clone is solid: any stone that meets it — enemy, ally,
+   or another clone — takes the ordinary collision impulse
+   and the clone vanishes in smoke, so an enemy charge into a
+   clone stops like a normal hit and a clone swept into an
+   enemy by the owner's flick pushes that enemy before it
+   bursts. Flicking the real stone itself never bursts a
+   clone. Clones never count as stones, and fall away if
+   their spot leaves the board or the real stone is lost. The owner alone
    sees a small 本 mark (never on a shared screen, never for
    spectators); aim guides are drawn from all three. Online the
    three spots and the real one's place travel with the action
@@ -29000,34 +29048,16 @@ function kageCloneLineHit(x, y, ux, uy, len, halfW, byColor){
   });
   return hit;
 }
-/* is `color`'s own attack resolving right now? The flicker
-   (lastShooter) owns a shot resolution; skill animations that
-   do not spend the turn (ヤヤコマ, 不義遊戯, デメ, ベン,
-   かぐや様) still belong to the side to move. 同時発射 and
-   全面戦争 are both sides attacking at once, so neither
-   side's clones are sheltered there. */
-function kageOwnAttack(color){
-  if (warResolving) return false;
-  if (simulMode && simul && simul.state === "moving") return false;
-  if (phase === "aim" || phase === "menu" || phase === "draft" ||
-      phase === "over") return false;
-  if (lastShooter === color) return true;
-  if (!simulMode && turn === color &&
-      (phase === "yayakoma" || phase === "boogie" ||
-       phase === "deme" || phase === "ben" ||
-       phase === "kaguya"))
-    return true;
-  return false;
-}
-/* per-frame: clones fall with their spot, vanish with the real
-   stone, and poof when an enemy stone runs into them. Enemy
-   motion is read from frame-to-frame displacement, so scripted
-   flights (the slash, the run, the car, the hammer) count as
-   hits too. While the owner's own attack resolves, clones
-   never poof — the group sweeping through an enemy stone, an
-   enemy stone knocked into a clone by the owner's own hit,
-   and a clone spot carried past the fall line all leave the
-   clone standing until the attack settles. */
+/* per-frame: clones fall with their spot and vanish with the
+   real stone. Ordinary collisions are judged in the physics
+   step (collideKageClones: the clone is solid, the stone that
+   meets it takes the normal impulse, and the clone poofs).
+   This frame pass is the fallback for scripted flights that
+   never enter the physics step (the slash, the run, the car,
+   the hammer): motion is read from frame-to-frame
+   displacement, and a clone met at speed poofs. Flicking the
+   real stone itself never poofs a clone — only a collision
+   or the spot leaving the board does. */
 function updateKageClones(dt){
   var anyGroup = kageGroups.black || kageGroups.white;
   stones.forEach(function(s){
@@ -29051,19 +29081,26 @@ function updateKageClones(dt){
       clearKageGroup(color, true);
       return;
     }
-    var ownAttack = kageOwnAttack(color);
     g.clones.forEach(function(c, i){
       if (!c.alive) return;
       var pos = kageCloneSpot(real, c);
-      if (fieldOutside(pos.x, pos.y) && !ownAttack){
+      if (fieldOutside(pos.x, pos.y)){
         poofKageClone(color, i); // its spot left the board
         return;
       }
-      if (ownAttack) return; // own attack: clones never vanish
+      /* ordinary physics phases judge the collision itself,
+         impulse and all; this fallback only catches scripted
+         flights outside the physics step */
+      if (phase === "moving" || phase === "sync" ||
+          phase === "shrine" || phase === "goemon" ||
+          phase === "rift" || phase === "love" ||
+          phase === "long3pSettle" || phase === "hecateSettle" ||
+          phase === "riderkick" || phase === "yayakoma")
+        return;
       var minD = (real.r || R);
       for (var oi = 0; oi < stones.length; oi++){
         var o = stones[oi];
-        if (!o.alive || o.falling || o.color === color) continue;
+        if (!o.alive || o.falling || o === real) continue;
         if (o.airT > 0) continue; // flying over the board
         var dx = pos.x - o.x, dy = pos.y - o.y;
         var d = Math.hypot(dx, dy);
@@ -29076,6 +29113,104 @@ function updateKageClones(dt){
         }
       }
     });
+  });
+}
+/* 影分身の術: a clone is solid. It rides at its fixed offset
+   from the real stone with the real stone's velocity, and
+   any stone that meets it — enemy, ally, or another clone —
+   takes the ordinary collision impulse against a body of
+   the real stone's mass, then the clone poofs in smoke.
+   An enemy charge into a clone stops dead like a normal hit;
+   a clone swept into an enemy by the owner's flick pushes
+   that enemy before it vanishes. Flicking the real stone
+   itself never poofs a clone, and clones never count as
+   stones. Scripted flights keep their own rules (the spear,
+   the slash, the run, the car, the hunter pass or strike by
+   their own hit checks, as before). */
+function collideKageClones(){
+  if (!kageGroups.black && !kageGroups.white) return;
+  var bodies = [];
+  ["black", "white"].forEach(function(color){
+    var g = kageGroups[color];
+    var real = g && stoneById(g.stoneId);
+    if (!g || !real || !real.alive) return;
+    g.clones.forEach(function(c, i){
+      if (!c.alive) return;
+      var pos = kageCloneSpot(real, c);
+      bodies.push({color:color, idx:i, real:real,
+                   x:pos.x, y:pos.y,
+                   vx:real.vx || 0, vy:real.vy || 0,
+                   r:real.r || R, mass:real.mass || 1});
+    });
+  });
+  if (!bodies.length) return;
+  /* clone against clone: both poof, the momentum dies in smoke */
+  for (var i = 0; i < bodies.length; i++){
+    for (var j = i + 1; j < bodies.length; j++){
+      var A = bodies[i], B = bodies[j];
+      if (A.color === B.color) continue; // fixed offsets never meet
+      var cdx = B.x - A.x, cdy = B.y - A.y;
+      var cmin = A.r + B.r, cd2 = cdx * cdx + cdy * cdy;
+      if (cd2 >= cmin * cmin || cd2 === 0) continue;
+      var cd = Math.sqrt(cdx * cdx + cdy * cdy);
+      var closing = -((B.vx - A.vx) * cdx + (B.vy - A.vy) * cdy) / cd;
+      if (closing > 40){
+        clack(Math.min(1, closing / 700), Math.min(1, closing / 900));
+        poofKageClone(A.color, A.idx);
+        poofKageClone(B.color, B.idx);
+      }
+    }
+  }
+  /* clone against stone */
+  bodies.forEach(function(body){
+    var g = kageGroups[body.color];
+    if (!g || !g.clones[body.idx] || !g.clones[body.idx].alive)
+      return; // poofed in the clone-clone pass
+    for (var oi = 0; oi < stones.length; oi++){
+      var o = stones[oi];
+      if (!o.alive || o.falling || o === body.real) continue;
+      if (o.airT > 0 || o.driving) continue; // over / on its route
+      if (isOdmStone(o) || isSengiriDashing(o) ||
+          isRyokoStone(o) || isRyuOrbiting(o) ||
+          isSpearMember(o)) continue; // scripted flights keep their rules
+      if (deathShot && deathShot.stoneId === o.id) continue;
+      var dx = o.x - body.x, dy = o.y - body.y;
+      var min = body.r + (o.r || R);
+      var d2 = dx * dx + dy * dy;
+      if (d2 >= min * min || d2 === 0) continue;
+      var d = Math.sqrt(d2), nx = dx / d, ny = dy / d;
+      var rvx = o.vx - body.vx, rvy = o.vy - body.vy;
+      var vn = rvx * nx + rvy * ny; // < 0: closing
+      /* 誅伏賜死: meeting a clone is meeting the opponent */
+      if (vn < 0)
+        chubukuNoteContact(o,
+          {color:body.color, id:body.real.id + "#clone"}, -vn);
+      /* separate the stone out of the clone's space */
+      var overlap = min - d;
+      o.x += nx * overlap;
+      o.y += ny * overlap;
+      if (vn >= -40) continue; // a gentle touch: solid, but no poof
+      /* the ordinary impulse, clone as a body of the real
+         stone's mass; an ATフィールド or the returning gum
+         stone refuses to move and the clone bursts on it */
+      var wall = (o.atfield && !o.kaki && o.color !== body.color) ||
+                 isLoveReturning(o);
+      if (o.atfield && !o.kaki && o.color !== body.color)
+        triggerAtField(o);
+      if (!wall){
+        var ima = 1 / body.mass, imb = 1 / (o.mass || 1);
+        var imp = -(1 + REST) * vn / (ima + imb);
+        o.vx += imp * imb * nx;
+        o.vy += imp * imb * ny;
+        var sp = Math.hypot(o.vx, o.vy);
+        if (sp > 1350){ o.vx *= 1350 / sp; o.vy *= 1350 / sp; }
+        o.spin = (o.spin || 0) +
+          ((o.vx * -ny + o.vy * nx) / Math.max(20, o.r || R)) * 0.12;
+      }
+      clack(Math.min(1, -vn / 700), Math.min(1, -vn / 900));
+      poofKageClone(body.color, body.idx);
+      break; // this clone is gone
+    }
   });
 }
 /* the live clone nearest a tap point, if it is grabbable */
@@ -29297,6 +29432,345 @@ function windSound(){ // a long whoosh of rising wind
   src.connect(f); f.connect(g); g.connect(masterGain);
   src.start(ac.currentTime); src.stop(ac.currentTime + dur + 0.02);
 }
+
+/* ================= ハングリースペース =================
+   Lay one transparent hole anywhere on the board; it stands
+   for the rest of the round. The owner sees it faintly, the
+   opponent and spectators see nothing — online the spot is
+   never transmitted at all: the owner's terminal alone
+   simulates the drain, and the catch moment (when the hole
+   is revealed anyway) carries the caught stone's stolen
+   velocity so every terminal's slide agrees. Any stone
+   that runs into the hole, ally or
+   enemy, has most of its speed stolen on entry and keeps
+   bleeding speed while inside; that first catch reveals the
+   hole to everyone with a grabbing hand. Activation does
+   not end the turn. */
+var HUNGRY_R = 86; // the hole's radius: a little over two stone widths
+function hungryVisible(color){
+  var hole = hungryHoles[color];
+  if (!hole || typeof hole.x !== "number") return false;
+  if (hole.revealed) return true;
+  if (mode === "local") return true; // shared screen: faint for both
+  if (mode === "cpu") return controllerOf(color) === "black";
+  if (isOnline()) return controllerOf(color) === myColor;
+  return false; // spectators see nothing until the catch
+}
+function hungrySound(caught){
+  if (!soundOn) return;
+  var ac = audio(); if (!ac) return;
+  var t = ac.currentTime;
+  var o = ac.createOscillator(), g = ac.createGain();
+  o.type = "sine";
+  o.frequency.setValueAtTime(caught ? 880 : 520, t);
+  o.frequency.exponentialRampToValueAtTime(caught ? 140 : 190,
+                                           t + (caught ? 0.42 : 0.3));
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.22, t + 0.04);
+  g.gain.exponentialRampToValueAtTime(0.001, t + (caught ? 0.48 : 0.34));
+  o.connect(g); g.connect(masterGain);
+  o.start(t); o.stop(t + 0.55);
+  if (caught){
+    var o2 = ac.createOscillator(), g2 = ac.createGain();
+    o2.type = "triangle";
+    o2.frequency.setValueAtTime(190, t + 0.05);
+    o2.frequency.exponentialRampToValueAtTime(70, t + 0.3);
+    g2.gain.setValueAtTime(0.3, t + 0.05);
+    g2.gain.exponentialRampToValueAtTime(0.001, t + 0.34);
+    o2.connect(g2); g2.connect(masterGain);
+    o2.start(t + 0.05); o2.stop(t + 0.4);
+  }
+}
+function activateHungry(color, x, y, send){
+  if (phase !== "aim" || renseiState) return false;
+  if (simulMode && simul){
+    if (simul.state !== "aim") return false;
+  } else if (turn !== color) return false;
+  if (kakiSealed[color]) return false; // sealed: no hole
+  if (chubukuSeal[color] > 0) return false; // 誅伏賜死の罰: 封印
+  if (skillUsesLeft(color, "hungryspace") <= 0) return false;
+  if (hungryHoles[color]) return false; // one hole per side
+  var known = typeof x === "number" && isFinite(x) &&
+              typeof y === "number" && isFinite(y);
+  var pt = known ? clampToField(x, y, 16) : {x:null, y:null};
+  skillUses[color].hungryspace++;
+  skillSelect = null;
+  hungryHoles[color] = {x:pt.x, y:pt.y, revealed:false, inside:{}};
+  /* the shout is public — the spot is not */
+  hungryFx.push({kind:"place", color:color, t0:performance.now()});
+  if (hungryFx.length > 6) hungryFx.shift();
+  if (send && isOnline() && conn && conn.open){
+    /* the spot is never transmitted: no opponent-controlled
+       terminal ever holds it. The owner's terminal alone
+       simulates the drain, and only the catch itself — the
+       moment the hole is revealed to everyone — travels,
+       with the caught stone's stolen velocity so every
+       terminal's slide agrees (see hungryCatch). */
+    conn.send({type:"hungry", round:roundNum,
+               shots:shotsTaken[color]});
+  }
+  hungrySound(false);
+  if (mode === "local" || controllerOf(color) === myColor ||
+      (mode === "cpu" && controllerOf(color) === "black")){
+    try{ if (navigator.vibrate) navigator.vibrate(22); }catch(e){}
+  }
+  updateStatus();
+  return true;
+}
+/* a stone was caught: reveal the hole to everyone, here and
+   (from the host) on every other terminal at the same moment */
+function hungryCatch(color, hole, stone){
+  var was = hole.revealed;
+  hole.revealed = true;
+  if (!was){
+    hungryFx.push({kind:"catch", color:color,
+                   x:hole.x, y:hole.y, t0:performance.now()});
+    if (hungryFx.length > 6) hungryFx.shift();
+    hungrySound(true);
+    try{ if (navigator.vibrate) navigator.vibrate([35, 30, 35]); }
+    catch(e){}
+    /* the catch is the reveal: the spot travels now, with the
+       caught stone's post-steal velocity, so terminals that
+       never knew the spot slow the same stone the same way */
+    if (isOnline() && conn && conn.open)
+      conn.send({type:"hungryCaught", round:roundNum,
+                 owner:color, x:hole.x, y:hole.y,
+                 stoneId:stone ? stone.id : null,
+                 vx:stone ? stone.vx : 0,
+                 vy:stone ? stone.vy : 0});
+    updateStatus();
+  }
+}
+/* the drain, inside the physics step: entry steals most of
+   the speed at once, and the hole keeps biting while the
+   stone is inside. Scripted flights keep their line, exactly
+   as friction leaves them; a stone flicked from inside the
+   hole is caught the same way. */
+function hungryDrain(s, dt){
+  if (!s.alive || s.falling || s.airT > 0 || isSkewered(s) ||
+      isRyuOrbiting(s)) return;
+  if (spear && s.id === spear.stoneId) return;
+  if (deathShot && s.id === deathShot.stoneId) return;
+  ["black", "white"].forEach(function(color){
+    var hole = hungryHoles[color];
+    if (!hole || typeof hole.x !== "number") return;
+    if (!hole.inside) hole.inside = {};
+    var d = Math.hypot(s.x - hole.x, s.y - hole.y);
+    if (d >= HUNGRY_R){ delete hole.inside[s.id]; return; }
+    var sp = Math.hypot(s.vx, s.vy);
+    if (sp < 8){ delete hole.inside[s.id]; return; }
+    if (!hole.inside[s.id]){
+      hole.inside[s.id] = true;
+      if (sp > 55){
+        s.vx *= 0.32; s.vy *= 0.32; // 引っかかった: speed stolen
+        hungryCatch(color, hole, s);
+      }
+    }
+    var keep = Math.exp(-5.2 * dt);
+    s.vx *= keep; s.vy *= keep;
+    var sp2 = Math.hypot(s.vx, s.vy);
+    if (sp2 > 0){
+      var nsp = Math.max(0, sp2 - 1500 * dt);
+      if (nsp < 8) nsp = 0;
+      s.vx *= nsp / sp2; s.vy *= nsp / sp2;
+    }
+  });
+}
+function hungryStateMsg(){
+  function one(color){
+    var h = hungryHoles[color];
+    if (!h) return null;
+    /* only a revealed spot may travel in the settled state */
+    return (h.revealed && typeof h.x === "number")
+      ? {revealed:true, x:h.x, y:h.y} : {placed:true};
+  }
+  return {black:one("black"), white:one("white")};
+}
+function applyHungryState(raw){
+  if (!raw || typeof raw !== "object") return;
+  ["black", "white"].forEach(function(c){
+    var m = raw[c];
+    if (!m){ hungryHoles[c] = null; return; }
+    var cur = hungryHoles[c];
+    if (m.revealed && typeof m.x === "number" && isFinite(m.x) &&
+        typeof m.y === "number" && isFinite(m.y)){
+      hungryHoles[c] = {x:m.x, y:m.y, revealed:true,
+                        inside:cur ? (cur.inside || {}) : {}};
+    } else if (!cur){
+      hungryHoles[c] = {x:null, y:null, revealed:false, inside:{}};
+    }
+    /* an unrevealed hole already known here keeps its spot:
+       the state never carries it, and must not erase it */
+  });
+}
+function cleanHungry(raw){
+  var out = {black:null, white:null};
+  if (!raw || typeof raw !== "object") return out;
+  ["black", "white"].forEach(function(c){
+    var h = raw[c];
+    if (!h || typeof h !== "object") return;
+    var known = typeof h.x === "number" && isFinite(h.x) &&
+                typeof h.y === "number" && isFinite(h.y);
+    out[c] = {x:known ? Math.max(0, Math.min(BOARD_W, h.x)) : null,
+              y:known ? Math.max(0, Math.min(BOARD_H, h.y)) : null,
+              revealed:!!h.revealed, inside:{}};
+  });
+  return out;
+}
+/* CPU: on the lane between the foe's stones and its own,
+   nearer the foe, with a little scatter */
+function cpuHungrySpot(){
+  var mine = stones.filter(function(s){
+    return s.alive && s.color === cpuSide; });
+  var foes = stones.filter(function(s){
+    return s.alive && s.color === cpuFoe() && !s.kaki; });
+  if (!mine.length || !foes.length) return null;
+  var mx = 0, my = 0, fx = 0, fy = 0;
+  mine.forEach(function(s){ mx += s.x; my += s.y; });
+  foes.forEach(function(s){ fx += s.x; fy += s.y; });
+  mx /= mine.length; my /= mine.length;
+  fx /= foes.length; fy /= foes.length;
+  var x = fx + (mx - fx) * 0.38 + (Math.random() * 2 - 1) * 110;
+  var y = fy + (my - fy) * 0.38 + (Math.random() * 2 - 1) * 110;
+  return clampToField(x, y, 60);
+}
+/* the hand that lives in the hole: palm and curled fingers */
+function drawHungryHand(x, y, sc, rot){
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+  ctx.scale(sc, sc);
+  ctx.lineCap = "round"; ctx.lineJoin = "round";
+  var fingers = [[-26, -6, -34, -44], [-9, -12, -12, -56],
+                 [8, -12, 10, -58], [24, -6, 34, -46],
+                 [-30, 8, -52, -8]];
+  fingers.forEach(function(f){
+    ctx.beginPath();
+    ctx.moveTo(f[0], f[1]);
+    ctx.quadraticCurveTo((f[0] + f[2]) / 2, (f[1] + f[3]) / 2 - 6,
+                         f[2], f[3]);
+    ctx.strokeStyle = "#25304a"; ctx.lineWidth = 21; ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(f[0], f[1]);
+    ctx.quadraticCurveTo((f[0] + f[2]) / 2, (f[1] + f[3]) / 2 - 6,
+                         f[2], f[3]);
+    ctx.strokeStyle = "#f2c79b"; ctx.lineWidth = 15; ctx.stroke();
+  });
+  ctx.beginPath();
+  ctx.ellipse(0, 12, 34, 30, 0, 0, 6.29);
+  ctx.fillStyle = "#f2c79b"; ctx.fill();
+  ctx.strokeStyle = "#25304a"; ctx.lineWidth = 4; ctx.stroke();
+  ctx.restore();
+}
+function drawHungryHoleShape(x, y, t, alpha, revealed){
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  var g = ctx.createRadialGradient(x, y, 6, x, y, HUNGRY_R);
+  g.addColorStop(0, "rgba(46,16,101,.55)");
+  g.addColorStop(0.65, "rgba(88,28,135,.28)");
+  g.addColorStop(1, "rgba(88,28,135,0)");
+  ctx.beginPath(); ctx.arc(x, y, HUNGRY_R, 0, 6.29);
+  ctx.fillStyle = g; ctx.fill();
+  ctx.beginPath(); ctx.arc(x, y, HUNGRY_R, 0, 6.29);
+  ctx.strokeStyle = "rgba(124,58,237,.85)"; ctx.lineWidth = 4;
+  ctx.setLineDash([16, 12]);
+  ctx.lineDashOffset = reducedMotion ? 0 : -t / 26;
+  ctx.stroke(); ctx.setLineDash([]);
+  /* the swirl turning inside */
+  var spin = reducedMotion ? 0 : t / 900;
+  for (var i = 0; i < 3; i++){
+    var a0 = spin + i * 2.094;
+    ctx.beginPath();
+    ctx.arc(x, y, HUNGRY_R * (0.42 + i * 0.16), a0, a0 + 1.5);
+    ctx.strokeStyle = "rgba(196,181,253,.75)";
+    ctx.lineWidth = 5; ctx.lineCap = "round";
+    ctx.stroke();
+  }
+  drawHungryHand(x + HUNGRY_R * 0.42, y - HUNGRY_R * 0.52,
+                 revealed ? 0.95 : 0.72, 0.5);
+  ctx.restore();
+}
+function drawHungryHoles(t){
+  if (phase === "menu" || phase === "draft" || phase === "over")
+    return;
+  ["black", "white"].forEach(function(color){
+    if (!hungryVisible(color)) return;
+    var hole = hungryHoles[color];
+    drawHungryHoleShape(hole.x, hole.y, t,
+                        hole.revealed ? 0.95 : 0.42, hole.revealed);
+  });
+}
+function drawHungrySelect(t){
+  if (!skillSelect || skillSelect.skillId !== "hungryspace" ||
+      !skillSelect.point || phase !== "aim") return;
+  var pt = skillSelect.point;
+  drawHungryHoleShape(pt.x, pt.y, t, 0.9, true);
+  ctx.save();
+  ctx.translate(pt.x, pt.y - viewSign() * (HUNGRY_R + 44));
+  if (viewFlipped()) ctx.rotate(Math.PI);
+  ctx.font = "900 40px 'M PLUS Rounded 1c',sans-serif";
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.lineWidth = 9; ctx.strokeStyle = "rgba(255,244,214,.95)";
+  ctx.strokeText("ここに透明な穴！", 0, 0);
+  ctx.fillStyle = "#6d28d9";
+  ctx.fillText("ここに透明な穴！", 0, 0);
+  ctx.restore();
+}
+function drawHungryFx(t){
+  hungryFx = hungryFx.filter(function(fx){ return t - fx.t0 < 1500; });
+  hungryFx.forEach(function(fx){
+    var q = Math.min(1, (t - fx.t0) / 1500);
+    var fade = Math.min(1, q * 6) * Math.min(1, (1 - q) * 3.2);
+    if (fx.kind === "place"){
+      /* the shout only: where the hole went stays secret */
+      ctx.save();
+      ctx.globalAlpha = fade;
+      ctx.translate(BOARD_W / 2, BOARD_H / 2 - viewSign() * 330);
+      if (viewFlipped()) ctx.rotate(Math.PI);
+      var pop = reducedMotion ? 1 : 0.62 + Math.min(1, q * 4) * 0.5;
+      ctx.scale(pop, pop);
+      ctx.font = "900 62px 'M PLUS Rounded 1c',sans-serif";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.lineWidth = 12; ctx.strokeStyle = "rgba(46,16,101,.92)";
+      ctx.strokeText("ハングリースペース！", 0, 0);
+      ctx.fillStyle = "#ddd6fe";
+      ctx.fillText("ハングリースペース！", 0, 0);
+      ctx.font = "800 34px 'M PLUS Rounded 1c',sans-serif";
+      ctx.lineWidth = 8;
+      ctx.strokeText("透明な穴を設置した…", 0, 62);
+      ctx.fillStyle = "#fff";
+      ctx.fillText("透明な穴を設置した…", 0, 62);
+      ctx.restore();
+      return;
+    }
+    /* caught: rings burst from the hole and the hand grabs */
+    ctx.save();
+    ctx.globalAlpha = fade;
+    for (var i = 0; i < 3; i++){
+      var rr = HUNGRY_R * (0.7 + q * 1.1) + i * 26;
+      ctx.beginPath(); ctx.arc(fx.x, fx.y, rr, 0, 6.29);
+      ctx.strokeStyle = "rgba(124,58,237," + (0.75 - i * 0.2) + ")";
+      ctx.lineWidth = 7 - i * 1.6;
+      ctx.stroke();
+    }
+    drawHungryHand(fx.x + HUNGRY_R * 0.3, fx.y - HUNGRY_R * 0.45,
+                   1.25 - q * 0.25, 0.5 - q * 0.35);
+    ctx.translate(Math.max(280, Math.min(BOARD_W - 280, fx.x)),
+                  Math.max(90, Math.min(BOARD_H - 90,
+                    fx.y - viewSign() * (HUNGRY_R + 96))));
+    if (viewFlipped()) ctx.rotate(Math.PI);
+    var pop2 = reducedMotion ? 1 : 0.62 + Math.min(1, q * 4) * 0.5;
+    ctx.scale(pop2, pop2);
+    ctx.font = "900 56px 'M PLUS Rounded 1c',sans-serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.lineWidth = 11; ctx.strokeStyle = "rgba(46,16,101,.92)";
+    ctx.strokeText("スピードを奪われた！", 0, 0);
+    ctx.fillStyle = "#ddd6fe";
+    ctx.fillText("スピードを奪われた！", 0, 0);
+    ctx.restore();
+  });
+}
+
 function activateWind(color, ux, uy, send){
   if (phase !== "aim" || renseiState) return false;
   if (simulMode && simul){
@@ -29338,17 +29812,21 @@ function tickWind(){
 }
 /* ================= 誅伏賜死 =================
    A pocket criminal trial: activating it opens court, the
-   gavel falls, and the opponent is sentenced to one random
-   rule for their next turn. The court is unreasonable: merely
-   coming near an enemy stone breaks 当ててはいけない, hitting
-   any stone but the designated one breaks 指定コマ, a stone
-   left teetering at the rim breaks 落としてはいけない, the
-   soft flick must be very soft, and the centre circle is
-   small. Break it and a heavy penalty lands — a two-turn
-   skill seal, very light stones, a frozen turn, the safest
-   stone blasted off the board, or two of those at once.
-   Activation does not end the turn. One sentence per side at
-   a time; the rule and the penalty are shown to both. */
+   gavel falls, and the opponent is sentenced to TWO random
+   rules at once for their next turn (only the flatly
+   contradictory 当ててはいけない＋指定コマ pair is never
+   dealt). The court is unreasonable: merely coming near an
+   enemy stone breaks 当ててはいけない, hitting any stone but
+   the designated one breaks 指定コマ, a stone left teetering
+   at the rim breaks 落としてはいけない, the soft flick must
+   be very soft, and the centre circle is small. Obey both
+   rules and a light penalty lands anyway — the court does
+   not do acquittals. Break either one and a heavy compound
+   penalty lands: the safest stone blasted off the board
+   plus a seal and light stones, a frozen turn with both,
+   a three-turn seal, and the like. Activation does not end
+   the turn. One sentence per side at a time; the rules and
+   the penalty are shown to both. */
 var CHUBUKU_RULES = {
   nohit:{text:"相手のコマに当ててはいけない"},
   musthit:{text:"指定したコマに当てなければならない"},
@@ -29360,19 +29838,41 @@ var CHUBUKU_RULES = {
 var CHUBUKU_RULE_IDS = ["nohit", "musthit", "nofall", "soft",
                         "center", "noskill"];
 var CHUBUKU_PENALTIES = {
-  seal:{text:"スキル封印2ターン"},
-  light:{text:"コマがとても軽くなった（3ターン）"},
-  freeze:{text:"凍結！次の番は動けない"},
-  blast:{text:"一番安全なコマが場外へ飛んだ"},
-  sealLight:{text:"スキル封印2ターン＋コマがとても軽くなった"},
-  freezeLight:{text:"凍結＋コマがとても軽くなった"},
-  blastSeal:{text:"コマが場外へ飛んでスキル封印2ターン"},
-  blastLight:{text:"コマが場外へ飛んでとても軽くなった"}
+  /* the light penalty for obeying: there is no acquittal */
+  seal1:{text:"スキル封印1ターン", seal:1},
+  light1:{text:"コマがとても軽くなった（1ターン）", light:1},
+  sealLight1:{text:"スキル封印1ターン＋とても軽くなった（1ターン）",
+              seal:1, light:1},
+  /* the heavy compound penalties for breaking either rule */
+  seal:{text:"スキル封印2ターン", seal:2},
+  light:{text:"コマがとても軽くなった（3ターン）", light:3},
+  freeze:{text:"凍結！次の番は動けない", freeze:true},
+  blast:{text:"一番安全なコマが場外へ飛んだ", blast:true},
+  sealLight:{text:"スキル封印2ターン＋コマがとても軽くなった",
+             seal:2, light:3},
+  freezeLight:{text:"凍結＋コマがとても軽くなった",
+               freeze:true, light:3},
+  blastSeal:{text:"コマが場外へ飛んでスキル封印2ターン",
+             blast:true, seal:2},
+  blastLight:{text:"コマが場外へ飛んでとても軽くなった",
+              blast:true, light:3},
+  blastSealLight:{text:"コマが場外へ飛んでスキル封印2ターン＋とても軽くなった",
+                  blast:true, seal:2, light:3},
+  freezeSealLight:{text:"凍結＋スキル封印2ターン＋とても軽くなった",
+                   freeze:true, seal:2, light:3},
+  blastFreeze:{text:"コマが場外へ飛んで凍結！次の番は動けない",
+               blast:true, freeze:true},
+  seal3Light:{text:"スキル封印3ターン＋コマがとても軽くなった",
+              seal:3, light:3},
+  blastSeal3:{text:"コマが場外へ飛んでスキル封印3ターン",
+              blast:true, seal:3},
+  freezeLight4:{text:"凍結＋とても軽くなった（4ターン）",
+                freeze:true, light:4}
 };
-var CHUBUKU_SOFT_MAX = 420;   // flick speed limit for 強く弾くな
-var CHUBUKU_CENTER_R = 190;   // the centre circle to stop in
-var CHUBUKU_NEAR = 52;        // 当ててはいけない: this close is a hit
-var CHUBUKU_RIM = 44;         // 落としてはいけない: rim-teetering counts
+var CHUBUKU_SOFT_MAX = 340;   // flick speed limit for 強く弾くな
+var CHUBUKU_CENTER_R = 150;   // the centre circle to stop in
+var CHUBUKU_NEAR = 68;        // 当ててはいけない: this close is a hit
+var CHUBUKU_RIM = 60;         // 落としてはいけない: rim-teetering counts
 var chubukuRules = {black:null, white:null}; // keyed by activator
 var chubukuSeal = {black:0, white:0};
 var chubukuSealActive = {black:false, white:false};
@@ -29382,6 +29882,15 @@ var chubukuFx = null;         // courtroom / verdict演出
 var chubukuPenaltyAt = {seal:{black:-1, white:-1},
                         freeze:{black:-1, white:-1},
                         light:{black:-1, white:-1}};
+var chubukuSealDur = {black:2, white:2}; // seal length, for 同時発射 expiry
+function chubukuHasRule(rule, id){
+  return !!rule && (rule.rule === id || rule.rule2 === id);
+}
+function chubukuSentenceText(rule){
+  if (!rule) return "";
+  return chubukuRuleText(rule.rule) +
+    (rule.rule2 ? "＋" + chubukuRuleText(rule.rule2) : "");
+}
 function chubukuRuleAgainst(color){
   var r = chubukuRules[other(color)];
   return (r && r.stage === "active") ? r : null;
@@ -29425,7 +29934,7 @@ function chubukuBeginRuleTurn(){
     var rule = chubukuRules[activator];
     if (!rule || rule.stage !== "pending") return;
     if (simulMode || turn !== other(activator)) return;
-    if (rule.rule === "musthit"){
+    if (chubukuHasRule(rule, "musthit")){
       var designated = stoneById(rule.targetStoneId);
       if (!designated || !designated.alive){
         var alive = stones.filter(function(s){
@@ -29439,6 +29948,7 @@ function chubukuBeginRuleTurn(){
     rule.stage = "active";
     chubukuSnapshot(rule);
     chubukuFx = {kind:"apply", color:activator, rule:rule.rule,
+                 rule2:rule.rule2,
                  targetStoneId:rule.targetStoneId,
                  t0:performance.now()};
     gavelSound(1);
@@ -29453,36 +29963,48 @@ function activateChubukushishi(color, send, provided){
   if (chubukuSeal[color] > 0) return false;
   if (skillUsesLeft(color, "chubukushishi") <= 0) return false;
   if (chubukuRules[color]) return false; // one sentence at a time
-  var ruleId, targetStoneId = null;
+  var ruleId, rule2Id = null, targetStoneId = null;
   if (provided && CHUBUKU_RULES[provided.rule]){
     ruleId = provided.rule;
+    rule2Id = (provided.rule2 && CHUBUKU_RULES[provided.rule2] &&
+               provided.rule2 !== ruleId) ? provided.rule2 : null;
     targetStoneId = provided.targetStoneId || null;
   } else {
-    ruleId = CHUBUKU_RULE_IDS[
-      Math.floor(Math.random() * CHUBUKU_RULE_IDS.length)];
-    if (ruleId === "musthit"){
-      var alive = stones.filter(function(s){
-        return s.alive && s.color === color && !s.kaki;
-      });
-      if (alive.length)
-        targetStoneId =
-          alive[Math.floor(Math.random() * alive.length)].id;
-      else ruleId = "nohit";
-    }
+    /* two rules at once; only the flatly contradictory pair
+       (当ててはいけない＋指定コマ) is never dealt */
+    var aliveFoes = stones.filter(function(s){
+      return s.alive && s.color === color && !s.kaki;
+    });
+    var pool = CHUBUKU_RULE_IDS.filter(function(id){
+      return id !== "musthit" || aliveFoes.length;
+    });
+    ruleId = pool[Math.floor(Math.random() * pool.length)];
+    var pool2 = pool.filter(function(id){
+      if (id === ruleId) return false;
+      if ((ruleId === "nohit" && id === "musthit") ||
+          (ruleId === "musthit" && id === "nohit")) return false;
+      return true;
+    });
+    rule2Id = pool2[Math.floor(Math.random() * pool2.length)];
+    if (ruleId === "musthit" || rule2Id === "musthit")
+      targetStoneId =
+        aliveFoes[Math.floor(Math.random() * aliveFoes.length)].id;
   }
   skillUses[color].chubukushishi++;
-  var rule = {activator:color, rule:ruleId,
+  var rule = {activator:color, rule:ruleId, rule2:rule2Id,
               targetStoneId:targetStoneId,
               stage:simulMode ? "active" : "pending"};
   chubukuRules[color] = rule;
   if (simulMode) chubukuSnapshot(rule);
   skillSelect = null;
   chubukuFx = {kind:"court", color:color, rule:ruleId,
+               rule2:rule2Id,
                targetStoneId:targetStoneId, t0:performance.now()};
   gavelSound(3);
   if (send && isOnline() && conn && conn.open)
     conn.send({type:"chubukushishi", round:roundNum,
                shots:shotsTaken[color], rule:ruleId,
+               rule2:rule2Id,
                targetStoneId:targetStoneId});
   if (mode === "local" || color === myColor){
     try{ if (navigator.vibrate) navigator.vibrate(30); }catch(e){}
@@ -29507,7 +30029,7 @@ function chubukuNoteContact(a, b, approach){
       /* the designated stone must be struck properly, not
          merely brushed */
       if (approach > 40) rule.designatedHit = true;
-    } else if (rule.rule === "musthit")
+    } else if (chubukuHasRule(rule, "musthit"))
       rule.wrongHit = true; // 指定コマ以外に当てたら有罪
   });
 }
@@ -29519,7 +30041,7 @@ function chubukuProximityCheck(){
   ["black", "white"].forEach(function(activator){
     var rule = chubukuRules[activator];
     if (!rule || rule.stage !== "active" ||
-        rule.rule !== "nohit" || rule.contact) return;
+        !chubukuHasRule(rule, "nohit") || rule.contact) return;
     var target = other(activator);
     stones.forEach(function(s){
       if (!s.alive || s.color !== target) return;
@@ -29548,8 +30070,12 @@ function chubukuNoteShot(stone, speed){
     rule.shotSpeed = speed;
 }
 function chubukuObeyed(rule){
+  return chubukuObeyedOne(rule, rule.rule) &&
+         (!rule.rule2 || chubukuObeyedOne(rule, rule.rule2));
+}
+function chubukuObeyedOne(rule, ruleId){
   var target = other(rule.activator);
-  switch (rule.rule){
+  switch (ruleId){
     case "nohit": return !rule.contact;
     case "musthit":
       return !!rule.designatedHit && !rule.wrongHit;
@@ -29583,23 +30109,17 @@ function chubukuJudge(activator){
   var target = other(activator);
   var obeyed = chubukuObeyed(rule);
   chubukuRules[activator] = null;
-  if (obeyed){
-    chubukuFx = {kind:"verdict", color:activator, rule:rule.rule,
-                 obeyed:true, t0:performance.now()};
-    gavelSound(1);
-    if (isOnline() && conn && conn.open)
-      conn.send({type:"chubukuVerdict", round:roundNum,
-                 activator:activator, rule:rule.rule,
-                 obeyed:true});
-    updateStatus();
-    return false;
-  }
-  var pool = ["seal", "light", "freeze", "blast",
-              "sealLight", "freezeLight",
-              "blastSeal", "blastLight", "blast"];
+  /* obeying both rules earns only a light penalty — the court
+     does not do acquittals. Breaking either one earns a heavy
+     compound penalty. */
+  var pool = obeyed
+    ? ["seal1", "light1", "sealLight1", "seal1", "light1"]
+    : ["blastSealLight", "freezeSealLight", "blastFreeze",
+       "seal3Light", "blastSealLight", "freezeSealLight",
+       "blastSeal3", "freezeLight4", "sealLight", "blastLight"];
   var penalty = pool[Math.floor(Math.random() * pool.length)];
   var blast = null;
-  if (penalty.indexOf("blast") === 0){
+  if (CHUBUKU_PENALTIES[penalty].blast){
     var cands = stones.filter(function(s){
       return s.alive && s.color === target && !s.driving &&
              !(s.airT > 0);
@@ -29612,17 +30132,19 @@ function chubukuJudge(activator){
       }, cands[0]);
       var n = fieldNormalAt(victim.x, victim.y);
       blast = {stoneId:victim.id, vx:n.x * 1650, vy:n.y * 1650};
-    } else penalty = "sealLight";
+    } else penalty = "freezeSealLight";
   }
   chubukuApplyPenalty(target, penalty, blast);
   chubukuFx = {kind:"verdict", color:activator, rule:rule.rule,
-               obeyed:false, penalty:penalty,
+               rule2:rule.rule2,
+               obeyed:obeyed, penalty:penalty,
                t0:performance.now()};
-  gavelSound(3);
+  gavelSound(obeyed ? 2 : 3);
   if (isOnline() && conn && conn.open)
     conn.send({type:"chubukuVerdict", round:roundNum,
                activator:activator, rule:rule.rule,
-               obeyed:false, penalty:penalty, blast:blast});
+               rule2:rule.rule2,
+               obeyed:obeyed, penalty:penalty, blast:blast});
   if (mode === "local" || target === myColor){
     try{ if (navigator.vibrate) navigator.vibrate([60, 40, 60]); }
     catch(e){}
@@ -29631,35 +30153,35 @@ function chubukuJudge(activator){
   return !!blast;
 }
 function chubukuApplyPenalty(target, penalty, blast){
-  var parts = {
-    seal:["seal"], light:["light"], freeze:["freeze"],
-    blast:["blast"],
-    sealLight:["seal", "light"],
-    freezeLight:["freeze", "light"],
-    blastSeal:["blast", "seal"],
-    blastLight:["blast", "light"]
-  }[penalty] || [];
-  parts.forEach(function(part){
-    if (simulMode && simul && chubukuPenaltyAt[part])
-      chubukuPenaltyAt[part][target] = simul.count;
-    if (part === "seal"){
-      chubukuSeal[target] = 2; // two of the target's own turns
-      chubukuSealActive[target] = false;
-    } else if (part === "light"){
-      chubukuLight[target] = 3;
-      stones.forEach(function(s){
-        if (s.color === target) refreshStoneBody(s);
-      });
-    } else if (part === "freeze"){
-      chubukuFreeze[target] = true;
-    } else if (part === "blast" && blast){
-      var victim = stoneById(blast.stoneId);
-      if (victim && victim.alive){
-        victim.vx = blast.vx; victim.vy = blast.vy;
-        victim.batLaunch = null;
-      }
+  var spec = CHUBUKU_PENALTIES[penalty];
+  if (!spec) return;
+  if (spec.seal){
+    if (simulMode && simul)
+      chubukuPenaltyAt.seal[target] = simul.count;
+    chubukuSeal[target] = spec.seal; // the target's own turns
+    chubukuSealDur[target] = spec.seal;
+    chubukuSealActive[target] = false;
+  }
+  if (spec.light){
+    if (simulMode && simul)
+      chubukuPenaltyAt.light[target] = simul.count;
+    chubukuLight[target] = spec.light;
+    stones.forEach(function(s){
+      if (s.color === target) refreshStoneBody(s);
+    });
+  }
+  if (spec.freeze){
+    if (simulMode && simul)
+      chubukuPenaltyAt.freeze[target] = simul.count;
+    chubukuFreeze[target] = true;
+  }
+  if (spec.blast && blast){
+    var victim = stoneById(blast.stoneId);
+    if (victim && victim.alive){
+      victim.vx = blast.vx; victim.vy = blast.vy;
+      victim.batLaunch = null;
     }
-  });
+  }
 }
 /* a guest/spectator receiving the host's verdict */
 function chubukuRemoteVerdict(msg){
@@ -29667,12 +30189,14 @@ function chubukuRemoteVerdict(msg){
   if (activator !== "black" && activator !== "white") return;
   var target = other(activator);
   chubukuRules[activator] = null;
-  if (!msg.obeyed && CHUBUKU_PENALTIES[msg.penalty])
+  /* the light penalty lands even on an obeyed verdict */
+  if (CHUBUKU_PENALTIES[msg.penalty])
     chubukuApplyPenalty(target, msg.penalty, msg.blast || null);
   chubukuFx = {kind:"verdict", color:activator, rule:msg.rule,
+               rule2:msg.rule2 || null,
                obeyed:!!msg.obeyed, penalty:msg.penalty || null,
                t0:performance.now()};
-  gavelSound(msg.obeyed ? 1 : 3);
+  gavelSound(msg.obeyed ? 2 : 3);
   if (msg.blast){
     /* the blasted stone flies here too; the host's settled
        state corrects everything afterwards */
@@ -29697,7 +30221,8 @@ function chubukuEndTurn(color){
 }
 function chubukuStateMsg(){
   function pack(r){
-    return r ? {rule:r.rule, targetStoneId:r.targetStoneId,
+    return r ? {rule:r.rule, rule2:r.rule2 || null,
+                targetStoneId:r.targetStoneId,
                 stage:r.stage} : null;
   }
   return {black:pack(chubukuRules.black),
@@ -29715,8 +30240,11 @@ function applyChubukuState(raw){
     if (r && CHUBUKU_RULES[r.rule]){
       var cur = chubukuRules[c];
       if (!cur || cur.rule !== r.rule ||
+          (cur.rule2 || null) !== (r.rule2 || null) ||
           cur.targetStoneId !== (r.targetStoneId || null)){
         chubukuRules[c] = {activator:c, rule:r.rule,
+                           rule2:(r.rule2 && CHUBUKU_RULES[r.rule2])
+                             ? r.rule2 : null,
                            targetStoneId:r.targetStoneId || null,
                            stage:r.stage === "active"
                              ? "active" : "pending"};
@@ -29724,12 +30252,15 @@ function applyChubukuState(raw){
           chubukuSnapshot(chubukuRules[c]);
       } else cur.stage = r.stage === "active" ? "active" : "pending";
     } else chubukuRules[c] = null;
-    if (raw.seal)
-      chubukuSeal[c] = Math.max(0, Math.min(2, raw.seal[c] | 0));
+    if (raw.seal){
+      chubukuSeal[c] = Math.max(0, Math.min(3, raw.seal[c] | 0));
+      if (chubukuSeal[c] > chubukuSealDur[c])
+        chubukuSealDur[c] = chubukuSeal[c];
+    }
     if (raw.freeze) chubukuFreeze[c] = !!raw.freeze[c];
     if (raw.light){
       var was = chubukuLight[c];
-      chubukuLight[c] = Math.max(0, Math.min(3, raw.light[c] | 0));
+      chubukuLight[c] = Math.max(0, Math.min(4, raw.light[c] | 0));
       if (!!was !== !!chubukuLight[c])
         stones.forEach(function(s){
           if (s.color === c) refreshStoneBody(s);
@@ -29747,6 +30278,7 @@ function clearChubuku(){
   chubukuPenaltyAt = {seal:{black:-1, white:-1},
                       freeze:{black:-1, white:-1},
                       light:{black:-1, white:-1}};
+  chubukuSealDur = {black:2, white:2};
 }
 /* the gavel: short wooden knocks */
 function gavelSound(times){
@@ -29789,7 +30321,8 @@ function drawChubukuFx(t){
   /* the designated stone of a musthit sentence */
   ["black", "white"].forEach(function(activator){
     var rule = chubukuRules[activator];
-    if (!rule || rule.rule !== "musthit" || !rule.targetStoneId)
+    if (!rule || !chubukuHasRule(rule, "musthit") ||
+        !rule.targetStoneId)
       return;
     var s = stoneById(rule.targetStoneId);
     if (!s || !s.alive) return;
@@ -29813,7 +30346,7 @@ function drawChubukuFx(t){
   });
   /* the centre circle while a center sentence stands */
   var centerRule = chubukuRules.black || chubukuRules.white;
-  if (centerRule && centerRule.rule === "center" &&
+  if (centerRule && chubukuHasRule(centerRule, "center") &&
       centerRule.stage === "active"){
     ctx.beginPath();
     ctx.arc(BOARD_W / 2, BOARD_H / 2, CHUBUKU_CENTER_R, 0, 6.29);
@@ -29968,31 +30501,42 @@ function drawChubukuFx(t){
   if (chubukuFx.kind === "court" || chubukuFx.kind === "apply"){
     lines.push("判決：" + whoLabel(target) + "は");
     lines.push("「" + chubukuRuleText(chubukuFx.rule) + "」");
+    if (chubukuFx.rule2)
+      lines.push("「" + chubukuRuleText(chubukuFx.rule2) + "」");
     if (chubukuFx.kind === "court")
       lines.push(simulMode ? "この発射に適用" : "次の1ターン適用");
   } else if (chubukuFx.obeyed){
     lines.push("判決を守った！");
-    lines.push("無罪 — 罰なし");
+    lines.push("でも罰：" +
+      (CHUBUKU_PENALTIES[chubukuFx.penalty]
+        ? CHUBUKU_PENALTIES[chubukuFx.penalty].text : ""));
   } else {
     lines.push("有罪！判決を破った");
     lines.push("罰：" +
       (CHUBUKU_PENALTIES[chubukuFx.penalty]
         ? CHUBUKU_PENALTIES[chubukuFx.penalty].text : ""));
   }
-  var by = chubukuFx.kind === "court" ? 360 : 60;
+  var step = lines.length > 3 ? 64 : 78;
+  var by = chubukuFx.kind === "court"
+    ? (lines.length > 3 ? 322 : 360) : 60;
   ctx.fillStyle = "rgba(20,12,4,.92)";
   ctx.beginPath();
-  ctx.roundRect(-500, by - 30, 1000, lines.length * 78 + 56, 22);
+  ctx.roundRect(-500, by - 30, 1000, lines.length * step + 56, 22);
   ctx.fill();
   ctx.strokeStyle = chubukuFx.kind === "verdict" &&
                     !chubukuFx.obeyed ? "#dc2626" : "#f59e0b";
   ctx.lineWidth = 6; ctx.stroke();
   ctx.textAlign = "center"; ctx.textBaseline = "middle";
   lines.forEach(function(line, i){
-    ctx.font = (i === 1 ? "900 58px" : "900 46px") +
+    var ruleLine = (chubukuFx.kind === "court" ||
+                    chubukuFx.kind === "apply") &&
+                   (i === 1 || (i === 2 && chubukuFx.rule2));
+    ctx.font = (ruleLine
+        ? (lines.length > 3 ? "900 48px" : "900 58px")
+        : i === 1 ? "900 52px" : "900 46px") +
       " 'Hiragino Maru Gothic ProN',sans-serif";
-    ctx.fillStyle = i === 1 ? "#fde68a" : "#fff7ed";
-    ctx.fillText(line, 0, by + 28 + i * 78);
+    ctx.fillStyle = (ruleLine || i === 1) ? "#fde68a" : "#fff7ed";
+    ctx.fillText(line, 0, by + 28 + i * step, 940);
   });
   ctx.restore();
   drawChubukuPill(t);
@@ -30014,7 +30558,7 @@ function drawChubukuPill(t){
   var lines = [];
   if (rule)
     lines.push("誅伏賜死：" + whoLabel(other(rule.activator)) +
-      "は「" + chubukuRuleText(rule.rule) + "」" +
+      "は「" + chubukuSentenceText(rule) + "」" +
       (rule.stage === "pending" ? "（次の番）" : ""));
   lines = lines.concat(penaltyLines);
   ctx.save();
@@ -38517,6 +39061,7 @@ function captureUndoState(){
     kage:kageStateMsg(),
     chubuku:chubukuStateMsg(),
     mahoraga:mahoragaStateMsg(),
+    hungry:undoDeep(hungryHoles),
     swap:!!swapActive,
     abekobeOn:{black:!!abekobeOn.black, white:!!abekobeOn.white},
     bungeeOn:{black:!!bungeeOn.black, white:!!bungeeOn.white},
@@ -38590,6 +39135,14 @@ function sanitizedUndoSnap(snap){
      nothing; each terminal restores its own from local records */
   copy.bungeeOn = {black:true, white:true};
   if (copy.tobari) copy.tobari.memory = {};
+  /* ハングリースペース: an unrevealed hole's spot is the owner's
+     secret and is stripped from the travelling copy; each
+     terminal restores its own from local records */
+  if (copy.hungry)
+    ["black", "white"].forEach(function(c){
+      var h = copy.hungry[c];
+      if (h && !h.revealed){ h.x = null; h.y = null; }
+    });
   return copy;
 }
 /* a snapshot that arrived over the wire, cleaned field by field
@@ -38754,6 +39307,7 @@ function cleanUndoSnap(raw){
       });
   snap.sukunaPendingShrine = null;
   snap.wind = cleanWind(raw.wind);
+  snap.hungry = cleanHungry(raw.hungry);
   snap.kage = (raw.kage && typeof raw.kage === "object")
     ? raw.kage : {black:null, white:null};
   snap.chubuku = (raw.chubuku && typeof raw.chubuku === "object")
@@ -38884,6 +39438,22 @@ function preserveUndoCharge(snap, keyColor){
     });
     if (local) snap.gungnirCharge[c] = undoDeep(local);
   });
+  if (snap.hungry)
+    ["black", "white"].forEach(function(c){
+      var h = snap.hungry[c];
+      if (!h || typeof h.x === "number") return;
+      var local = hungryHoles[c];
+      ["black", "white"].forEach(function(k){
+        var old = undoSnap[k] && undoSnap[k].hungry &&
+                  undoSnap[k].hungry[c];
+        if ((!local || typeof local.x !== "number") && old &&
+            typeof old.x === "number")
+          local = old;
+      });
+      if (local && typeof local.x === "number"){
+        h.x = local.x; h.y = local.y;
+      }
+    });
   if (snap.simulGungnir)
     ["black", "white"].forEach(function(c){
       var g = snap.simulGungnir[c];
@@ -38949,6 +39519,8 @@ function restoreUndoBoard(snap){
     white:!!(snap.senpaiConverted && snap.senpaiConverted.white)};
   kakiSealed = {black:!!snap.kakiSealed.black,
                 white:!!snap.kakiSealed.white};
+  hungryHoles = cleanHungry(snap.hungry);
+  hungryFx = [];
   nonomuraTrails = cleanNonomuraTrails(snap.nonomuraTrails);
   nonomuraTrails.forEach(function(tr){
     if (tr.id > nonomuraTrailSeq) nonomuraTrailSeq = tr.id;
@@ -40218,7 +40790,8 @@ function applyRemoteSkillAction(msg, sender){
     if (phase !== "aim" || (!simulMode && turn !== sender))
       return false;
     return activateChubukushishi(sender, false,
-      {rule:msg.rule, targetStoneId:msg.targetStoneId || null});
+      {rule:msg.rule, rule2:msg.rule2 || null,
+       targetStoneId:msg.targetStoneId || null});
   }
   if (msg.type === "kageSkillHit"){
     if (phase !== "aim" || (!simulMode && turn !== sender))
@@ -40240,6 +40813,54 @@ function applyRemoteSkillAction(msg, sender){
     if (kageStone)
       activateKagebunshin(sender, kageStone, false,
                           {spots:msg.spots, real:msg.real});
+    return true;
+  }
+  if (msg.type === "hungry"){
+    /* 同時発射: either side may lay the hole while both aim.
+       The spot never travels: this terminal records only that
+       a hole stands, invisible, until a catch reveals it. */
+    if (phase !== "aim" || (!simulMode && turn !== sender))
+      return false;
+    return activateHungry(sender, null, null, false);
+  }
+  if (msg.type === "hungryCaught"){
+    /* the owner's terminal saw a stone caught: the hole is
+       revealed to everyone at that moment, spot and all */
+    var hOwner = msg.owner;
+    if ((hOwner === "black" || hOwner === "white") &&
+        typeof msg.x === "number" && isFinite(msg.x) &&
+        typeof msg.y === "number" && isFinite(msg.y)){
+      var hHole = hungryHoles[hOwner] ||
+                  {x:null, y:null, revealed:false, inside:{}};
+      var hWas = hHole.revealed;
+      hHole.x = msg.x; hHole.y = msg.y; hHole.revealed = true;
+      if (!hHole.inside) hHole.inside = {};
+      hungryHoles[hOwner] = hHole;
+      /* slow the caught stone here too, as the owner's
+         terminal already did — unless a collision here has
+         already taken its speed or turned it aside */
+      var hStone = msg.stoneId ? stoneById(msg.stoneId) : null;
+      if (hStone && hStone.alive && !hWas &&
+          typeof msg.vx === "number" && isFinite(msg.vx) &&
+          typeof msg.vy === "number" && isFinite(msg.vy)){
+        hHole.inside[hStone.id] = true; // no second entry steal
+        var hSp = Math.hypot(hStone.vx, hStone.vy);
+        var hRep = Math.hypot(msg.vx, msg.vy);
+        var hDot = hSp > 0 && hRep > 0
+          ? (hStone.vx * msg.vx + hStone.vy * msg.vy) /
+            (hSp * hRep) : 0;
+        if (hSp > hRep * 1.2 && hDot > 0.5){
+          hStone.vx = msg.vx; hStone.vy = msg.vy;
+        }
+      }
+      if (!hWas){
+        hungryFx.push({kind:"catch", color:hOwner,
+                       x:msg.x, y:msg.y, t0:performance.now()});
+        if (hungryFx.length > 6) hungryFx.shift();
+        hungrySound(true);
+      }
+      updateStatus();
+    }
     return true;
   }
   if (msg.type === "wind"){
@@ -40857,7 +41478,7 @@ var CPU_SKILL_VALUE = {
   fusion:87, matsuri:91, donchan:86, daiske:84, reborn:88,
   sengiri:92, ryoko:90, showtime:94, senpai:96, chipi:78, nonomura:85, sunkei:72, anzai:94,
   perfectcopy:93, long3p:86, rook:74, bishop:74, yayakoma:58,
-  zenmensenso:95, haku:52, hatsu:52, chun:52, kagebunshin:68, kaze:78, chobuku:96, hanten:92, chubukushishi:82
+  zenmensenso:95, haku:52, hatsu:52, chun:52, kagebunshin:68, kaze:78, chobuku:96, hanten:92, chubukushishi:82, hungryspace:80
 };
 function cpuSkillValue(id){
   var v = CPU_SKILL_VALUE[id] || 50;
@@ -42603,7 +43224,7 @@ function cpuShot(){
   if (!renseiState){
     var avail = availableActiveSkills(cpuSide);
     var cpuSentence = chubukuRuleAgainst(cpuSide);
-    if (cpuSentence && cpuSentence.rule === "noskill")
+    if (cpuSentence && chubukuHasRule(cpuSentence, "noskill"))
       avail = []; // 誅伏賜死の判決: スキルを使ってはいけない
     if (veilUp)
       avail = avail.filter(function(id){
@@ -42957,6 +43578,16 @@ function cpuShot(){
     if (avail.indexOf("chubukushishi") >= 0 &&
         Math.random() < 0.85)
       activateChubukushishi(cpuSide, cpuSendFlag());
+    /* ハングリースペース: lay the invisible hole on the lane
+       between the player's stones and its own, then flick as
+       usual. Under 帳 it cannot see where to lay it, so it waits. */
+    if (avail.indexOf("hungryspace") >= 0 && !veilUp &&
+        Math.random() < 0.85){
+      var hungrySpot = cpuHungrySpot();
+      if (hungrySpot)
+        activateHungry(cpuSide, hungrySpot.x, hungrySpot.y,
+                       cpuSendFlag());
+    }
   }
   /* 断捨離コンボ: ahead or level on stones (and never down to its
      last one), the CPU happily trades one-for-one — the target's
@@ -42980,7 +43611,7 @@ function cpuShot(){
       foes.push(fakeFoe);
     });
   var cpuMustHit = chubukuRuleAgainst(cpuSide);
-  if (cpuMustHit && cpuMustHit.rule === "musthit"){
+  if (cpuMustHit && chubukuHasRule(cpuMustHit, "musthit")){
     var designatedStone = stoneById(cpuMustHit.targetStoneId);
     if (designatedStone && designatedStone.alive)
       foes = [designatedStone]; // 誅伏賜死の判決: 指定コマに当てる
@@ -43257,11 +43888,11 @@ function cpuShot(){
      centre, or stop inside the centre circle */
   var cpuRuleNow = chubukuRuleAgainst(cpuSide);
   if (cpuRuleNow){
-    if (cpuRuleNow.rule === "soft")
+    if (chubukuHasRule(cpuRuleNow, "soft"))
       speed = Math.min(speed, CHUBUKU_SOFT_MAX * 0.9);
-    if (cpuRuleNow.rule === "nohit" ||
-        cpuRuleNow.rule === "nofall" ||
-        cpuRuleNow.rule === "center"){
+    if (chubukuHasRule(cpuRuleNow, "nohit") ||
+        chubukuHasRule(cpuRuleNow, "nofall") ||
+        chubukuHasRule(cpuRuleNow, "center")){
       var centreStone = best.m, centreDist = 1e9;
       ownSelectable(cpuSide).forEach(function(m){
         var d = Math.hypot(m.x - BOARD_W / 2, m.y - BOARD_H / 2);
@@ -43272,11 +43903,11 @@ function cpuShot(){
         ang = Math.atan2(BOARD_H / 2 - centreStone.y,
                          BOARD_W / 2 - centreStone.x) +
               (Math.random() - 0.5) * 0.05;
-        if (cpuRuleNow.rule === "center")
+        if (chubukuHasRule(cpuRuleNow, "center"))
           speed = Math.max(200, Math.min(760,
             Math.sqrt(2 * FRICTION_DECEL *
                       Math.max(0, centreDist - 40)) * 0.98));
-        else if (cpuRuleNow.rule === "nohit") speed = 300;
+        else if (chubukuHasRule(cpuRuleNow, "nohit")) speed = 300;
         else speed = Math.min(speed, 520);
       }
     }
@@ -43374,6 +44005,16 @@ canvas.addEventListener("pointerdown", function(e){
          direction, release to let it blow */
       skillSelect.start = toBoard(e);
       skillSelect.point = toBoard(e);
+      skillSelect.dragging = true;
+      skillSelect.pointerId = e.pointerId;
+      skillSelect.hint = "";
+      tick(1, 980);
+      updateStatus();
+      try{ canvas.setPointerCapture(e.pointerId); }catch(err){}
+    } else if (skillSelect.skillId === "hungryspace"){
+      /* tap sets the hole, drag adjusts it, release lays it;
+         clamped inside the board like the gather spot */
+      skillSelect.point = clampToField(toBoard(e).x, toBoard(e).y, 16);
       skillSelect.dragging = true;
       skillSelect.pointerId = e.pointerId;
       skillSelect.hint = "";
@@ -43543,6 +44184,13 @@ canvas.addEventListener("pointermove", function(e){
   if (skillSelect && skillSelect.skillId === "kaze" &&
       skillSelect.dragging && e.pointerId === skillSelect.pointerId){
     skillSelect.point = toBoard(e);
+    e.preventDefault();
+    return;
+  }
+  if (skillSelect && skillSelect.skillId === "hungryspace" &&
+      skillSelect.dragging && e.pointerId === skillSelect.pointerId){
+    var hp = toBoard(e);
+    skillSelect.point = clampToField(hp.x, hp.y, 16);
     e.preventDefault();
     return;
   }
@@ -43827,6 +44475,27 @@ function finishDemePoint(e, fireIt){
   }
   return true;
 }
+function finishHungryPoint(e, fireIt){
+  if (!skillSelect || skillSelect.skillId !== "hungryspace" ||
+      !skillSelect.dragging) return false;
+  if (e && e.pointerId !== undefined &&
+      e.pointerId !== skillSelect.pointerId) return true;
+  var pt = skillSelect.point;
+  skillSelect.dragging = false;
+  skillSelect.pointerId = null;
+  if (!fireIt || !pt){
+    skillSelect.point = null;
+    updateStatus();
+    return true;
+  }
+  if (!activateHungry(turn, pt.x, pt.y, true)){
+    skillSelect.point = null;
+    skillSelect.hint = "今は使えないよ";
+    tick(1, 620);
+    updateStatus();
+  }
+  return true;
+}
 function finishEclipsePoint(e, fireIt){
   if (!skillSelect || skillSelect.skillId !== "eclipse" ||
       !skillSelect.dragging) return false;
@@ -43918,6 +44587,7 @@ canvas.addEventListener("pointerup", function(e){
   if (finishYayakomaDrag(e, true)) return;
   if (finishWindDrag(e, true)) return;
   if (finishDemePoint(e, true)) return;
+  if (finishHungryPoint(e, true)) return;
   if (finishEclipsePoint(e, true)) return;
   if (finishRiderPoint(e, true)) return;
   if (finishGoemonCut(e, true)) return;
@@ -43933,6 +44603,7 @@ canvas.addEventListener("pointercancel", function(e){
   if (finishYayakomaDrag(e, false)) return;
   if (finishWindDrag(e, false)) return;
   if (finishDemePoint(e, false)) return;
+  if (finishHungryPoint(e, false)) return;
   if (finishEclipsePoint(e, false)) return;
   if (finishRiderPoint(e, false)) return;
   if (finishGoemonCut(e, false)) return;
@@ -43948,6 +44619,7 @@ window.addEventListener("pointerup", function(e){
   if (finishYayakomaDrag(e, true)) return;
   if (finishWindDrag(e, true)) return;
   if (finishDemePoint(e, true)) return;
+  if (finishHungryPoint(e, true)) return;
   if (finishEclipsePoint(e, true)) return;
   if (finishRiderPoint(e, true)) return;
   if (finishGoemonCut(e, true)) return;
@@ -43963,6 +44635,7 @@ window.addEventListener("pointercancel", function(e){
   if (finishYayakomaDrag(e, false)) return;
   if (finishWindDrag(e, false)) return;
   if (finishDemePoint(e, false)) return;
+  if (finishHungryPoint(e, false)) return;
   if (finishEclipsePoint(e, false)) return;
   if (finishRiderPoint(e, false)) return;
   if (finishGoemonCut(e, false)) return;
@@ -44673,6 +45346,14 @@ function hostRelayGame(fromId, msg){
        launch host) alone — spectators never see it early */
     if (msg.type === "warAngle" && m.seat !== "black") return;
     var out = msg;
+    if (isSpec && msg.type === "hungry" &&
+        (typeof msg.x === "number" || typeof msg.y === "number")){
+      /* the hole's spot never reaches the spectator seats */
+      out = {};
+      Object.keys(msg).forEach(function(k){
+        if (k !== "x" && k !== "y") out[k] = msg[k];
+      });
+    }
     if (isSpec && msg.type === "gungnirNotice" &&
         (msg.charge || msg.telepathyCharge)){
       /* the secret charge never reaches the spectator seats */
@@ -44800,6 +45481,8 @@ function handleGameMessage(msg, fromSeat, fromName){
            msg.type === "kageSkillHit" ||
            msg.type === "chubukushishi" ||
            msg.type === "chubukuVerdict" ||
+           msg.type === "hungry" ||
+           msg.type === "hungryCaught" ||
            msg.type === "hanten" ||
            msg.type === "wildDrive"){
     if (senderColor) queueOrApplyRemoteAction(msg, senderColor);
