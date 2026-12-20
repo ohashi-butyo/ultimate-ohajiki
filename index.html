@@ -180,6 +180,9 @@
     color:#f2d492; white-space:nowrap; line-height:1.45;}
   #remainText:empty{display:none;}
   #centerInfo{text-align:center; min-width:0; line-height:1.25;}
+  #roundText .modeTag{display:inline-block; margin-left:.4em; padding:0 .4em;
+    font-size:.72em; line-height:1.5; border-radius:.6em; vertical-align:.08em;
+    border:1px solid currentColor; opacity:.75; white-space:nowrap;}
   #roundText{font-size:.66rem; font-weight:700; color:#cbbfa8; letter-spacing:.1em; white-space:nowrap;}
   #turnLine{display:flex; align-items:center; justify-content:center; gap:6px;
     font-weight:900; font-size:.95rem; white-space:nowrap;}
@@ -397,7 +400,7 @@
   .modeNote{font-size:.8rem; line-height:1.5; margin:.1rem 0 .3rem;}
   #roomModeRow{margin-top:10px;}
   #roomModeRow .modeSeg{margin-bottom:2px;}
-  #roomModeNote,#roomRarityNote,#roomDoubleNote{font-size:.8rem; line-height:1.5; margin:.15rem 0 0;}
+  #roomModeNote,#roomRarityNote,#roomDoubleNote,#roomStandardNote{font-size:.8rem; line-height:1.5; margin:.15rem 0 0;}
   /* グングニル予告: orange-rimmed, throbbing like its icon */
   #skillBar button.noticeBtn{border-color:#e8843c;
     box-shadow:0 0 0 1.5px rgba(240,180,41,.8), 0 8px 22px rgba(0,0,0,.35);}
@@ -2028,12 +2031,17 @@
             <span class="settingsTitle">対戦</span>
             <button type="button" class="ghost" data-goto="viewMain">← もどる</button>
           </div>
+          <div class="seg modeSeg" role="group" aria-label="スキルの種類">
+            <button type="button" id="segStandardOn" class="active" aria-pressed="true">スタンダード</button>
+            <button type="button" id="segStandardOff" aria-pressed="false">なんでもあり</button>
+          </div>
+          <p class="modeNote" id="standardNote">公式戦。決まった18種の技で戦う</p>
           <div class="seg modeSeg" role="group" aria-label="対戦モード">
             <button type="button" id="segModeNormal" class="active" aria-pressed="true">通常モード</button>
             <button type="button" id="segModeSimul" aria-pressed="false">同時発射モード</button>
           </div>
           <p class="modeNote" id="modeNote">ターン交代で交互に弾くいつもの対戦。</p>
-          <div class="seg modeSeg" role="group" aria-label="高レアリティモード">
+          <div class="seg modeSeg" id="segRarityRow" role="group" aria-label="高レアリティモード">
             <button type="button" id="segRarityNormal" class="active" aria-pressed="true">通常の確率</button>
             <button type="button" id="segRarityHigh" aria-pressed="false">高レアリティモード</button>
           </div>
@@ -2173,6 +2181,7 @@
               <ul class="rulesSkills" id="rulesSkills"></ul>
             </li>
             <li><b>同時発射モード</b>：CPU戦とオンライン戦で選べる（同じ端末の2人対戦では選べない。オンラインは部屋のホストが決める）。ターン交代ではなく、両者が同時に狙いを決める。30秒以内に自分のコマを引っ張って狙いを決め、「発射準備OK」を押そう。相手の狙いは見えない（テレパシー保有者だけ相手のガイドが見える）。両者OKになるか時間切れで、カウントダウン（3・2・1）の後に両者のコマが同時に発射される。時間切れで準備OKを押していない場合はその回は発射なし（パス）。スキルは発射準備の前に構える／発動できて、重ねがけもそのまま使える。同時発射は10回までで、終わったら残り数→中心までの距離合計で判定。先に相手を全滅させたら勝ちで、3ラウンド先取は通常通り。ターン制のスキルは同時発射用に読み替える（コナンの睡眠は次の発射でそのコマが選べない、Daiske Holiは次の発射で相手だけ発射なし→その次は自分だけ発射なし、Ctrl+Zは直前の同時発射を巻き戻す、先輩の変換は1回の発射で1回までで、変換されたコマは次の発射で使えてその後に戻る、SHOW TIMEの打ち返しは相手の発射コマが触れた時に働く、Chipi Chapaはラウンド中ずっと揺れる）。ハンマー投げ・ワイルド・スピード・人体錬成は同時発射では出ない</li>
+            <li><b>スタンダード／なんでもあり</b>：対戦メニューで選ぶ。スタンダードは公式戦で、決まった18種の技だけが同じ確率で出る（天鳳は出ない、高レアリティモードは関係なし）。なんでもありは全部の技が出る。最初はスタンダードが選ばれている。CPU戦・同じ端末の2人対戦・オンライン戦で使える（オンラインは部屋のホストが決めて、部屋画面と対戦中のラウンド表示に出る）。スキルのお試しには影響しない</li>
             <li><b>高レアリティモード</b>：対戦メニューでオンにすると、スキルの出現確率が上下ひっくり返る。レジェンドが一番出やすく、次にエピック、レア、コモンが一番出にくくなる。通常モード／同時発射モードとは別に組み合わせられて、CPU戦・同じ端末の2人対戦・オンライン戦で使える（オンラインは部屋のホストが決めて、部屋画面に表示される）。天鳳だけは対象外で、出現確率は今まで通り0.001%。スキルのお試しには影響しない</li>
             <li><b>スキル2個モード</b>：対戦メニューでオンにすると、ラウンド前のスキル選択が2回になる。1個目を選ぶともう一回ルーレットが回って3枚出るので、2個目も選ぼう。両プレイヤーとも2個ずつ選べて、選んだスキルは今まで通り次ラウンドにも積み重なる（保有済みのスキルは候補に出ない）。相手が選んだスキルは、2人とも選び終わるまで見えない。通常モード／同時発射モード、高レアリティモードとは別に組み合わせられて、CPU戦・同じ端末の2人対戦・オンライン戦で使える（オンラインは部屋のホストが決めて、部屋画面に表示される）。スキルのお試しには影響しない</li>
             <li><b>オンライン</b>：「オンライン対戦」を選ぶだけで、開いている部屋があればそのまま入り、なければ自動で部屋を作って入る。部屋にはセット1とセット2があり、それぞれ対戦席の2人が準備完了で対戦開始。2つの対戦は同時に進められて、再戦や部屋に戻るのもセットごと。観戦席はセットごとに選べる。招待リンクでも入れる。名前とコマの見た目はみんなに見える</li>
@@ -2241,7 +2250,12 @@
             <button type="button" id="roomModeSimul" aria-pressed="false">同時発射モード</button>
           </div>
           <p id="roomModeNote"></p>
-          <div class="seg modeSeg" role="group" aria-label="高レアリティモード">
+          <div class="seg modeSeg" role="group" aria-label="スキルの種類">
+            <button type="button" id="roomStandardOn" class="active" aria-pressed="true">スタンダード</button>
+            <button type="button" id="roomStandardOff" aria-pressed="false">なんでもあり</button>
+          </div>
+          <p id="roomStandardNote"></p>
+          <div class="seg modeSeg" id="roomRarityRow" role="group" aria-label="高レアリティモード">
             <button type="button" id="roomRarityNormal" class="active" aria-pressed="true">通常の確率</button>
             <button type="button" id="roomRarityHigh" aria-pressed="false">高レアリティモード</button>
           </div>
@@ -2645,7 +2659,7 @@
 /* ================= constants ================= */
 /* バージョン表示（画面右下の隅）。更新のたびにここだけ上げる:
    ver.YYYY.MM.DD-その日の何回目か */
-var GAME_VERSION = "ver.2026.12.20-27";
+var GAME_VERSION = "ver.2026.12.20-28";
 document.getElementById("versionTag").textContent = GAME_VERSION;
 var BOARD_W = 1400, BOARD_H = 1400;  // square board, go-board proportions
 var EDGE = 40;             // playable edge (stone center beyond this falls)
@@ -2973,6 +2987,22 @@ var highRarityMode = false; // the running match is flipped
    (the room host picks). The trial is unaffected. */
 var menuDoubleSkill = false; // battle-menu selection
 var doubleSkillMode = false; // the running match drafts two each
+/* スタンダード: the official repertoire. Drafts only offer these
+   skills, all at the same chance, no 天鳳. Edit this one list to
+   rotate the season's line-up. なんでもあり (standard off) keeps
+   every skill. CPU, same-device and online (the room host picks);
+   the trial is unaffected. */
+var STANDARD_SKILLS = [
+  "jet", "brake", "danshari", "mashi", "suiken", "bat", "ryu", "hp",
+  "lifeline", "kin",
+  "hammer", "rensei", "kaki", "wild", "atfield", "naru",
+  "burst", "gungnir"
+];
+var menuStandard = true;   // battle-menu selection: standard by default
+var standardMode = false;  // the running match uses the standard list
+function inStandardPool(skill){
+  return STANDARD_SKILLS.indexOf(skill.id) >= 0;
+}
 var simul = null;          // per-round simultaneous state
 var jetFx = [];            // short-lived exhaust bursts after a jet shot
 var impactFx = [];         // short-lived rings/sparks where stones collide
@@ -5237,6 +5267,7 @@ function skillCount(color, id){
    is the same in both modes. */
 var HIGH_RARITY_WEIGHT = {common:1.75, rare:3.5, epic:6, legend:10};
 function draftWeight(skill){
+  if (standardMode) return 1; // スタンダード: every skill equally likely
   return highRarityMode
     ? (HIGH_RARITY_WEIGHT[skill.rarity] || skill.weight)
     : skill.weight;
@@ -5253,6 +5284,7 @@ function drawOffers(color){
      no-duplicate draw from the skills not yet owned */
   var normal = SKILLS.filter(function(s){
     if (s.id === "tenhou") return false;
+    if (standardMode && !inStandardPool(s)) return false;
     if (s.id === "ponkotsu" && roundNum !== 1) return false;
     if (ponkotsuHeld && s.rarity !== "common") return false;
     /* 同時発射: shot-replacing skills do not appear */
@@ -5264,7 +5296,7 @@ function drawOffers(color){
   if (pool.length < 3) pool = normal.slice(); // everything owned: repeats stack further
   var out = [];
   while (out.length < 3){
-    if (!ponkotsuHeld && Math.random() < TENHOU_CHANCE){
+    if (!ponkotsuHeld && !standardMode && Math.random() < TENHOU_CHANCE){
       out.push(SKILL_MAP.tenhou);
       continue;
     }
@@ -21526,7 +21558,7 @@ function buildStateMsg(extra){
                                  performance.now())) : 0
     } : null,
     skillUses:skillUses, kinFalls:kinFalls, renseiState:renseiState,
-    highRarity:highRarityMode, doubleSkill:doubleSkillMode,
+    highRarity:highRarityMode, doubleSkill:doubleSkillMode, standard:standardMode,
     /* パーフェクトコピー: whose copy is live (a deferred copied
        グングニル outlives the declaration state), its saved
        counter and onset extras, so guest and spectators expire
@@ -22069,6 +22101,8 @@ function applyState(msg){
     highRarityMode = msg.highRarity;
   if (typeof msg.doubleSkill === "boolean")
     doubleSkillMode = msg.doubleSkill;
+  if (typeof msg.standard === "boolean")
+    standardMode = msg.standard;
   /* a copied 隠し子 child exists only on terminals that saw the
      copy land; create it here, and prune one the host no longer
      lists (the copy expired on their side) */
@@ -22636,6 +22670,11 @@ function startGame(newMode, color, firstTurn, opts){
   else if (!opts.keepScore && !opts.keepProfiles)
     doubleSkillMode = false;
   if (trialSkill) doubleSkillMode = false; // the trial is unaffected
+  if (opts.standard !== undefined)
+    standardMode = !!opts.standard && !trialSkill;
+  else if (!opts.keepScore && !opts.keepProfiles)
+    standardMode = false;
+  if (trialSkill) standardMode = false; // the trial lists every skill
   if (!opts.keepScore){
     score = {black:0, white:0}; streak = 0; lastWinner = null;
     if (opts.keepProfiles){ /* new match, same players */ }
@@ -22804,7 +22843,8 @@ function spinOffers(cards){
       /* 天鳳 never flashes past in the roulette: it only ever appears
          as a real 0.001% offer */
       var pool = SKILLS.filter(function(s){
-        return s.id !== "tenhou" && taken.indexOf(s) < 0;
+        return s.id !== "tenhou" && taken.indexOf(s) < 0 &&
+               (!standardMode || inStandardPool(s));
       });
       var shown = pool[Math.floor(Math.random() * pool.length)] || SKILLS[0];
       card.shown = shown;
@@ -22889,13 +22929,13 @@ function advanceToOpponentRound(targetRound){
   if (targetRound === 1 && matchWinnerColor()){
     startGame(mode, myColor, next,
               {keepProfiles:true, highRarity:highRarityMode,
-               doubleSkill:doubleSkillMode});
+               doubleSkill:doubleSkillMode, standard:standardMode});
     return true;
   }
   if (targetRound === roundNum + 1){
     startGame(mode, myColor, next,
               {keepScore:true, highRarity:highRarityMode,
-               doubleSkill:doubleSkillMode});
+               doubleSkill:doubleSkillMode, standard:standardMode});
     return true;
   }
   return false;
@@ -22912,10 +22952,10 @@ function maybeFollowOpponent(){
               sRematch.newMatch
                 ? {keepProfiles:true,
                    highRarity:!!sRematch.highRarity,
-                   doubleSkill:!!sRematch.doubleSkill}
+                   doubleSkill:!!sRematch.doubleSkill, standard:!!sRematch.standard}
                 : {keepScore:true,
                    highRarity:!!sRematch.highRarity,
-                   doubleSkill:!!sRematch.doubleSkill});
+                   doubleSkill:!!sRematch.doubleSkill, standard:!!sRematch.standard});
     return;
   }
   if (!isOnline() || phase !== "over") return;
@@ -22925,9 +22965,9 @@ function maybeFollowOpponent(){
     startGame(mode, myColor, rematch.startTurn || other(startTurn),
               rematch.newMatch
                 ? {keepProfiles:true, highRarity:!!rematch.highRarity,
-                   doubleSkill:!!rematch.doubleSkill}
+                   doubleSkill:!!rematch.doubleSkill, standard:!!rematch.standard}
                 : {keepScore:true, highRarity:!!rematch.highRarity,
-                   doubleSkill:!!rematch.doubleSkill});
+                   doubleSkill:!!rematch.doubleSkill, standard:!!rematch.standard});
     return;
   }
   if (pendingSkillPicks[roundNum + 1])
@@ -49666,6 +49706,14 @@ function updateStatus(){
       (remainingTurns() === 1 ? "（最後の1手）" : "");
   }
   $("roundText").textContent = round;
+  if (!inMenu && !trialSkill && round){
+    var modeTag = document.createElement("span");
+    modeTag.className = "modeTag";
+    modeTag.textContent = standardMode
+      ? (window.innerWidth < 620 ? "公式" : "スタンダード")
+      : (window.innerWidth < 620 ? "なんでも" : "なんでもあり");
+    $("roundText").appendChild(modeTag);
+  }
   $("turnText").textContent = tt;
   updateSkillBar();
   updateSimulBar();
@@ -49696,6 +49744,7 @@ function resetGameView(){
   pendingSkillPicks = {}; pendingRematch = null; pendingState = null;
   specPendingPicks = {black:[], white:[]};
   doubleSkillMode = false;
+  standardMode = false;
   clearTimeout(cpuTimer);
   clearTimeout(revealTimer);
   clearSpin();
@@ -49832,7 +49881,7 @@ function cleanRoomInfo(slot, msg){
       : [],
     simul: !!msg.simul,
     highRarity: !!msg.highRarity,
-    doubleSkill: !!msg.doubleSkill
+    doubleSkill: !!msg.doubleSkill, standard:!!msg.standard
   };
 }
 /* probe every room number: a number with no host answers with
@@ -50434,14 +50483,14 @@ function handleGameMessage(msg, fromSeat, fromName){
                   msg.newMatch
                     ? {keepProfiles:true, simul:!!msg.simul,
                        highRarity:!!msg.highRarity,
-                       doubleSkill:!!msg.doubleSkill}
+                       doubleSkill:!!msg.doubleSkill, standard:!!msg.standard}
                     : {keepScore:true, simul:!!msg.simul,
                        highRarity:!!msg.highRarity,
-                       doubleSkill:!!msg.doubleSkill});
+                       doubleSkill:!!msg.doubleSkill, standard:!!msg.standard});
       } else if (phase !== "draft"){
         pendingRematch = {newMatch:!!msg.newMatch, startTurn:msg.startTurn,
                           highRarity:!!msg.highRarity,
-                          doubleSkill:!!msg.doubleSkill};
+                          doubleSkill:!!msg.doubleSkill, standard:!!msg.standard};
       }
       return;
     }
@@ -50451,12 +50500,12 @@ function handleGameMessage(msg, fromSeat, fromName){
         startGame(mode, myColor, msg.startTurn,
                   {keepProfiles:true, simul:!!msg.simul,
                    highRarity:!!msg.highRarity,
-                   doubleSkill:!!msg.doubleSkill});
+                   doubleSkill:!!msg.doubleSkill, standard:!!msg.standard});
       } else {
         startGame(mode, myColor, msg.startTurn,
                   {keepScore:true, simul:!!msg.simul,
                    highRarity:!!msg.highRarity,
-                   doubleSkill:!!msg.doubleSkill});
+                   doubleSkill:!!msg.doubleSkill, standard:!!msg.standard});
       }
     } else if (phase !== "draft" &&
                (fromRound !== null ? fromRound === roundNum
@@ -50466,7 +50515,7 @@ function handleGameMessage(msg, fromSeat, fromName){
          follow as soon as it does, instead of dropping it */
       pendingRematch = {newMatch:!!msg.newMatch, startTurn:msg.startTurn,
                           highRarity:!!msg.highRarity,
-                          doubleSkill:!!msg.doubleSkill};
+                          doubleSkill:!!msg.doubleSkill, standard:!!msg.standard};
     }
   }
   else if (msg.type === "stamp"){
@@ -50507,13 +50556,13 @@ function advanceSpectatorRound(targetRound){
   if (targetRound === 1 && matchWinnerColor()){
     startGame("spectator", null, next,
               {keepProfiles:true, highRarity:highRarityMode,
-               doubleSkill:doubleSkillMode});
+               doubleSkill:doubleSkillMode, standard:standardMode});
     return true;
   }
   if (targetRound === roundNum + 1){
     startGame("spectator", null, next,
               {keepScore:true, highRarity:highRarityMode,
-               doubleSkill:doubleSkillMode});
+               doubleSkill:doubleSkillMode, standard:standardMode});
     return true;
   }
   return false;
@@ -50565,7 +50614,7 @@ function roomStatePayload(){
                    matchBlack:room.sets[2].matchBlack,
                    matchWhite:room.sets[2].matchWhite}},
           simul:!!room.simul,
-          highRarity:!!room.highRarity, doubleSkill:!!room.doubleSkill,
+          highRarity:!!room.highRarity, doubleSkill:!!room.doubleSkill, standard:!!room.standard,
           members:room.members.map(function(m){
             return {id:m.id, profile:m.profile, seat:m.seat,
                     ready:!!m.ready, host:!!m.host};
@@ -50599,6 +50648,7 @@ function applyRoomState(state, notice){
   room.simul = !!state.simul;
   room.highRarity = !!state.highRarity;
   room.doubleSkill = !!state.doubleSkill;
+  room.standard = !!state.standard;
   /* one entry per person, one person per battle seat: even if a
      state somehow carried a duplicate, nobody is ever listed in
      a battle seat and the spectator seats at the same time */
@@ -50759,6 +50809,23 @@ function renderRoom(){
     if (!room.isHost)
       $("roomRarityNote").textContent += "ホストが決めるよ。";
   }
+  var stdOn = $("roomStandardOn"), stdOff = $("roomStandardOff");
+  if (stdOn && stdOff){
+    stdOn.classList.toggle("active", !!room.standard);
+    stdOff.classList.toggle("active", !room.standard);
+    stdOn.setAttribute("aria-pressed", room.standard ? "true" : "false");
+    stdOff.setAttribute("aria-pressed", room.standard ? "false" : "true");
+    var canPickStd = room.isHost && !anyPlaying;
+    stdOn.disabled = !canPickStd;
+    stdOff.disabled = !canPickStd;
+    $("roomStandardNote").textContent = room.standard
+      ? "スタンダード：公式戦。決まった18種の技で戦う。両セット共通。"
+      : "なんでもあり：全部の技が出る。両セット共通。";
+    if (!room.isHost)
+      $("roomStandardNote").textContent += "ホストが決めるよ。";
+    $("roomRarityRow").hidden = !!room.standard;
+    $("roomRarityNote").hidden = !!room.standard;
+  }
   var doubleNormal = $("roomDoubleNormal"),
       doubleOn = $("roomDoubleOn");
   if (doubleNormal && doubleOn){
@@ -50851,7 +50918,7 @@ function checkStartMatch(){
         try{ c.send({type:"roomStart", set:setNo, profiles:profs,
                      simul:!!room.simul,
                      highRarity:!!room.highRarity,
-                     doubleSkill:!!room.doubleSkill}); }catch(e){}
+                     doubleSkill:!!room.doubleSkill, standard:!!room.standard}); }catch(e){}
       }
     });
     broadcastRoomState("セット" + setNo + "の対戦開始！");
@@ -50866,10 +50933,11 @@ function enterMatch(setNo, profs){
   var simulOpt = !!(room && room.simul);
   var rarityOpt = !!(room && room.highRarity);
   var doubleOpt = !!(room && room.doubleSkill);
+  var standardOpt = !!(room && room.standard);
   var color = seatColor(me.seat);
-  if (color === "black") startGame("host", "black", "black", {profiles:profs, simul:simulOpt, highRarity:rarityOpt, doubleSkill:doubleOpt});
-  else if (color === "white") startGame("guest", "white", "black", {profiles:profs, simul:simulOpt, highRarity:rarityOpt, doubleSkill:doubleOpt});
-  else if (isSpecSeat(me.seat)) startGame("spectator", null, "black", {profiles:profs, simul:simulOpt, highRarity:rarityOpt, doubleSkill:doubleOpt});
+  if (color === "black") startGame("host", "black", "black", {profiles:profs, simul:simulOpt, highRarity:rarityOpt, doubleSkill:doubleOpt, standard:standardOpt});
+  else if (color === "white") startGame("guest", "white", "black", {profiles:profs, simul:simulOpt, highRarity:rarityOpt, doubleSkill:doubleOpt, standard:standardOpt});
+  else if (isSpecSeat(me.seat)) startGame("spectator", null, "black", {profiles:profs, simul:simulOpt, highRarity:rarityOpt, doubleSkill:doubleOpt, standard:standardOpt});
   else renderRoom(); // standing: stay in the lobby while they play
   updateRoomBadge();
 }
@@ -51052,6 +51120,7 @@ function enterSpectatorSnapshot(snap, setNo){
   simulMode = !!(snap.state && snap.state.simul);
   highRarityMode = !!(snap.state && snap.state.highRarity);
   doubleSkillMode = !!(snap.state && snap.state.doubleSkill);
+  standardMode = !!(snap.state && snap.state.standard);
   mode = "spectator"; myColor = null;
   profiles.black = cleanProfile(snap.profiles && snap.profiles.black);
   profiles.white = cleanProfile(snap.profiles && snap.profiles.white);
@@ -51147,7 +51216,7 @@ function createRoom(autoRetries, fullSlots){
                     seat:null, ready:false, host:true,
                     lastSeen:Date.now()}],
           simul:menuSimul,
-          highRarity:menuHighRarity, doubleSkill:menuDoubleSkill};
+          highRarity:menuHighRarity, doubleSkill:menuDoubleSkill, standard:menuStandard};
   startRoomHeartbeat(epoch);
   refreshConnShim();
   roomNoticeText = "部屋ができました。席に座って、フレンドを待とう。";
@@ -51220,7 +51289,7 @@ function joinRoomByPeerId(peerId, inviteParam, slot, label,
   roomInviteParam = inviteParam;
   room = {isHost:false, myId:null, sets:freshRoomSets(), members:[],
           simul:false,
-          highRarity:false, doubleSkill:false};
+          highRarity:false, doubleSkill:false, standard:false};
   lastHostMsgAt = Date.now();
   startRoomHeartbeat(epoch);
   refreshConnShim();
@@ -51282,7 +51351,7 @@ function bindMemberConn(c, epoch){
                   playingSets:[1, 2].filter(setPlaying),
                   simul:!!room.simul,
                   highRarity:!!room.highRarity,
-                  doubleSkill:!!room.doubleSkill});
+                  doubleSkill:!!room.doubleSkill, standard:!!room.standard});
         }catch(e){}
         setTimeout(function(){ try{ c.close(); }catch(e){} }, 300);
         return;
@@ -51529,6 +51598,7 @@ function bindHostConn(c, epoch, autoRetries){
       room.simul = !!msg.simul;
       room.highRarity = !!msg.highRarity;
       room.doubleSkill = !!msg.doubleSkill;
+      room.standard = !!msg.standard;
       enterMatch(startSet, msg.profiles);
     }
     else if (msg.type === "roomGame")
@@ -51577,9 +51647,9 @@ function bindHostConn(c, epoch, autoRetries){
 $("btnOnline").addEventListener("click", function(){
   audio(); enterOnline();
 });
-$("btnLocal").addEventListener("click", function(){ audio(); startGame("local", null, "black", {highRarity:menuHighRarity, doubleSkill:menuDoubleSkill}); });
+$("btnLocal").addEventListener("click", function(){ audio(); startGame("local", null, "black", {highRarity:menuHighRarity, doubleSkill:menuDoubleSkill, standard:menuStandard}); });
 $("btnCpu").addEventListener("click", function(){
-  audio(); startGame("cpu", "black", "black", {simul:menuSimul, highRarity:menuHighRarity, doubleSkill:menuDoubleSkill});
+  audio(); startGame("cpu", "black", "black", {simul:menuSimul, highRarity:menuHighRarity, doubleSkill:menuDoubleSkill, standard:menuStandard});
 });
 /* 同時発射モード selection: CPU and online only — the same-device
    2P button greys out while it is chosen */
@@ -51612,6 +51682,19 @@ function renderMenuMode(){
     menuDoubleSkill ? "false" : "true");
   $("segDoubleOn").setAttribute("aria-pressed",
     menuDoubleSkill ? "true" : "false");
+  $("segStandardOn").classList.toggle("active", menuStandard);
+  $("segStandardOff").classList.toggle("active", !menuStandard);
+  $("segStandardOn").setAttribute("aria-pressed",
+    menuStandard ? "true" : "false");
+  $("segStandardOff").setAttribute("aria-pressed",
+    menuStandard ? "false" : "true");
+  $("standardNote").textContent = menuStandard
+    ? "公式戦。決まった18種の技で戦う"
+    : "全部の技が出る";
+  /* スタンダード draws every skill at the same chance, so the
+     rarity flip has nothing to do there: hide it */
+  $("segRarityRow").hidden = menuStandard;
+  $("rarityNote").hidden = menuStandard;
   $("doubleNote").textContent = menuDoubleSkill
     ? "スキル2個モード：ラウンド前にルーレットが2回回って、1人2個ずつスキルを選べる。CPU戦・同じ端末の2人対戦・オンライン戦（部屋ではホストが決める）で遊べる。"
     : "ラウンド前にスキルを1個選ぶいつものドラフト。";
@@ -51627,6 +51710,12 @@ $("segRarityNormal").addEventListener("click", function(){
 });
 $("segRarityHigh").addEventListener("click", function(){
   audio(); menuHighRarity = true; renderMenuMode();
+});
+$("segStandardOn").addEventListener("click", function(){
+  audio(); menuStandard = true; renderMenuMode();
+});
+$("segStandardOff").addEventListener("click", function(){
+  audio(); menuStandard = false; renderMenuMode();
 });
 $("segDoubleNormal").addEventListener("click", function(){
   audio(); menuDoubleSkill = false; renderMenuMode();
@@ -51685,6 +51774,21 @@ function pickRoomDouble(doublePick){
     ? "スキル2個モードになりました。"
     : "スキル1個（通常）になりました。");
 }
+/* room lobby: only the host picks スタンダード / なんでもあり */
+function pickRoomStandard(stdPick){
+  audio();
+  if (!room || !room.isHost || anySetPlaying()) return;
+  room.standard = !!stdPick;
+  broadcastRoomState(stdPick
+    ? "スタンダードになりました。"
+    : "なんでもありになりました。");
+}
+$("roomStandardOn").addEventListener("click", function(){
+  pickRoomStandard(true);
+});
+$("roomStandardOff").addEventListener("click", function(){
+  pickRoomStandard(false);
+});
 $("roomDoubleNormal").addEventListener("click", function(){
   pickRoomDouble(false);
 });
@@ -51936,11 +52040,11 @@ $("btnRematch").addEventListener("click", function(){
         conn.send({type:"rematch", startTurn:nextRound, newMatch:false,
                    fromRound:roundNum, simul:simulMode,
                    highRarity:highRarityMode,
-                   doubleSkill:doubleSkillMode});
+                   doubleSkill:doubleSkillMode, standard:standardMode});
       startGame(mode, myColor, nextRound,
                 {keepScore:true, simul:simulMode,
                  highRarity:highRarityMode,
-                 doubleSkill:doubleSkillMode});
+                 doubleSkill:doubleSkillMode, standard:standardMode});
     }
     return;
   }
@@ -51950,15 +52054,15 @@ $("btnRematch").addEventListener("click", function(){
     conn.send({type:"rematch", startTurn:next, newMatch:newMatch,
                fromRound:roundNum, simul:simulMode,
                highRarity:highRarityMode,
-               doubleSkill:doubleSkillMode});
+               doubleSkill:doubleSkillMode, standard:standardMode});
   if (newMatch) startGame(mode, myColor, next,
                           {keepProfiles:true, simul:simulMode,
                            highRarity:highRarityMode,
-                           doubleSkill:doubleSkillMode});
+                           doubleSkill:doubleSkillMode, standard:standardMode});
   else startGame(mode, myColor, next,
                  {keepScore:true, simul:simulMode,
                   highRarity:highRarityMode,
-                  doubleSkill:doubleSkillMode});
+                  doubleSkill:doubleSkillMode, standard:standardMode});
 });
 /* in-game menu: opening and closing it never touches the connection.
    Only the confirmed quit (quitMatch) sends "bye" and disconnects. */
