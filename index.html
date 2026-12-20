@@ -2631,7 +2631,7 @@
 /* ================= constants ================= */
 /* バージョン表示（画面右下の隅）。更新のたびにここだけ上げる:
    ver.YYYY.MM.DD-その日の何回目か */
-var GAME_VERSION = "ver.2026.12.20-21";
+var GAME_VERSION = "ver.2026.12.20-22";
 document.getElementById("versionTag").textContent = GAME_VERSION;
 var BOARD_W = 1400, BOARD_H = 1400;  // square board, go-board proportions
 var EDGE = 40;             // playable edge (stone center beyond this falls)
@@ -4956,6 +4956,8 @@ var kageGroups = {black:null, white:null};
                          // one group per colour; clones ride at a fixed
                          // offset from the real stone and look identical
 var kageFx = [];         // clone smoke {x, y, r, t0} and the shout {text, x, y, t0}
+var WIND_TURNS = 3;      // 風: turns the gust blows, the activation turn included
+var WIND_ACCEL = 480;    // 風: peak drift acceleration on a moving stone (fades as it slows)
 var windState = null;    // 風 {color, ux, uy, turnsLeft, t0} — blows for 3 turns
 var hungryHoles = {black:null, white:null};
                          // ハングリースペース: {x, y, revealed, inside:{}}
@@ -33735,7 +33737,9 @@ function drawWindFx(t){
       phase === "draft") return;
   var vs = viewSign();
   var cx = BOARD_W / 2;
-  var cy = viewFlipped() ? BOARD_H - 84 : 84;
+  /* below the guidance banner that rides the board's top edge,
+     so the arrow and the turns left stay readable */
+  var cy = viewFlipped() ? BOARD_H - 168 : 168;
   var w = 352, h = 58;
   ctx.save();
   ctx.beginPath();
