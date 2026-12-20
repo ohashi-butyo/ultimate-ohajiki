@@ -221,8 +221,7 @@
     color:#fff6e0; font-size:46px; font-weight:900; letter-spacing:.08em;
     box-shadow:0 10px 0 #7f1d1d, 0 18px 28px rgba(0,0,0,.4);}
   #donBtn:active{transform:translateY(7px); box-shadow:0 3px 0 #7f1d1d, 0 8px 16px rgba(0,0,0,.4);}
-  #board{display:block; touch-action:none; border-radius:14px;
-    box-shadow:0 26px 60px rgba(0,0,0,.62), 0 5px 16px rgba(0,0,0,.5);}
+  #board{display:block; touch-action:none;}
   /* stamps float over a corner, online only */
   #stamps{position:absolute; z-index:4; display:none; gap:6px; flex-wrap:wrap; justify-content:flex-end;
     right:calc(10px + env(safe-area-inset-right,0px));
@@ -1228,8 +1227,11 @@
   #topActions button:active{transform:translateY(3px); box-shadow:0 1px 0 var(--ink);}
 
   /* board + floating controls */
-  #board{border:5px solid var(--ink); border-radius:16px;
-    box-shadow:8px 8px 0 var(--ink); background:#f9d98c;}
+  /* the canvas covers the whole play area, blue surround included,
+     so フロンティアスピリット land can be drawn out there; the
+     board's own frame and shadow are painted in the canvas */
+  #board{border:none; border-radius:0; box-shadow:none;
+    background:transparent;}
   #stamps button,#trialActions button,#ropeHint,#hammerMeter,#skillBar button{
     background:#ffffff; color:var(--ink); border:3px solid var(--ink);
     border-radius:12px; box-shadow:0 4px 0 var(--ink);}
@@ -2615,7 +2617,7 @@
 /* ================= constants ================= */
 /* バージョン表示（画面右下の隅）。更新のたびにここだけ上げる:
    ver.YYYY.MM.DD-その日の何回目か */
-var GAME_VERSION = "ver.2026.12.20-12";
+var GAME_VERSION = "ver.2026.12.20-13";
 document.getElementById("versionTag").textContent = GAME_VERSION;
 var BOARD_W = 1400, BOARD_H = 1400;  // square board, go-board proportions
 var EDGE = 40;             // playable edge (stone center beyond this falls)
@@ -4662,7 +4664,7 @@ function skillArt(id){
       '<circle cx="111" cy="40" r="5.4" fill="#e8483f" stroke="' + ink + '" stroke-width="2"/>' +
       me(18, 82, 9) + foe(114, 82, 9),
     /* フロンティアスピリット: the pioneer stone charges off the
-       board wearing its green / yellow-green striped flag, the
+       board wearing its green / yellow / green striped flag, the
        two-stone-wide road growing under it past the fall line */
     frontier:
       '<rect x="4" y="4" width="124" height="84" rx="10" fill="#bfe3f2"/>' +
@@ -4674,7 +4676,7 @@ function skillArt(id){
       '<path d="M62 62 L40 14" stroke="#8a5a33" stroke-width="4" stroke-linecap="round"/>' +
       '<circle cx="39" cy="12" r="3.6" fill="#f6c945" stroke="' + ink + '" stroke-width="1.8"/>' +
       '<path d="M41 15 L28 18 L29 40 L42 37 Z" fill="#1f9d55" stroke="' + ink + '" stroke-width="2.2" stroke-linejoin="round"/>' +
-      '<path d="M28 18 L15 21 L16 43 L29 40 Z" fill="#a6d93c" stroke="' + ink + '" stroke-width="2.2" stroke-linejoin="round"/>' +
+      '<path d="M28 18 L15 21 L16 43 L29 40 Z" fill="#ffd23f" stroke="' + ink + '" stroke-width="2.2" stroke-linejoin="round"/>' +
       '<path d="M15 21 L4 24 L5 46 L16 43 Z" fill="#1f9d55" stroke="' + ink + '" stroke-width="2.2" stroke-linejoin="round"/>' +
       me(66, 58, 17) +
       arrow(88, 52, 108, 52, "#1f9d55", 4) +
@@ -8559,7 +8561,8 @@ function chainEscaping(s){
                 (2 * DRAG);
     return cStop > cExit + 18;
   }
-  if (fieldOutside(s.x, s.y)) return true;
+  if (fieldOutside(s.x, s.y) && !frontierGroundAt(s.x, s.y))
+    return true; // standing on pioneered land is not escaping
   var spd = Math.hypot(s.vx, s.vy);
   if (spd <= 70) return false;
   var exitDist = rayFieldExit(s.x, s.y, s.vx / spd, s.vy / spd);
@@ -13011,16 +13014,59 @@ function tenhouSound(){
 
 /* ================= rendering ================= */
 var cssW = 432, cssH = 300, dpr = 1;
+/* Camera over the board world. Normally the board fills the
+   shorter side of the play area, centred, with the blue surround
+   showing on the longer side. When フロンティアスピリット land
+   (or a stone riding it) reaches past the board frame into that
+   blue area, the camera eases out and over just enough to keep
+   the whole board and the new land on screen — on a phone that
+   means shrinking a little, on a wide desktop the land simply
+   stretches into the blue. The world itself never changes size,
+   so CPU / online / spectator / 同時発射 all lay and judge the
+   same land; only each screen's framing differs. */
+var viewScale = 0, viewCX = BOARD_W / 2, viewCY = BOARD_H / 2;
+var viewLastT = 0, bgOffX = 0, bgOffY = 0;
+function baseViewScale(){
+  return Math.max(0.04, (Math.min(cssW, cssH) - 14) / BOARD_W);
+}
+function viewTarget(){
+  var minX = 0, minY = 0, maxX = BOARD_W, maxY = BOARD_H;
+  function grow(x, y, pad){
+    if (x - pad < minX) minX = x - pad;
+    if (y - pad < minY) minY = y - pad;
+    if (x + pad > maxX) maxX = x + pad;
+    if (y + pad > maxY) maxY = y + pad;
+  }
+  if (typeof frontierGround !== "undefined"){
+    frontierGround.forEach(function(g){
+      grow(g.x1, g.y1, FRONTIER_HALF + 16);
+      grow(g.x2, g.y2, FRONTIER_HALF + 16);
+    });
+    frontierFlags.forEach(function(f){ grow(f.x, f.y, 110); });
+  }
+  stones.forEach(function(st){
+    if ((st.alive || st.falling) &&
+        (st.x < 0 || st.x > BOARD_W || st.y < 0 || st.y > BOARD_H))
+      grow(st.x, st.y, (st.r || R) + 46);
+  });
+  var scale = Math.min(baseViewScale(),
+    Math.max(0.04, (cssW - 16) / (maxX - minX)),
+    Math.max(0.04, (cssH - 16) / (maxY - minY)));
+  return {scale:scale, cx:(minX + maxX) / 2, cy:(minY + maxY) / 2};
+}
 function resize(){
   var r = wrap.getBoundingClientRect();
-  var aspect = BOARD_W / BOARD_H;
-  cssW = Math.max(220, Math.min(r.width - 14, (r.height - 14) * aspect));
-  cssH = cssW / aspect;
+  cssW = Math.max(220, r.width);
+  cssH = Math.max(220, r.height);
+  bgOffX = ((r.left % 52) + 52) % 52;
+  bgOffY = ((r.top % 52) + 52) % 52;
   dpr = Math.min(2.5, window.devicePixelRatio || 1);
   canvas.style.width = cssW + "px";
   canvas.style.height = cssH + "px";
   canvas.width = Math.round(cssW * dpr);
   canvas.height = Math.round(cssH * dpr);
+  if (!viewScale || viewScale > baseViewScale())
+    viewScale = baseViewScale();
 }
 window.addEventListener("resize", function(){ resize(); updateStatus(); });
 window.addEventListener("orientationchange", function(){
@@ -15895,7 +15941,7 @@ function drawJetVictims(a, t){
     var blast = jetBlastSpeed(s, o, frac);
     var slide = blast * blast / (2 * FRICTION_DECEL * frictionMul(o.color, o));
     var ex = o.x - a.ux * slide, ey = o.y - a.uy * slide;
-    var falls = fieldOutside(ex, ey);
+    var falls = fieldOutside(ex, ey) && !frontierGroundAt(ex, ey);
     var col = falls ? "rgba(217,53,44,.95)" : "rgba(242,140,40,.92)";
     var orad = o.r || R;
     // arrow: where the blast carries this ally
@@ -16623,7 +16669,8 @@ function drawAim(t){
          the guide promises the trade instead of the feeble bounce */
       var comboReady = !orbitReady && power >= COMBO_PULL_MIN && o.color !== s.color &&
         comboActiveForStone(s) && !s.kakiPower && !o.atfield && !o.kaki;
-      var falls = comboReady || fieldOutside(ex, ey);
+      var falls = comboReady ||
+        (fieldOutside(ex, ey) && !frontierGroundAt(ex, ey));
       if (gungnirReady){
         // no bounce: the first skewerable stone rides the spear.
         // A stone that cannot be skewered gets wind instead, drawn
@@ -16848,7 +16895,8 @@ function drawAim(t){
       var imp = gungnirWindImpulse(Math.abs(w.perp), arriveSpd, o.mass);
       var slide = imp * imp / (2 * FRICTION_DECEL * frictionMul(o.color, o));
       var ex2 = o.x + wx * slide, ey2 = o.y + wy * slide;
-      var windFalls = fieldOutside(ex2, ey2);
+      var windFalls = fieldOutside(ex2, ey2) &&
+                      !frontierGroundAt(ex2, ey2);
       var allyWind = o.color === s.color;
       ctx.beginPath(); ctx.arc(o.x, o.y, (o.r || R) + 11, 0, 6.29);
       ctx.strokeStyle = allyWind || windFalls
@@ -17939,7 +17987,37 @@ function drawSuikenFx(t){
   });
 }
 function render(t){
-  var scaleX = dpr * cssW / BOARD_W, scaleY = dpr * cssH / BOARD_H;
+  /* ease the camera toward its framing (frozen mid-pull so the
+     stone never slides under the player's finger) */
+  var vt = viewTarget();
+  if (!viewScale){ viewScale = vt.scale; viewCX = vt.cx; viewCY = vt.cy; }
+  var vdt = viewLastT ? Math.min(100, t - viewLastT) : 16;
+  viewLastT = t;
+  if (!(typeof aiming !== "undefined" && aiming && !aiming.cpu)){
+    var vk = reducedMotion ? 1 : 1 - Math.exp(-vdt / 170);
+    viewScale += (vt.scale - viewScale) * vk;
+    viewCX += (vt.cx - viewCX) * vk;
+    viewCY += (vt.cy - viewCY) * vk;
+    if (Math.abs(vt.scale - viewScale) < 0.0004) viewScale = vt.scale;
+    if (Math.abs(vt.cx - viewCX) < 0.6) viewCX = vt.cx;
+    if (Math.abs(vt.cy - viewCY) < 0.6) viewCY = vt.cy;
+  }
+  /* the blue surround, dots and all, painted across the whole
+     play area so land laid out there sits on the same blue the
+     page shows around the board */
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = "#79d2f7";
+  ctx.fillRect(0, 0, cssW, cssH);
+  ctx.fillStyle = "rgba(255,255,255,.8)";
+  for (var dyy = -bgOffY; dyy < cssH + 52; dyy += 52)
+    for (var dxx = -bgOffX; dxx < cssW + 52; dxx += 52){
+      ctx.beginPath(); ctx.arc(dxx, dyy, 3.5, 0, 6.29); ctx.fill();
+    }
+  ctx.fillStyle = "rgba(255,210,63,.7)";
+  for (var dyy2 = 26 - bgOffY; dyy2 < cssH + 52; dyy2 += 52)
+    for (var dxx2 = 26 - bgOffX; dxx2 < cssW + 52; dxx2 += 52){
+      ctx.beginPath(); ctx.arc(dxx2, dyy2, 2.5, 0, 6.29); ctx.fill();
+    }
   /* barely-there nudge after the hardest collisions only — kept very
      weak and slow so it never strains the eyes */
   var shakeX = 0, shakeY = 0;
@@ -17952,12 +18030,30 @@ function render(t){
       shakeY = Math.cos(shakeAge * 0.045 + shakeFx.seed * 1.7) * amp * 0.75;
     } else shakeFx = null;
   }
-  if (viewFlipped())
-    ctx.setTransform(-scaleX, 0, 0, -scaleY,
-      dpr * cssW + shakeX * dpr, dpr * cssH + shakeY * dpr);
-  else
-    ctx.setTransform(scaleX, 0, 0, scaleY, shakeX * dpr, shakeY * dpr);
+  var vf = viewFlipped() ? -1 : 1, vs = dpr * viewScale;
+  ctx.setTransform(vf * vs, 0, 0, vf * vs,
+    dpr * (cssW / 2 - vf * viewScale * viewCX) + shakeX * dpr,
+    dpr * (cssH / 2 - vf * viewScale * viewCY) + shakeY * dpr);
+  /* the board's hard shadow, ink frame and rounded corners —
+     painted here now that the canvas spans the blue surround */
+  var frameR = 16 / viewScale, frameW = 5 / viewScale;
+  var shOff = 8 / viewScale;
+  ctx.save();
+  ctx.beginPath();
+  if (ctx.roundRect)
+    ctx.roundRect(vf * shOff, vf * shOff, BOARD_W, BOARD_H, frameR);
+  else ctx.rect(vf * shOff, vf * shOff, BOARD_W, BOARD_H);
+  ctx.fillStyle = "#25304a"; ctx.fill();
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(0, 0, BOARD_W, BOARD_H, frameR);
+  else ctx.rect(0, 0, BOARD_W, BOARD_H);
+  ctx.clip();
   drawBoard(t);
+  ctx.restore();
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(0, 0, BOARD_W, BOARD_H, frameR);
+  else ctx.rect(0, 0, BOARD_W, BOARD_H);
+  ctx.strokeStyle = "#25304a"; ctx.lineWidth = frameW; ctx.stroke();
   drawNaruZones(t);
   drawRifts(t); // 石川五右衛門's tear in the board, under the stones
   drawFrontierGround(t); // フロンティアスピリット: the pioneered road
@@ -30700,26 +30796,30 @@ function drawShokuFx(t){
    Epic, once per round, armed on your own turn and spent by the
    flick — stackable with every other armed skill, as the stack
    system carries it. The flicked stone advances wearing a flag
-   of green and yellow-green vertical stripes on its back. Where
+   of green, yellow and green vertical stripes on its back. Where
    it travels outside the field (or over a rift), the ground it
    crosses becomes a road two stones wide, laid segment by
    segment under it in the physics step before the fall check,
    so it never drops through its own trail. The road stands for
    the rest of the round and any stone, ally or enemy, can rest
    or slide on it; a small planted flag marks how far the
-   pioneering reached. The road cannot run off the canvas: a
-   centre carried past the canvas edge has no ground and falls,
-   so a pioneer still has to mind its power. A sealed side
+   pioneering reached. The road runs well past the board frame
+   out into the blue surround (the camera eases out to keep it
+   in view), but it cannot run forever: a centre carried past
+   FRONTIER_LIMIT beyond the frame has no ground and falls, so
+   a pioneer still has to mind its power. A sealed side
    cannot raise the flag, and a fried stone cannot carry it.
    Both terminals lay the same road from the same shot (the flag
    travels with the shot / simul plan), the host's settled state
    confirms the segments for guest and spectators, and Ctrl+Z
    snapshots carry them too. */
 var FRONTIER_HALF = 72; // half of the two-stone-wide road
+var FRONTIER_LIMIT = 520; // how far past the frame new land reaches
 function frontierGroundAt(x, y){
   if (!frontierGround.length) return false;
-  if (x < -36 || x > BOARD_W + 36 ||
-      y < -36 || y > BOARD_H + 36) return false;
+  if (x < -FRONTIER_LIMIT || x > BOARD_W + FRONTIER_LIMIT ||
+      y < -FRONTIER_LIMIT || y > BOARD_H + FRONTIER_LIMIT)
+    return false;
   for (var i = 0; i < frontierGround.length; i++){
     var g = frontierGround[i];
     if (segDist(x, y, {x:g.x1, y:g.y1}, {x:g.x2, y:g.y2}).d <=
@@ -30795,8 +30895,9 @@ function frontierLay(s){
     frontierShot.lx = s.x; frontierShot.ly = s.y;
     return;
   }
-  if (s.x < -36 || s.x > BOARD_W + 36 ||
-      s.y < -36 || s.y > BOARD_H + 36) return; // off the canvas
+  if (s.x < -FRONTIER_LIMIT || s.x > BOARD_W + FRONTIER_LIMIT ||
+      s.y < -FRONTIER_LIMIT || s.y > BOARD_H + FRONTIER_LIMIT)
+    return; // past the reach of new land: no ground, it falls
   /* the first segment lands the instant the pioneer crosses,
      however short — the fall check runs right after this */
   if (!frontierShot.laid ||
@@ -30835,7 +30936,8 @@ function cleanFrontier(raw){
   if (!raw || typeof raw !== "object") return out;
   function num(v){
     return (typeof v === "number" && isFinite(v))
-      ? Math.max(-80, Math.min(BOARD_W + 80, v)) : null;
+      ? Math.max(-FRONTIER_LIMIT - 80,
+                 Math.min(BOARD_W + FRONTIER_LIMIT + 80, v)) : null;
   }
   if (Array.isArray(raw.ground))
     raw.ground.slice(0, 900).forEach(function(g){
@@ -30871,7 +30973,7 @@ function applyFrontierState(raw){
   frontierGround = c.ground;
   frontierFlags = c.flags;
 }
-/* the flag itself: green and yellow-green vertical stripes,
+/* the flag itself: green, yellow and green vertical stripes,
    waving behind the pole. (x, y) is the pole's foot, angle the
    direction of travel — the cloth streams opposite it. */
 function drawFrontierFlag(x, y, angle, sc, t){
@@ -30894,7 +30996,7 @@ function drawFrontierFlag(x, y, angle, sc, t){
   ctx.fillStyle = "#f6c945"; ctx.fill();
   ctx.strokeStyle = "#25304a"; ctx.lineWidth = 2.4; ctx.stroke();
   /* cloth: three vertical stripes streaming behind */
-  var stripes = ["#1f9d55", "#a6d93c", "#1f9d55"];
+  var stripes = ["#1f9d55", "#ffd23f", "#1f9d55"]; // green / yellow / green
   for (var i = 0; i < 3; i++){
     var x0 = -16 - i * 17, x1 = x0 - 17;
     var yTop0 = -62 + i * 3 + wave * (i * 0.4);
@@ -39029,7 +39131,8 @@ function chipiAbsorb(){
     chipi.t = 0;
     chipi.amp = chipiAmpFor(s);
     chipi.flying = false; chipi.vx = 0; chipi.vy = 0;
-    chipi.canFall = fieldOutside(s.x, s.y) || !!riftAt(s.x, s.y);
+    chipi.canFall = (fieldOutside(s.x, s.y) || !!riftAt(s.x, s.y)) &&
+                    !frontierGroundAt(s.x, s.y);
     syncChipiStone();
     return;
   }
@@ -39049,7 +39152,8 @@ function chipiAbsorb(){
     chipi.cx = s.x; chipi.cy = s.y;
     chipi.t = 0;
     chipi.amp = chipiAmpFor(s);
-    chipi.canFall = fieldOutside(s.x, s.y) || !!riftAt(s.x, s.y);
+    chipi.canFall = (fieldOutside(s.x, s.y) || !!riftAt(s.x, s.y)) &&
+                    !frontierGroundAt(s.x, s.y);
   }
   syncChipiStone();
 }
@@ -39061,7 +39165,8 @@ function chipiAbsorb(){
    handled (saved or fallen); false leaves the caller to
    hold an own-flick centre at the line as before. */
 function chipiCentreFall(s){
-  var outside = fieldOutside(chipi.cx, chipi.cy);
+  var outside = fieldOutside(chipi.cx, chipi.cy) &&
+                !frontierGroundAt(chipi.cx, chipi.cy);
   var inRift = !outside && rifts.length &&
                riftAt(chipi.cx, chipi.cy) && !deathProtected(s) &&
                !spearProtected(s) && !s.kakiShield &&
@@ -40287,7 +40392,8 @@ function activateKaguya(color, send, shapeOpt){
      stand — no rope haul-back, no wall, no gum, no swap: the
      ground itself is gone. Chains and rope prices still apply. */
   stones.filter(function(st){
-    return st.alive && fieldOutside(st.x, st.y);
+    return st.alive && fieldOutside(st.x, st.y) &&
+           !frontierGroundAt(st.x, st.y); // pioneered land holds
   }).forEach(function(st){
     if (!st.alive) return; // already dragged down with a bunch
     var n = fieldNormalAt(st.x, st.y);
@@ -45896,17 +46002,19 @@ function cpuShot(){
    phone gets the same generous target as a mouse on a desktop.
    The nearest stone wins, so clusters still pick sensibly. */
 function grabRadius(stone){
-  var byPx = 48 * BOARD_W / Math.max(1, cssW);
+  var byPx = 48 / Math.max(0.04, viewScale || baseViewScale());
   return Math.max(165, Math.min(225, byPx), ((stone && stone.r) || R) * 3.3);
 }
 function toBoard(e){
   var r = canvas.getBoundingClientRect();
-  var x = (e.clientX - r.left) / r.width * BOARD_W;
-  var y = (e.clientY - r.top) / r.height * BOARD_H;
-  /* undo the 180-degree view rotation so taps, pulls, skill and
-     rope choices and the drawn wild route all land on the stone
-     the player actually sees under their finger */
-  return viewFlipped() ? {x:BOARD_W - x, y:BOARD_H - y} : {x:x, y:y};
+  var sc = Math.max(0.04, viewScale || baseViewScale());
+  var f = viewFlipped() ? -1 : 1;
+  /* undo the camera framing and the 180-degree view rotation so
+     taps, pulls, skill and rope choices and the drawn wild route
+     all land on the stone the player actually sees under their
+     finger — including one resting on land out in the blue */
+  return {x:viewCX + f * (e.clientX - r.left - r.width / 2) / sc,
+          y:viewCY + f * (e.clientY - r.top - r.height / 2) / sc};
 }
 canvas.addEventListener("pointerdown", function(e){
   audio();
