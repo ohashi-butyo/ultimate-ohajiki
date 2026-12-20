@@ -2615,7 +2615,7 @@
 /* ================= constants ================= */
 /* バージョン表示（画面右下の隅）。更新のたびにここだけ上げる:
    ver.YYYY.MM.DD-その日の何回目か */
-var GAME_VERSION = "ver.2026.12.20-7";
+var GAME_VERSION = "ver.2026.12.20-8";
 document.getElementById("versionTag").textContent = GAME_VERSION;
 var BOARD_W = 1400, BOARD_H = 1400;  // square board, go-board proportions
 var EDGE = 40;             // playable edge (stone center beyond this falls)
@@ -3278,6 +3278,9 @@ var SKILLS = [
    desc:"そのラウンド相手と自分を反転する。盤面が回転し駒とスキルが変わる。そのラウンド後元に戻る。"},
   /* 天鳳 never comes from the weighted pool: drawOffers rolls it
      separately at exactly 0.001% for every single offer slot */
+  {id:"chubukushishi", name:"誅伏賜死", rarity:"epic", weight:3.5,
+   tag:"自分の番に発動｜1ラウンド1回",
+   desc:"刑事裁判を簡易的に再現し、その判決によって対象に罰（ペナルティ）を科す。相手の駒に当ててはいけないや指定した駒に当てなければならないなど（１ターン）、守れなかった場合、スキル封印１ターン、駒の重さや反発力の低下、１ターン凍結、ランダムで一つの駒が場外などランダムで一つの罰をうける"},
   {id:"tenhou", name:"天鳳", rarity:"legend", weight:0,
    tag:"選んだ瞬間",
    desc:"選んだ瞬間にそのラウンドを即勝利する。出現率0.001%　君はすごい。"}
@@ -4426,16 +4429,16 @@ function skillArt(id){
       '<rect x="38" y="9" width="52" height="68" rx="8" fill="#fffdf2" stroke="' + ink + '" stroke-width="3.4"/>' +
       '<text x="64" y="62" font-size="46" font-weight="900" fill="#d9352c" text-anchor="middle" font-family="serif">中</text>' +
       me(17, 78, 10) + foe(116, 78, 10),
-    /* 影分身の術: the real ninja in the middle, two translucent
-       clones lined up beside him, smoke curling at their feet */
+    /* 影分身の術: three identical ninjas in a row, smoke at
+       their feet — which one is real, nobody can tell */
     kagebunshin:
       '<path d="M6 28 h24 M2 44 h20 M102 28 h24 M106 44 h20" stroke="#94a3b8" stroke-width="3.4" stroke-linecap="round"/>' +
       '<g fill="#e8edf3" stroke="rgba(100,116,139,.55)" stroke-width="2.4">' +
       '<circle cx="16" cy="80" r="9"/><circle cx="34" cy="84" r="11"/>' +
       '<circle cx="52" cy="81" r="8"/><circle cx="80" cy="81" r="8"/>' +
       '<circle cx="98" cy="84" r="11"/><circle cx="116" cy="80" r="9"/></g>' +
-      ninja(29, 84, .92, .42) + ninja(103, 84, .92, .42) +
-      ninja(66, 86, 1.06, 1) +
+      ninja(29, 85, 1, 1) + ninja(103, 85, 1, 1) +
+      ninja(66, 85, 1, 1) +
       '<g fill="rgba(232,237,243,.92)" stroke="rgba(100,116,139,.5)" stroke-width="2.2">' +
       '<circle cx="44" cy="86" r="7"/><circle cx="66" cy="88" r="8"/>' +
       '<circle cx="88" cy="86" r="7"/></g>',
@@ -4454,26 +4457,88 @@ function skillArt(id){
       foe(112, 62, 13) + arrow(94, 62, 98, 62, "#17b26a", 3.6) +
       me(22, 76, 10) +
       '<path d="M4 88 q2 -12 11 -16 M16 88 q2 -10 10 -13 M118 88 q2 -11 10 -14" fill="none" stroke="#3f8520" stroke-width="3" stroke-linecap="round"/>',
-    /* 調伏の儀: the giant with the dharma wheel on its back,
-       its summoner's own stones blown away around it */
+    /* 調伏の儀: Mahoraga fills the frame — the white muscular
+       giant, wing-like blades sweeping from its head, the
+       teeth-bared grin, the ringed necklace, the dharma wheel
+       overhead; the summoner's own stones blown to the corners */
     chobuku:
-      '<rect x="3" y="3" width="126" height="86" rx="11" fill="#221a2e"/>' +
-      '<g stroke="#c9a227" stroke-width="3" fill="none">' +
-      '<circle cx="66" cy="26" r="17"/><circle cx="66" cy="26" r="5" fill="#c9a227"/>' +
-      '<path d="M66 9v34M49 26h34M54 14l24 24M78 14L54 38"/></g>' +
-      '<g fill="#e8c766"><circle cx="66" cy="9" r="3.4"/><circle cx="83" cy="26" r="3.4"/>' +
-      '<circle cx="66" cy="43" r="3.4"/><circle cx="49" cy="26" r="3.4"/></g>' +
-      '<path d="M52 84 L56 58 M80 84 L76 58" stroke="#e8e2d4" stroke-width="9" stroke-linecap="round"/>' +
-      '<path d="M50 62 q16 -8 32 0 l-3 12 q-13 5 -26 0 Z" fill="#7c3aed" stroke="' + ink + '" stroke-width="2.4"/>' +
-      '<ellipse cx="66" cy="52" rx="17" ry="15" fill="#e8e2d4" stroke="' + ink + '" stroke-width="2.6"/>' +
-      '<path d="M54 48 q6 5 12 0 q6 5 12 0 M66 52 v8" fill="none" stroke="#b8ad94" stroke-width="2.4"/>' +
-      '<path d="M51 46 L34 34 M51 54 L32 56 M81 46 L98 34 M81 54 L100 56" stroke="#e8e2d4" stroke-width="8" stroke-linecap="round"/>' +
-      '<path d="M98 34 L112 20 L104 40 Z" fill="#d7dde3" stroke="' + ink + '" stroke-width="2"/>' +
-      '<circle cx="66" cy="34" r="10" fill="#efe8da" stroke="' + ink + '" stroke-width="2.6"/>' +
-      '<path d="M59 33 h5 M68 33 h5" stroke="#d9352c" stroke-width="2.8" stroke-linecap="round"/>' +
-      '<path d="M61 40 q5 3 10 0" fill="none" stroke="' + ink + '" stroke-width="2.2"/>' +
-      '<path d="M14 74 l-6 6 M20 62 l-9 2 M118 74 l6 6 M112 62 l9 2" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/>' +
-      me(17, 82, 8) + me(115, 82, 8) + foe(66, 86, 7),
+      '<rect x="3" y="3" width="126" height="86" rx="11" fill="#1d1626"/>' +
+      '<ellipse cx="66" cy="42" rx="60" ry="44" fill="#2e2242"/>' +
+      '<path d="M66 42 L14 8 M66 42 L44 4 M66 42 L88 4 M66 42 L118 8 M66 42 L6 44 M66 42 L126 44" stroke="rgba(255,211,77,.13)" stroke-width="4" stroke-linecap="round"/>' +
+      /* 法陣 overhead, behind the head */
+      '<g stroke="#c9a227" fill="none">' +
+      '<circle cx="66" cy="17" r="14" stroke-width="3"/>' +
+      '<circle cx="66" cy="17" r="9.5" stroke-width="1.6"/>' +
+      '<path d="M66 3v28M52 17h28M56 7l20 20M76 7L56 27" stroke-width="2.2"/></g>' +
+      '<g fill="#e8c766" stroke="#a87f14" stroke-width="1.4">' +
+      '<circle cx="66" cy="3" r="2.8"/><circle cx="80" cy="17" r="2.8"/>' +
+      '<circle cx="66" cy="31" r="2.8"/><circle cx="52" cy="17" r="2.8"/>' +
+      '<circle cx="56" cy="7" r="2.3"/><circle cx="76" cy="7" r="2.3"/>' +
+      '<circle cx="56" cy="27" r="2.3"/><circle cx="76" cy="27" r="2.3"/></g>' +
+      '<circle cx="66" cy="17" r="3.4" fill="#c9a227" stroke="#a87f14" stroke-width="1.4"/>' +
+      /* wing-like blades sweeping out from the head, layered */
+      '<g fill="#e6dcc4" stroke="#3a3128" stroke-width="2" stroke-linejoin="round">' +
+      '<path d="M57 27 C42 13 24 6 5 8 C21 16 39 25 55 33 Z"/>' +
+      '<path d="M75 27 C90 13 108 6 127 8 C111 16 93 25 77 33 Z"/>' +
+      '<path d="M55 35 C37 27 17 25 3 31 C19 37 39 41 55 43 Z"/>' +
+      '<path d="M77 35 C95 27 115 25 129 31 C113 37 93 41 77 43 Z"/>' +
+      '<path d="M56 43 C41 41 25 43 11 51 C27 53 45 53 57 51 Z"/>' +
+      '<path d="M76 43 C91 41 107 43 121 51 C105 53 87 53 75 51 Z"/></g>' +
+      '<g fill="none" stroke="#8a7a5c" stroke-width="1.7" stroke-linecap="round">' +
+      '<path d="M55 29 C41 19 26 13 11 12 M77 29 C91 19 106 13 121 12"/>' +
+      '<path d="M54 38 C38 33 22 32 9 34 M78 38 C94 33 110 32 123 34"/>' +
+      '<path d="M40 20 l3 6 M24 14 l3 6 M92 20 l-3 6 M108 14 l-3 6"/>' +
+      '<path d="M38 33 l2 6 M20 31 l2 6 M94 33 l-2 6 M112 31 l-2 6"/></g>' +
+      '<g fill="rgba(146,124,92,.4)">' +
+      '<path d="M55 33 C39 25 21 16 5 8 C14 17 32 28 53 36 Z"/>' +
+      '<path d="M77 33 C93 25 111 16 127 8 C118 17 100 28 79 36 Z"/></g>' +
+      /* the giant torso: traps, deltoids, pecs, abs */
+      '<path d="M6 92 C4 70 10 56 24 49 C34 44 44 42 53 40 L79 40 C88 42 98 44 108 49 C122 56 128 70 126 92 Z" fill="#ece3cf" stroke="#3a3128" stroke-width="2.4" stroke-linejoin="round"/>' +
+      '<path d="M6 92 C4 70 10 56 24 49 C16 62 15 78 18 92 Z" fill="rgba(146,124,92,.42)"/>' +
+      '<path d="M126 92 C128 70 122 56 108 49 C116 62 117 78 114 92 Z" fill="rgba(146,124,92,.42)"/>' +
+      '<path d="M30 92 C31 76 36 62 46 54 L46 92 Z" fill="rgba(146,124,92,.25)"/>' +
+      '<path d="M102 92 C101 76 96 62 86 54 L86 92 Z" fill="rgba(146,124,92,.25)"/>' +
+      '<g fill="none" stroke="#8a7a5c" stroke-width="2" stroke-linecap="round">' +
+      '<path d="M55 43 C46 46 36 49 28 54 M77 43 C86 46 96 49 104 54"/>' +
+      '<path d="M24 52 C20 62 19 74 21 86 M108 52 C112 62 113 74 111 86"/>' +
+      '<path d="M32 58 C28 68 27 80 29 90 M100 58 C104 68 105 80 103 90"/>' +
+      '<path d="M63 54 C52 50 40 52 34 60 C40 69 54 71 62 66"/>' +
+      '<path d="M69 54 C80 50 92 52 98 60 C92 69 78 71 70 66"/>' +
+      '<path d="M66 56 V92 M54 72 H78 M54 81 H78 M54 66 V90 M78 66 V90"/>' +
+      '<path d="M42 68 l7 4 M42 76 l7 4 M90 68 l-7 4 M90 76 l-7 4"/></g>' +
+      '<path d="M36 62 C44 68 56 69 63 65 M96 62 C88 68 76 69 69 65" fill="none" stroke="rgba(110,90,64,.55)" stroke-width="3" stroke-linecap="round"/>' +
+      /* the ringed necklace with its pendant and tassels */
+      '<g fill="none" stroke="#3d3548" stroke-width="2.6">' +
+      '<circle cx="47" cy="50" r="4.2"/><circle cx="85" cy="50" r="4.2"/>' +
+      '<circle cx="53" cy="56" r="3.2"/><circle cx="79" cy="56" r="3.2"/>' +
+      '<circle cx="59" cy="60" r="3.2"/><circle cx="73" cy="60" r="3.2"/></g>' +
+      '<path d="M57 59 L75 59 L72 70 Q66 73 60 70 Z" fill="#4a4157" stroke="#241c30" stroke-width="2.2" stroke-linejoin="round"/>' +
+      '<path d="M60 62 H72" stroke="#c9a227" stroke-width="2"/>' +
+      '<path d="M61 71 V78 M66 72 V80 M71 71 V78" stroke="#3d3548" stroke-width="2.4" stroke-linecap="round"/>' +
+      '<g fill="#c9a227"><circle cx="61" cy="79" r="1.8"/><circle cx="66" cy="81" r="1.8"/><circle cx="71" cy="79" r="1.8"/></g>' +
+      /* the head: ridged forehead, shadowed sockets, the grin */
+      '<path d="M58 44 L58 52 Q66 56 74 52 L74 44 Z" fill="#ddd2b8" stroke="#3a3128" stroke-width="2"/>' +
+      '<path d="M66 11 C74 11 78.5 19 78 29 C77.5 38 74.5 45.5 70.5 49.5 C68 51.5 64 51.5 61.5 49.5 C57.5 45.5 54.5 38 54 29 C53.5 19 58 11 66 11 Z" fill="#f2ecdc" stroke="#3a3128" stroke-width="2.3" stroke-linejoin="round"/>' +
+      '<path d="M54.5 26 C55 36 57.5 44 61 49 C57 45 54.8 36 54.5 26 Z" fill="rgba(146,124,92,.4)"/>' +
+      '<path d="M77.5 26 C77 36 74.5 44 71 49 C75 45 77.2 36 77.5 26 Z" fill="rgba(146,124,92,.4)"/>' +
+      '<g fill="none" stroke="#8a7a5c" stroke-width="1.8" stroke-linecap="round">' +
+      '<path d="M66 13 V29 M61.5 13.5 C61 19 61 24 61.5 29 M70.5 13.5 C71 19 71 24 70.5 29"/>' +
+      '<path d="M57.5 16 C57 21 57.2 25 58 29 M74.5 16 C75 21 74.8 25 74 29"/>' +
+      '<path d="M60 36 C58.5 38.5 57.5 40 56.5 41 M72 36 C73.5 38.5 74.5 40 75.5 41"/>' +
+      '<path d="M57 44 C58.5 47 60 48.5 61.5 49.5 M75 44 C73.5 47 72 48.5 70.5 49.5"/></g>' +
+      '<path d="M55 29.5 Q66 26.5 77 29.5 L76.5 33 Q66 30.5 55.5 33 Z" fill="rgba(110,90,64,.45)"/>' +
+      '<path d="M57.5 32.5 Q60.5 30.8 63.5 32 Q60.5 34 57.5 32.5 Z" fill="#241c14"/>' +
+      '<path d="M74.5 32.5 Q71.5 30.8 68.5 32 Q71.5 34 74.5 32.5 Z" fill="#241c14"/>' +
+      '<circle cx="60.5" cy="32.2" r="1" fill="#ffe9a8"/><circle cx="71.5" cy="32.2" r="1" fill="#ffe9a8"/>' +
+      '<circle cx="64" cy="37.5" r="1.1" fill="#5c4c36"/><circle cx="68" cy="37.5" r="1.1" fill="#5c4c36"/>' +
+      '<path d="M56 40.5 Q66 44.5 76 40.5 Q75 47.5 66 48.5 Q57 47.5 56 40.5 Z" fill="#f8f4e6" stroke="#3a3128" stroke-width="2.1" stroke-linejoin="round"/>' +
+      '<path d="M56 40.5 L59.5 41.8 L58 45.5 Q56.5 43.5 56 40.5 Z" fill="#3a2c22"/>' +
+      '<path d="M76 40.5 L72.5 41.8 L74 45.5 Q75.5 43.5 76 40.5 Z" fill="#3a2c22"/>' +
+      '<g stroke="#8a7a5c" stroke-width="1.6"><path d="M60.5 42.3 V46.8 M63.5 43 V47.8 M66 43.2 V48.2 M68.5 43 V47.8 M71.5 42.3 V46.8"/>' +
+      '<path d="M57.5 44.3 Q66 46.8 74.5 44.3" fill="none"/></g>' +
+      /* the summoner's stones, blown to the corners */
+      '<path d="M18 72 l-7 -3 M20 80 l-8 1 M114 72 l7 -3 M112 80 l8 1" stroke="#94a3b8" stroke-width="2.8" stroke-linecap="round"/>' +
+      me(12, 83, 7) + me(120, 83, 7),
     /* 反転: the whole board spins half a turn and the two
        sides trade places — dark stones now sit on the far side */
     hanten:
@@ -4486,6 +4551,43 @@ function skillArt(id){
       '<path d="M118 30 A56 42 0 0 1 92 80" fill="none" stroke="#7c3aed" stroke-width="5" stroke-linecap="round"/>' +
       '<path d="M92 80 l11 -1 l-6 -10 Z" fill="#7c3aed"/>' +
       burst(66, 46, 9, "#c4b5fd"),
+    /* 誅伏賜死: the courtroom — the judge behind the bench, the
+       scales above, and the gavel coming down on its block */
+    chubukushishi:
+      '<rect x="6" y="4" width="120" height="84" rx="8" fill="#2a1a0c"/>' +
+      '<g fill="#57402a"><rect x="12" y="8" width="9" height="66"/>' +
+      '<rect x="111" y="8" width="9" height="66"/></g>' +
+      '<g stroke="#fbbf24" stroke-width="3" stroke-linecap="round">' +
+      '<path d="M66 8v14M42 13h48" fill="none"/>' +
+      '<path d="M42 13l-7 11M42 13l7 11M90 13l-7 11M90 13l7 11" fill="none"/></g>' +
+      '<path d="M33 24a9 6 0 0 0 18 0Z" fill="#f59e0b"/>' +
+      '<path d="M81 24a9 6 0 0 0 18 0Z" fill="#f59e0b"/>' +
+      '<circle cx="66" cy="7" r="3.4" fill="#fbbf24"/>' +
+      '<path d="M44 62q0-24 10-28h24q10 4 10 28Z" fill="#111827"/>' +
+      '<path d="M60 36l6 14 6-14Z" fill="#f8fafc"/>' +
+      '<circle cx="66" cy="27" r="10" fill="#f2c9a0"/>' +
+      '<g fill="#e5e7eb"><circle cx="56" cy="22" r="5"/>' +
+      '<circle cx="76" cy="22" r="5"/><circle cx="55" cy="30" r="4.4"/>' +
+      '<circle cx="77" cy="30" r="4.4"/>' +
+      '<path d="M56 24a10 9 0 0 1 20 0Z"/></g>' +
+      '<path d="M59 27l4 1.6M73 27l-4 1.6" stroke="#374151" ' +
+      'stroke-width="2.2" stroke-linecap="round"/>' +
+      '<circle cx="62" cy="30" r="1.3" fill="#111827"/>' +
+      '<circle cx="70" cy="30" r="1.3" fill="#111827"/>' +
+      '<path d="M62 35h8" stroke="#7c4a2d" stroke-width="2" ' +
+      'stroke-linecap="round"/>' +
+      '<rect x="24" y="60" width="84" height="26" rx="4" fill="#6e4520"/>' +
+      '<rect x="20" y="56" width="92" height="7" rx="3" fill="#96602c"/>' +
+      '<g stroke="rgba(0,0,0,.35)" stroke-width="2" fill="none">' +
+      '<rect x="34" y="68" width="18" height="13" rx="2"/>' +
+      '<rect x="57" y="68" width="18" height="13" rx="2"/>' +
+      '<rect x="80" y="68" width="18" height="13" rx="2"/></g>' +
+      '<ellipse cx="98" cy="55" rx="13" ry="3.6" fill="#5b3a1a"/>' +
+      '<g transform="rotate(26 98 52)">' +
+      '<rect x="95.6" y="22" width="4.8" height="30" rx="2.4" fill="#8a5a2b"/>' +
+      '<rect x="86" y="13" width="24" height="10" rx="3.4" fill="#6e4520"/>' +
+      '<rect x="96.4" y="13" width="3.2" height="10" fill="#fbbf24"/></g>' +
+      burst(98, 44, 6, "#fde68a"),
     /* 天鳳: a golden phoenix spreads its wings over the board and
        the round is decided before a single stone is flicked */
     tenhou:
@@ -4675,8 +4777,10 @@ var cpuHecatePreview = null;  // テレパシー telegraph {stoneId, ux, uy}
 var sunkeiArmed = null;  // 寸勁 {color} armed, next flick must stop touching
 var sunkeiShot = null;   // 寸勁 in flight {stoneId, color}
 var sunkeiFx = [];       // one-inch punch bursts {x, y, t0}
-var kageArmed = null;    // 影分身の術 {color} armed, next flick spawns clones
-var kageShots = [];      // live clone pairs {stoneId, color, ux, uy, t0, poofed}
+var kageGroups = {black:null, white:null};
+                         // 影分身の術: {stoneId, clones:[{dx,dy,alive}], t0}
+                         // one group per colour; clones ride at a fixed
+                         // offset from the real stone and look identical
 var kageFx = [];         // clone smoke {x, y, r, t0} and the shout {text, x, y, t0}
 var windState = null;    // 風 {color, ux, uy, turnsLeft, t0} — blows for 3 turns
 var windFx = [];         // 風 banner pops {x, y, ux, uy, t0, text}
@@ -4792,8 +4896,8 @@ var revealTimer = null;
 var pendingShot = null;
 
 function freshSkillUses(){
-  return {black:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, boogiekai:0, eclipse:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, grass:0, goemon:0, kenbunshoku:0, conan:0, hecate:0, riderkick:0, ctrlz:0, fusion:0, donchan:0, daiske:0, reborn:0, sengiri:0, ryoko:0, showtime:0, chipi:0, nonomura:0, sunkei:0, anzai:0, perfectcopy:0, long3p:0, rook:0, bishop:0, yayakoma:0, zenmensenso:0, haku:0, hatsu:0, chun:0, kagebunshin:0, kaze:0, chobuku:0, hanten:0},
-          white:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, boogiekai:0, eclipse:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, grass:0, goemon:0, kenbunshoku:0, conan:0, hecate:0, riderkick:0, ctrlz:0, fusion:0, donchan:0, daiske:0, reborn:0, sengiri:0, ryoko:0, showtime:0, chipi:0, nonomura:0, sunkei:0, anzai:0, perfectcopy:0, long3p:0, rook:0, bishop:0, yayakoma:0, zenmensenso:0, haku:0, hatsu:0, chun:0, kagebunshin:0, kaze:0, chobuku:0, hanten:0}};
+  return {black:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, boogiekai:0, eclipse:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, grass:0, goemon:0, kenbunshoku:0, conan:0, hecate:0, riderkick:0, ctrlz:0, fusion:0, donchan:0, daiske:0, reborn:0, sengiri:0, ryoko:0, showtime:0, chipi:0, nonomura:0, sunkei:0, anzai:0, perfectcopy:0, long3p:0, rook:0, bishop:0, yayakoma:0, zenmensenso:0, haku:0, hatsu:0, chun:0, kagebunshin:0, kaze:0, chobuku:0, hanten:0, chubukushishi:0},
+          white:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, boogiekai:0, eclipse:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, grass:0, goemon:0, kenbunshoku:0, conan:0, hecate:0, riderkick:0, ctrlz:0, fusion:0, donchan:0, daiske:0, reborn:0, sengiri:0, ryoko:0, showtime:0, chipi:0, nonomura:0, sunkei:0, anzai:0, perfectcopy:0, long3p:0, rook:0, bishop:0, yayakoma:0, zenmensenso:0, haku:0, hatsu:0, chun:0, kagebunshin:0, kaze:0, chobuku:0, hanten:0, chubukushishi:0}};
 }
 function skillUsesLeft(color, id){
   /* once per round, however many stacks are held — except the
@@ -5302,13 +5406,17 @@ function activateLong3p(color, stone, x, y, send){
   countShotStone(stone); // the shot is the whole turn
   skillSelect = null; aiming = null;
   var dist = Math.hypot(x - stone.x, y - stone.y);
-  var dur = reducedMotion ? 0.35
-    : Math.max(0.55, Math.min(1.15, dist / 950));
+  /* the big parabola: a long, high arc toward the viewer, the
+     stone swelling as it climbs, its shadow racing along the
+     ground below, then the landing shockwave */
+  var dur = reducedMotion ? 0.4
+    : Math.max(0.85, Math.min(1.55, 0.45 + dist / 780));
   long3pFlight = {color:color, stoneId:stone.id,
                   x0:stone.x, y0:stone.y, x1:x, y1:y,
                   t:0, dur:dur, trail:[{x:stone.x, y:stone.y}]};
   stone.vx = 0; stone.vy = 0;
   stone.airT = dur; stone.airDur = dur; // arcs up toward the viewer
+  stone.airHgt = Math.min(360, 110 + dist * 0.30);
   phase = "long3p";
   long3pSound(false);
   if (send && isOnline() && conn && conn.open)
@@ -5337,8 +5445,12 @@ function updateLong3p(dt){
   stone.y = f.y0 + (f.y1 - f.y0) * e;
   stone.airT = Math.max(0, f.dur * (1 - p));
   stone.angle = (stone.angle || 0) + dt * 7; // backspin
-  f.trail.push({x:stone.x, y:stone.y});
-  if (f.trail.length > 42) f.trail.shift();
+  /* the trail follows the airborne stone, not the ground track */
+  var airH = Math.sin(Math.PI * p);
+  f.trail.push({x:stone.x,
+                y:stone.y - viewSign() * airH * (stone.airHgt || 52),
+                h:airH});
+  if (f.trail.length > 46) f.trail.shift();
   if (p >= 1) landLong3p();
 }
 function landLong3p(){
@@ -5347,7 +5459,7 @@ function landLong3p(){
   var stone = f ? stoneById(f.stoneId) : null;
   if (!stone){ phase = "aim"; updateStatus(); return; }
   stone.x = f.x1; stone.y = f.y1;
-  stone.vx = 0; stone.vy = 0; stone.airT = 0;
+  stone.vx = 0; stone.vy = 0; stone.airT = 0; stone.airHgt = 0;
   checkPromotion(stone); // landing in the zone promotes, as any arrival
   long3pFx.push({x:f.x1, y:f.y1, t0:performance.now()});
   if (long3pFx.length > 4) long3pFx.shift();
@@ -5386,6 +5498,7 @@ function landLong3p(){
     var sp = Math.hypot(s.vx, s.vy);
     if (sp > 1480){ s.vx *= 1480 / sp; s.vy *= 1480 / sp; }
   });
+  kageCloneAreaHit(f.x1, f.y1, LONG3P_R, f.color);
   /* the blown stones slide and settle, then the turn is over */
   long3pSettleColor = f.color;
   phase = "long3pSettle";
@@ -5441,8 +5554,8 @@ function drawLong3pFx(t){
       ctx.beginPath();
       ctx.moveTo(sel.x, sel.y);
       ctx.quadraticCurveTo((sel.x + pt.x) / 2,
-        Math.min(sel.y, pt.y) - 260 - Math.hypot(pt.x - sel.x,
-                                                 pt.y - sel.y) * 0.18,
+        Math.min(sel.y, pt.y) - Math.min(540,
+          170 + Math.hypot(pt.x - sel.x, pt.y - sel.y) * 0.42),
         pt.x, pt.y);
       ctx.strokeStyle = "rgba(224,123,42,.85)";
       ctx.lineWidth = 5; ctx.setLineDash([12, 10]);
@@ -5471,7 +5584,7 @@ function drawLong3pFx(t){
     ctx.setLineDash([8, 12]); ctx.stroke(); ctx.setLineDash([]);
     f.trail.forEach(function(tp, i){
       ctx.beginPath();
-      ctx.arc(tp.x, tp.y, 4 + i * 0.22, 0, 6.29);
+      ctx.arc(tp.x, tp.y, 5 + i * 0.3 + (tp.h || 0) * 7, 0, 6.29);
       ctx.fillStyle = "rgba(224,123,42," +
         (0.12 + 0.5 * i / Math.max(1, f.trail.length)) + ")";
       ctx.fill();
@@ -5493,6 +5606,18 @@ function drawLong3pFx(t){
       ctx.lineWidth = 8 - q * 5;
       ctx.stroke();
     });
+    /* dust kicked up around the landing spot */
+    for (var di = 0; di < 10; di++){
+      var dang = di / 10 * 6.283 + 0.3;
+      var drad = 40 + prog * (LONG3P_R * 0.72);
+      ctx.beginPath();
+      ctx.arc(fx.x + Math.cos(dang) * drad,
+              fx.y + Math.sin(dang) * drad * 0.82,
+              14 + prog * 30, 0, 6.29);
+      ctx.fillStyle = "rgba(214,178,128," +
+        ((1 - prog) * 0.4) + ")";
+      ctx.fill();
+    }
     var pop = reducedMotion ? 1 : 0.6 + Math.min(1, prog * 3) * 0.55;
     ctx.translate(fx.x, fx.y - viewSign() * (86 + prog * 34));
     if (viewFlipped()) ctx.rotate(Math.PI);
@@ -5531,7 +5656,8 @@ function kinRoll(key){
   return (h >>> 0) / 4294967296;
 }
 function tryKinSwap(s){
-  if (!s || !s.alive || s.kaki || s.comboDoomed) return false;
+  if (!s || !s.alive || s.kaki || s.comboDoomed || s.mahoraga)
+    return false; // 魔虚羅は適応済み: 入れ替えで落とせない
   /* 律する小指の鎖 outranks the swap: a chained stone is never
      traded away on its own — it falls and drags everyone
      connected to it off the board (chainGroupFall), and no
@@ -5542,7 +5668,8 @@ function tryKinSwap(s){
      way: not the driving car, not mid-home-run flight, not whirling
      in a 龍の舞, and not riding the グングニル shaft */
   var pool = stones.filter(function(o){
-    return o.alive && o.color !== s.color && !o.kaki && !o.driving &&
+    return o.alive && o.color !== s.color && !o.kaki && !o.mahoraga &&
+           !o.driving &&
            !(o.airT > 0) && !isRyuOrbiting(o) && !isSpearMember(o) &&
            !isLoveReturning(o) &&
            !(deathShot && o.id === deathShot.stoneId) &&
@@ -6256,6 +6383,7 @@ function hpVanish(s){
    refuses it; a fried stone, the driving car, a stone mid-龍の舞
    and the gum's returning stone are not touched at all. */
 function hpExplode(src){
+  kageCloneAreaHit(src.x, src.y, HP_BLAST_R, src.color);
   explosionFx.push({x:src.x, y:src.y, r:HP_BLAST_R,
                     t0:performance.now()});
   if (explosionFx.length > 8) explosionFx.shift();
@@ -9007,6 +9135,16 @@ function drawTelepathy(t){
       return;
     if (ra.kind === "wild"){ drawTelepathyPath(rs, ra.path, t); return; }
     if (ra.kind === "select"){
+      kageAimOffsets(rs).forEach(function(off){
+        ctx.beginPath();
+        ctx.arc(rs.x + off.dx, rs.y + off.dy, (rs.r || R) + 13,
+                0, 6.29);
+        ctx.strokeStyle = "rgba(217,70,239,.95)";
+        ctx.lineWidth = 5.5;
+        ctx.setLineDash([14, 9]);
+        ctx.lineDashOffset = reducedMotion ? 0 : -t / 26;
+        ctx.stroke(); ctx.setLineDash([]);
+      });
       ctx.beginPath(); ctx.arc(rs.x, rs.y, (rs.r || R) + 13, 0, 6.29);
       ctx.strokeStyle = "rgba(217,70,239,.95)";
       ctx.lineWidth = 5.5;
@@ -9020,6 +9158,11 @@ function drawTelepathy(t){
       return;
     }
     drawTelepathyGuide(rs, ra.ux, ra.uy, ra.power, t, ra);
+    kageAimOffsets(rs).forEach(function(off){
+      ctx.save(); ctx.translate(off.dx, off.dy);
+      drawTelepathyGuide(rs, ra.ux, ra.uy, ra.power, t, ra);
+      ctx.restore();
+    });
     return;
   }
   if (mode === "cpu"){
@@ -10031,6 +10174,9 @@ function fireConan(stone, ux, uy, power, opts){
 function resolveConanNeedle(){
   var needle = conanNeedle;
   conanNeedle = null;
+  if (needle)
+    kageCloneLineHit(needle.x, needle.y, needle.ux, needle.uy,
+                     needle.endDist, 30, needle.color);
   if (!needle){ phase = "moving"; onSettled(); return; }
   var shooter = stoneById(needle.stoneId);
   var target = needle.hitId ? stoneById(needle.hitId) : null;
@@ -10607,6 +10753,8 @@ function applyShrineCut(slash, offset){
     st.spin = (st.spin || 0) + side * 4;
     st.batLaunch = null;
   });
+  kageCloneLineHit(cx - ux * 880, cy - uy * 880, ux, uy, 1760,
+                   56, shrineFx.color);
   clack(0.85, 0.9);
 }
 function updateShrine(dt){
@@ -11776,6 +11924,9 @@ function refreshStoneBody(s){
     if (!s.child) s.r = R;
     s.mass = 1;
   }
+  if (typeof chubukuLight !== "undefined" &&
+      chubukuLight[s.color] > 0 && !s.kaki)
+    s.mass = s.mass * 0.55; // 誅伏賜死の罰: コマが軽い
   if (s.mahoraga){
     /* 魔虚羅: far bigger and heavier than any ordinary stone,
        and even fried it keeps the giant's body (the seal still
@@ -11958,7 +12109,8 @@ function resetStones(){
   chipi = null; chipiFx = [];
   nonomuraArmed = null; nonomuraShot = null; kakiArmed = null;
   sunkeiArmed = null; sunkeiShot = null;
-  kageArmed = null; kageShots = []; kageFx = [];
+  kageGroups = {black:null, white:null}; kageFx = [];
+  clearChubuku();
   windState = null; windFx = [];
   mahoragaActive = {black:false, white:false};
   mahoragaAdapt = {black:null, white:null};
@@ -12152,6 +12304,9 @@ function burstChargeSound(){ // energy gathering: a rising whine
 /* the blast itself, landed the instant the charged beam fires:
    every stone on the line is blown away, allies included */
 function applyBurstBlast(stone, bux, buy){
+  kageCloneLineHit(stone.x, stone.y, bux, buy,
+                   burstBeamLength(stone.x, stone.y, bux, buy),
+                   72, stone.color);
   burstVictims(stone, bux, buy).forEach(function(o){
     /* 重ねがけ: a stacked 律する小指の鎖 counts every enemy
        the beam catches as pierced, in beam order */
@@ -13689,8 +13844,10 @@ function drawStone(s, t){
   var airH = 0;
   if (s.airT > 0 && s.airDur > 0){
     airH = Math.sin(Math.PI * (1 - s.airT / s.airDur));
-    scale *= 1 + airH * 0.85;
+    /* 超長距離3Pシュート swells far more than a bat flight */
+    scale *= 1 + airH * (s.airHgt ? 1.15 : 0.85);
   }
+  var airLift = airH * (s.airHgt || 52);
   if (fusionFx && fusionFx.merged && s.id === fusionFx.aId &&
       !reducedMotion){
     var fAge = fusionFx.t - fusionTiming().merge;
@@ -13709,7 +13866,7 @@ function drawStone(s, t){
     hop = Math.abs(Math.sin(hopT * 5.4 + hopIdx * 0.95)) *
       (celebrate.big ? 17 : 11) * Math.min(1, hopT * 3);
   }
-  var drawY = s.y - viewSign() * (hop + airH * 52);
+  var drawY = s.y - viewSign() * (hop + airLift);
   /* 酔拳: the holder's stones sway where they stand, wider the
      drunker they get. Drawing only — physics and touch keep the
      true position, so online positions never drift. */
@@ -13729,12 +13886,14 @@ function drawStone(s, t){
   ctx.globalAlpha = Math.max(0, alpha);
   // shadow
   ctx.beginPath();
-  ctx.ellipse(drawX + viewSign() * (7 + airH * 30 + (s.falling ? s.fallT * 26 : 0)),
-              s.y + viewSign() * (11 + airH * 38 + (s.falling ? s.fallT * 34 : 0)),
-    (s.r || R) * 0.96 * (1 - hop / 130) * (1 - airH * 0.35),
-    (s.r || R) * 0.88 * (1 - hop / 130) * (1 - airH * 0.35), 0, 0, 6.29);
+  /* the shadow stays on the ground under the flying stone,
+     shrinking and fading as the stone climbs */
+  ctx.ellipse(drawX + viewSign() * (7 + airLift * 0.16 + (s.falling ? s.fallT * 26 : 0)),
+              s.y + viewSign() * (11 + airLift * 0.20 + (s.falling ? s.fallT * 34 : 0)),
+    (s.r || R) * 0.96 * (1 - hop / 130) * (1 - airH * 0.45),
+    (s.r || R) * 0.88 * (1 - hop / 130) * (1 - airH * 0.45), 0, 0, 6.29);
   ctx.fillStyle = "rgba(60,38,10," +
-    (0.34 * (1 - (s.falling ? s.fallT : 0)) * (1 - airH * 0.45)) + ")";
+    (0.34 * (1 - (s.falling ? s.fallT : 0)) * (1 - airH * 0.55)) + ")";
   ctx.fill();
   if (s.carStyle) drawCar(s, r); // the car turns with its travel direction
   else if (s.promoted && !s.kaki && s.fusion == null && !s.chess)
@@ -14372,7 +14531,8 @@ function drawHpHearts(t){
     var airH = (s.airT > 0 && s.airDur > 0)
       ? Math.sin(Math.PI * (1 - s.airT / s.airDur)) : 0;
     var cx = Math.max(62, Math.min(BOARD_W - 62, s.x));
-    var cy = s.y - viewSign() * ((s.r || R) + 34 + airH * 52);
+    var cy = s.y - viewSign() * ((s.r || R) + 34 +
+               airH * (s.airHgt || 52));
     cy = Math.max(34, Math.min(BOARD_H - 34, cy));
     var pulse = (s.hp === 1 && !reducedMotion)
       ? 1 + Math.sin(t / 170) * 0.13 : 1;
@@ -17637,7 +17797,14 @@ function render(t){
   drawSukunaUnder(t); // cursed fingers lie on the board, no collision
   // jet guide wash + plume sit under the stones
   var aimNow = currentAim();
-  if (aimNow) drawJetZone(aimNow, t);
+  if (aimNow){
+    drawJetZone(aimNow, t);
+    kageAimOffsets(aimNow.stone).forEach(function(off){
+      ctx.save(); ctx.translate(off.dx, off.dy);
+      drawJetZone(aimNow, t);
+      ctx.restore();
+    });
+  }
   // exhaust burst left behind by a jet shot just fired
   jetFx = jetFx.filter(function(fx){ return t - fx.t0 < 430; });
   jetFx.forEach(function(fx){
@@ -17665,7 +17832,14 @@ function render(t){
   // falling stones under, then alive
   stones.forEach(function(s){ if (s.falling) drawStone(s, t); });
   stones.forEach(function(s){ if (!s.falling) drawStone(s, t); });
-  drawKageClones(t); // 影分身の術: the dummies beside the real stone
+  /* 影分身の術: the clones are drawn through drawStone itself
+     and left in `stones` while the mark layers draw, so they
+     wear every mark the real stone wears; they come back out
+     before the aim guide predicts its hit */
+  var kageFakes = kageFakeStones();
+  kageFakes.forEach(function(f){ drawStone(f, t); });
+  if (kageFakes.length)
+    stones.push.apply(stones, kageFakes);
   drawGrassBlocks(t); // the cube stands over the board, solid
   drawTobariBarrier(t);
   drawRopeMarks(t);
@@ -17712,6 +17886,7 @@ function render(t){
   drawHecateFx(t);
   drawSunkeiFx(t);
   drawKageFx(t);
+  drawChubukuFx(t);
   drawWindFx(t);
   drawMahoragaFx(t);
   drawHantenFx(t);
@@ -17805,7 +17980,17 @@ function render(t){
     ctx.fillText("100禁の術・入替！", 0, 0);
     ctx.restore();
   });
+  if (kageFakes.length)
+    stones = stones.filter(function(s){
+      return kageFakes.indexOf(s) < 0;
+    });
+  drawKageOwnerMarks(t);
   drawAim(t);
+  if (aiming) kageAimOffsets(aiming.stone).forEach(function(off){
+    ctx.save(); ctx.translate(off.dx, off.dy);
+    drawAim(t);
+    ctx.restore();
+  });
   drawTelepathy(t);
 }
 
@@ -17962,6 +18147,9 @@ function stepPhysics(dt){
               Math.abs(perp) <= (spCarrier.r || R) + (o.r || R)) return;
           applyGungnirWind(o, perp, spAlong);
         });
+        kageCloneLineHit(spear.x0, spear.y0, spear.ux, spear.uy,
+                         carrierAlong + 46, GUNGNIR_WIND_HALF,
+                         spCarrier.color);
       }
     }
   }
@@ -18393,6 +18581,7 @@ function stepPhysics(dt){
       var vn = rvx * nx + rvy * ny;
       var aApproach = a.vx * nx + a.vy * ny;   // before the impulse:
       var bApproach = -(b.vx * nx + b.vy * ny); // who was moving into whom
+      if (vn < 0) chubukuNoteContact(a, b, -vn); // 誅伏賜死の判決判定
       /* グングニル: the first stone struck by the spear (carrier or
          rider) is skewered instead of bouncing — enemy or ally.
          After that one, contact means wind pressure: the stone is
@@ -19154,6 +19343,7 @@ function loop(t){
   if (phase === "hammer") updateHammer(dt);
   if (phase === "drive") updateDrive(dt);
   checkSukunaFingers();
+  updateKageClones(dt);
   updateAimCharge(dt);
   updateTelepathyAimSend(t);
   render(t);
@@ -19214,6 +19404,7 @@ function fire(stone, vx, vy, fromRemote, opts){
   if (simulMode && simul && simul.state !== "moving")
     return false;
   if (!isFinite(vx) || !isFinite(vy)) return false;
+  chubukuNoteShot(stone, Math.hypot(vx, vy)); // 強く弾くな判定
   /* Chipi Chapa online: the shooter's dance clock rides with
      the shot, so the sway meets the same stones on both sides.
      The dancer itself flicks like any other stone: it flies
@@ -19377,16 +19568,8 @@ function fire(stone, vx, vy, fromRemote, opts){
     skillUses[stone.color].sunkei++;
     sunkeiShot = {stoneId:stone.id, color:stone.color};
   }
-  /* 影分身の術: armed, then the flick splits — the clones appear
-     once the final direction is settled (below, after 酔拳) */
-  var kageFired = !!((opts.kagebunshin ||
-      (kageArmed && kageArmed.color === stone.color)) &&
-    !stone.kaki && !kakiSealed[stone.color] &&
-    hasSkill(stone.color, "kagebunshin") &&
-    skillUsesLeft(stone.color, "kagebunshin") > 0 &&
-    Math.hypot(vx, vy) > 0);
-  if (kageArmed && kageArmed.color === stone.color) kageArmed = null;
-  if (kageFired) skillUses[stone.color].kagebunshin++;
+  /* 影分身の術: the clones already stand beside the real
+     stone and ride its motion at their fixed offset */
   /* カキフライ: armed before the flick, spent by it — the flicked
      stone fries the first enemy it strikes (sealed for the round,
      but it cannot fall on that move). A miss spends it with the
@@ -19440,10 +19623,6 @@ function fire(stone, vx, vy, fromRemote, opts){
      The final (post-酔拳) velocity is what travels online, so
      both terminals face the hand the same way. */
   setGodHandDir(stone, vx, vy);
-  if (kageFired && Math.hypot(vx, vy) > 0){
-    var kgSpd = Math.hypot(vx, vy);
-    startKageClones(stone, vx / kgSpd, vy / kgSpd);
-  }
   if (sengiriFired && Math.hypot(vx, vy) > 0)
     startSengiriDash(stone, vx, vy);
   if (slowFired && Math.hypot(vx, vy) > 0){
@@ -19520,6 +19699,8 @@ function fire(stone, vx, vy, fromRemote, opts){
       if (!o.alive) return; // vanished in the exhaust: no flight
       o.vx += -ux * blast; o.vy += -uy * blast;
     });
+    kageCloneLineHit(stone.x, stone.y, -ux, -uy, 430, 150,
+                     stone.color);
     // visible exhaust burst, so the other player sees where it went too
     jetFx.push({x:stone.x, y:stone.y, r:stone.r || R, ux:ux, uy:uy,
                 power:frac, t0:performance.now()});
@@ -19633,7 +19814,7 @@ function fire(stone, vx, vy, fromRemote, opts){
                sengiri:sengiriFired, ryoko:ryokoFired,
                showtime:showtimeFired,
                nonomura:nonomuraFired, kaki:kakiFired,
-               sunkei:sunkeiFired, kagebunshin:kageFired,
+               sunkei:sunkeiFired,
                chipiT:chipi ? chipi.t : null,
                death:deathShot ? deathShot.targetId : null,
                love:loveShot ? {x:loveShot.x, y:loveShot.y} : null});
@@ -19694,6 +19875,7 @@ function stopSimulTimers(){
 }
 function simulForcedPass(color){
   if (!simul) return null;
+  if (chubukuFreeze[color]) return "chubuku"; // 誅伏賜死の罰: 凍結
   if (simul.daiske[other(color)] === 1) return "daiske";
   if (simul.daiske[color] === 2) return "daiskeRest";
   if (simul.gungnir[color] && simul.gungnir[color].declaredAt ===
@@ -19992,7 +20174,6 @@ function simulLaunchBoth(){
           showtime:!!(plan.flags && plan.flags.showtime),
           nonomura:!!(plan.flags && plan.flags.nonomura),
           sunkei:!!(plan.flags && plan.flags.sunkei),
-          kagebunshin:!!(plan.flags && plan.flags.kagebunshin),
           kaki:!!(plan.flags && plan.flags.kaki),
           death:!!(plan.flags && plan.flags.death),
           deathTargetId:deathId});
@@ -20028,7 +20209,6 @@ function finishSimulLaunch(){
   else { clearArmedStack("black"); clearArmedStack("white"); }
   nonomuraShot = null; sengiriShot = null; sengiriBanner = null;
   sunkeiShot = null;
-  endKageClones(true); // the launch settled: clones poof
   shotStone = null; odm = null; chainShots = [];
   deathShot = null; spearGuard = null; abekobePairs = {};
   chessGuard = {};
@@ -20045,7 +20225,37 @@ function finishSimulLaunch(){
   comboShot = null;
   var launched = {black:false, white:false};
   simul.shotStones.forEach(function(ss){ launched[ss.color] = true; });
+  /* 誅伏賜死: judge both sentences on this launch before the
+     counts; a blast penalty flies and settles first */
+  if (mode !== "guest" && mode !== "spectator"){
+    var chubukuBlast = false;
+    ["black", "white"].forEach(function(activator){
+      if (chubukuJudge(activator)) chubukuBlast = true;
+    });
+    if (chubukuBlast){
+      phase = "moving"; movingT = 0;
+      updateStatus();
+      return;
+    }
+  }
   simul.count++;
+  /* 誅伏賜死の罰の残り発射回数を進める */
+  ["black", "white"].forEach(function(c){
+    if (chubukuFreeze[c] && !launched[c] &&
+        chubukuPenaltyAt.freeze[c] <= simul.count - 2)
+      chubukuFreeze[c] = false;
+    if (chubukuSeal[c] > 0 &&
+        chubukuPenaltyAt.seal[c] <= simul.count - 2)
+      chubukuSeal[c] = 0;
+    if (chubukuLight[c] > 0 &&
+        chubukuPenaltyAt.light[c] < simul.count - 1){
+      chubukuLight[c]--;
+      if (!chubukuLight[c])
+        stones.forEach(function(s){
+          if (s.color === c) refreshStoneBody(s);
+        });
+    }
+  });
   /* Daiske Holi: 1 (foe passed) becomes 2 (self passes next),
      then the debt is paid */
   ["black", "white"].forEach(function(color){
@@ -20452,6 +20662,8 @@ function buildStateMsg(extra){
             })},
     tobari:tobari ? {color:tobari.color, turnsLeft:tobari.turnsLeft} : null,
     wind:windStateMsg(),
+    kage:kageStateMsg(),
+    chubuku:chubukuStateMsg(),
     mahoraga:mahoragaStateMsg(),
     swap:!!swapActive, winnerSeat:winnerSeat,
     /* ドンちゃん騒ぎ's earned power and Daiske Holi's owed turns
@@ -20579,7 +20791,8 @@ function resolveTenhou(color){
   conanArmed = null; conanNeedle = null; hecateArmed = null; cpuHecatePreview = null;
   chipi = null; nonomuraArmed = null; nonomuraShot = null; kakiArmed = null;
   sunkeiArmed = null; sunkeiShot = null;
-  kageArmed = null; kageShots = []; kageFx = [];
+  kageGroups = {black:null, white:null}; kageFx = [];
+  clearChubuku();
   windState = null; windFx = [];
   mahoragaSummon = null;
   sukunaPendingShrine = null; shrineFx = null;
@@ -20613,7 +20826,8 @@ function resolveDoubleTenhou(){
   conanArmed = null; conanNeedle = null; hecateArmed = null; cpuHecatePreview = null;
   chipi = null; nonomuraArmed = null; nonomuraShot = null; kakiArmed = null;
   sunkeiArmed = null; sunkeiShot = null;
-  kageArmed = null; kageShots = []; kageFx = [];
+  kageGroups = {black:null, white:null}; kageFx = [];
+  clearChubuku();
   windState = null; windFx = [];
   mahoragaSummon = null;
   sukunaPendingShrine = null; shrineFx = null;
@@ -20636,6 +20850,31 @@ function resolveDoubleTenhou(){
 function finishTurn(){
   if (phase === "over") return; // decided mid-slide
   if (simulMode && simul){ finishSimulLaunch(); return; }
+  /* 誅伏賜死: the sentenced side's turn is ending — judge it,
+     unless an extra action is still owed (the sentence covers
+     the whole span) or the turn was skipped without acting
+     (the sentence carries to the next real turn). A blast
+     penalty flies first and settles before the turn passes. */
+  var chubukuRule = chubukuRules[other(turn)];
+  if (chubukuRule && chubukuRule.stage === "active" &&
+      mode !== "guest" && mode !== "spectator"){
+    var chubukuExtra =
+      (renseiState && renseiState.shotsLeft === 1 &&
+       renseiState.color === turn) ||
+      (daiskeState[turn] && daiskeState[turn].extra &&
+       totalShots() < TURN_LIMIT);
+    var chubukuActed = chubukuRule.acted || chubukuRule.contact ||
+      chubukuUsesTotal(turn) > (chubukuRule.usesSnap || 0);
+    if (!chubukuExtra && chubukuActed){
+      if (chubukuJudge(other(turn))){
+        phase = "moving"; movingT = 0;
+        updateStatus();
+        return;
+      }
+    } else if (!chubukuExtra && !chubukuActed){
+      chubukuRule.stage = "pending"; // skipped: sentence waits
+    }
+  }
   haouClock = 0; movingT = 0;
   if (chipi && chipi.flying) landChipi(); // settled: centre is final
   if (chipiSuspended()) parkChipi(); // sealed: centre is where it stands
@@ -20646,7 +20885,7 @@ function finishTurn(){
   if (warPreserve) warPreserve = null; // armed stacks ride through the war
   else clearArmedStack(turn);
   nonomuraShot = null; // the tears stay all round
-  endKageClones(true); // movement stopped: the clones poof away
+  /* 影分身の術: the clones stay standing after the attack */
   sengiriShot = null; // the slash is spent; its trail fades on its own
   sengiriBanner = null;
   shotStone = null; // SHOW TIME's bat only answers this turn's flick
@@ -20806,6 +21045,7 @@ function finishTurn(){
     endRyokoRest(turn);
     /* 先輩: borrowed stones go home as the borrower's turn ends */
     senpaiEndOwnTurn(turn);
+    chubukuEndTurn(turn); // 誅伏賜死の罰の残りターンを進める
     turn = other(turn);
     /* Daiske Holi: the bill comes due — a resting side skips
        this turn entirely, and the skip spends no shot. Both
@@ -20829,6 +21069,8 @@ function finishTurn(){
     senpaiConverted = {black:false, white:false}; // a new turn
     /* 先輩: stones borrowed before this turn are usable now */
     senpaiBeginOwnTurn(turn);
+    if (chubukuSeal[turn] > 0) chubukuSealActive[turn] = true;
+    chubukuBeginRuleTurn(); // 誅伏賜死の判決が適用される
     phase = "aim";
     recordUndoSnapshot(turn); // Ctrl+Z: this turn begins here
     processPendingRemoteActions();
@@ -20845,6 +21087,28 @@ function finishTurn(){
      left the next turn is skipped the same way. 先輩: a side
      whose stones are all borrowed away likewise spends the
      turn with nothing to flick until the stone comes back. */
+  /* 誅伏賜死の罰: 凍結 — the frozen side's turn is skipped,
+     counted toward the shared 14 like a sleeping turn */
+  if (phase === "aim" && chubukuFreeze[turn]){
+    chubukuFreeze[turn] = false;
+    shotsTaken[turn]++;
+    lastShooter = turn;
+    if (gungnirAutoPending === turn){
+      gungnirAutoPending = null;
+      clearTimeout(gungnirAutoTimer);
+    }
+    var frozenStone = stones.filter(function(s){
+      return s.color === turn && s.alive;
+    })[0];
+    if (frozenStone)
+      conanFx.push({x:frozenStone.x, y:frozenStone.y,
+                    t0:performance.now(),
+                    text:"凍結！ターンが飛ばされた", kind:"sleep"});
+    if (conanFx.length > 4) conanFx.shift();
+    gavelSound(1);
+    finishTurn();
+    return;
+  }
   var noStoneTurn = phase === "aim" && aliveCount(turn) === 0 &&
     senpaiHasTempAway(turn);
   if (noStoneTurn ||
@@ -21062,7 +21326,7 @@ function applyState(msg){
     ["black", "white"].forEach(function(c){
       var mu = msg.skillUses[c];
       if (!mu || typeof mu !== "object") return;
-      ["hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "kin", "odm", "chain", "slowbeam", "boogie", "boogiekai", "eclipse", "deme", "kaguya", "ben", "tobari", "deathgame", "sukuna", "godhand", "grass", "goemon", "kenbunshoku",  "conan", "hecate", "riderkick", "ctrlz", "fusion", "donchan", "daiske", "reborn", "sengiri", "ryoko", "showtime", "chipi", "nonomura", "sunkei", "anzai", "perfectcopy", "long3p", "rook", "bishop", "yayakoma", "zenmensenso", "haku", "hatsu", "chun", "kagebunshin", "kaze", "chobuku", "hanten"].forEach(function(id){
+      ["hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "kin", "odm", "chain", "slowbeam", "boogie", "boogiekai", "eclipse", "deme", "kaguya", "ben", "tobari", "deathgame", "sukuna", "godhand", "grass", "goemon", "kenbunshoku",  "conan", "hecate", "riderkick", "ctrlz", "fusion", "donchan", "daiske", "reborn", "sengiri", "ryoko", "showtime", "chipi", "nonomura", "sunkei", "anzai", "perfectcopy", "long3p", "rook", "bishop", "yayakoma", "zenmensenso", "haku", "hatsu", "chun", "kagebunshin", "kaze", "chobuku", "hanten", "chubukushishi"].forEach(function(id){
         if (typeof mu[id] === "number" && isFinite(mu[id]))
           skillUses[c][id] = Math.max(0, Math.min(9, mu[id] | 0));
       });
@@ -21153,7 +21417,8 @@ function applyState(msg){
   });
   nonomuraArmed = null; nonomuraShot = null; kakiArmed = null;
   sunkeiArmed = null; sunkeiShot = null;
-  kageArmed = null; endKageClones(true); // settled: the clones poof
+  applyKageState(msg.kage); // the host's clones are authoritative
+  applyChubukuState(msg.chubuku); // sentence + penalties agree
   windState = cleanWind(msg.wind); // the host's wind is authoritative
   if (typeof msg.swap === "boolean") swapActive = msg.swap;
   winnerSeat = (msg.winnerSeat === "black" ||
@@ -22379,7 +22644,7 @@ function showResult(){
    armed flag on the shot) is sent to the opponent and both
    terminals apply the same thing; the host's settled state then
    confirms skill uses, fried stones and the double action. */
-var ACTIVE_SKILLS = ["hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "odm", "chain", "slowbeam", "boogie", "boogiekai", "eclipse", "deme", "kaguya", "ben", "tobari", "deathgame", "sukuna", "godhand", "grass", "goemon", "conan", "hecate", "riderkick", "fusion", "rook", "bishop", "donchan", "daiske", "reborn", "sengiri", "ryoko", "showtime", "chipi", "nonomura", "sunkei", "perfectcopy", "long3p", "ctrlz", "yayakoma", "zenmensenso", "kagebunshin", "kaze", "chobuku", "hanten"]; // 白 / 發 / 中 are 常時 passives, never buttons // 狩りの祭典 is a one-round passive, never a button // あべこべ is a switch, not a once-per-round activation // バット / 龍の舞 / 酔拳 / HP / 土遁・土流壁 / 先輩 / あきらめたら… are passive; 伸縮自在の愛 is a switch like あべこべ
+var ACTIVE_SKILLS = ["hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "odm", "chain", "slowbeam", "boogie", "boogiekai", "eclipse", "deme", "kaguya", "ben", "tobari", "deathgame", "sukuna", "godhand", "grass", "goemon", "conan", "hecate", "riderkick", "fusion", "rook", "bishop", "donchan", "daiske", "reborn", "sengiri", "ryoko", "showtime", "chipi", "nonomura", "sunkei", "perfectcopy", "long3p", "ctrlz", "yayakoma", "zenmensenso", "kagebunshin", "kaze", "chobuku", "hanten", "chubukushishi"]; // 白 / 發 / 中 are 常時 passives, never buttons // 狩りの祭典 is a one-round passive, never a button // あべこべ is a switch, not a once-per-round activation // バット / 龍の舞 / 酔拳 / HP / 土遁・土流壁 / 先輩 / あきらめたら… are passive; 伸縮自在の愛 is a switch like あべこべ
 var skillBarSig = "";
 /* ---- 重ねがけ (stacking activations) ----
    Every flick-riding skill arms independently: pressing one
@@ -22395,7 +22660,7 @@ var skillBarSig = "";
    one again disarms only that skill. */
 var ARMED_SKILL_IDS = ["burst", "odm", "chain", "slowbeam",
   "deathgame", "conan", "sengiri", "ryoko", "showtime",
-  "nonomura", "kaki", "sunkei", "kagebunshin"];
+  "nonomura", "kaki", "sunkei"];
 function getArmed(id){
   if (id === "burst") return burstArmed;
   if (id === "odm") return odmArmed;
@@ -22409,7 +22674,6 @@ function getArmed(id){
   if (id === "showtime") return showtimeArmed;
   if (id === "nonomura") return nonomuraArmed;
   if (id === "sunkei") return sunkeiArmed;
-  if (id === "kagebunshin") return kageArmed;
   if (id === "kaki") return kakiArmed;
   if (id === "gungnir") return gungnirArmed;
   return null;
@@ -22426,7 +22690,6 @@ function setArmed(id, val){
   else if (id === "showtime") showtimeArmed = val;
   else if (id === "nonomura") nonomuraArmed = val;
   else if (id === "sunkei") sunkeiArmed = val;
-  else if (id === "kagebunshin") kageArmed = val;
   else if (id === "kaki") kakiArmed = val;
   else if (id === "gungnir") gungnirArmed = val;
 }
@@ -22502,6 +22765,7 @@ function countShotStone(stone){
   }
   lastShooter = stone.color;
   shotStone = {id:stone.id, color:stone.color};
+  chubukuNoteShot(stone);
 }
 /* online: a stacked shot carries every armed flag with it, so
    the opponent's terminal and the spectators arm the same
@@ -22524,7 +22788,6 @@ function applyStackFlags(flags, color, stoneId){
   if (flags.showtime) showtimeArmed = {color:color};
   if (flags.nonomura) nonomuraArmed = {color:color};
   if (flags.sunkei) sunkeiArmed = {color:color};
-  if (flags.kagebunshin) kageArmed = {color:color};
   if (flags.kaki) kakiArmed = {color:color};
   if (flags.gungnir) gungnirArmed = {color:color};
   if (flags.chain) chainArmed = {color:color};
@@ -22624,11 +22887,6 @@ function consumeArmedStack(stone, ux, uy, speed, opts){
     skillUses[color].sunkei++;
     sunkeiShot = {stoneId:stone.id, color:color};
     flags.sunkei = true;
-  }
-  if (take("kagebunshin", true)){
-    skillUses[color].kagebunshin++;
-    startKageClones(stone, ux, uy);
-    flags.kagebunshin = true;
   }
   if (take("kaki", false)){
     /* カキフライ: the launched stone fries the first enemy it
@@ -22742,6 +23000,9 @@ function gungnirNoticeState(color){
   return "none"; // that turn came and went unused
 }
 function canDeclareGungnirNotice(color){
+  if (chubukuSeal[color] > 0) return false; // 誅伏賜死の罰: 封印
+  var chubukuRule = chubukuRuleAgainst(color);
+  if (chubukuRule && chubukuRule.rule === "noskill") return false;
   if (simulMode && simul)
     return hasSkill(color, "gungnir") &&
            skillUsesLeft(color, "gungnir") > 0 &&
@@ -22953,6 +23214,7 @@ function runGungnirAuto(){
 }
 function availableActiveSkills(color){
   if (renseiState) return []; // no stacking activations inside a double action
+  if (chubukuSeal[color] > 0) return []; // 誅伏賜死の罰: スキル封印
   return ACTIVE_SKILLS.filter(function(id){
     if (skillUsesLeft(color, id) <= 0) return false;
     if (simulMode && (id === "hammer" || id === "wild" ||
@@ -23129,9 +23391,12 @@ function availableActiveSkills(color){
          a sealed side cannot wail */
       return !kakiSealed[color] && ownSelectable(color).length >= 1;
     if (id === "kagebunshin")
-      /* arm it, then flick: dummy clones fly beside the stone;
-         a sealed side cannot split */
-      return !kakiSealed[color] && ownSelectable(color).length >= 1;
+      /* choose one ally: it splits into three identical stones,
+         the real one shuffled among them; a sealed side cannot
+         split, and one group at a time */
+      return !kakiSealed[color] && ownSelectable(color).length >= 1 &&
+             kageAliveCloneCount(color) === 0 &&
+             !(simulMode && simul && simul.ready[color]);
     if (id === "kaze")
       /* pick a direction and the wind blows for three turns,
          this one included; a sealed side cannot call it */
@@ -23155,6 +23420,12 @@ function availableActiveSkills(color){
              stones.some(function(s){
                return s.alive && s.color === color;
              });
+    if (id === "chubukushishi")
+      /* open court and sentence the opponent; a sealed side
+         cannot, one sentence at a time, and in 同時発射 a
+         readied launch stands */
+      return !kakiSealed[color] && !chubukuRules[color] &&
+             !(simulMode && simul && simul.ready[color]);
     if (id === "perfectcopy")
       /* copy one of the opponent's visible held skills for this
          turn; a sealed side cannot, and with nothing copyable
@@ -23219,6 +23490,18 @@ function guidanceText(){
     base = base ? base + "｜風あと" + windState.turnsLeft + "ターン"
                 : "風が吹いている（あと" + windState.turnsLeft +
                   "ターン）動くコマが風に流されるよ";
+  if (phase === "aim"){
+    var sentence = chubukuRules.black || chubukuRules.white;
+    if (sentence){
+      var sText = "誅伏賜死：" +
+        whoLabel(other(sentence.activator)) + "は「" +
+        chubukuRuleText(sentence.rule) + "」" +
+        (sentence.stage === "pending" ? "（次の番に適用）" : "");
+      base = base ? base + "｜" + sText : sText;
+    }
+    if (chubukuSeal[turn] > 0)
+      base = (base ? base + "｜" : "") + "スキル封印中（誅伏賜死の罰）";
+  }
   if (phase !== "aim") return base;
   var ids = armedIds(turn);
   if (!ids.length) return base;
@@ -23302,10 +23585,6 @@ function guidanceTextInner(){
   if (sunkeiArmed && sunkeiArmed.color === turn && !skillSelect){
     var skWho = mode === "local" ? displayName(sunkeiArmed.color) + "：" : "";
     return skWho + "寸勁：弱く弾いて相手にくっつくように止めると大きく吹っ飛ばす";
-  }
-  if (kageArmed && kageArmed.color === turn && !skillSelect){
-    var kgWho = mode === "local" ? displayName(kageArmed.color) + "：" : "";
-    return kgWho + "影分身の術：弾くと左右に分身が出現して一緒に飛ぶ！分身はすり抜けるダミー";
   }
   if (nonomuraArmed && nonomuraArmed.color === turn && !skillSelect){
     var nnWho = mode === "local" ? displayName(nonomuraArmed.color) + "：" : "";
@@ -23466,6 +23745,8 @@ function guidanceTextInner(){
       return who + (skillSelect.stage
         ? "引っ張ってつつく方向を指定、離すとつつく（別の相手コマをタップで選び直し）"
         : "つつく相手のコマをタップ");
+    if (skillSelect.skillId === "kagebunshin")
+      return who + "分身させるコマをタップ（3つに増えて位置が入れ替わる）";
     if (skillSelect.skillId === "kaze")
       return who + "ドラッグして風の向きを指定、離すと3ターン風が吹く（この番も数える）";
     if (skillSelect.skillId === "deme")
@@ -23998,7 +24279,7 @@ function updateSkillBar(){
          progress, so 立体機動装置を選んでいる最中に
          野々村竜太郎も構えられる */
       if (["burst", "chain", "sengiri", "ryoko", "showtime",
-           "nonomura", "kaki", "sunkei", "kagebunshin"].indexOf(id) < 0)
+           "nonomura", "kaki", "sunkei"].indexOf(id) < 0)
         cancelSkillSelect();
       if (id === "burst"){
         /* no stone to choose: arm it, then the next flick beams */
@@ -24043,10 +24324,6 @@ function updateSkillBar(){
         nonomuraArmed = {color:turn};
       } else if (id === "sunkei"){
         sunkeiArmed = {color:turn};
-      } else if (id === "kagebunshin"){
-        /* no stone to choose: arm it, then whichever ally is
-           flicked this turn splits into three */
-        kageArmed = {color:turn};
       } else if (id === "kaki"){
         /* no stone to choose: arm it, then whichever ally is
            flicked this turn fries the first enemy it strikes */
@@ -24068,6 +24345,11 @@ function updateSkillBar(){
         /* no choice at all: the board spins and the operators
            trade colours for the rest of the round */
         activateHanten(turn, true);
+        return;
+      } else if (id === "chubukushishi"){
+        /* no choice at all: court opens, the sentence falls,
+           and the flick turn is still yours */
+        activateChubukushishi(turn, true);
         return;
       } else if (id === "sukuna"){
         /* no choice at all: the fingers scatter, then the
@@ -24115,6 +24397,19 @@ function handleSkillTap(p){
     return;
   }
   if (skillSelect.skillId === "yayakoma"){
+    var yClone = kageCloneAt(p, other(turn));
+    if (yClone){
+      var yNear = 1e9;
+      stones.forEach(function(s){
+        if (!s.alive) return;
+        yNear = Math.min(yNear, Math.hypot(s.x - p.x, s.y - p.y));
+      });
+      if (yClone.dist <= yNear){
+        skillSelect = null;
+        kageSkillHit(turn, "yayakoma", yClone.color, yClone.idx);
+        return;
+      }
+    }
     var yBest = null, yBd = 1e9;
     stones.forEach(function(s){
       if (!s.alive) return;
@@ -24162,6 +24457,10 @@ function handleSkillTap(p){
       updateStatus();
       return;
     }
+    var bOwnClone = kageCloneAt(p, turn);
+    if (bOwnClone && bOwnClone.dist < bBd){
+      bBest = bOwnClone.real; bBd = bOwnClone.dist;
+    }
     if (!skillSelect.stage){
       if (bBest.color !== turn){
         skillSelect.hint = "まず自分のコマをタップ";
@@ -24195,12 +24494,36 @@ function handleSkillTap(p){
     if (!bFirst || !bFirst.alive || bFirst.kaki){
       skillSelect = null; updateStatus(); return;
     }
+    var bClone = kageCloneAt(p, other(turn));
+    if (bClone && bClone.dist <= bBd){
+      skillSelect = null;
+      kageSkillHit(turn, "boogie", bClone.color, bClone.idx);
+      return;
+    }
     activateBoogie(turn, bFirst, bBest, true);
     return;
   }
   if (skillSelect.skillId === "boogiekai"){
     /* any two stones, any colours, as many swaps as you like:
-       tap one, tap another, clap — then keep going or 決定 */
+       tap one, tap another, clap — then keep going or 決定.
+       Tapping a clone poofs the decoy and counts as one swap. */
+    var kClone = kageCloneAt(p, "black") || kageCloneAt(p, "white");
+    if (kClone){
+      var kNear = 1e9;
+      stones.forEach(function(s){
+        if (!s.alive) return;
+        kNear = Math.min(kNear, Math.hypot(s.x - p.x, s.y - p.y));
+      });
+      if (kClone.dist <= kNear){
+        var kFirstSwap = !(skillSelect.swaps || 0);
+        skillSelect.swaps = (skillSelect.swaps || 0) + 1;
+        skillSelect.firstId = null;
+        skillSelect.hint = "分身だった！";
+        kageSkillHit(turn, "boogiekai", kClone.color, kClone.idx,
+                     kFirstSwap);
+        return;
+      }
+    }
     var kBest = null, kBd = 1e9;
     stones.forEach(function(s){
       if (!s.alive) return;
@@ -24255,6 +24578,10 @@ function handleSkillTap(p){
     var d = Math.hypot(s.x - p.x, s.y - p.y);
     if (d < bd){ bd = d; best = s; }
   });
+  var ownClone = kageCloneAt(p, turn);
+  if (ownClone && ownClone.dist < bd){
+    best = ownClone.real; bd = ownClone.dist;
+  }
   if (!best || bd > grabRadius(best)) return;
   if (best.kaki){
     skillSelect.hint = "カキフライは選べないよ";
@@ -24286,6 +24613,14 @@ function handleSkillTap(p){
   }
   if (id === "chipi"){
     activateChipi(turn, best, true);
+    return;
+  }
+  if (id === "kagebunshin"){
+    if (!activateKagebunshin(turn, best, true)){
+      skillSelect.hint = "今は使えないよ";
+      tick(1, 620);
+      updateStatus();
+    }
     return;
   }
   if (id === "rook" || id === "bishop"){
@@ -27042,6 +27377,7 @@ function activateEclipse(color, x, y, send, providedTargets){
                targets:targets.map(function(s){ return s.id; }),
                slashes:slashes, struck:false, lastCount:0};
   targets.forEach(function(s){ s.vx = 0; s.vy = 0; });
+  kageCloneAreaHit(pt.x, pt.y, ECLIPSE_R, color);
   phase = "eclipse";
   if (send && isOnline() && conn && conn.open)
     conn.send({type:"eclipse", round:roundNum,
@@ -27865,6 +28201,9 @@ function activateHecate(color, stone, ux, uy, send, providedVictims){
                  }),
                  t0:performance.now()});
   if (hecateFx.length > 3) hecateFx.shift();
+  kageCloneLineHit(stone.x, stone.y, ux, uy,
+                   rayFieldExit(stone.x, stone.y, ux, uy) + 60,
+                   58, color);
   victims.forEach(function(o){
     if (o.atfield){ triggerAtField(o); return; } // refused, once
     if (godHandBlocksDir(o, color, ux, uy)){
@@ -28347,29 +28686,40 @@ function cpuSunkei(plan){
 
 
 /* ---- 影分身の術 ----
-   Epic, once per round, armed on your own turn like 寸勁: the
-   flicked stone splits — a translucent dummy clone appears on
-   each side of it (perpendicular to the launch direction) in a
-   puff of smoke and flies with exactly the real stone's motion,
-   a pure visual decoy: no collision, no weight, no fall, even
-   off the board. When the movement settles the clones poof
-   away in smoke. The real stone is completely ordinary. The
-   armed flag rides the shot / stack / simultaneous plan, so
-   CPU, online, spectators and 同時発射 all split the same way;
-   a sealed side cannot arm it, a fried stone cannot carry it,
-   and it stacks with every other armed skill. */
-function kageClonePos(shot, stone, side){
-  var dist = (stone.r || R) * 2 + 16;
-  return {x:stone.x - shot.uy * dist * side,
-          y:stone.y + shot.ux * dist * side};
+   Epic, once per round, activated on your own turn by choosing
+   one ally: it splits into three identical stones — the real
+   one and two clones — standing on three spots around where it
+   stood, the real one shuffled onto a random spot under cover
+   of smoke, so the opponent cannot tell which is real. The
+   clones ride at a fixed offset from the real stone: flick the
+   group (grabbing any of the three) and all three move with
+   exactly the same motion, and they stay after the attack.
+   A clone struck by an enemy stone or skill vanishes in smoke;
+   the real one is knocked about as usual. Clones never knock
+   anything, never count as stones, and fall away if their spot
+   leaves the board or the real stone is lost. The owner alone
+   sees a small 本 mark (never on a shared screen, never for
+   spectators); aim guides are drawn from all three. Online the
+   three spots and the real one's place travel with the action
+   so every terminal simulates the same group, and the host's
+   settled state carries the group; nothing on the opponent's
+   screen distinguishes the real stone. */
+function kageGroup(color){ return kageGroups[color] || null; }
+function kageRealStone(color){
+  var g = kageGroups[color];
+  return g ? stoneById(g.stoneId) : null;
 }
-function kageSmokeAt(shot, stone){
-  [-1, 1].forEach(function(side){
-    var pos = kageClonePos(shot, stone, side);
-    kageFx.push({x:pos.x, y:pos.y, r:stone.r || R,
-                 t0:performance.now()});
-  });
-  if (kageFx.length > 12) kageFx.splice(0, kageFx.length - 12);
+function kageCloneSpot(real, clone){
+  return {x:real.x + clone.dx, y:real.y + clone.dy};
+}
+function kageAliveCloneCount(color){
+  var g = kageGroups[color];
+  if (!g) return 0;
+  return g.clones.filter(function(c){ return c.alive; }).length;
+}
+function kageSmokeAt(x, y, r){
+  kageFx.push({x:x, y:y, r:r || R, t0:performance.now()});
+  if (kageFx.length > 14) kageFx.splice(0, kageFx.length - 14);
 }
 function kagePoofSound(){ // a soft ninja poof of smoke
   if (!soundOn) return;
@@ -28398,103 +28748,361 @@ function kagePoofSound(){ // a soft ninja poof of smoke
   o.connect(g2); g2.connect(masterGain);
   o.start(ac.currentTime); o.stop(ac.currentTime + 0.22);
 }
-function startKageClones(stone, ux, uy){
-  var len = Math.hypot(ux, uy) || 1;
-  ux /= len; uy /= len;
-  kageShots = kageShots.filter(function(sh){
-    return sh.stoneId !== stone.id;
+/* the three spots: where the stone stands and two more a
+   triangle's corners away, clear of the edge and of every
+   other stone when the board allows it */
+function kagePickSpots(stone){
+  var r = stone.r || R;
+  var dist = r * 2 + 34;
+  var best = null, bestScore = -1e9;
+  for (var tries = 0; tries < 90; tries++){
+    var a = Math.random() * Math.PI * 2;
+    var spread = (100 + Math.random() * 45) * Math.PI / 180 *
+                 (Math.random() < 0.5 ? 1 : -1);
+    var spots = [{x:stone.x, y:stone.y},
+      {x:stone.x + Math.cos(a) * dist,
+       y:stone.y + Math.sin(a) * dist},
+      {x:stone.x + Math.cos(a + spread) * dist,
+       y:stone.y + Math.sin(a + spread) * dist}];
+    var score = 0, ok = true;
+    for (var i = 0; i < 3; i++){
+      if (!fieldContains(spots[i].x, spots[i].y, r * 0.55)){
+        ok = false; score -= 500;
+      }
+      score += Math.min(160, fieldEdgeDist(spots[i].x, spots[i].y));
+      for (var j = i + 1; j < 3; j++){
+        var pd = Math.hypot(spots[i].x - spots[j].x,
+                            spots[i].y - spots[j].y);
+        if (pd < r * 2 + 14) ok = false;
+        score += Math.min(120, pd);
+      }
+      stones.forEach(function(o){
+        if (o === stone || !o.alive) return;
+        var od = Math.hypot(spots[i].x - o.x, spots[i].y - o.y);
+        if (od < r + (o.r || R) + 10) ok = false;
+        score += Math.min(90, od) * 0.4;
+      });
+    }
+    if (ok) return spots;
+    if (score > bestScore){ bestScore = score; best = spots; }
+  }
+  /* crowded board: clamp the best triangle inside the field */
+  return best.map(function(p){
+    return clampToField(p.x, p.y, r * 0.55);
   });
-  var shot = {stoneId:stone.id, color:stone.color, ux:ux, uy:uy,
-              t0:performance.now(), poofed:false};
-  kageShots.push(shot);
-  kageSmokeAt(shot, stone);
+}
+function activateKagebunshin(color, stone, send, provided){
+  if (phase !== "aim" || renseiState) return false;
+  if (simulMode && simul){
+    if (simul.state !== "aim" || simul.ready[color]) return false;
+  } else if (turn !== color) return false;
+  if (kakiSealed[color]) return false; // sealed: no splitting
+  if (skillUsesLeft(color, "kagebunshin") <= 0) return false;
+  if (!stone || !stone.alive || stone.color !== color ||
+      stone.kaki || stone.asleep || isChipiDancer(stone))
+    return false;
+  if (kageAliveCloneCount(color) > 0) return false; // already split
+  var spots, realIdx;
+  if (provided && Array.isArray(provided.spots) &&
+      provided.spots.length === 3 &&
+      provided.spots.every(function(p){
+        return p && isFinite(p.x) && isFinite(p.y);
+      }) &&
+      provided.real >= 0 && provided.real <= 2){
+    spots = provided.spots.map(function(p){
+      return {x:p.x, y:p.y};
+    });
+    realIdx = provided.real | 0;
+  } else {
+    spots = kagePickSpots(stone);
+    realIdx = Math.floor(Math.random() * 3);
+  }
+  skillUses[color].kagebunshin++;
+  skillSelect = null;
+  var clones = [];
+  spots.forEach(function(p, i){
+    if (i === realIdx) return;
+    clones.push({dx:p.x - spots[realIdx].x,
+                 dy:p.y - spots[realIdx].y, alive:true});
+  });
+  stone.x = spots[realIdx].x;
+  stone.y = spots[realIdx].y;
+  stone.vx = 0; stone.vy = 0;
+  kageGroups[color] = {stoneId:stone.id, clones:clones,
+                       t0:performance.now()};
+  /* smoke over all three spots at once: the shuffle is hidden */
+  spots.forEach(function(p){ kageSmokeAt(p.x, p.y, stone.r || R); });
   kageFx.push({x:stone.x, y:stone.y, t0:performance.now(),
                text:"影分身の術！"});
-  if (kageFx.length > 12) kageFx.splice(0, kageFx.length - 12);
+  if (kageFx.length > 14) kageFx.splice(0, kageFx.length - 14);
   kagePoofSound();
-  if (mode === "local" || stone.color === myColor){
+  if (mode === "local" || color === myColor){
     try{ if (navigator.vibrate) navigator.vibrate(30); }catch(e){}
   }
+  if (send && isOnline() && conn && conn.open)
+    conn.send({type:"kagebunshin", round:roundNum,
+               shots:shotsTaken[color], stoneId:stone.id,
+               spots:spots, real:realIdx});
+  updateStatus();
+  return true;
 }
-/* the movement has settled: every clone vanishes in smoke */
-function endKageClones(smoke){
-  if (!kageShots.length) return;
-  if (smoke){
-    var any = false;
-    kageShots.forEach(function(shot){
-      if (shot.poofed) return;
-      var s = stoneById(shot.stoneId);
-      if (s){ kageSmokeAt(shot, s); any = true; }
-    });
-    if (any) kagePoofSound();
+function poofKageClone(color, idx){
+  var g = kageGroups[color];
+  if (!g || !g.clones[idx] || !g.clones[idx].alive) return false;
+  var real = stoneById(g.stoneId);
+  g.clones[idx].alive = false;
+  if (real){
+    var pos = kageCloneSpot(real, g.clones[idx]);
+    kageSmokeAt(pos.x, pos.y, real.r || R);
+    kageFx.push({x:pos.x, y:pos.y, t0:performance.now(),
+                 text:"分身だった！"});
+    if (kageFx.length > 14) kageFx.splice(0, kageFx.length - 14);
   }
-  kageShots = [];
+  kagePoofSound();
+  if (!kageAliveCloneCount(color)) kageGroups[color] = null;
+  updateStatus();
+  return true;
 }
-function drawKageClones(t){
-  if (!kageShots.length || phase === "over") return;
-  kageShots.forEach(function(shot){
-    var s = stoneById(shot.stoneId);
-    if (!s || tobariHidden(s)) return; // never leak a veiled stone
-    if (!s.alive && !s.falling){
-      /* the real stone is gone (exploded, vanished): the dummies
-         poof on the spot instead of hovering over empty board */
-      if (!shot.poofed){ shot.poofed = true; kageSmokeAt(shot, s); }
+/* the whole group goes: the real stone was lost, Mahoraga
+   blew the side away, or the round reset */
+function clearKageGroup(color, smoke){
+  var g = kageGroups[color];
+  if (!g) return;
+  if (smoke){
+    var real = stoneById(g.stoneId);
+    if (real) g.clones.forEach(function(c){
+      if (!c.alive) return;
+      var pos = kageCloneSpot(real, c);
+      kageSmokeAt(pos.x, pos.y, real.r || R);
+    });
+    if (g.clones.some(function(c){ return c.alive; }))
+      kagePoofSound();
+  }
+  kageGroups[color] = null;
+}
+/* an enemy skill's blast / shockwave / circle catches a clone */
+function kageCloneAreaHit(x, y, radius, byColor){
+  var hit = 0;
+  ["black", "white"].forEach(function(color){
+    if (color === byColor) return;
+    var g = kageGroups[color];
+    var real = g && stoneById(g.stoneId);
+    if (!g || !real || !real.alive) return;
+    g.clones.forEach(function(c, i){
+      if (!c.alive) return;
+      var pos = kageCloneSpot(real, c);
+      if (Math.hypot(pos.x - x, pos.y - y) <=
+          radius + (real.r || R) * 0.8)
+        if (poofKageClone(color, i)) hit++;
+    });
+  });
+  return hit;
+}
+/* an enemy beam / line catches a clone standing on it */
+function kageCloneLineHit(x, y, ux, uy, len, halfW, byColor){
+  var hit = 0;
+  ["black", "white"].forEach(function(color){
+    if (color === byColor) return;
+    var g = kageGroups[color];
+    var real = g && stoneById(g.stoneId);
+    if (!g || !real || !real.alive) return;
+    g.clones.forEach(function(c, i){
+      if (!c.alive) return;
+      var pos = kageCloneSpot(real, c);
+      var rx = pos.x - x, ry = pos.y - y;
+      var along = rx * ux + ry * uy;
+      if (along < 0 || along > len) return;
+      var perp = Math.abs(rx * -uy + ry * ux);
+      if (perp <= halfW + (real.r || R) * 0.8)
+        if (poofKageClone(color, i)) hit++;
+    });
+  });
+  return hit;
+}
+/* per-frame: clones fall with their spot, vanish with the real
+   stone, and poof when an enemy stone runs into them. Enemy
+   motion is read from frame-to-frame displacement, so scripted
+   flights (the slash, the run, the car, the hammer) count as
+   hits too, while the group sweeping past a standing enemy —
+   the clone doing the moving — does not. */
+function updateKageClones(dt){
+  var anyGroup = kageGroups.black || kageGroups.white;
+  stones.forEach(function(s){
+    if (s._kx === undefined){ s._kx = s.x; s._ky = s.y; }
+    var disp = Math.hypot(s.x - s._kx, s.y - s._ky);
+    if (disp > 300){
+      /* a teleport (swap, sync correction): no approach speed */
+      s._kvx = s.vx || 0; s._kvy = s.vy || 0;
+    } else if (dt > 0){
+      s._kvx = (s.x - s._kx) / dt;
+      s._kvy = (s.y - s._ky) / dt;
+    }
+    s._kx = s.x; s._ky = s.y;
+  });
+  if (!anyGroup) return;
+  ["black", "white"].forEach(function(color){
+    var g = kageGroups[color];
+    if (!g) return;
+    var real = stoneById(g.stoneId);
+    if (!real || !real.alive){
+      clearKageGroup(color, true);
       return;
     }
-    var fadeIn = Math.min(1, (t - shot.t0) / 200);
-    var scale = 1, alpha = 0.55 * fadeIn;
-    if (s.falling){ scale = 1 - s.fallT * 0.6; alpha *= 1 - s.fallT; }
-    var r = (s.r || R) * scale;
-    [-1, 1].forEach(function(side){
-      var pos = kageClonePos(shot, s, side);
-      /* smoke wisps curling around the dummy */
-      ctx.save();
-      ctx.globalAlpha = Math.max(0, alpha * 0.55);
-      for (var i = 0; i < 5; i++){
-        var a = t / 620 + i * 1.257 + side;
-        var pr = r * (0.94 + 0.13 * Math.sin(t / 380 + i * 2.1));
-        ctx.beginPath();
-        ctx.arc(pos.x + Math.cos(a) * pr,
-                pos.y + Math.sin(a) * pr * 0.82,
-                11 + 4 * Math.sin(t / 300 + i * 1.7), 0, 6.29);
-        ctx.fillStyle = "rgba(232,237,243,.85)";
-        ctx.fill();
+    g.clones.forEach(function(c, i){
+      if (!c.alive) return;
+      var pos = kageCloneSpot(real, c);
+      if (fieldOutside(pos.x, pos.y)){
+        poofKageClone(color, i); // its spot left the board
+        return;
       }
-      ctx.restore();
-      /* the dummy itself: the very same stone, translucent —
-         car, promoted piece, tile, monster and all */
-      var fake = {};
-      for (var k in s) fake[k] = s[k];
-      fake.x = pos.x; fake.y = pos.y;
-      ctx.save();
-      ctx.globalAlpha = Math.max(0, alpha);
-      ctx.beginPath();
-      ctx.ellipse(pos.x + viewSign() * 7, pos.y + viewSign() * 11,
-                  r * 0.96, r * 0.88, 0, 0, 6.29);
-      ctx.fillStyle = "rgba(60,38,10,.20)";
-      ctx.fill();
-      if (s.carStyle) drawCar(fake, r);
-      else if (s.promoted && !s.kaki && s.fusion == null && !s.chess)
-        drawShogiPiece(fake, r, pos.y);
-      else {
-        ctx.save();
-        if (viewFlipped()){
-          ctx.translate(pos.x, pos.y); ctx.rotate(Math.PI);
-          ctx.translate(-pos.x, -pos.y);
+      var minD = (real.r || R);
+      for (var oi = 0; oi < stones.length; oi++){
+        var o = stones[oi];
+        if (!o.alive || o.falling || o.color === color) continue;
+        if (o.airT > 0) continue; // flying over the board
+        var dx = pos.x - o.x, dy = pos.y - o.y;
+        var d = Math.hypot(dx, dy);
+        if (d >= minD + (o.r || R) - 4 || d === 0) continue;
+        var approach = ((o._kvx || 0) - (real._kvx || 0)) * dx / d +
+                       ((o._kvy || 0) - (real._kvy || 0)) * dy / d;
+        if (approach > 55){
+          poofKageClone(color, i);
+          break;
         }
-        if (s.kaki) drawKakiCoating(fake, r, pos.y);
-        else {
-          drawStoneBody(ctx, pos.x, pos.y, r, profiles[s.color],
-            s.color === "white" && colorsClose(), s.angle || 0);
-          if (s.fusion != null && s.chess !== "queen")
-            drawFusionMonster(fake, r, pos.x, pos.y, t);
-          if (s.chess) drawChessPiece(fake, r, pos.x, pos.y);
-          if (s.tile) drawMahjongTile(fake, r, pos.x, pos.y);
-        }
-        ctx.restore();
       }
-      ctx.restore();
     });
+  });
+}
+/* the live clone nearest a tap point, if it is grabbable */
+function kageCloneAt(p, color){
+  var g = kageGroups[color];
+  var real = g && stoneById(g.stoneId);
+  if (!g || !real || !real.alive) return null;
+  var best = null;
+  g.clones.forEach(function(c, i){
+    if (!c.alive) return;
+    var pos = kageCloneSpot(real, c);
+    var d = Math.hypot(pos.x - p.x, pos.y - p.y);
+    if (d <= grabRadius(real) && (!best || d < best.dist))
+      best = {color:color, idx:i, dist:d, x:pos.x, y:pos.y,
+              real:real};
+  });
+  return best;
+}
+/* a targeted enemy skill spent on a clone: the decoy worked —
+   the clone poofs, the skill is spent, the turn continues */
+function kageSkillHit(color, skillId, cloneColor, idx, first){
+  if (skillId === "yayakoma" || skillId === "boogie" ||
+      (skillId === "boogiekai" && first))
+    skillUses[color][skillId]++;
+  poofKageClone(cloneColor, idx);
+  if (isOnline() && conn && conn.open)
+    conn.send({type:"kageSkillHit", round:roundNum,
+               shots:shotsTaken[color], skill:skillId,
+               owner:cloneColor, index:idx, first:!!first});
+  updateStatus();
+}
+/* identical stand-ins for the live clones, drawn through
+   drawStone itself and left in `stones` while the mark layers
+   (hearts, sleep, slow, skill marks) draw, so a clone wears
+   every mark the real stone wears */
+function kageFakeStones(){
+  var fakes = [];
+  if (phase === "over") return fakes;
+  ["black", "white"].forEach(function(color){
+    var g = kageGroups[color];
+    var real = g && stoneById(g.stoneId);
+    if (!g || !real || !real.alive || tobariHidden(real)) return;
+    g.clones.forEach(function(c){
+      if (!c.alive) return;
+      var fake = {};
+      for (var k in real) fake[k] = real[k];
+      var pos = kageCloneSpot(real, c);
+      fake.x = pos.x; fake.y = pos.y;
+      fake._kageFake = true;
+      fakes.push(fake);
+    });
+  });
+  return fakes;
+}
+/* clone offsets when `stone` is a group's real stone: aim
+   guides are drawn from every spot, so the guide never
+   singles out the real one */
+function kageAimOffsets(stone){
+  if (!stone) return [];
+  var g = kageGroups[stone.color];
+  if (!g || g.stoneId !== stone.id) return [];
+  return g.clones.filter(function(c){ return c.alive; });
+}
+/* the owner's 本 mark: only on the owner's own screen —
+   never local (shared screen), never for spectators */
+function kageViewerIsOwner(color){
+  if (mode === "cpu") return controllerOf(color) === "black";
+  if (isOnline()) return controllerOf(color) === myColor;
+  return false;
+}
+function drawKageOwnerMarks(t){
+  ["black", "white"].forEach(function(color){
+    if (!kageAliveCloneCount(color)) return;
+    if (!kageViewerIsOwner(color)) return;
+    var real = kageRealStone(color);
+    if (!real || !real.alive || tobariHidden(real)) return;
+    ctx.save();
+    ctx.translate(real.x + (real.r || R) * 0.82,
+                  real.y - viewSign() * (real.r || R) * 0.92);
+    if (viewFlipped()) ctx.rotate(Math.PI);
+    ctx.beginPath(); ctx.arc(0, 0, 17, 0, 6.29);
+    ctx.fillStyle = "rgba(255,211,77,.95)"; ctx.fill();
+    ctx.strokeStyle = "#8a5a1e"; ctx.lineWidth = 2.6; ctx.stroke();
+    ctx.font = "900 19px 'M PLUS Rounded 1c',sans-serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillStyle = "#5c3d0e";
+    ctx.fillText("本", 0, 1);
+    ctx.restore();
+  });
+}
+function kageStateMsg(){
+  function one(color){
+    var g = kageGroups[color];
+    if (!g) return null;
+    return {stoneId:g.stoneId,
+            clones:g.clones.map(function(c){
+              return {dx:c.dx, dy:c.dy, alive:!!c.alive};
+            })};
+  }
+  return {black:one("black"), white:one("white")};
+}
+function applyKageState(raw){
+  ["black", "white"].forEach(function(color){
+    var m = raw && raw[color];
+    var real = m && stoneById(m.stoneId);
+    if (!m || !real || real.color !== color ||
+        !Array.isArray(m.clones) || !m.clones.length){
+      if (kageGroups[color]) clearKageGroup(color, true);
+      return;
+    }
+    var clones = m.clones.slice(0, 2).map(function(c){
+      return {dx:(c && isFinite(c.dx))
+                ? Math.max(-1000, Math.min(1000, c.dx)) : 0,
+              dy:(c && isFinite(c.dy))
+                ? Math.max(-1000, Math.min(1000, c.dy)) : 0,
+              alive:!!(c && c.alive)};
+    });
+    /* a clone the host says is gone poofs here too */
+    var old = kageGroups[color];
+    var oldReal = old && stoneById(old.stoneId);
+    if (old && oldReal && old.stoneId === m.stoneId)
+      clones.forEach(function(c, i){
+        if (!c.alive && old.clones[i] && old.clones[i].alive){
+          var pos = kageCloneSpot(oldReal, old.clones[i]);
+          kageSmokeAt(pos.x, pos.y, oldReal.r || R);
+        }
+      });
+    kageGroups[color] =
+      clones.some(function(c){ return c.alive; })
+        ? {stoneId:m.stoneId, clones:clones,
+           t0:old ? old.t0 : performance.now()}
+        : null;
   });
 }
 function drawKageFx(t){
@@ -28532,31 +29140,10 @@ function drawKageFx(t){
       ctx.fillStyle = "rgba(232,237,243," +
         ((1 - q) * 0.75) + ")";
       ctx.fill();
-      ctx.strokeStyle = "rgba(100,116,139," +
-        ((1 - q) * 0.4) + ")";
-      ctx.lineWidth = 2.2;
-      ctx.stroke();
     }
     ctx.restore();
   });
 }
-
-/* ---- 風 ----
-   Epic, once per round, on your own turn: drag to choose a
-   direction and the wind blows that way for three turns — the
-   activation turn counts as the first — then stops. It does not
-   spend the turn; the normal flick follows. Every moving stone
-   drifts with the gust, ally and enemy alike; a stopped stone
-   is never pushed (the push fades as a stone slows, so even a
-   ツルツル stone still settles). The direction and the turns
-   left ride on the board as gust lines and a pill, and the aim
-   guide bends along the predicted drift. A sealed side cannot
-   call it. Online the direction travels with the action and the
-   host's settled state confirms the turns left, so CPU, online,
-   spectators and 同時発射 (three launches) all feel the same
-   wind. Calling a new wind replaces the old one. */
-var WIND_ACCEL = 170;  // px/s^2 at full push — a gentle drift
-var WIND_TURNS = 3;
 function windAccelFor(speed){
   if (!windState || speed <= 90) return 0;
   return WIND_ACCEL * Math.min(1, (speed - 90) / 210);
@@ -28644,6 +29231,633 @@ function tickWind(){
     if (windFx.length > 4) windFx.shift();
   }
 }
+/* ================= 誅伏賜死 =================
+   A pocket criminal trial: activating it opens court, the
+   gavel falls, and the opponent is sentenced to one random
+   rule for their next turn. Obey it and nothing happens;
+   break it and one random penalty lands — skill seal, light
+   stones, a frozen turn, or a stone blasted off the board.
+   Activation does not end the turn. One sentence per side at
+   a time; the rule and the penalty are shown to both. */
+var CHUBUKU_RULES = {
+  nohit:{text:"相手のコマに当ててはいけない"},
+  musthit:{text:"指定したコマに当てなければならない"},
+  nofall:{text:"自分のコマを落としてはいけない"},
+  soft:{text:"強く弾いてはいけない"},
+  center:{text:"中央の円の中で止まらなければならない"},
+  noskill:{text:"スキルを使ってはいけない"}
+};
+var CHUBUKU_RULE_IDS = ["nohit", "musthit", "nofall", "soft",
+                        "center", "noskill"];
+var CHUBUKU_PENALTIES = {
+  seal:{text:"スキル封印1ターン"},
+  light:{text:"コマが軽くなった（2ターン）"},
+  freeze:{text:"凍結！次の番は動けない"},
+  blast:{text:"コマが1つ場外へ飛んだ"}
+};
+var CHUBUKU_SOFT_MAX = 600;   // flick speed limit for 強く弾くな
+var CHUBUKU_CENTER_R = 320;   // the centre circle to stop in
+var chubukuRules = {black:null, white:null}; // keyed by activator
+var chubukuSeal = {black:0, white:0};
+var chubukuSealActive = {black:false, white:false};
+var chubukuFreeze = {black:false, white:false};
+var chubukuLight = {black:0, white:0};
+var chubukuFx = null;         // courtroom / verdict演出
+var chubukuPenaltyAt = {seal:{black:-1, white:-1},
+                        freeze:{black:-1, white:-1},
+                        light:{black:-1, white:-1}};
+function chubukuRuleAgainst(color){
+  var r = chubukuRules[other(color)];
+  return (r && r.stage === "active") ? r : null;
+}
+function chubukuUsesTotal(color){
+  var n = 0;
+  for (var id in skillUses[color]) n += skillUses[color][id] || 0;
+  return n;
+}
+function chubukuSnapshot(rule){
+  var target = other(rule.activator);
+  rule.contact = false;
+  rule.designatedHit = false;
+  rule.acted = false;
+  rule.shotSpeed = 0;
+  rule.shotStoneId = null;
+  rule.usesSnap = chubukuUsesTotal(target);
+  rule.shotsSnap = shotsTaken[target];
+  rule.aliveIds = {};
+  stones.forEach(function(s){
+    if (s.alive && s.color === target) rule.aliveIds[s.id] = true;
+  });
+}
+/* the sentence takes effect as the target's turn begins */
+function chubukuBeginRuleTurn(){
+  ["black", "white"].forEach(function(activator){
+    var rule = chubukuRules[activator];
+    if (!rule || rule.stage !== "pending") return;
+    if (simulMode || turn !== other(activator)) return;
+    if (rule.rule === "musthit"){
+      var designated = stoneById(rule.targetStoneId);
+      if (!designated || !designated.alive){
+        var alive = stones.filter(function(s){
+          return s.alive && s.color === activator && !s.kaki;
+        });
+        if (!alive.length){ chubukuRules[activator] = null; return; }
+        rule.targetStoneId =
+          alive[Math.floor(Math.random() * alive.length)].id;
+      }
+    }
+    rule.stage = "active";
+    chubukuSnapshot(rule);
+    chubukuFx = {kind:"apply", color:activator, rule:rule.rule,
+                 targetStoneId:rule.targetStoneId,
+                 t0:performance.now()};
+    gavelSound(1);
+  });
+}
+function activateChubukushishi(color, send, provided){
+  if (phase !== "aim" || renseiState) return false;
+  if (simulMode && simul){
+    if (simul.state !== "aim" || simul.ready[color]) return false;
+  } else if (turn !== color) return false;
+  if (kakiSealed[color]) return false;
+  if (chubukuSeal[color] > 0) return false;
+  if (skillUsesLeft(color, "chubukushishi") <= 0) return false;
+  if (chubukuRules[color]) return false; // one sentence at a time
+  var ruleId, targetStoneId = null;
+  if (provided && CHUBUKU_RULES[provided.rule]){
+    ruleId = provided.rule;
+    targetStoneId = provided.targetStoneId || null;
+  } else {
+    ruleId = CHUBUKU_RULE_IDS[
+      Math.floor(Math.random() * CHUBUKU_RULE_IDS.length)];
+    if (ruleId === "musthit"){
+      var alive = stones.filter(function(s){
+        return s.alive && s.color === color && !s.kaki;
+      });
+      if (alive.length)
+        targetStoneId =
+          alive[Math.floor(Math.random() * alive.length)].id;
+      else ruleId = "nohit";
+    }
+  }
+  skillUses[color].chubukushishi++;
+  var rule = {activator:color, rule:ruleId,
+              targetStoneId:targetStoneId,
+              stage:simulMode ? "active" : "pending"};
+  chubukuRules[color] = rule;
+  if (simulMode) chubukuSnapshot(rule);
+  skillSelect = null;
+  chubukuFx = {kind:"court", color:color, rule:ruleId,
+               targetStoneId:targetStoneId, t0:performance.now()};
+  gavelSound(3);
+  if (send && isOnline() && conn && conn.open)
+    conn.send({type:"chubukushishi", round:roundNum,
+               shots:shotsTaken[color], rule:ruleId,
+               targetStoneId:targetStoneId});
+  if (mode === "local" || color === myColor){
+    try{ if (navigator.vibrate) navigator.vibrate(30); }catch(e){}
+  }
+  updateStatus();
+  return true;
+}
+/* physical contact between the sentenced side and the
+   activator's stones, noted during the rule turn */
+function chubukuNoteContact(a, b, approach){
+  if (approach <= 40) return;
+  ["black", "white"].forEach(function(activator){
+    var rule = chubukuRules[activator];
+    if (!rule || rule.stage !== "active") return;
+    var target = other(activator);
+    var hit = null;
+    if (a.color === target && b.color === activator) hit = b;
+    else if (b.color === target && a.color === activator) hit = a;
+    if (!hit) return;
+    rule.contact = true;
+    if (hit.id === rule.targetStoneId) rule.designatedHit = true;
+  });
+}
+function chubukuNoteShot(stone, speed){
+  if (!stone) return;
+  var rule = chubukuRuleAgainst(stone.color);
+  if (!rule) return;
+  rule.acted = true;
+  rule.shotStoneId = stone.id;
+  if (typeof speed === "number" && speed > rule.shotSpeed)
+    rule.shotSpeed = speed;
+}
+function chubukuObeyed(rule){
+  var target = other(rule.activator);
+  switch (rule.rule){
+    case "nohit": return !rule.contact;
+    case "musthit": return !!rule.designatedHit;
+    case "nofall":
+      for (var id in rule.aliveIds){
+        var s = stoneById(id);
+        if (!s || !s.alive) return false;
+      }
+      return true;
+    case "soft": return rule.shotSpeed <= CHUBUKU_SOFT_MAX;
+    case "center": {
+      var shot = rule.shotStoneId && stoneById(rule.shotStoneId);
+      return !!(shot && shot.alive &&
+        Math.hypot(shot.x - BOARD_W / 2, shot.y - BOARD_H / 2) <=
+          CHUBUKU_CENTER_R);
+    }
+    case "noskill":
+      return chubukuUsesTotal(target) <= (rule.usesSnap || 0);
+  }
+  return true;
+}
+/* judge one sentence at the end of the target's turn (or the
+   launch). Returns true when a blast penalty launched a stone
+   and the caller must let it settle before finishing. The
+   judging terminal rolls the penalty and tells the others. */
+function chubukuJudge(activator){
+  var rule = chubukuRules[activator];
+  if (!rule || rule.stage !== "active") return false;
+  var target = other(activator);
+  var obeyed = chubukuObeyed(rule);
+  chubukuRules[activator] = null;
+  if (obeyed){
+    chubukuFx = {kind:"verdict", color:activator, rule:rule.rule,
+                 obeyed:true, t0:performance.now()};
+    gavelSound(1);
+    if (isOnline() && conn && conn.open)
+      conn.send({type:"chubukuVerdict", round:roundNum,
+                 activator:activator, rule:rule.rule,
+                 obeyed:true});
+    updateStatus();
+    return false;
+  }
+  var pool = ["seal", "light", "freeze", "blast"];
+  var penalty = pool[Math.floor(Math.random() * pool.length)];
+  var blast = null;
+  if (penalty === "blast"){
+    var cands = stones.filter(function(s){
+      return s.alive && s.color === target && !s.driving &&
+             !(s.airT > 0) && !isChipiDancer(s);
+    });
+    if (cands.length){
+      var victim = cands[Math.floor(Math.random() * cands.length)];
+      var n = fieldNormalAt(victim.x, victim.y);
+      blast = {stoneId:victim.id, vx:n.x * 1280, vy:n.y * 1280};
+    } else penalty = "seal";
+  }
+  chubukuApplyPenalty(target, penalty, blast);
+  chubukuFx = {kind:"verdict", color:activator, rule:rule.rule,
+               obeyed:false, penalty:penalty,
+               t0:performance.now()};
+  gavelSound(3);
+  if (isOnline() && conn && conn.open)
+    conn.send({type:"chubukuVerdict", round:roundNum,
+               activator:activator, rule:rule.rule,
+               obeyed:false, penalty:penalty, blast:blast});
+  if (mode === "local" || target === myColor){
+    try{ if (navigator.vibrate) navigator.vibrate([60, 40, 60]); }
+    catch(e){}
+  }
+  updateStatus();
+  return !!blast;
+}
+function chubukuApplyPenalty(target, penalty, blast){
+  if (simulMode && simul && chubukuPenaltyAt[penalty])
+    chubukuPenaltyAt[penalty][target] = simul.count;
+  if (penalty === "seal"){
+    chubukuSeal[target] = 1;
+    chubukuSealActive[target] = false;
+  } else if (penalty === "light"){
+    chubukuLight[target] = 2;
+    stones.forEach(function(s){
+      if (s.color === target) refreshStoneBody(s);
+    });
+  } else if (penalty === "freeze"){
+    chubukuFreeze[target] = true;
+  } else if (penalty === "blast" && blast){
+    var victim = stoneById(blast.stoneId);
+    if (victim && victim.alive){
+      victim.vx = blast.vx; victim.vy = blast.vy;
+      victim.batLaunch = null;
+    }
+  }
+}
+/* a guest/spectator receiving the host's verdict */
+function chubukuRemoteVerdict(msg){
+  var activator = msg.activator;
+  if (activator !== "black" && activator !== "white") return;
+  var target = other(activator);
+  chubukuRules[activator] = null;
+  if (!msg.obeyed && CHUBUKU_PENALTIES[msg.penalty])
+    chubukuApplyPenalty(target, msg.penalty, msg.blast || null);
+  chubukuFx = {kind:"verdict", color:activator, rule:msg.rule,
+               obeyed:!!msg.obeyed, penalty:msg.penalty || null,
+               t0:performance.now()};
+  gavelSound(msg.obeyed ? 1 : 3);
+  if (msg.blast){
+    /* the blasted stone flies here too; the host's settled
+       state corrects everything afterwards */
+    phase = "moving";
+    movingT = 0;
+  }
+  updateStatus();
+}
+/* end-of-turn bookkeeping for seal/light durations */
+function chubukuEndTurn(color){
+  if (chubukuSealActive[color]){
+    chubukuSealActive[color] = false;
+    chubukuSeal[color] = 0;
+  }
+  if (chubukuLight[color] > 0){
+    chubukuLight[color]--;
+    if (!chubukuLight[color])
+      stones.forEach(function(s){
+        if (s.color === color) refreshStoneBody(s);
+      });
+  }
+}
+function chubukuStateMsg(){
+  function pack(r){
+    return r ? {rule:r.rule, targetStoneId:r.targetStoneId,
+                stage:r.stage} : null;
+  }
+  return {black:pack(chubukuRules.black),
+          white:pack(chubukuRules.white),
+          seal:{black:chubukuSeal.black, white:chubukuSeal.white},
+          freeze:{black:!!chubukuFreeze.black,
+                  white:!!chubukuFreeze.white},
+          light:{black:chubukuLight.black,
+                 white:chubukuLight.white}};
+}
+function applyChubukuState(raw){
+  if (!raw || typeof raw !== "object") return;
+  ["black", "white"].forEach(function(c){
+    var r = raw[c];
+    if (r && CHUBUKU_RULES[r.rule]){
+      var cur = chubukuRules[c];
+      if (!cur || cur.rule !== r.rule ||
+          cur.targetStoneId !== (r.targetStoneId || null)){
+        chubukuRules[c] = {activator:c, rule:r.rule,
+                           targetStoneId:r.targetStoneId || null,
+                           stage:r.stage === "active"
+                             ? "active" : "pending"};
+        if (chubukuRules[c].stage === "active")
+          chubukuSnapshot(chubukuRules[c]);
+      } else cur.stage = r.stage === "active" ? "active" : "pending";
+    } else chubukuRules[c] = null;
+    if (raw.seal) chubukuSeal[c] = raw.seal[c] ? 1 : 0;
+    if (raw.freeze) chubukuFreeze[c] = !!raw.freeze[c];
+    if (raw.light){
+      var was = chubukuLight[c];
+      chubukuLight[c] = Math.max(0, Math.min(2, raw.light[c] | 0));
+      if (!!was !== !!chubukuLight[c])
+        stones.forEach(function(s){
+          if (s.color === c) refreshStoneBody(s);
+        });
+    }
+  });
+}
+function clearChubuku(){
+  chubukuRules = {black:null, white:null};
+  chubukuSeal = {black:0, white:0};
+  chubukuSealActive = {black:false, white:false};
+  chubukuFreeze = {black:false, white:false};
+  chubukuLight = {black:0, white:0};
+  chubukuFx = null;
+  chubukuPenaltyAt = {seal:{black:-1, white:-1},
+                      freeze:{black:-1, white:-1},
+                      light:{black:-1, white:-1}};
+}
+/* the gavel: short wooden knocks */
+function gavelSound(times){
+  try{
+    var ac = audio();
+    for (var i = 0; i < times; i++){
+      var t0 = ac.currentTime + i * 0.24;
+      var osc = ac.createOscillator(), g = ac.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(210, t0);
+      osc.frequency.exponentialRampToValueAtTime(90, t0 + 0.09);
+      g.gain.setValueAtTime(0.5, t0);
+      g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.13);
+      osc.connect(g); g.connect(ac.destination);
+      osc.start(t0); osc.stop(t0 + 0.15);
+      var src = ac.createBufferSource();
+      var buf = ac.createBuffer(1, ac.sampleRate * 0.05,
+                                ac.sampleRate);
+      var data = buf.getChannelData(0);
+      for (var j = 0; j < data.length; j++)
+        data[j] = (Math.random() * 2 - 1) *
+                  (1 - j / data.length);
+      src.buffer = buf;
+      var f = ac.createBiquadFilter();
+      f.type = "bandpass"; f.frequency.value = 1400; f.Q.value = 1.2;
+      var ng = ac.createGain();
+      ng.gain.setValueAtTime(0.35, t0);
+      ng.gain.exponentialRampToValueAtTime(0.001, t0 + 0.06);
+      src.connect(f); f.connect(ng); ng.connect(ac.destination);
+      src.start(t0);
+    }
+  }catch(e){}
+}
+function chubukuRuleText(rule){
+  return CHUBUKU_RULES[rule] ? CHUBUKU_RULES[rule].text : "";
+}
+/* courtroom演出, the standing rule pill, the designated
+   stone's marker and the verdict banner */
+function drawChubukuFx(t){
+  /* the designated stone of a musthit sentence */
+  ["black", "white"].forEach(function(activator){
+    var rule = chubukuRules[activator];
+    if (!rule || rule.rule !== "musthit" || !rule.targetStoneId)
+      return;
+    var s = stoneById(rule.targetStoneId);
+    if (!s || !s.alive) return;
+    var pulse = reducedMotion ? 0 : Math.sin(t / 180) * 5;
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, (s.r || R) + 20 + pulse, 0, 6.29);
+    ctx.strokeStyle = "#f59e0b";
+    ctx.lineWidth = 6;
+    ctx.setLineDash([16, 10]);
+    ctx.lineDashOffset = reducedMotion ? 0 : -t / 30;
+    ctx.stroke(); ctx.setLineDash([]);
+    ctx.save();
+    ctx.font = "900 34px 'Hiragino Maru Gothic ProN',sans-serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.lineWidth = 7; ctx.strokeStyle = "rgba(69,26,3,.85)";
+    var ly = s.y - (s.r || R) - 52;
+    ctx.strokeText("指定", s.x, ly);
+    ctx.fillStyle = "#fde68a";
+    ctx.fillText("指定", s.x, ly);
+    ctx.restore();
+  });
+  /* the centre circle while a center sentence stands */
+  var centerRule = chubukuRules.black || chubukuRules.white;
+  if (centerRule && centerRule.rule === "center" &&
+      centerRule.stage === "active"){
+    ctx.beginPath();
+    ctx.arc(BOARD_W / 2, BOARD_H / 2, CHUBUKU_CENTER_R, 0, 6.29);
+    ctx.strokeStyle = "rgba(245,158,11,.8)";
+    ctx.lineWidth = 5;
+    ctx.setLineDash([18, 12]);
+    ctx.stroke(); ctx.setLineDash([]);
+  }
+  if (!chubukuFx){
+    drawChubukuPill(t);
+    return;
+  }
+  var age = (performance.now() - chubukuFx.t0) / 1000;
+  var dur = chubukuFx.kind === "court" ? 2.0 : 1.7;
+  if (age > dur){
+    chubukuFx = null;
+    drawChubukuPill(t);
+    return;
+  }
+  var a = Math.min(1, age / 0.18) *
+          Math.min(1, Math.max(0, (dur - age) / 0.35));
+  var vs = viewSign();
+  ctx.save();
+  ctx.translate(BOARD_W / 2, BOARD_H / 2);
+  ctx.scale(1, vs);
+  ctx.globalAlpha = a;
+  if (chubukuFx.kind === "court"){
+    /* the courtroom: dark hall, pillars, the bench, the judge,
+       and the gavel coming down */
+    ctx.fillStyle = "rgba(12,8,20,.78)";
+    ctx.fillRect(-BOARD_W / 2, -BOARD_H / 2, BOARD_W, BOARD_H);
+    var g = ctx.createLinearGradient(0, -560, 0, 240);
+    g.addColorStop(0, "#3b2a1a"); g.addColorStop(1, "#1c1208");
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.roundRect(-520, -560, 1040, 800, 26);
+    ctx.fill();
+    ctx.strokeStyle = "#b45309"; ctx.lineWidth = 6; ctx.stroke();
+    /* pillars */
+    [-460, 460].forEach(function(px){
+      ctx.fillStyle = "#57402a";
+      ctx.fillRect(px - 34, -520, 68, 720);
+      ctx.fillStyle = "#6e5236";
+      ctx.fillRect(px - 46, -520, 92, 34);
+      ctx.fillRect(px - 46, 166, 92, 34);
+      ctx.fillStyle = "rgba(0,0,0,.25)";
+      ctx.fillRect(px + 8, -486, 12, 652);
+    });
+    /* scales emblem above the judge */
+    ctx.strokeStyle = "#fbbf24"; ctx.lineWidth = 7;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(0, -500); ctx.lineTo(0, -392);
+    ctx.moveTo(-150, -470); ctx.lineTo(150, -470);
+    ctx.stroke();
+    [-150, 150].forEach(function(px){
+      ctx.beginPath();
+      ctx.moveTo(px, -470); ctx.lineTo(px - 52, -398);
+      ctx.moveTo(px, -470); ctx.lineTo(px + 52, -398);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(px, -398, 52, 0.15 * Math.PI, 0.85 * Math.PI);
+      ctx.fillStyle = "#f59e0b"; ctx.fill();
+    });
+    ctx.beginPath(); ctx.arc(0, -512, 16, 0, 6.29);
+    ctx.fillStyle = "#fbbf24"; ctx.fill();
+    /* the judge: robe, white wig, stern face */
+    ctx.fillStyle = "#111827";
+    ctx.beginPath();
+    ctx.moveTo(-150, 40);
+    ctx.quadraticCurveTo(-150, -190, -70, -225);
+    ctx.lineTo(70, -225);
+    ctx.quadraticCurveTo(150, -190, 150, 40);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#f8fafc";
+    ctx.beginPath();
+    ctx.moveTo(-34, -218); ctx.lineTo(0, -120); ctx.lineTo(34, -218);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#f2c9a0";
+    ctx.beginPath(); ctx.arc(0, -285, 62, 0, 6.29); ctx.fill();
+    ctx.fillStyle = "#e5e7eb";
+    [-58, 58].forEach(function(px){
+      for (var i = 0; i < 4; i++){
+        ctx.beginPath();
+        ctx.arc(px, -320 + i * 42, 26 - i * 2, 0, 6.29);
+        ctx.fill();
+      }
+    });
+    ctx.beginPath(); ctx.arc(0, -338, 58, Math.PI, 0); ctx.fill();
+    ctx.strokeStyle = "#374151"; ctx.lineWidth = 8;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(-38, -296); ctx.lineTo(-12, -286);
+    ctx.moveTo(38, -296); ctx.lineTo(12, -286);
+    ctx.stroke();
+    ctx.fillStyle = "#111827";
+    ctx.beginPath(); ctx.arc(-24, -278, 6, 0, 6.29); ctx.fill();
+    ctx.beginPath(); ctx.arc(24, -278, 6, 0, 6.29); ctx.fill();
+    ctx.strokeStyle = "#7c4a2d"; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.moveTo(-22, -240); ctx.lineTo(22, -240);
+    ctx.stroke();
+    /* the bench */
+    var bg = ctx.createLinearGradient(0, 30, 0, 240);
+    bg.addColorStop(0, "#7c4a21"); bg.addColorStop(1, "#4a2a10");
+    ctx.fillStyle = bg;
+    ctx.beginPath(); ctx.roundRect(-390, 30, 780, 210, 14);
+    ctx.fill();
+    ctx.fillStyle = "#96602c";
+    ctx.fillRect(-410, 12, 820, 30);
+    ctx.strokeStyle = "rgba(0,0,0,.35)"; ctx.lineWidth = 4;
+    [-240, 0, 240].forEach(function(px){
+      ctx.beginPath();
+      ctx.roundRect(px - 92, 70, 184, 130, 10);
+      ctx.stroke();
+    });
+    /* the gavel, striking in time with the knocks */
+    var strike = Math.max(0, Math.sin(
+      Math.min(1, age / 0.72) * Math.PI * 3));
+    var ga = -0.9 + strike * 0.85;
+    ctx.save();
+    ctx.translate(300, 6);
+    ctx.fillStyle = "#5b3a1a";
+    ctx.beginPath(); ctx.ellipse(0, 16, 86, 20, 0, 0, 6.29);
+    ctx.fill();
+    ctx.fillStyle = "#7c4a21";
+    ctx.beginPath(); ctx.ellipse(0, 8, 86, 20, 0, 0, 6.29);
+    ctx.fill();
+    ctx.rotate(ga);
+    ctx.fillStyle = "#8a5a2b";
+    ctx.beginPath(); ctx.roundRect(-14, -215, 28, 205, 12);
+    ctx.fill();
+    ctx.fillStyle = "#6e4520";
+    ctx.beginPath(); ctx.roundRect(-78, -262, 156, 58, 16);
+    ctx.fill();
+    ctx.fillStyle = "#8a5a2b";
+    ctx.beginPath(); ctx.roundRect(-78, -262, 156, 20, 10);
+    ctx.fill();
+    ctx.fillStyle = "#fbbf24";
+    ctx.fillRect(-10, -262, 20, 58);
+    ctx.restore();
+    /* 開廷！ and the sentence */
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.font = "900 68px 'Hiragino Maru Gothic ProN',sans-serif";
+    ctx.lineWidth = 12; ctx.strokeStyle = "rgba(28,10,2,.9)";
+    ctx.strokeText("開廷！", 0, 292);
+    ctx.fillStyle = "#fde68a";
+    ctx.fillText("開廷！", 0, 292);
+  }
+  /* the sentence / verdict banner under the court */
+  var target = other(chubukuFx.color);
+  var lines = [];
+  if (chubukuFx.kind === "court" || chubukuFx.kind === "apply"){
+    lines.push("判決：" + whoLabel(target) + "は");
+    lines.push("「" + chubukuRuleText(chubukuFx.rule) + "」");
+    if (chubukuFx.kind === "court")
+      lines.push(simulMode ? "この発射に適用" : "次の1ターン適用");
+  } else if (chubukuFx.obeyed){
+    lines.push("判決を守った！");
+    lines.push("無罪 — 罰なし");
+  } else {
+    lines.push("有罪！判決を破った");
+    lines.push("罰：" +
+      (CHUBUKU_PENALTIES[chubukuFx.penalty]
+        ? CHUBUKU_PENALTIES[chubukuFx.penalty].text : ""));
+  }
+  var by = chubukuFx.kind === "court" ? 360 : 60;
+  ctx.fillStyle = "rgba(20,12,4,.92)";
+  ctx.beginPath();
+  ctx.roundRect(-500, by - 30, 1000, lines.length * 78 + 56, 22);
+  ctx.fill();
+  ctx.strokeStyle = chubukuFx.kind === "verdict" &&
+                    !chubukuFx.obeyed ? "#dc2626" : "#f59e0b";
+  ctx.lineWidth = 6; ctx.stroke();
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  lines.forEach(function(line, i){
+    ctx.font = (i === 1 ? "900 58px" : "900 46px") +
+      " 'Hiragino Maru Gothic ProN',sans-serif";
+    ctx.fillStyle = i === 1 ? "#fde68a" : "#fff7ed";
+    ctx.fillText(line, 0, by + 28 + i * 78);
+  });
+  ctx.restore();
+  drawChubukuPill(t);
+}
+/* the standing sentence, small, at the top of the board */
+function drawChubukuPill(t){
+  var rule = chubukuRules.black || chubukuRules.white;
+  var penaltyLines = [];
+  ["black", "white"].forEach(function(c){
+    if (chubukuSeal[c] > 0)
+      penaltyLines.push(whoLabel(c) + "：スキル封印中");
+    if (chubukuFreeze[c])
+      penaltyLines.push(whoLabel(c) + "：凍結中");
+    if (chubukuLight[c] > 0)
+      penaltyLines.push(whoLabel(c) + "：軽いコマ（あと" +
+                        chubukuLight[c] + "ターン）");
+  });
+  if (!rule && !penaltyLines.length) return;
+  var lines = [];
+  if (rule)
+    lines.push("誅伏賜死：" + whoLabel(other(rule.activator)) +
+      "は「" + chubukuRuleText(rule.rule) + "」" +
+      (rule.stage === "pending" ? "（次の番）" : ""));
+  lines = lines.concat(penaltyLines);
+  ctx.save();
+  ctx.translate(BOARD_W / 2, 0);
+  ctx.scale(1, viewSign());
+  ctx.font = "800 37px 'Hiragino Maru Gothic ProN',sans-serif";
+  var w = 0;
+  lines.forEach(function(line){
+    w = Math.max(w, ctx.measureText(line).width);
+  });
+  w = Math.min(BOARD_W - 40, w + 64);
+  var top = viewSign() > 0 ? 26 : -(26 + lines.length * 52 + 26);
+  ctx.fillStyle = "rgba(28,16,4,.88)";
+  ctx.beginPath();
+  ctx.roundRect(-w / 2, top, w, lines.length * 52 + 26, 18);
+  ctx.fill();
+  ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 4; ctx.stroke();
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillStyle = "#fde68a";
+  lines.forEach(function(line, i){
+    ctx.fillText(line, 0, top + 39 + i * 52, w - 36);
+  });
+  ctx.restore();
+}
+
 /* ================= 反転 =================
    Once per match: the board spins half a turn and the two
    operators trade colours for the rest of the round — stones,
@@ -29209,6 +30423,7 @@ function activateChobuku(color, send, provided){
 }
 function mahoragaBlowAway(sm){
   var color = sm.color, vessel = stoneById(sm.stoneId);
+  clearKageGroup(color, true); // the clones are blown away too
   stones.forEach(function(s){
     if (s.color !== color || !s.alive || s.senpaiTemp) return;
     severChainsFor(s); clearChainShotFor(s.id);
@@ -29383,21 +30598,62 @@ function applyMahoragaState(raw){
                            raw.slain === "white"))
     ? raw.slain : null;
 }
-function drawMahoragaFigure(s, r, x, y, t){
+/* The giant itself, drawn in full: white muscular body with
+   shaded pecs and abs, wing-like blades sweeping out from the
+   head, the ridged forehead, shadowed sockets, the teeth-bared
+   grin, the ringed necklace, the forearm blade, and the dharma
+   wheel overhead turning one clunk per adaptation stage.
+   `ghost` ({alpha, scale}) draws the half-formed manifestation
+   during the chant, without the badge or pips. */
+function drawMahoragaFigure(s, r, x, y, t, ghost){
   var ad = mahoragaAdaptOf(s.color);
   var grow = 1;
   if (mahoragaSummon && mahoragaSummon.blown &&
       mahoragaSummon.stoneId === s.id && !reducedMotion){
     var gAge = (performance.now() - mahoragaSummon.t0) / 1000 - 0.95;
-    grow = 0.3 + 0.7 * Math.min(1, Math.max(0, gAge / 0.55));
+    var gp = Math.min(1, Math.max(0, gAge / 0.55));
+    /* ease-out-back: the giant slams into being, overshooting
+       a touch before settling onto the stone */
+    var c1 = 1.70158, c3 = c1 + 1;
+    grow = 0.25 + 0.75 * (1 + c3 * Math.pow(gp - 1, 3) +
+                          c1 * Math.pow(gp - 1, 2));
   }
+  if (ghost) grow *= ghost.scale;
   ctx.save();
+  if (ghost) ctx.globalAlpha *= ghost.alpha;
   ctx.translate(x, y);
   ctx.scale(grow, grow);
-  var ink = "#2b2118", skin = "#e8e2d4", skinD = "#cfc4ab";
+  var u = r;
+  var ink = "#33291d";
+  var line = "rgba(84,68,48,.8)";
+  var shade = "rgba(146,124,92,.42)";
+  var shadeD = "rgba(110,90,64,.55)";
+  function skin(x0, y0, x1, y1){
+    var g = ctx.createLinearGradient(x0 * u, y0 * u, x1 * u, y1 * u);
+    g.addColorStop(0, "#f7f2e4");
+    g.addColorStop(0.55, "#e9e0ca");
+    g.addColorStop(1, "#cdbd9c");
+    return g;
+  }
+  function strokePath(w, col){
+    ctx.strokeStyle = col || ink;
+    ctx.lineWidth = w * u;
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    ctx.stroke();
+  }
+  /* a dark aura so the white giant stands off the pale board */
+  var aura = ctx.createRadialGradient(0, -0.35 * u, u * 0.2,
+                                      0, -0.35 * u, u * 1.65);
+  aura.addColorStop(0, "rgba(34,24,48,.30)");
+  aura.addColorStop(1, "rgba(34,24,48,0)");
+  ctx.beginPath();
+  ctx.ellipse(0, -0.35 * u, u * 1.65, u * 1.5, 0, 0, 6.29);
+  ctx.fillStyle = aura; ctx.fill();
+
   /* 法陣: the dharma wheel overhead — one clunk (45°) per
      adaptation stage, animated as it turns */
-  var wheelR = r * 0.66, wheelY = -r * 1.72;
+  var wheelR = u * 0.58, wheelY = -u * 1.95;
   var spinAge = (t - (ad.wheelT0 || 0)) / 1000;
   var spinProg = reducedMotion ? 1
     : Math.min(1, Math.max(0, spinAge / 0.45));
@@ -29408,126 +30664,562 @@ function drawMahoragaFigure(s, r, x, y, t){
   ctx.save();
   ctx.translate(0, wheelY);
   ctx.rotate(wheelAng);
-  ctx.strokeStyle = "#a87f14"; ctx.lineWidth = r * 0.09;
+  ctx.strokeStyle = "#a87f14"; ctx.lineWidth = u * 0.085;
   ctx.beginPath(); ctx.arc(0, 0, wheelR, 0, 6.29); ctx.stroke();
-  ctx.strokeStyle = "#c9a227"; ctx.lineWidth = r * 0.055;
+  ctx.strokeStyle = "#c9a227"; ctx.lineWidth = u * 0.04;
+  ctx.beginPath(); ctx.arc(0, 0, wheelR * 0.72, 0, 6.29); ctx.stroke();
   for (var i = 0; i < 8; i++){
     var a = i * Math.PI / 4;
+    ctx.strokeStyle = "#c9a227"; ctx.lineWidth = u * 0.055;
     ctx.beginPath();
     ctx.moveTo(0, 0);
     ctx.lineTo(Math.cos(a) * wheelR, Math.sin(a) * wheelR);
     ctx.stroke();
     ctx.beginPath();
     ctx.arc(Math.cos(a) * wheelR, Math.sin(a) * wheelR,
-            r * 0.11, 0, 6.29);
+            u * 0.105, 0, 6.29);
     ctx.fillStyle = "#e8c766"; ctx.fill();
     ctx.strokeStyle = "#a87f14"; ctx.lineWidth = 2; ctx.stroke();
-    ctx.strokeStyle = "#c9a227"; ctx.lineWidth = r * 0.055;
+    ctx.beginPath();
+    ctx.arc(Math.cos(a) * wheelR - u * 0.03,
+            Math.sin(a) * wheelR - u * 0.03, u * 0.032, 0, 6.29);
+    ctx.fillStyle = "rgba(255,248,220,.9)"; ctx.fill();
   }
-  ctx.beginPath(); ctx.arc(0, 0, r * 0.16, 0, 6.29);
+  ctx.beginPath(); ctx.arc(0, 0, u * 0.15, 0, 6.29);
   ctx.fillStyle = "#c9a227"; ctx.fill();
   ctx.strokeStyle = "#a87f14"; ctx.lineWidth = 2.4; ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, 0, u * 0.06, 0, 6.29);
+  ctx.fillStyle = "#7a5c0e"; ctx.fill();
   ctx.restore();
   /* adaptation pips on the wheel rim: filled = stage reached */
-  for (var p = 0; p < MAHORAGA_ADAPT_MAX; p++){
+  if (!ghost) for (var p = 0; p < MAHORAGA_ADAPT_MAX; p++){
     var pa = -Math.PI / 2 + p * Math.PI / 4;
     ctx.beginPath();
-    ctx.arc(Math.cos(pa) * (wheelR + r * 0.24),
-            wheelY + Math.sin(pa) * (wheelR + r * 0.24),
-            r * 0.055, 0, 6.29);
+    ctx.arc(Math.cos(pa) * (wheelR + u * 0.23),
+            wheelY + Math.sin(pa) * (wheelR + u * 0.23),
+            u * 0.052, 0, 6.29);
     ctx.fillStyle = p < ad.stage ? "#ffd34d" : "rgba(90,70,30,.35)";
     ctx.fill();
   }
-  /* four arms, the blade on the right forearm */
-  ctx.strokeStyle = skin; ctx.lineCap = "round";
-  ctx.lineWidth = r * 0.3;
-  [[-0.62, -0.5, -1.25, -1.05], [-0.7, -0.05, -1.35, 0.05],
-   [0.62, -0.5, 1.25, -1.05], [0.7, -0.05, 1.35, 0.05]
-  ].forEach(function(arm){
+
+  /* wing-like blades sweeping out from the head, three layered
+     fins a side with ridge and segment lines */
+  function wingBlade(m, rt, tip, rb, ct, cb){
     ctx.beginPath();
-    ctx.moveTo(arm[0] * r, arm[1] * r);
-    ctx.lineTo(arm[2] * r, arm[3] * r);
-    ctx.stroke();
-  });
-  ctx.strokeStyle = "rgba(43,33,24,.55)"; ctx.lineWidth = 2.2;
-  [[-0.62, -0.5, -1.25, -1.05], [-0.7, -0.05, -1.35, 0.05],
-   [0.62, -0.5, 1.25, -1.05], [0.7, -0.05, 1.35, 0.05]
-  ].forEach(function(arm){
+    ctx.moveTo(m * rt[0] * u, rt[1] * u);
+    ctx.quadraticCurveTo(m * ct[0] * u, ct[1] * u,
+                         m * tip[0] * u, tip[1] * u);
+    ctx.quadraticCurveTo(m * cb[0] * u, cb[1] * u,
+                         m * rb[0] * u, rb[1] * u);
+    ctx.closePath();
+    ctx.fillStyle = skin(m * 0.3, -1.7, m * 1.9, -0.7);
+    ctx.fill();
+    strokePath(0.04);
+    /* shaded underside */
     ctx.beginPath();
-    ctx.moveTo(arm[0] * r, arm[1] * r + r * 0.15);
-    ctx.lineTo(arm[2] * r, arm[3] * r + r * 0.15);
-    ctx.stroke();
+    ctx.moveTo(m * rb[0] * u, rb[1] * u);
+    ctx.quadraticCurveTo(m * cb[0] * u, cb[1] * u,
+                         m * tip[0] * u, tip[1] * u);
+    ctx.quadraticCurveTo(m * (cb[0] - 0.12) * u,
+                         (cb[1] - 0.13) * u,
+                         m * (rb[0] + 0.05) * u, (rb[1] - 0.1) * u);
+    ctx.closePath();
+    ctx.fillStyle = shade; ctx.fill();
+    /* ridge line and segment ticks */
+    ctx.beginPath();
+    ctx.moveTo(m * (rt[0] + 0.06) * u, ((rt[1] + rb[1]) / 2) * u);
+    ctx.quadraticCurveTo(m * ((ct[0] + cb[0]) / 2) * u,
+                         ((ct[1] + cb[1]) / 2) * u,
+                         m * (tip[0] - 0.16) * u, tip[1] * u);
+    strokePath(0.03, line);
+    [0.42, 0.62, 0.8].forEach(function(f){
+      var sx = rt[0] + (tip[0] - rt[0]) * f;
+      var sy = (rt[1] + rb[1]) / 2 +
+               (tip[1] - (rt[1] + rb[1]) / 2) * f;
+      ctx.beginPath();
+      ctx.moveTo(m * sx * u, (sy - 0.09) * u);
+      ctx.lineTo(m * (sx + 0.05) * u, (sy + 0.09) * u);
+      strokePath(0.026, line);
+    });
+  }
+  [-1, 1].forEach(function(m){
+    wingBlade(m, [0.30, -1.50], [1.94, -1.80], [0.34, -1.24],
+              [1.18, -1.88], [1.18, -1.44]);
+    wingBlade(m, [0.36, -1.27], [2.04, -1.17], [0.38, -1.01],
+              [1.28, -1.35], [1.28, -0.97]);
+    wingBlade(m, [0.38, -1.03], [1.80, -0.64], [0.40, -0.82],
+              [1.16, -0.92], [1.12, -0.60]);
+  });
+
+  /* the massive arms, fists clenched at its sides */
+  function arm(m){
+    ctx.beginPath();
+    ctx.moveTo(m * 0.86 * u, -0.86 * u);
+    ctx.bezierCurveTo(m * 1.30 * u, -0.80 * u,
+                      m * 1.44 * u, -0.30 * u,
+                      m * 1.42 * u, 0.28 * u);
+    ctx.bezierCurveTo(m * 1.40 * u, 0.55 * u,
+                      m * 1.36 * u, 0.72 * u,
+                      m * 1.30 * u, 0.84 * u);
+    ctx.bezierCurveTo(m * 1.35 * u, 1.03 * u,
+                      m * 1.16 * u, 1.11 * u,
+                      m * 1.04 * u, 1.02 * u);
+    ctx.bezierCurveTo(m * 0.94 * u, 0.96 * u,
+                      m * 0.94 * u, 0.82 * u,
+                      m * 1.00 * u, 0.74 * u);
+    ctx.bezierCurveTo(m * 1.06 * u, 0.50 * u,
+                      m * 1.04 * u, 0.30 * u,
+                      m * 0.98 * u, 0.12 * u);
+    ctx.bezierCurveTo(m * 0.90 * u, -0.20 * u,
+                      m * 0.84 * u, -0.55 * u,
+                      m * 0.86 * u, -0.86 * u);
+    ctx.closePath();
+    ctx.fillStyle = skin(m * 0.8, -0.9, m * 1.45, 1.0);
+    ctx.fill();
+    strokePath(0.045);
+    /* inner shadow */
+    ctx.beginPath();
+    ctx.moveTo(m * 0.98 * u, 0.12 * u);
+    ctx.bezierCurveTo(m * 1.04 * u, 0.30 * u,
+                      m * 1.06 * u, 0.50 * u,
+                      m * 1.00 * u, 0.74 * u);
+    ctx.bezierCurveTo(m * 1.12 * u, 0.55 * u,
+                      m * 1.13 * u, 0.28 * u,
+                      m * 1.08 * u, 0.02 * u);
+    ctx.closePath();
+    ctx.fillStyle = shade; ctx.fill();
+    /* deltoid, biceps and forearm muscle lines */
+    ctx.beginPath();
+    ctx.moveTo(m * 0.90 * u, -0.62 * u);
+    ctx.quadraticCurveTo(m * 1.16 * u, -0.48 * u,
+                         m * 1.30 * u, -0.18 * u);
+    strokePath(0.032, line);
+    ctx.beginPath();
+    ctx.moveTo(m * 1.02 * u, -0.30 * u);
+    ctx.quadraticCurveTo(m * 1.18 * u, -0.02 * u,
+                         m * 1.16 * u, 0.30 * u);
+    strokePath(0.03, line);
+    ctx.beginPath();
+    ctx.moveTo(m * 1.34 * u, 0.34 * u);
+    ctx.quadraticCurveTo(m * 1.26 * u, 0.55 * u,
+                         m * 1.22 * u, 0.78 * u);
+    strokePath(0.028, line);
+    ctx.beginPath();
+    ctx.moveTo(m * 1.12 * u, 0.40 * u);
+    ctx.quadraticCurveTo(m * 1.10 * u, 0.58 * u,
+                         m * 1.12 * u, 0.76 * u);
+    strokePath(0.026, line);
+    /* elbow crease and fist knuckles */
+    ctx.beginPath();
+    ctx.moveTo(m * 1.00 * u, 0.16 * u);
+    ctx.quadraticCurveTo(m * 1.20 * u, 0.24 * u,
+                         m * 1.38 * u, 0.20 * u);
+    strokePath(0.03, line);
+    ctx.beginPath();
+    ctx.moveTo(m * 1.02 * u, 0.84 * u);
+    ctx.quadraticCurveTo(m * 1.16 * u, 0.78 * u,
+                         m * 1.30 * u, 0.86 * u);
+    strokePath(0.03, line);
+    [1.08, 1.17, 1.25].forEach(function(fx){
+      ctx.beginPath();
+      ctx.moveTo(m * fx * u, 0.84 * u);
+      ctx.quadraticCurveTo(m * fx * u, 0.94 * u,
+                           m * (fx - 0.02) * u, 1.01 * u);
+      strokePath(0.024, line);
+    });
+    /* highlight along the outer arm */
+    ctx.beginPath();
+    ctx.moveTo(m * 1.36 * u, -0.42 * u);
+    ctx.quadraticCurveTo(m * 1.42 * u, 0.02 * u,
+                         m * 1.37 * u, 0.44 * u);
+    strokePath(0.05, "rgba(255,252,240,.65)");
+  }
+  arm(-1); arm(1);
+
+  /* the thick neck, mostly shadow under the jaw */
+  ctx.beginPath();
+  ctx.moveTo(-0.27 * u, -1.0 * u);
+  ctx.lineTo(0.27 * u, -1.0 * u);
+  ctx.lineTo(0.34 * u, -0.62 * u);
+  ctx.quadraticCurveTo(0, -0.52 * u, -0.34 * u, -0.62 * u);
+  ctx.closePath();
+  ctx.fillStyle = skin(-0.3, -1.0, 0.3, -0.55);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(-0.24 * u, -0.92 * u);
+  ctx.quadraticCurveTo(-0.16 * u, -0.74 * u, -0.05 * u, -0.62 * u);
+  ctx.moveTo(0.24 * u, -0.92 * u);
+  ctx.quadraticCurveTo(0.16 * u, -0.74 * u, 0.05 * u, -0.62 * u);
+  strokePath(0.03, line);
+  ctx.beginPath();
+  ctx.moveTo(-0.27 * u, -1.0 * u);
+  ctx.lineTo(0.27 * u, -1.0 * u);
+  ctx.lineTo(0.25 * u, -0.86 * u);
+  ctx.quadraticCurveTo(0, -0.79 * u, -0.25 * u, -0.86 * u);
+  ctx.closePath();
+  ctx.fillStyle = shadeD; ctx.fill();
+
+  /* the torso: traps flaring to deltoids, chest tapering
+     down to a narrow waist */
+  ctx.beginPath();
+  ctx.moveTo(-0.30 * u, -0.78 * u);
+  ctx.bezierCurveTo(-0.62 * u, -0.75 * u, -0.94 * u, -0.67 * u,
+                    -1.07 * u, -0.48 * u);
+  ctx.bezierCurveTo(-1.19 * u, -0.30 * u, -1.12 * u, -0.05 * u,
+                    -0.96 * u, 0.10 * u);
+  ctx.bezierCurveTo(-0.84 * u, 0.34 * u, -0.66 * u, 0.52 * u,
+                    -0.54 * u, 0.62 * u);
+  ctx.lineTo(0.54 * u, 0.62 * u);
+  ctx.bezierCurveTo(0.66 * u, 0.52 * u, 0.84 * u, 0.34 * u,
+                    0.96 * u, 0.10 * u);
+  ctx.bezierCurveTo(1.12 * u, -0.05 * u, 1.19 * u, -0.30 * u,
+                    1.07 * u, -0.48 * u);
+  ctx.bezierCurveTo(0.94 * u, -0.67 * u, 0.62 * u, -0.75 * u,
+                    0.30 * u, -0.78 * u);
+  ctx.quadraticCurveTo(0, -0.69 * u, -0.30 * u, -0.78 * u);
+  ctx.closePath();
+  ctx.fillStyle = skin(-1.1, -0.8, 1.1, 0.65);
+  ctx.fill();
+  strokePath(0.045);
+  /* side shadows down the lats */
+  [-1, 1].forEach(function(m){
+    ctx.beginPath();
+    ctx.moveTo(m * 1.07 * u, -0.48 * u);
+    ctx.bezierCurveTo(m * 1.19 * u, -0.30 * u, m * 1.12 * u, -0.05 * u,
+                      m * 0.96 * u, 0.10 * u);
+    ctx.bezierCurveTo(m * 0.84 * u, 0.34 * u, m * 0.66 * u, 0.52 * u,
+                      m * 0.54 * u, 0.62 * u);
+    ctx.lineTo(m * 0.70 * u, 0.60 * u);
+    ctx.bezierCurveTo(m * 0.86 * u, 0.36 * u, m * 0.97 * u, 0.02 * u,
+                      m * 0.98 * u, -0.34 * u);
+    ctx.closePath();
+    ctx.fillStyle = shade; ctx.fill();
+    /* trapezius and collarbone lines */
+    ctx.beginPath();
+    ctx.moveTo(m * 0.27 * u, -0.74 * u);
+    ctx.quadraticCurveTo(m * 0.58 * u, -0.68 * u,
+                         m * 0.88 * u, -0.50 * u);
+    strokePath(0.03, line);
+    ctx.beginPath();
+    ctx.moveTo(m * 0.10 * u, -0.60 * u);
+    ctx.quadraticCurveTo(m * 0.42 * u, -0.62 * u,
+                         m * 0.72 * u, -0.50 * u);
+    strokePath(0.026, line);
+    /* deltoid separation */
+    ctx.beginPath();
+    ctx.moveTo(m * 0.80 * u, -0.56 * u);
+    ctx.quadraticCurveTo(m * 0.94 * u, -0.34 * u,
+                         m * 0.92 * u, -0.08 * u);
+    strokePath(0.032, line);
+    /* serratus ticks on the ribs */
+    [0.02, 0.14, 0.26].forEach(function(sy){
+      ctx.beginPath();
+      ctx.moveTo(m * 0.62 * u, sy * u);
+      ctx.lineTo(m * 0.76 * u, (sy + 0.07) * u);
+      strokePath(0.026, line);
+    });
+  });
+  /* pecs, shaded underneath */
+  [-1, 1].forEach(function(m){
+    ctx.beginPath();
+    ctx.moveTo(m * 0.06 * u, -0.50 * u);
+    ctx.bezierCurveTo(m * 0.38 * u, -0.58 * u, m * 0.76 * u, -0.52 * u,
+                      m * 0.90 * u, -0.32 * u);
+    ctx.bezierCurveTo(m * 0.95 * u, -0.10 * u, m * 0.78 * u, 0.03 * u,
+                      m * 0.52 * u, 0.04 * u);
+    ctx.bezierCurveTo(m * 0.30 * u, 0.05 * u, m * 0.10 * u, -0.04 * u,
+                      m * 0.06 * u, -0.18 * u);
+    ctx.closePath();
+    ctx.fillStyle = "rgba(255,252,242,.5)"; ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(m * 0.08 * u, -0.14 * u);
+    ctx.bezierCurveTo(m * 0.30 * u, 0.02 * u, m * 0.68 * u, 0.03 * u,
+                      m * 0.90 * u, -0.16 * u);
+    strokePath(0.055, shadeD);
+    ctx.beginPath();
+    ctx.moveTo(m * 0.10 * u, -0.44 * u);
+    ctx.bezierCurveTo(m * 0.40 * u, -0.52 * u, m * 0.72 * u, -0.47 * u,
+                      m * 0.86 * u, -0.30 * u);
+    strokePath(0.028, line);
+  });
+  /* sternum, abs, navel */
+  ctx.beginPath();
+  ctx.moveTo(0, -0.52 * u); ctx.lineTo(0, 0.58 * u);
+  strokePath(0.032, line);
+  [0.16, 0.32, 0.48].forEach(function(ay){
+    ctx.beginPath();
+    ctx.moveTo(-0.31 * u, ay * u);
+    ctx.quadraticCurveTo(0, (ay + 0.035) * u, 0.31 * u, ay * u);
+    strokePath(0.03, line);
+  });
+  [-1, 1].forEach(function(m){
+    ctx.beginPath();
+    ctx.moveTo(m * 0.31 * u, 0.03 * u);
+    ctx.quadraticCurveTo(m * 0.34 * u, 0.30 * u,
+                         m * 0.30 * u, 0.57 * u);
+    strokePath(0.028, line);
+    ctx.beginPath();
+    ctx.moveTo(m * 0.44 * u, 0.10 * u);
+    ctx.quadraticCurveTo(m * 0.47 * u, 0.34 * u,
+                         m * 0.42 * u, 0.56 * u);
+    strokePath(0.024, line);
   });
   ctx.beginPath();
-  ctx.moveTo(r * 1.25, -r * 1.05);
-  ctx.lineTo(r * 1.72, -r * 1.62);
-  ctx.lineTo(r * 1.42, -r * 0.92);
+  ctx.ellipse(0, 0.545 * u, 0.028 * u, 0.04 * u, 0, 0, 6.29);
+  ctx.fillStyle = shadeD; ctx.fill();
+
+  /* loincloth in the owner's colour, folded and knotted */
+  ctx.beginPath();
+  ctx.moveTo(-0.57 * u, 0.57 * u);
+  ctx.quadraticCurveTo(0, 0.71 * u, 0.57 * u, 0.57 * u);
+  ctx.lineTo(0.49 * u, 0.99 * u);
+  ctx.quadraticCurveTo(0, 1.13 * u, -0.49 * u, 0.99 * u);
   ctx.closePath();
-  ctx.fillStyle = "#d7dde3"; ctx.fill();
-  ctx.strokeStyle = ink; ctx.lineWidth = 2.4; ctx.stroke();
-  /* torso */
+  var cloth = ctx.createLinearGradient(-0.55 * u, 0.55 * u,
+                                       0.55 * u, 1.1 * u);
+  cloth.addColorStop(0, profiles[s.color].color);
+  cloth.addColorStop(1, "rgba(20,16,28,.92)");
+  ctx.fillStyle = cloth; ctx.fill();
+  strokePath(0.04);
   ctx.beginPath();
-  ctx.ellipse(0, -r * 0.12, r * 0.72, r * 0.78, 0, 0, 6.29);
-  ctx.fillStyle = skin; ctx.fill();
-  ctx.strokeStyle = ink; ctx.lineWidth = 3; ctx.stroke();
-  ctx.strokeStyle = skinD; ctx.lineWidth = r * 0.06;
-  ctx.beginPath();
-  ctx.arc(-r * 0.3, -r * 0.34, r * 0.26, 0.15, Math.PI - 0.4);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.arc(r * 0.3, -r * 0.34, r * 0.26, 0.4, Math.PI - 0.15);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(0, -r * 0.3); ctx.lineTo(0, r * 0.34);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(-r * 0.34, r * 0.02); ctx.lineTo(r * 0.34, r * 0.02);
-  ctx.moveTo(-r * 0.3, r * 0.24); ctx.lineTo(r * 0.3, r * 0.24);
-  ctx.stroke();
-  /* loincloth in the owner's colour */
-  ctx.beginPath();
-  ctx.moveTo(-r * 0.62, r * 0.42);
-  ctx.quadraticCurveTo(0, r * 0.62, r * 0.62, r * 0.42);
-  ctx.lineTo(r * 0.5, r * 0.86);
-  ctx.quadraticCurveTo(0, r * 1.0, -r * 0.5, r * 0.86);
+  ctx.moveTo(-0.57 * u, 0.57 * u);
+  ctx.quadraticCurveTo(0, 0.71 * u, 0.57 * u, 0.57 * u);
+  ctx.lineTo(0.55 * u, 0.71 * u);
+  ctx.quadraticCurveTo(0, 0.84 * u, -0.55 * u, 0.71 * u);
   ctx.closePath();
-  ctx.fillStyle = profiles[s.color].color; ctx.fill();
-  ctx.strokeStyle = ink; ctx.lineWidth = 2.6; ctx.stroke();
-  /* head: heavy jaw, glowing eyes, no mercy */
+  ctx.fillStyle = "rgba(0,0,0,.28)"; ctx.fill();
   ctx.beginPath();
-  ctx.ellipse(0, -r * 1.08, r * 0.42, r * 0.46, 0, 0, 6.29);
-  ctx.fillStyle = "#efe8da"; ctx.fill();
-  ctx.strokeStyle = ink; ctx.lineWidth = 3; ctx.stroke();
+  ctx.moveTo(-0.16 * u, 0.72 * u);
+  ctx.lineTo(0.16 * u, 0.72 * u);
+  ctx.lineTo(0.10 * u, 1.06 * u);
+  ctx.quadraticCurveTo(0, 1.10 * u, -0.10 * u, 1.06 * u);
+  ctx.closePath();
+  ctx.fillStyle = "rgba(255,255,255,.14)"; ctx.fill();
+  strokePath(0.028, "rgba(0,0,0,.45)");
+  [-0.38, -0.24, 0.24, 0.38].forEach(function(fx){
+    ctx.beginPath();
+    ctx.moveTo(fx * u, 0.70 * u);
+    ctx.quadraticCurveTo((fx * 0.92) * u, 0.86 * u,
+                         (fx * 0.86) * u, 1.0 * u);
+    strokePath(0.026, "rgba(0,0,0,.4)");
+  });
   ctx.beginPath();
-  ctx.moveTo(-r * 0.34, -r * 0.86);
-  ctx.quadraticCurveTo(0, -r * 0.66, r * 0.34, -r * 0.86);
-  ctx.strokeStyle = skinD; ctx.lineWidth = r * 0.07; ctx.stroke();
-  ctx.strokeStyle = "#d9352c"; ctx.lineWidth = r * 0.09;
-  ctx.lineCap = "round";
+  ctx.ellipse(0, 0.665 * u, 0.085 * u, 0.055 * u, 0, 0, 6.29);
+  ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.fill();
+  strokePath(0.026, "rgba(0,0,0,.5)");
+
+  /* the ringed necklace: dark links sagging to a pendant
+     with hanging tassels, mid-chest */
+  function chainPoint(f){
+    /* quadratic sag from (-0.38,-0.64) via (0,-0.02) to (0.38,-0.64) */
+    var g = 1 - f;
+    return [2 * g * f * 0 + (g * g * -0.38 + f * f * 0.38),
+            g * g * -0.64 + 2 * g * f * -0.02 + f * f * -0.64];
+  }
   ctx.beginPath();
-  ctx.moveTo(-r * 0.26, -r * 1.14); ctx.lineTo(-r * 0.08, -r * 1.1);
-  ctx.moveTo(r * 0.08, -r * 1.1); ctx.lineTo(r * 0.26, -r * 1.14);
-  ctx.stroke();
-  ctx.strokeStyle = ink; ctx.lineWidth = 2.6;
+  for (var cf = 0; cf <= 20; cf++){
+    var cp = chainPoint(cf / 20);
+    if (cf === 0) ctx.moveTo(cp[0] * u, cp[1] * u);
+    else ctx.lineTo(cp[0] * u, cp[1] * u);
+  }
+  strokePath(0.03, "rgba(36,28,48,.85)");
+  [0.04, 0.16, 0.28, 0.39, 0.61, 0.72, 0.84, 0.96].forEach(
+    function(f){
+      var p = chainPoint(f);
+      var big = f < 0.1 || f > 0.9;
+      ctx.beginPath();
+      ctx.arc(p[0] * u, p[1] * u, (big ? 0.085 : 0.058) * u,
+              0, 6.29);
+      ctx.fillStyle = "rgba(58,48,74,.25)"; ctx.fill();
+      strokePath(0.038, "#3d3548");
+      ctx.beginPath();
+      ctx.arc(p[0] * u - 0.02 * u, p[1] * u - 0.02 * u,
+              0.016 * u, 0, 6.29);
+      ctx.fillStyle = "rgba(255,240,200,.8)"; ctx.fill();
+    });
   ctx.beginPath();
-  ctx.moveTo(-r * 0.16, -r * 0.8);
-  ctx.quadraticCurveTo(0, -r * 0.72, r * 0.16, -r * 0.8);
-  ctx.stroke();
+  ctx.moveTo(-0.17 * u, -0.315 * u);
+  ctx.lineTo(0.17 * u, -0.315 * u);
+  ctx.lineTo(0.125 * u, -0.09 * u);
+  ctx.quadraticCurveTo(0, -0.03 * u, -0.125 * u, -0.09 * u);
+  ctx.closePath();
+  ctx.fillStyle = "#4a4157"; ctx.fill();
+  strokePath(0.035, "#241c30");
+  ctx.beginPath();
+  ctx.moveTo(-0.13 * u, -0.26 * u); ctx.lineTo(0.13 * u, -0.26 * u);
+  strokePath(0.03, "#c9a227");
+  [-0.085, 0, 0.085].forEach(function(tx){
+    ctx.beginPath();
+    ctx.moveTo(tx * u, -0.07 * u);
+    ctx.lineTo(tx * u, 0.055 * u);
+    strokePath(0.034, "#3d3548");
+    ctx.beginPath();
+    ctx.arc(tx * u, 0.085 * u, 0.03 * u, 0, 6.29);
+    ctx.fillStyle = "#c9a227"; ctx.fill();
+    strokePath(0.02, "#a87f14");
+  });
+
+  /* the blade on the right forearm */
+  ctx.beginPath();
+  ctx.moveTo(1.16 * u, 0.32 * u);
+  ctx.quadraticCurveTo(1.60 * u, 0.76 * u, 1.90 * u, 1.32 * u);
+  ctx.quadraticCurveTo(1.54 * u, 0.94 * u, 1.36 * u, 0.80 * u);
+  ctx.quadraticCurveTo(1.24 * u, 0.55 * u, 1.16 * u, 0.32 * u);
+  ctx.closePath();
+  var steel = ctx.createLinearGradient(1.15 * u, 0.3 * u,
+                                       1.9 * u, 1.32 * u);
+  steel.addColorStop(0, "#eef2f6");
+  steel.addColorStop(0.6, "#c3cedb");
+  steel.addColorStop(1, "#8fa2b5");
+  ctx.fillStyle = steel; ctx.fill();
+  strokePath(0.035);
+  ctx.beginPath();
+  ctx.moveTo(1.27 * u, 0.44 * u);
+  ctx.quadraticCurveTo(1.58 * u, 0.82 * u, 1.82 * u, 1.24 * u);
+  strokePath(0.024, "rgba(70,86,104,.8)");
+
+  /* the head: elongated skull, ridged forehead, shadowed
+     sockets, and the wide teeth-bared grin */
+  ctx.beginPath();
+  ctx.moveTo(0, -1.64 * u);
+  ctx.bezierCurveTo(0.24 * u, -1.64 * u, 0.37 * u, -1.46 * u,
+                    0.37 * u, -1.22 * u);
+  ctx.bezierCurveTo(0.37 * u, -1.02 * u, 0.31 * u, -0.86 * u,
+                    0.20 * u, -0.78 * u);
+  ctx.bezierCurveTo(0.10 * u, -0.71 * u, -0.10 * u, -0.71 * u,
+                    -0.20 * u, -0.78 * u);
+  ctx.bezierCurveTo(-0.31 * u, -0.86 * u, -0.37 * u, -1.02 * u,
+                    -0.37 * u, -1.22 * u);
+  ctx.bezierCurveTo(-0.37 * u, -1.46 * u, -0.24 * u, -1.64 * u,
+                    0, -1.64 * u);
+  ctx.closePath();
+  ctx.fillStyle = skin(-0.37, -1.64, 0.37, -0.71);
+  ctx.fill();
+  strokePath(0.042);
+  [-1, 1].forEach(function(m){
+    /* cheek shadow */
+    ctx.beginPath();
+    ctx.moveTo(m * 0.365 * u, -1.30 * u);
+    ctx.bezierCurveTo(m * 0.36 * u, -1.05 * u, m * 0.30 * u, -0.88 * u,
+                      m * 0.20 * u, -0.79 * u);
+    ctx.bezierCurveTo(m * 0.27 * u, -0.95 * u, m * 0.30 * u, -1.12 * u,
+                      m * 0.30 * u, -1.30 * u);
+    ctx.closePath();
+    ctx.fillStyle = shade; ctx.fill();
+    /* jaw muscle line */
+    ctx.beginPath();
+    ctx.moveTo(m * 0.31 * u, -0.97 * u);
+    ctx.quadraticCurveTo(m * 0.27 * u, -0.85 * u,
+                         m * 0.19 * u, -0.79 * u);
+    strokePath(0.026, line);
+    /* nasolabial crease into the grin corner */
+    ctx.beginPath();
+    ctx.moveTo(m * 0.10 * u, -1.03 * u);
+    ctx.quadraticCurveTo(m * 0.20 * u, -0.99 * u,
+                         m * 0.255 * u, -0.95 * u);
+    strokePath(0.028, line);
+  });
+  /* forehead ridges fanning down to the brow */
+  [-0.21, -0.105, 0, 0.105, 0.21].forEach(function(fx){
+    ctx.beginPath();
+    ctx.moveTo(fx * 0.72 * u, -1.605 * u);
+    ctx.quadraticCurveTo(fx * 1.02 * u, -1.46 * u,
+                         fx * u, -1.295 * u);
+    strokePath(0.027, line);
+  });
+  /* brow shadow band */
+  ctx.beginPath();
+  ctx.moveTo(-0.345 * u, -1.295 * u);
+  ctx.quadraticCurveTo(0, -1.365 * u, 0.345 * u, -1.295 * u);
+  ctx.lineTo(0.335 * u, -1.20 * u);
+  ctx.quadraticCurveTo(0, -1.265 * u, -0.335 * u, -1.20 * u);
+  ctx.closePath();
+  ctx.fillStyle = "rgba(110,90,64,.42)"; ctx.fill();
+  /* shadowed eye sockets with a pale glint */
+  [-1, 1].forEach(function(m){
+    ctx.beginPath();
+    ctx.moveTo(m * 0.06 * u, -1.155 * u);
+    ctx.quadraticCurveTo(m * 0.175 * u, -1.225 * u,
+                         m * 0.29 * u, -1.175 * u);
+    ctx.quadraticCurveTo(m * 0.18 * u, -1.105 * u,
+                         m * 0.06 * u, -1.155 * u);
+    ctx.closePath();
+    ctx.fillStyle = "#241c14"; ctx.fill();
+    ctx.beginPath();
+    ctx.arc(m * 0.175 * u, -1.165 * u, 0.017 * u, 0, 6.29);
+    ctx.fillStyle = "#ffe9a8"; ctx.fill();
+  });
+  /* nose: bridge lines and nostrils */
+  [-1, 1].forEach(function(m){
+    ctx.beginPath();
+    ctx.moveTo(m * 0.045 * u, -1.13 * u);
+    ctx.quadraticCurveTo(m * 0.06 * u, -1.06 * u,
+                         m * 0.075 * u, -1.015 * u);
+    strokePath(0.024, line);
+    ctx.beginPath();
+    ctx.ellipse(m * 0.052 * u, -1.0 * u, 0.02 * u, 0.014 * u,
+                0, 0, 6.29);
+    ctx.fillStyle = "#5c4c36"; ctx.fill();
+  });
+  /* the grin: bared teeth in a grid, dark at the corners */
+  ctx.beginPath();
+  ctx.moveTo(-0.255 * u, -0.955 * u);
+  ctx.quadraticCurveTo(0, -0.875 * u, 0.255 * u, -0.955 * u);
+  ctx.quadraticCurveTo(0.235 * u, -0.805 * u, 0, -0.79 * u);
+  ctx.quadraticCurveTo(-0.235 * u, -0.805 * u,
+                       -0.255 * u, -0.955 * u);
+  ctx.closePath();
+  ctx.fillStyle = "#f8f4e6"; ctx.fill();
+  strokePath(0.036);
+  [-1, 1].forEach(function(m){
+    ctx.beginPath();
+    ctx.moveTo(m * 0.255 * u, -0.955 * u);
+    ctx.lineTo(m * 0.185 * u, -0.925 * u);
+    ctx.lineTo(m * 0.205 * u, -0.845 * u);
+    ctx.quadraticCurveTo(m * 0.24 * u, -0.90 * u,
+                         m * 0.255 * u, -0.955 * u);
+    ctx.closePath();
+    ctx.fillStyle = "#3a2c22"; ctx.fill();
+  });
+  [-0.135, -0.068, 0, 0.068, 0.135].forEach(function(tx){
+    var top = -0.905 + Math.abs(tx) * 0.18;
+    var bot = -0.80 - Math.abs(tx) * 0.12;
+    ctx.beginPath();
+    ctx.moveTo(tx * u, top * u);
+    ctx.lineTo(tx * u, bot * u);
+    strokePath(0.022, "rgba(110,90,64,.85)");
+  });
+  ctx.beginPath();
+  ctx.moveTo(-0.20 * u, -0.885 * u);
+  ctx.quadraticCurveTo(0, -0.845 * u, 0.20 * u, -0.885 * u);
+  strokePath(0.024, "rgba(110,90,64,.85)");
+  ctx.beginPath();
+  ctx.moveTo(-0.20 * u, -0.925 * u);
+  ctx.quadraticCurveTo(0, -0.855 * u, 0.20 * u, -0.925 * u);
+  strokePath(0.02, "rgba(160,90,80,.55)");
+  /* chin crease */
+  ctx.beginPath();
+  ctx.moveTo(-0.07 * u, -0.745 * u);
+  ctx.quadraticCurveTo(0, -0.725 * u, 0.07 * u, -0.745 * u);
+  strokePath(0.022, line);
+
   /* 適応 Lv badge over the wheel */
-  var label = "適応 Lv" + ad.stage;
-  ctx.font = "900 " + Math.round(r * 0.34) +
-             "px 'M PLUS Rounded 1c',sans-serif";
-  var tw = ctx.measureText(label).width;
-  var bw = tw + r * 0.34, bh = r * 0.5;
-  var bx = -bw / 2, by = wheelY - wheelR - bh - r * 0.3;
-  ctx.beginPath();
-  if (ctx.roundRect) ctx.roundRect(bx, by, bw, bh, bh / 2);
-  else ctx.rect(bx, by, bw, bh);
-  ctx.fillStyle = "rgba(34,26,46,.88)"; ctx.fill();
-  ctx.strokeStyle = "#c9a227"; ctx.lineWidth = 2.4; ctx.stroke();
-  ctx.fillStyle = "#ffd34d";
-  ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  ctx.fillText(label, 0, by + bh / 2 + 1);
+  if (!ghost){
+    var label = "適応 Lv" + ad.stage;
+    ctx.font = "900 " + Math.round(u * 0.34) +
+               "px 'M PLUS Rounded 1c',sans-serif";
+    var tw = ctx.measureText(label).width;
+    var bw = tw + u * 0.34, bh = u * 0.5;
+    var bx = -bw / 2, by = wheelY - wheelR - bh - u * 0.3;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(bx, by, bw, bh, bh / 2);
+    else ctx.rect(bx, by, bw, bh);
+    ctx.fillStyle = "rgba(34,26,46,.88)"; ctx.fill();
+    ctx.strokeStyle = "#c9a227"; ctx.lineWidth = 2.4; ctx.stroke();
+    ctx.fillStyle = "#ffd34d";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(label, 0, by + bh / 2 + 1);
+  }
   ctx.restore();
 }
 function drawMahoragaFx(t){
@@ -29539,31 +31231,82 @@ function drawMahoragaFx(t){
     ctx.fillStyle = "rgba(18,12,28," +
       (0.42 * Math.min(1, age / 0.5)) + ")";
     ctx.fillRect(0, 0, BOARD_W, BOARD_H);
-    /* 法陣 expanding under the vessel */
+    /* 法陣 expanding under the vessel, rays turning behind it */
     var ringR = 60 + Math.min(1, age / 0.95) * 300;
     ctx.translate(sm.x, sm.y);
+    ctx.save();
+    ctx.rotate(reducedMotion ? 0 : age * 0.55);
+    ctx.fillStyle = "rgba(255,211,77,.10)";
+    for (var ri = 0; ri < 12; ri++){
+      var ra = ri * Math.PI / 6;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(Math.cos(ra - 0.09) * ringR * 1.45,
+                 Math.sin(ra - 0.09) * ringR * 1.45);
+      ctx.lineTo(Math.cos(ra + 0.09) * ringR * 1.45,
+                 Math.sin(ra + 0.09) * ringR * 1.45);
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
     ctx.strokeStyle = "rgba(201,162,39,.9)";
     ctx.lineWidth = 5;
     ctx.beginPath(); ctx.arc(0, 0, ringR, 0, 6.29); ctx.stroke();
     ctx.lineWidth = 3;
     ctx.beginPath(); ctx.arc(0, 0, ringR * 0.78, 0, 6.29);
     ctx.stroke();
+    ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.arc(0, 0, ringR * 0.55, 0, 6.29);
+    ctx.stroke();
     ctx.save();
     ctx.rotate(reducedMotion ? 0 : age * 1.4);
     for (var i = 0; i < 8; i++){
       var a = i * Math.PI / 4;
       ctx.beginPath();
-      ctx.moveTo(Math.cos(a) * ringR * 0.78,
-                 Math.sin(a) * ringR * 0.78);
+      ctx.moveTo(Math.cos(a) * ringR * 0.55,
+                 Math.sin(a) * ringR * 0.55);
       ctx.lineTo(Math.cos(a) * ringR, Math.sin(a) * ringR);
       ctx.stroke();
       ctx.beginPath();
       ctx.arc(Math.cos(a) * ringR, Math.sin(a) * ringR, 11,
               0, 6.29);
       ctx.fillStyle = "#e8c766"; ctx.fill();
+      ctx.strokeStyle = "#a87f14"; ctx.lineWidth = 2.4;
+      ctx.stroke();
+      ctx.strokeStyle = "rgba(201,162,39,.9)"; ctx.lineWidth = 3;
+    }
+    ctx.restore();
+    ctx.save();
+    ctx.rotate(reducedMotion ? 0 : -age * 2.1);
+    ctx.strokeStyle = "rgba(232,199,102,.75)";
+    ctx.lineWidth = 3;
+    for (var j = 0; j < 8; j++){
+      var ja = j * Math.PI / 4 + Math.PI / 8;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(ja) * ringR * 0.55,
+                 Math.sin(ja) * ringR * 0.55);
+      ctx.lineTo(Math.cos(ja) * ringR * 0.78,
+                 Math.sin(ja) * ringR * 0.78);
+      ctx.stroke();
     }
     ctx.restore();
     ctx.restore();
+    /* during the chant the giant itself materialises over the
+       circle, half-formed, before it blows the stones away */
+    if (age < 0.95){
+      var vessel = stoneById(sm.stoneId);
+      if (vessel){
+        var mp = Math.min(1, age / 0.95);
+        ctx.save();
+        if (viewFlipped()){
+          ctx.translate(sm.x, sm.y); ctx.rotate(Math.PI);
+          ctx.translate(-sm.x, -sm.y);
+        }
+        drawMahoragaFigure(vessel, R * 1.9, sm.x, sm.y, t,
+          {alpha:0.12 + 0.55 * mp * mp,
+           scale:0.68 + 0.32 * mp});
+        ctx.restore();
+      }
+    }
     /* the chant, letter by letter */
     var chant = "布瑠部由良由良";
     var shown = Math.min(chant.length,
@@ -29840,6 +31583,7 @@ function activateRiderKick(color, x, y, send, riderIdx){
 }
 function riderStrike(){
   var fx = riderFx;
+  kageCloneAreaHit(fx.x, fx.y, RIDER_R, fx.color);
   stones.forEach(function(o){
     if (!o.alive || o.kaki || o.driving) return;
     if (isChipiDancer(o)) return;
@@ -34240,7 +35984,8 @@ function senpaiHomeColor(s){
    wearing the stone, stage "wait" until the owner's next turn
    begins and "use" through that turn */
 function cleanSenpaiTemp(raw, s, color){
-  if (!raw || typeof raw !== "object" || !s) return null;
+  if (!raw || typeof raw !== "object" || !s || s.mahoraga)
+    return null; // 魔虚羅は借りられない
   var home = senpaiHomeColor(s);
   if (raw.owner !== "black" && raw.owner !== "white") return null;
   if (raw.owner === home) return null;
@@ -34302,12 +36047,13 @@ function senpaiEndOwnTurn(color){
    converted stone (color !== homeColor) never qualifies,
    which is exactly the no-chain rule. */
 function senpaiCanConvert(s){
-  return !!(s && s.alive && !s.kaki &&
+  return !!(s && s.alive && !s.kaki && !s.mahoraga &&
             s.color === senpaiHomeColor(s) &&
             hasSkill(s.color, "senpai") && !kakiSealed[s.color] &&
             !senpaiConverted[s.color]);
 }
 function senpaiConvertStone(victim, newColor){
+  if (victim.mahoraga) return false; // 魔虚羅は適応済み
   var oldColor = victim.color;
   if (oldColor === newColor) return false;
   senpaiConverted[newColor] = true; // this turn's one conversion
@@ -34383,6 +36129,24 @@ function trySenpaiConvert(a, b){
       isLoveReturning(a) || isLoveReturning(b)) return false;
   if (deathShot && (a.id === deathShot.stoneId ||
                     b.id === deathShot.stoneId)) return false;
+  /* 魔虚羅には先輩の仲間化が効かない: it neither converts nor
+     is converted, whatever either side holds. (A converted
+     Mahoraga would leave its summoner's CPU with no stone to
+     operate and strand the turn.) */
+  if (a.mahoraga || b.mahoraga){
+    var maha = a.mahoraga ? a : b;
+    var otherStone = a.mahoraga ? b : a;
+    var nowMs = performance.now();
+    if ((senpaiCanConvert(otherStone) ||
+         (hasSkill(maha.color, "senpai") &&
+          !kakiSealed[maha.color] &&
+          !senpaiConverted[maha.color])) &&
+        nowMs - (maha.senpaiAdaptPopT || 0) > 1600){
+      maha.senpaiAdaptPopT = nowMs;
+      mahoragaAdaptedPop(maha);
+    }
+    return false;
+  }
   var aCan = senpaiCanConvert(a);
   var bCan = senpaiCanConvert(b);
   if (!aCan && !bCan) return false;
@@ -35382,7 +37146,7 @@ function firePendingShot(){
         sengiri:!!ps.sengiri, ryoko:!!ps.ryoko,
         showtime:!!ps.showtime,
         nonomura:!!ps.nonomura, kaki:!!ps.kaki,
-        sunkei:!!ps.sunkei, kagebunshin:!!ps.kagebunshin,
+        sunkei:!!ps.sunkei,
         chipiT:ps.chipiT,
         death:!!ps.death, deathTargetId:ps.death});
   return true;
@@ -36359,6 +38123,8 @@ function captureUndoState(){
                      turnsLeft:tobari.turnsLeft,
                      memory:undoDeep(tobari.memory || {})} : null,
     wind:windStateMsg(),
+    kage:kageStateMsg(),
+    chubuku:chubukuStateMsg(),
     mahoraga:mahoragaStateMsg(),
     swap:!!swapActive,
     abekobeOn:{black:!!abekobeOn.black, white:!!abekobeOn.white},
@@ -36596,6 +38362,10 @@ function cleanUndoSnap(raw){
       });
   snap.sukunaPendingShrine = null;
   snap.wind = cleanWind(raw.wind);
+  snap.kage = (raw.kage && typeof raw.kage === "object")
+    ? raw.kage : {black:null, white:null};
+  snap.chubuku = (raw.chubuku && typeof raw.chubuku === "object")
+    ? raw.chubuku : null;
   snap.swap = !!raw.swap;
   snap.tobari = (raw.tobari &&
                  (raw.tobari.color === "black" ||
@@ -36903,7 +38673,9 @@ function applyUndoSnapshot(snap, color){
   chipiFx = []; nonomuraFx = [];
   nonomuraArmed = null; nonomuraShot = null; kakiArmed = null;
   sunkeiArmed = null; sunkeiShot = null;
-  kageArmed = null; kageShots = []; kageFx = [];
+  kageFx = [];
+  applyKageState(snap.kage); // the clones rewind with the board
+  applyChubukuState(snap.chubuku);
   windState = cleanWind(snap.wind);
   swapActive = !!snap.swap; hantenFx = null;
   applyMahoragaState(snap.mahoraga);
@@ -37868,6 +39640,10 @@ function applyRemoteSkillAction(msg, sender){
   if (msg.round !== undefined && msg.round !== roundNum) return true;
   if (typeof msg.shots === "number" && shotsTaken[sender] !== msg.shots)
     return true; // the settled state already covers this action
+  if (msg.type === "chubukuVerdict"){
+    chubukuRemoteVerdict(msg);
+    return true;
+  }
   if (msg.type === "chobuku"){
     if (phase !== "aim" || (!simulMode && turn !== sender))
       return false;
@@ -38044,6 +39820,34 @@ function applyRemoteSkillAction(msg, sender){
   if (msg.type === "tobari"){
     if (phase !== "aim" || turn !== sender) return false;
     activateTobari(sender, false);
+    return true;
+  }
+  if (msg.type === "chubukushishi"){
+    if (phase !== "aim" || (!simulMode && turn !== sender))
+      return false;
+    return activateChubukushishi(sender, false,
+      {rule:msg.rule, targetStoneId:msg.targetStoneId || null});
+  }
+  if (msg.type === "kageSkillHit"){
+    if (phase !== "aim" || (!simulMode && turn !== sender))
+      return false;
+    if ((msg.skill === "yayakoma" || msg.skill === "boogie" ||
+         (msg.skill === "boogiekai" && msg.first)) &&
+        skillUses[sender][msg.skill] !== undefined)
+      skillUses[sender][msg.skill]++;
+    if (msg.owner === "black" || msg.owner === "white")
+      poofKageClone(msg.owner, msg.index | 0);
+    updateStatus();
+    return true;
+  }
+  if (msg.type === "kagebunshin"){
+    /* 同時発射: either side may split while both are aiming */
+    if (phase !== "aim" || (!simulMode && turn !== sender))
+      return false;
+    var kageStone = stoneById(msg.stoneId);
+    if (kageStone)
+      activateKagebunshin(sender, kageStone, false,
+                          {spots:msg.spots, real:msg.real});
     return true;
   }
   if (msg.type === "wind"){
@@ -38661,7 +40465,7 @@ var CPU_SKILL_VALUE = {
   fusion:87, matsuri:91, donchan:86, daiske:84, reborn:88,
   sengiri:92, ryoko:90, showtime:94, senpai:96, chipi:78, nonomura:85, sunkei:72, anzai:94,
   perfectcopy:93, long3p:86, rook:74, bishop:74, yayakoma:58,
-  zenmensenso:95, haku:52, hatsu:52, chun:52, kagebunshin:68, kaze:78, chobuku:96, hanten:92
+  zenmensenso:95, haku:52, hatsu:52, chun:52, kagebunshin:68, kaze:78, chobuku:96, hanten:92, chubukushishi:82
 };
 function cpuSkillValue(id){
   var v = CPU_SKILL_VALUE[id] || 50;
@@ -40320,12 +42124,34 @@ function cpuShot(){
     mine = mine.filter(function(s){ return s.id === renseiState.stoneId; });
   var foes = stones.filter(function(s){ return s.color === cpuFoe() && s.alive; });
   if (!mine.length || !foes.length){
-    /* never strand the turn: if stones stand on both sides the
-       judgement paths own the ending, otherwise settle now */
-    if (aliveCount(cpuSide) > 0 && aliveCount(cpuFoe()) > 0 &&
-        !renseiState){
-      cpuTimer = setTimeout(cpuShot, 700);
+    /* never strand the turn: a CPU side with nothing it can
+       flick (every stone asleep, borrowed away, converted, or
+       no foe standing) passes the turn instead of waiting
+       forever — judgement in finishTurn owns any ending */
+    if (simulMode && simul && simul.cpuCapture){
+      simul.plans[cpuSide] = {color:cpuSide, pass:true};
+      simul.ready[cpuSide] = true;
+      simul.cpuCapture = false;
+      simulCpuRestore();
+      if (mode === "host" && conn && conn.open)
+        conn.send({type:"simulReadyState", round:roundNum,
+                   count:simul.count, color:cpuSide, ready:true});
+      updateStatus();
+      simulMaybeCountdown();
+      scheduleSimulCpuPlans();
+      return;
     }
+    if (renseiState && renseiState.color === cpuSide){
+      /* the extra-shot stone is gone: the double action ends */
+      renseiState = null;
+      phase = "moving";
+      onSettled();
+      return;
+    }
+    shotsTaken[cpuSide]++;
+    lastShooter = cpuSide;
+    phase = "moving";
+    onSettled();
     return;
   }
   /* あべこべ: judge the switch first, and let a flip land
@@ -40385,6 +42211,9 @@ function cpuShot(){
   /* active skills, when the situation calls for them */
   if (!renseiState){
     var avail = availableActiveSkills(cpuSide);
+    var cpuSentence = chubukuRuleAgainst(cpuSide);
+    if (cpuSentence && cpuSentence.rule === "noskill")
+      avail = []; // 誅伏賜死の判決: スキルを使ってはいけない
     if (veilUp)
       avail = avail.filter(function(id){
         return ["kaguya", "ben", "tobari", "atfield", "naru",
@@ -40718,11 +42547,25 @@ function cpuShot(){
       activateWind(cpuSide, Math.cos(kazeAng), Math.sin(kazeAng),
                    cpuSendFlag());
     }
-    /* 影分身の術: arm the decoys for the flick planned below —
-       likelier as the round runs down */
+    /* 影分身の術: split the most exposed stone into three —
+       likelier as the round runs down; the flick planned below
+       then moves the whole group together */
     if (avail.indexOf("kagebunshin") >= 0 &&
-        (remainingTurns() <= 4 || Math.random() < 0.55))
-      kageArmed = {color:cpuSide};
+        (remainingTurns() <= 4 || Math.random() < 0.55)){
+      var kageCands = ownSelectable(cpuSide);
+      if (kageCands.length){
+        kageCands.sort(function(a, b){
+          return fieldEdgeDist(a.x, a.y) -
+                 fieldEdgeDist(b.x, b.y);
+        });
+        activateKagebunshin(cpuSide, kageCands[0], cpuSendFlag());
+      }
+    }
+    /* 誅伏賜死: open court and sentence the opponent, then
+       flick as usual */
+    if (avail.indexOf("chubukushishi") >= 0 &&
+        Math.random() < 0.85)
+      activateChubukushishi(cpuSide, cpuSendFlag());
   }
   /* 断捨離コンボ: ahead or level on stones (and never down to its
      last one), the CPU happily trades one-for-one — the target's
@@ -40730,6 +42573,27 @@ function cpuShot(){
   var cpuComboTrade = !renseiState && comboActive(cpuSide) &&
     aliveCount(cpuSide) >= 2 &&
     aliveCount(cpuSide) >= aliveCount(cpuFoe());
+  /* 影分身の術: the CPU cannot tell the clones from the real
+     stone either — they stand among its targets, and a shot
+     spent on one poofs the decoy */
+  var kageFoeGroup = kageGroups[cpuFoe()];
+  var kageFoeReal = kageFoeGroup && stoneById(kageFoeGroup.stoneId);
+  if (kageFoeGroup && kageFoeReal && kageFoeReal.alive && !veilUp)
+    kageFoeGroup.clones.forEach(function(c){
+      if (!c.alive) return;
+      var fakeFoe = {};
+      for (var fk in kageFoeReal) fakeFoe[fk] = kageFoeReal[fk];
+      var cpos = kageCloneSpot(kageFoeReal, c);
+      fakeFoe.x = cpos.x; fakeFoe.y = cpos.y;
+      fakeFoe.id = kageFoeReal.id + "#clone";
+      foes.push(fakeFoe);
+    });
+  var cpuMustHit = chubukuRuleAgainst(cpuSide);
+  if (cpuMustHit && cpuMustHit.rule === "musthit"){
+    var designatedStone = stoneById(cpuMustHit.targetStoneId);
+    if (designatedStone && designatedStone.alive)
+      foes = [designatedStone]; // 誅伏賜死の判決: 指定コマに当てる
+  }
   var best = null;
   mine.forEach(function(m){
     foes.forEach(function(f){
@@ -40996,6 +42860,34 @@ function cpuShot(){
   if (hasSkill(cpuSide, "ryu") && !best.m.kaki){
     speed = Math.max(150, (speed - 80) / 1.3);
   }
+  /* 誅伏賜死の判決を守る: soften the flick, roll gently to the
+     centre, or stop inside the centre circle */
+  var cpuRuleNow = chubukuRuleAgainst(cpuSide);
+  if (cpuRuleNow){
+    if (cpuRuleNow.rule === "soft")
+      speed = Math.min(speed, CHUBUKU_SOFT_MAX * 0.9);
+    if (cpuRuleNow.rule === "nohit" ||
+        cpuRuleNow.rule === "nofall" ||
+        cpuRuleNow.rule === "center"){
+      var centreStone = best.m, centreDist = 1e9;
+      ownSelectable(cpuSide).forEach(function(m){
+        var d = Math.hypot(m.x - BOARD_W / 2, m.y - BOARD_H / 2);
+        if (d < centreDist){ centreDist = d; centreStone = m; }
+      });
+      if (centreStone){
+        best.m = centreStone;
+        ang = Math.atan2(BOARD_H / 2 - centreStone.y,
+                         BOARD_W / 2 - centreStone.x) +
+              (Math.random() - 0.5) * 0.05;
+        if (cpuRuleNow.rule === "center")
+          speed = Math.max(200, Math.min(760,
+            Math.sqrt(2 * FRICTION_DECEL *
+                      Math.max(0, centreDist - 40)) * 0.98));
+        else if (cpuRuleNow.rule === "nohit") speed = 300;
+        else speed = Math.min(speed, 520);
+      }
+    }
+  }
   // telegraph: brief aim preview
   aiming = {stone:best.m, sx:best.m.x, sy:best.m.y,
             cx:best.m.x - Math.cos(ang) * Math.min(MAX_PULL,
@@ -41172,6 +43064,11 @@ canvas.addEventListener("pointerdown", function(e){
       var d = Math.hypot(s.x - cp.x, s.y - cp.y);
       if (d < cBd){ cBd = d; cBest = s; }
     });
+    var chargeClone = kageCloneAt(cp, turn);
+    if (chargeClone && !chargeClone.real.kaki &&
+        chargeClone.dist < cBd){
+      cBest = chargeClone.real; cBd = chargeClone.dist;
+    }
     if (!cBest || cBd > grabRadius(cBest)) return;
     aiming = {stone:cBest, sx:cp.x, sy:cp.y, cx:cp.x, cy:cp.y,
               bonus:0, clientX:e.clientX, clientY:e.clientY,
@@ -41203,6 +43100,11 @@ canvas.addEventListener("pointerdown", function(e){
     var d = Math.hypot(s.x - p.x, s.y - p.y);
     if (d < bd){ bd = d; best = s; }
   });
+  var grabClone = kageCloneAt(p, turn);
+  if (grabClone && cands.indexOf(grabClone.real) >= 0 &&
+      grabClone.dist < bd){
+    best = grabClone.real; bd = grabClone.dist;
+  }
   if (!best || bd > grabRadius(best)){
     if (relock) aiming = relock;
     return;
@@ -42502,6 +44404,10 @@ function handleGameMessage(msg, fromSeat, fromName){
            msg.type === "gungnirFizzle" ||
            msg.type === "perfectcopy" || msg.type === "long3p" ||
            msg.type === "wind" || msg.type === "chobuku" ||
+           msg.type === "kagebunshin" ||
+           msg.type === "kageSkillHit" ||
+           msg.type === "chubukushishi" ||
+           msg.type === "chubukuVerdict" ||
            msg.type === "hanten" ||
            msg.type === "wildDrive"){
     if (senderColor) queueOrApplyRemoteAction(msg, senderColor);
@@ -42628,7 +44534,7 @@ function handleGameMessage(msg, fromSeat, fromName){
             sengiri:!!msg.sengiri, ryoko:!!msg.ryoko,
             showtime:!!msg.showtime,
             nonomura:!!msg.nonomura, kaki:!!msg.kaki,
-            sunkei:!!msg.sunkei, kagebunshin:!!msg.kagebunshin,
+            sunkei:!!msg.sunkei,
             chipiT:msg.chipiT,
             death:!!msg.death, deathTargetId:msg.death});
     }
