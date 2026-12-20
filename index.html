@@ -2586,7 +2586,7 @@
 /* ================= constants ================= */
 /* バージョン表示（画面右下の隅）。更新のたびにここだけ上げる:
    ver.YYYY.MM.DD-その日の何回目か */
-var GAME_VERSION = "ver.2026.12.20-4";
+var GAME_VERSION = "ver.2026.12.20-5";
 document.getElementById("versionTag").textContent = GAME_VERSION;
 var BOARD_W = 1400, BOARD_H = 1400;  // square board, go-board proportions
 var EDGE = 40;             // playable edge (stone center beyond this falls)
@@ -3107,10 +3107,10 @@ var SKILLS = [
   {id:"slowbeam", name:"ノロノロビーム", rarity:"common", weight:10,
    tag:"自分の番に発動｜1ラウンド1回",
    desc:"弾いた方向へ射程無限の細いビームを撃ち、当たった相手はそのラウンド中スピードが0.5倍になる。使う時は技名を叫んで。"},
-  {id:"boogie", name:"「不義遊戯」改", rarity:"rare", weight:6,
+  {id:"boogie", name:"不義遊戯", rarity:"rare", weight:6,
    tag:"自分の番に発動｜1ラウンド1回",
    desc:"自分と相手の駒をひとつずつ選択して場所を入れ替える。その後通常通り発射ターンになる。「どんな女がタイプだ！」"},
-  {id:"boogiekai", name:"ブギウギ改", rarity:"legend", weight:1.75,
+  {id:"boogiekai", name:"「不義遊戯」改", rarity:"legend", weight:1.75,
    tag:"自分の番に発動｜1ラウンド1回",
    desc:"多分大丈夫だ!!"},
   {id:"eclipse", name:"ジ・イクリプス", rarity:"legend", weight:1.75,
@@ -3642,7 +3642,7 @@ function skillArt(id){
       '<path d="M110 18 L110 11 M110 18 L115 21" stroke="#be185d" stroke-width="2.8" stroke-linecap="round"/>' +
       '<path d="M44 66 q8 6 16 0 M84 72 q8 6 16 0" fill="none" stroke="rgba(236,72,153,.7)" stroke-width="3.4" stroke-linecap="round"/>' +
       burst(126, 46, 10, "#f9a8d4"),
-    /* 「不義遊戯」改: two big hands clap together over the board while
+    /* 不義遊戯: two big hands clap together over the board while
        your stone and a foe stone trade places along curved arrows */
     boogie:
       burst(66, 24, 14, "#f6c945") +
@@ -3660,7 +3660,7 @@ function skillArt(id){
       '<path d="M96 84 Q66 95 36 84" fill="none" stroke="#17b26a" stroke-width="4.6" stroke-linecap="round"/>' +
       '<path d="M35 83 l13 2 l-6 -11 Z" fill="#17b26a" stroke="' + ink + '" stroke-width="2.2" stroke-linejoin="round"/>' +
       me(26, 72, 11.5) + foe(106, 72, 11.5),
-    /* ブギウギ改: the clapping man's face filling the card —
+    /* 「不義遊戯」改: the clapping man's face filling the card —
        topknot, the scar down his left side, eyes shut in bliss,
        mouth open — both hands clapping at the corners while
        stones trade places under him */
@@ -4494,8 +4494,8 @@ var telepathyCharge = {black:null, white:null}; // グングニル charge shown 
 var telepathyAimSent = null;   // last aim payload sent, for throttling / clearing
 var cpuWildPreview = null;     // CPU wild route shown to a テレパシー holder {stoneId, path}
 var slowArmed = null;    // ノロノロビーム: {color, stoneId} chosen, awaiting the flick
-var boogieFx = null;     // 「不義遊戯」改 clap in progress: {color, mineId, foeId, x1, y1, x2, y2, t, swapped}
-var boogiekaiFx = [];    // ブギウギ改 claps: {x1, y1, x2, y2, t0} per swap
+var boogieFx = null;     // 不義遊戯 clap in progress: {color, mineId, foeId, x1, y1, x2, y2, t, swapped}
+var boogiekaiFx = [];    // 「不義遊戯」改 claps: {x1, y1, x2, y2, t0} per swap
 var eclipseFx = null;    // ジ・イクリプス barrage: {color, x, y, t, dur, targets:[ids], slashes, struck, lastCount}
 var cpuEclipsePreview = null; // テレパシー telegraph of the CPU's eclipse spot
 var hecateArmed = null;  // へカート {color, stoneId} chosen, awaiting the pull
@@ -8827,7 +8827,7 @@ function drawTelepathy(t){
       });
       var bMine = stoneById(cpuBoogiePreview.mineId);
       if (bMine && bMine.alive)
-        drawStoneBadge(bMine, cpuBoogiePreview.label || "「不義遊戯」改",
+        drawStoneBadge(bMine, cpuBoogiePreview.label || "不義遊戯",
                        "#86198f", 44);
     }
     if (cpuWildPreview){
@@ -22734,7 +22734,7 @@ function guidanceTextInner(){
   if (phase === "shrine") return "伏魔御厨子：斬撃が飛び交う！";
   if (sukunaPendingShrine && phase === "moving")
     return "伏魔御厨子はターンの終わりに放たれる…";
-  if (phase === "boogie") return "「不義遊戯」改：パンッ！";
+  if (phase === "boogie") return "不義遊戯：パンッ！";
   if (phase === "yayakoma")
     return yayakomaFx && yayakomaFx.pecked
       ? "ヤヤコマのつつく：つんっ。やや困る"
@@ -23156,7 +23156,7 @@ function updateSkillBar(){
     return;
   }
   if (skillSelect){
-    /* ブギウギ改 once a swap has landed the use is spent, so
+    /* 「不義遊戯」改 once a swap has landed the use is spent, so
        there is no backing out — only 決定, which ends the mode
        and keeps every swap */
     var kaiSwapped = skillSelect.skillId === "boogiekai" &&
@@ -23181,7 +23181,7 @@ function updateSkillBar(){
       kaiDone.textContent = "決定" +
         (skillSelect.swaps ? "（" + skillSelect.swaps + "回入れ替え）" : "");
       kaiDone.setAttribute("aria-label",
-        "ブギウギ改の入れ替えを終えて、通常通り弾くターンに進む" +
+        "「不義遊戯」改の入れ替えを終えて、通常通り弾くターンに進む" +
         (skillSelect.swaps
           ? "。ここまで" + skillSelect.swaps + "回入れ替えた"
           : "。まだ一度も入れ替えていないので使用は消費しない"));
@@ -25514,7 +25514,7 @@ function grantNaru(color, stone, send){
   updateStatus();
   return true;
 }
-/* ---- 「不義遊戯」改 ----
+/* ---- 不義遊戯 ----
    Once per round on your own turn: pick one of your stones, then
    one enemy stone, clap once — パンッ — and the two trade places
    on the spot. It does not spend the turn: play continues with
@@ -25756,16 +25756,16 @@ function drawBoogieFx(t){
     ctx.font = "900 64px 'M PLUS Rounded 1c',sans-serif";
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.lineWidth = 11; ctx.strokeStyle = "rgba(255,244,214,.95)";
-    ctx.strokeText("「不義遊戯」改！", 0, 0);
+    ctx.strokeText("不義遊戯！", 0, 0);
     ctx.fillStyle = "#5d4396";
-    ctx.fillText("「不義遊戯」改！", 0, 0);
+    ctx.fillText("不義遊戯！", 0, 0);
     ctx.restore();
   }
   drawBoogieHand(mx - gap / 2, my, 1, alpha);
   drawBoogieHand(mx + gap / 2, my, -1, alpha);
 }
 
-/* ---- ブギウギ改 ----
+/* ---- 「不義遊戯」改 ----
    Legend, once per round on your own turn: clap and swap any
    two stones on the board — ally with ally, foe with foe, ally
    with foe — as many times as you like, then press 決定 and
@@ -25861,7 +25861,7 @@ function boogiekaiSwap(color, a, b, send, opts){
   return true;
 }
 /* 決定: leave swap mode and flick as normal. A stone swapped
-   into a rift falls first, exactly as after 「不義遊戯」改. */
+   into a rift falls first, exactly as after 不義遊戯. */
 function finishBoogiekaiMode(){
   if (!skillSelect || skillSelect.skillId !== "boogiekai") return;
   skillSelect = null;
@@ -25912,9 +25912,9 @@ function drawBoogiekaiFx(t){
       ctx.font = "900 64px 'M PLUS Rounded 1c',sans-serif";
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
       ctx.lineWidth = 11; ctx.strokeStyle = "rgba(255,244,214,.95)";
-      ctx.strokeText("ブギウギ改！", 0, 0);
+      ctx.strokeText("「不義遊戯」改！", 0, 0);
       ctx.fillStyle = "#86198f";
-      ctx.fillText("ブギウギ改！", 0, 0);
+      ctx.fillText("「不義遊戯」改！", 0, 0);
       ctx.restore();
     }
   });
@@ -32906,7 +32906,7 @@ function activateDeme(color, x, y, send, providedFinals){
   return true;
 }
 /* a shot that arrived while a skill animation (デメちゃん /
-   「不義遊戯」改) was still playing on this terminal, fired the
+   不義遊戯) was still playing on this terminal, fired the
    moment the board is back to aiming */
 function firePendingShot(){
   if (!pendingShot || phase !== "aim") return false;
@@ -36831,7 +36831,7 @@ function cpuGrass(plan){
   }, telepathyActive("black") ? 900 : 620);
   return true;
 }
-/* 「不義遊戯」改: rescue a stone standing in danger by trading it with
+/* 不義遊戯: rescue a stone standing in danger by trading it with
    a foe standing somewhere safe — the foe inherits the dangerous
    spot. Scored on edge danger traded, safety gained and centre
    distance, so the CPU only claps when the trade clearly pays. */
@@ -36940,7 +36940,7 @@ function cpuYayakoma(plan){
   }, telepathyActive("black") ? 800 : 480);
   return true;
 }
-/* ブギウギ改: rearrange the whole board. Every stone has a
+/* 「不義遊戯」改: rearrange the whole board. Every stone has a
    worth (a fused monster, a promoted or heart-carrying stone
    counts for more) and every spot a value (safe from the edge,
    near the centre); the CPU greedily claps the swap that most
@@ -37030,7 +37030,7 @@ function cpuBoogiekai(plan){
     /* the pair is telegraphed briefly: a テレパシー holder sees
        both stones ringed before the clap */
     cpuBoogiePreview = {mineId:sw.aId, foeId:sw.bId,
-                        label:"ブギウギ改"};
+                        label:"「不義遊戯」改"};
     updateStatus();
     cpuTimer = setTimeout(function(){
       if (epoch !== roundEpoch) return;
@@ -39411,7 +39411,7 @@ function updateStatus(){
     else if (deathArmed) tt = "死亡遊戯";
     else if (conanArmed || phase === "conan") tt = "名探偵コナン";
     else if (phase === "love") tt = "伸縮自在の愛";
-    else if (phase === "boogie") tt = "「不義遊戯」改";
+    else if (phase === "boogie") tt = "不義遊戯";
     else if (phase === "yayakoma") tt = "ヤヤコマのつつく";
     else if (phase === "fusion") tt = "融合";
     else if (phase === "donchan") tt = "ドンちゃん騒ぎ";
