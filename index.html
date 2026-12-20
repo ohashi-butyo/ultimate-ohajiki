@@ -2617,7 +2617,7 @@
 /* ================= constants ================= */
 /* バージョン表示（画面右下の隅）。更新のたびにここだけ上げる:
    ver.YYYY.MM.DD-その日の何回目か */
-var GAME_VERSION = "ver.2026.12.20-17";
+var GAME_VERSION = "ver.2026.12.20-18";
 document.getElementById("versionTag").textContent = GAME_VERSION;
 var BOARD_W = 1400, BOARD_H = 1400;  // square board, go-board proportions
 var EDGE = 40;             // playable edge (stone center beyond this falls)
@@ -5901,6 +5901,15 @@ var MASHI_R_MUL = 1.5, MASHI_MASS_MUL = 1.6, MASHI_POWER_MUL = 1.3;
    multipliers stack on an オールマイト owner's body) and
    stronger than an ordinary fusion monster, no direction limit */
 var QUEEN_R_MUL = 1.9, QUEEN_MASS_MUL = 2.6, QUEEN_POWER_MUL = 1.28;
+/* ルーク / ビショップ: beyond the always-maximum launch, the piece
+   itself flicks 15% harder than an ordinary stone at full pull
+   and stands 1.3x as heavy, so a clean hit shoves the victim
+   noticeably further — still well short of the クイーン on both
+   counts (her 1.15 x 1.28 power and 2.6x weight are unchanged).
+   powerMul carries the flick (guide, CPU plans and the launch
+   itself all read it), refreshStoneBody carries the weight, so
+   CPU, online, spectating and simultaneous launches agree. */
+var CHESS_POWER_MUL = 1.15, CHESS_MASS_MUL = 1.3;
 var FUSION_MONSTERS = [
   {name:"E・HERO フレイム・ウィングマン"},
   {name:"青眼の究極竜"},
@@ -5965,6 +5974,11 @@ function powerMul(color, stone){
     /* クイーン hits harder still than an ordinary fusion */
     if (stone && stone.chess === "queen" && !kakiSealed[color])
       m *= QUEEN_POWER_MUL;
+    /* ルーク / ビショップ flick harder than an ordinary stone
+       (on top of always launching at maximum power) */
+    if (stone && (stone.chess === "rook" ||
+                  stone.chess === "bishop") && !kakiSealed[color])
+      m *= CHESS_POWER_MUL;
     /* あきらめたらそこで試合終了ですよ: the revived stone flicks
        30% harder (the aim guide reads it through pullSpeed too) */
     if (stone && stone.anzaiPower) m *= 1.3;
@@ -12168,6 +12182,9 @@ function refreshStoneBody(s){
                FUSION_MASS_MUL;
     }
   }
+  if ((s.chess === "rook" || s.chess === "bishop") &&
+      s.fusion == null && !s.kaki)
+    s.mass = s.mass * CHESS_MASS_MUL; // ルーク / ビショップ: heavier shove
   if (s.kaki){
     if (!s.child) s.r = R;
     s.mass = 1;
@@ -26188,6 +26205,7 @@ function grantChess(color, stone, kind, send){
   if (skillUsesLeft(color, kind) <= 0) return false;
   skillUses[color][kind]++;
   stone.chess = kind;
+  refreshStoneBody(stone); // the piece stands heavier at once
   /* a copied ルーク / ビショップ reverts when the copy expires
      (unless it has fused into a クイーン by then) */
   if (copiedSkill[color] === kind && copiedExtra[color])
