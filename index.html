@@ -2586,7 +2586,7 @@
 /* ================= constants ================= */
 /* バージョン表示（画面右下の隅）。更新のたびにここだけ上げる:
    ver.YYYY.MM.DD-その日の何回目か */
-var GAME_VERSION = "ver.2026.12.20-3";
+var GAME_VERSION = "ver.2026.12.20-4";
 document.getElementById("versionTag").textContent = GAME_VERSION;
 var BOARD_W = 1400, BOARD_H = 1400;  // square board, go-board proportions
 var EDGE = 40;             // playable edge (stone center beyond this falls)
@@ -3220,6 +3220,9 @@ var SKILLS = [
   {id:"long3p", name:"超長距離3Pシュート", rarity:"epic", weight:3.5,
    tag:"自分の番に発動｜1ラウンド3回",
    desc:"スーパーロングレンジ3Pシュート。盤上のどの位置からでも3Pシュートのように全てを飛び越えて移動出来る。着地時に衝撃波が出る。"},
+  {id:"yayakoma", name:"ヤヤコマのつつく", rarity:"common", weight:10,
+   tag:"自分の番に発動｜1ラウンド1回",
+   desc:"相手の駒を優しくつつく　やや困る"},
   /* 天鳳 never comes from the weighted pool: drawOffers rolls it
      separately at exactly 0.001% for every single offer slot */
   {id:"tenhou", name:"天鳳", rarity:"legend", weight:0,
@@ -4292,6 +4295,30 @@ function skillArt(id){
       '<ellipse cx="104" cy="84" rx="24" ry="6" fill="none" stroke="#e07b2a" stroke-width="3.4"/>' +
       '<ellipse cx="104" cy="84" rx="14" ry="3.6" fill="none" stroke="#f6c945" stroke-width="3"/>' +
       '<text x="30" y="30" font-size="19" font-weight="900" fill="#c2571b" font-family="sans-serif">3P</text>',
+    /* ヤヤコマのつつく: a little orange-headed bird with grey
+       wings flies in and pecks a foe teetering at the rim —
+       it only shifts about half a stone, but that can be
+       exactly enough to drop it */
+    yayakoma:
+      '<rect x="114" y="4" width="14" height="84" fill="#5a3d1e"/>' +
+      '<path d="M8 26 q10 -6 20 0 M4 40 q10 -6 20 0" stroke="#b9c9d4" stroke-width="3" fill="none" stroke-linecap="round"/>' +
+      '<path d="M26 52 L6 66 L16 68 L8 78 L30 64 Z" fill="#3c4048" stroke="' + ink + '" stroke-width="2.2" stroke-linejoin="round"/>' +
+      '<path d="M18 60 L10 70 M24 56 L15 66" stroke="#ffffff" stroke-width="3.4" stroke-linecap="round"/>' +
+      '<ellipse cx="46" cy="46" rx="25" ry="18" fill="#9aa3ad" stroke="' + ink + '" stroke-width="2.8" transform="rotate(-12 46 46)"/>' +
+      '<ellipse cx="54" cy="55" rx="15" ry="9" fill="#ffffff" transform="rotate(-12 54 55)"/>' +
+      '<path d="M34 34 Q52 22 62 38 Q48 52 32 48 Q28 40 34 34 Z" fill="#6e7885" stroke="' + ink + '" stroke-width="2.4" stroke-linejoin="round"/>' +
+      '<path d="M38 40 Q48 32 56 38" stroke="#565f6b" stroke-width="2.4" fill="none" stroke-linecap="round"/>' +
+      '<circle cx="70" cy="32" r="15" fill="#f28c28" stroke="' + ink + '" stroke-width="2.8"/>' +
+      '<path d="M64 19 Q66 10 74 8 Q72 15 76 18 Q69 16 64 19 Z" fill="#f28c28" stroke="' + ink + '" stroke-width="2.2" stroke-linejoin="round"/>' +
+      '<ellipse cx="76" cy="38" rx="7" ry="5.5" fill="#ffb25e"/>' +
+      '<path d="M83 32 L97 40 L82 41 Z" fill="#4a4a52" stroke="' + ink + '" stroke-width="2" stroke-linejoin="round"/>' +
+      '<circle cx="73" cy="29" r="3" fill="' + ink + '"/>' +
+      '<circle cx="74.2" cy="27.8" r="1.1" fill="#ffffff"/>' +
+      burst(98, 42, 9, "#f6c945") +
+      foe(104, 56, 13) +
+      '<circle cx="116" cy="56" r="13" fill="none" stroke="#d9534a" stroke-width="2.6" stroke-dasharray="5 4"/>' +
+      arrow(100, 76, 110, 76, "#17b26a", 3.6) +
+      me(22, 80, 9),
     /* 天鳳: a golden phoenix spreads its wings over the board and
        the round is decided before a single stone is flicked */
     tenhou:
@@ -4513,6 +4540,8 @@ var nonomuraTrails = [];  // tear trails for the round {id, color, pts:[{x,y}]}
 var nonomuraTrailSeq = 0;
 var nonomuraFx = [];      // wet-entry pops {x, y, t0, text}
 var cpuBoogiePreview = null; // CPU's chosen swap pair, shown to a テレパシー holder
+var yayakomaFx = null;   // ヤヤコマのつつく in progress: {color, stoneId, ux, uy, x0, y0, t, dur, pecked}
+var cpuYayakomaPreview = null; // CPU's chosen peck target, shown to a テレパシー holder {stoneId, ux, uy}
 var demeFx = null;       // デメちゃん suction in progress: {color, x, y, t, dur, targets:[{id, fromX, fromY, toX, toY, delay}]}
 var cpuDemePreview = null; // CPU's chosen gather point, shown to a テレパシー holder {x, y}
 var kaguyaFx = null;     // 大筒木カグヤ transform in progress: {color, shape, t, dur}
@@ -4578,8 +4607,8 @@ var revealTimer = null;
 var pendingShot = null;
 
 function freshSkillUses(){
-  return {black:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, boogiekai:0, eclipse:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, grass:0, goemon:0, kenbunshoku:0, conan:0, hecate:0, riderkick:0, ctrlz:0, fusion:0, donchan:0, daiske:0, reborn:0, sengiri:0, ryoko:0, showtime:0, chipi:0, nonomura:0, sunkei:0, anzai:0, perfectcopy:0, long3p:0, rook:0, bishop:0},
-          white:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, boogiekai:0, eclipse:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, grass:0, goemon:0, kenbunshoku:0, conan:0, hecate:0, riderkick:0, ctrlz:0, fusion:0, donchan:0, daiske:0, reborn:0, sengiri:0, ryoko:0, showtime:0, chipi:0, nonomura:0, sunkei:0, anzai:0, perfectcopy:0, long3p:0, rook:0, bishop:0}};
+  return {black:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, boogiekai:0, eclipse:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, grass:0, goemon:0, kenbunshoku:0, conan:0, hecate:0, riderkick:0, ctrlz:0, fusion:0, donchan:0, daiske:0, reborn:0, sengiri:0, ryoko:0, showtime:0, chipi:0, nonomura:0, sunkei:0, anzai:0, perfectcopy:0, long3p:0, rook:0, bishop:0, yayakoma:0},
+          white:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, boogiekai:0, eclipse:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, grass:0, goemon:0, kenbunshoku:0, conan:0, hecate:0, riderkick:0, ctrlz:0, fusion:0, donchan:0, daiske:0, reborn:0, sengiri:0, ryoko:0, showtime:0, chipi:0, nonomura:0, sunkei:0, anzai:0, perfectcopy:0, long3p:0, rook:0, bishop:0, yayakoma:0}};
 }
 function skillUsesLeft(color, id){
   /* once per round, however many stacks are held — except the
@@ -8762,7 +8791,10 @@ function drawTelepathy(t){
     }
     if (ra.kind === "deme"){ drawDemePoint(ra.x, ra.y, t, true); return; }
     var rs = stoneById(ra.stoneId);
-    if (!rs || !rs.alive || rs.color === myColor) return;
+    if (!rs || !rs.alive) return;
+    if (rs.color === myColor &&
+        !(ra.kind === "select" && ra.skillId === "yayakoma"))
+      return;
     if (ra.kind === "wild"){ drawTelepathyPath(rs, ra.path, t); return; }
     if (ra.kind === "select"){
       ctx.beginPath(); ctx.arc(rs.x, rs.y, (rs.r || R) + 13, 0, 6.29);
@@ -8773,6 +8805,8 @@ function drawTelepathy(t){
       ctx.stroke(); ctx.setLineDash([]);
       if (ra.skillId && SKILL_MAP[ra.skillId])
         drawStoneBadge(rs, SKILL_MAP[ra.skillId].name, "#86198f", 44);
+      if (ra.skillId === "yayakoma" && (ra.ux || ra.uy))
+        drawYayakomaArrow(rs, ra.ux, ra.uy, true);
       return;
     }
     drawTelepathyGuide(rs, ra.ux, ra.uy, ra.power, t, ra);
@@ -8802,6 +8836,20 @@ function drawTelepathy(t){
     }
     if (cpuDemePreview)
       drawDemePoint(cpuDemePreview.x, cpuDemePreview.y, t, true);
+    if (cpuYayakomaPreview){
+      var ypv = stoneById(cpuYayakomaPreview.stoneId);
+      if (ypv && ypv.alive){
+        ctx.beginPath(); ctx.arc(ypv.x, ypv.y, (ypv.r || R) + 13, 0, 6.29);
+        ctx.strokeStyle = "rgba(217,70,239,.95)";
+        ctx.lineWidth = 5.5;
+        ctx.setLineDash([14, 9]);
+        ctx.lineDashOffset = reducedMotion ? 0 : -t / 26;
+        ctx.stroke(); ctx.setLineDash([]);
+        drawStoneBadge(ypv, "ヤヤコマのつつく", "#86198f", 44);
+        drawYayakomaArrow(ypv, cpuYayakomaPreview.ux,
+                          cpuYayakomaPreview.uy, true);
+      }
+    }
     if (cpuFusionPreview){
       [cpuFusionPreview.aId, cpuFusionPreview.bId].forEach(function(id){
         var fs = stoneById(id);
@@ -8888,6 +8936,18 @@ function drawTelepathy(t){
     if (skillSelect && skillSelect.skillId === "deme" &&
         skillSelect.point && telepathyActive(other(turn)))
       drawDemePoint(skillSelect.point.x, skillSelect.point.y, t, true);
+    if (skillSelect && skillSelect.skillId === "yayakoma" &&
+        skillSelect.dragging && skillSelect.point &&
+        telepathyActive(other(turn))){
+      var lyt = stoneById(skillSelect.firstId);
+      if (lyt && lyt.alive){
+        var lydx = skillSelect.point.x - lyt.x;
+        var lydy = skillSelect.point.y - lyt.y;
+        var lylen = Math.hypot(lydx, lydy);
+        if (lylen >= 20)
+          drawYayakomaArrow(lyt, lydx / lylen, lydy / lylen, true);
+      }
+    }
     if (skillSelect && skillSelect.skillId === "wild" &&
         skillSelect.stage && skillSelect.path &&
         skillSelect.path.length > 1 &&
@@ -8937,6 +8997,19 @@ function updateTelepathyAimSend(t){
     } else if (skillSelect && skillSelect.firstId){
       payload = {kind:"select", stoneId:skillSelect.firstId,
                  skillId:skillSelect.skillId};
+      if (skillSelect.skillId === "yayakoma" &&
+          skillSelect.dragging && skillSelect.point){
+        var ySel = stoneById(skillSelect.firstId);
+        if (ySel){
+          var ydx = skillSelect.point.x - ySel.x;
+          var ydy = skillSelect.point.y - ySel.y;
+          var ylen = Math.hypot(ydx, ydy);
+          if (ylen >= 20){
+            payload.ux = ydx / ylen;
+            payload.uy = ydy / ylen;
+          }
+        }
+      }
     } else if (simulMode && simul && simul.ready[myColor] &&
                simul.plans[myColor] &&
                !simul.plans[myColor].pass){
@@ -9010,7 +9083,10 @@ function applyTelepathyAim(msg, sender){
     return;
   }
   var stone = stoneById(a.stoneId);
-  if (!stone || stone.color !== sender) return;
+  if (!stone) return;
+  if (stone.color !== sender &&
+      !(a.kind === "select" && a.skillId === "yayakoma" &&
+        stone.color === other(sender))) return;
   var clean = {kind:a.kind, stoneId:stone.id, tRecv:performance.now(),
                skillId:typeof a.skillId === "string" ? a.skillId : null,
                odm:!!a.odm, burst:!!a.burst, chain:!!a.chain,
@@ -9035,7 +9111,13 @@ function applyTelepathyAim(msg, sender){
               y:Math.max(0, Math.min(BOARD_H, p.y))};
     });
     if (clean.path.length < 2) return;
-  } else if (a.kind !== "select") return;
+  } else if (a.kind === "select"){
+    if (typeof a.ux === "number" && typeof a.uy === "number" &&
+        isFinite(a.ux) && isFinite(a.uy)){
+      var sdl = Math.hypot(a.ux, a.uy);
+      if (sdl > 0.1){ clean.ux = a.ux / sdl; clean.uy = a.uy / sdl; }
+    }
+  } else return;
   telepathyRemoteAim = clean;
 }
 
@@ -11556,6 +11638,7 @@ function resetStones(){
   chainArmed = null; chainShots = []; chains = []; chainFx = [];
   slowArmed = null; slowFx = [];
   boogieFx = null; boogiekaiFx = []; cpuBoogiePreview = null;
+  yayakomaFx = null; cpuYayakomaPreview = null;
   fusionFx = null; cpuFusionPreview = null; matsuriFx = null;
   chessFx = []; chessGuard = {};
   donchan = null; donPower = null; donchanFx = null;
@@ -13462,6 +13545,7 @@ function drawStone(s, t){
      skillSelect.skillId === "riderkick" ? false :
      skillSelect.skillId === "boogiekai" ? true :
      (skillSelect.skillId === "boogie" && skillSelect.stage) ||
+     skillSelect.skillId === "yayakoma" ||
      skillSelect.skillId === "deme"
        ? s.color !== turn : s.color === turn) &&
     !s.kaki && s.id !== skillSelect.firstId &&
@@ -13473,7 +13557,8 @@ function drawStone(s, t){
     !((skillSelect.skillId === "rook" ||
        skillSelect.skillId === "bishop") && s.chess) &&
     !(skillSelect.skillId === "long3p" && skillSelect.stage === 1) &&
-    !(skillSelect.skillId === "wild" && skillSelect.stage === 1);
+    !(skillSelect.skillId === "wild" && skillSelect.stage === 1) &&
+    !(skillSelect.skillId === "yayakoma" && isChipiDancer(s));
   if ((phase === "aim" && myTurn() && s.color === turn && s.alive && !aiming &&
        !skillSelect && !(isArmed("burst", turn) && s.kaki) &&
        !(isArmed("gungnir", turn) && s.kaki) &&
@@ -13935,6 +14020,8 @@ function drawSkillMarks(t){
         drawStoneBadge(picked, "入れ替え", "#7c3aed", 44);
       if (skillSelect.skillId === "fusion")
         drawStoneBadge(picked, "素材", "#7e22ce", 44);
+      if (skillSelect.skillId === "yayakoma")
+        drawStoneBadge(picked, "つつく", "#c2571b", 44);
     }
   }
 }
@@ -17252,6 +17339,8 @@ function render(t){
   drawConan(t);
   drawBoogieFx(t);
   drawBoogiekaiFx(t);
+  drawYayakomaSelect(t);
+  drawYayakomaFx(t);
   drawDemeFx(t);
   drawDemeSelect(t);
   drawEclipseFx(t);
@@ -18622,6 +18711,17 @@ function loop(t){
        phase === "moving" || phase === "sync"))
     updateBurstCharge(dt);
   if (phase === "boogie") updateBoogie(dt);
+  if (phase === "yayakoma"){
+    if (yayakomaFx && yayakomaFx.pecked){
+      acc += dt;
+      var ykh = 1 / 240;
+      while (acc >= ykh && phase === "yayakoma"){
+        stepPhysics(ykh); acc -= ykh;
+      }
+      if (phase !== "yayakoma") acc = 0;
+    }
+    if (phase === "yayakoma") updateYayakoma(dt);
+  }
   if (phase === "fusion") updateFusion(dt);
   if (phase === "donchan") updateDonchan(dt);
   if (phase === "daiske") updateDaiske(dt);
@@ -20376,6 +20476,7 @@ function applyState(msg){
   deathArmed = null; deathShot = null; spearGuard = null; abekobePairs = {};
   conanArmed = null; conanNeedle = null; hecateArmed = null; cpuHecatePreview = null;
   boogieFx = null; boogiekaiFx = []; cpuBoogiePreview = null; pendingBurst = null;
+  yayakomaFx = null; cpuYayakomaPreview = null;
   fusionFx = null; cpuFusionPreview = null;
   chessGuard = {};
   donchan = null; hideDonchanUI();
@@ -20447,7 +20548,7 @@ function applyState(msg){
     ["black", "white"].forEach(function(c){
       var mu = msg.skillUses[c];
       if (!mu || typeof mu !== "object") return;
-      ["hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "kin", "odm", "chain", "slowbeam", "boogie", "boogiekai", "eclipse", "deme", "kaguya", "ben", "tobari", "deathgame", "sukuna", "godhand", "grass", "goemon", "kenbunshoku",  "conan", "hecate", "riderkick", "ctrlz", "fusion", "donchan", "daiske", "reborn", "sengiri", "ryoko", "showtime", "chipi", "nonomura", "sunkei", "anzai", "perfectcopy", "long3p", "rook", "bishop"].forEach(function(id){
+      ["hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "kin", "odm", "chain", "slowbeam", "boogie", "boogiekai", "eclipse", "deme", "kaguya", "ben", "tobari", "deathgame", "sukuna", "godhand", "grass", "goemon", "kenbunshoku",  "conan", "hecate", "riderkick", "ctrlz", "fusion", "donchan", "daiske", "reborn", "sengiri", "ryoko", "showtime", "chipi", "nonomura", "sunkei", "anzai", "perfectcopy", "long3p", "rook", "bishop", "yayakoma"].forEach(function(id){
         if (typeof mu[id] === "number" && isFinite(mu[id]))
           skillUses[c][id] = Math.max(0, Math.min(9, mu[id] | 0));
       });
@@ -21753,7 +21854,7 @@ function showResult(){
    armed flag on the shot) is sent to the opponent and both
    terminals apply the same thing; the host's settled state then
    confirms skill uses, fried stones and the double action. */
-var ACTIVE_SKILLS = ["hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "odm", "chain", "slowbeam", "boogie", "boogiekai", "eclipse", "deme", "kaguya", "ben", "tobari", "deathgame", "sukuna", "godhand", "grass", "goemon", "conan", "hecate", "riderkick", "fusion", "rook", "bishop", "donchan", "daiske", "reborn", "sengiri", "ryoko", "showtime", "chipi", "nonomura", "sunkei", "perfectcopy", "long3p", "ctrlz"]; // 狩りの祭典 is a one-round passive, never a button // あべこべ is a switch, not a once-per-round activation // バット / 龍の舞 / 酔拳 / HP / 土遁・土流壁 / 先輩 / あきらめたら… are passive; 伸縮自在の愛 is a switch like あべこべ
+var ACTIVE_SKILLS = ["hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "odm", "chain", "slowbeam", "boogie", "boogiekai", "eclipse", "deme", "kaguya", "ben", "tobari", "deathgame", "sukuna", "godhand", "grass", "goemon", "conan", "hecate", "riderkick", "fusion", "rook", "bishop", "donchan", "daiske", "reborn", "sengiri", "ryoko", "showtime", "chipi", "nonomura", "sunkei", "perfectcopy", "long3p", "ctrlz", "yayakoma"]; // 狩りの祭典 is a one-round passive, never a button // あべこべ is a switch, not a once-per-round activation // バット / 龍の舞 / 酔拳 / HP / 土遁・土流壁 / 先輩 / あきらめたら… are passive; 伸縮自在の愛 is a switch like あべこべ
 var skillBarSig = "";
 /* ---- 重ねがけ (stacking activations) ----
    Every flick-riding skill arms independently: pressing one
@@ -22510,6 +22611,17 @@ function availableActiveSkills(color){
          press the keys, and before the opponent has acted at
          all there is nothing to rewind */
       return !kakiSealed[color] && canCtrlZ(color);
+    if (id === "yayakoma")
+      /* the little bird pecks one enemy stone about half a
+         stone in a chosen direction, then the normal flick
+         turn continues; fried stones cannot be pecked, the
+         Chipi Chapa dancer cannot be chosen, and a sealed
+         side's bird stays home */
+      return !kakiSealed[color] &&
+             stones.some(function(s){
+               return s.alive && s.color === other(color) &&
+                      !s.kaki && !isChipiDancer(s);
+             });
     if (id === "conan")
       /* choose a stone and pull to aim the tranquilizer needle;
          a sealed side cannot fire it, fried foes are passed
@@ -22623,6 +22735,10 @@ function guidanceTextInner(){
   if (sukunaPendingShrine && phase === "moving")
     return "伏魔御厨子はターンの終わりに放たれる…";
   if (phase === "boogie") return "「不義遊戯」改：パンッ！";
+  if (phase === "yayakoma")
+    return yayakomaFx && yayakomaFx.pecked
+      ? "ヤヤコマのつつく：つんっ。やや困る"
+      : "ヤヤコマのつつく：飛んでくるよ";
   if (phase === "fusion") return "融合召喚！";
   if (phase === "donchan")
     return "ドンちゃん騒ぎ：赤い顔が青い顔に重なったらドン！（10ドンで虹色）";
@@ -22733,6 +22849,10 @@ function guidanceTextInner(){
       return who + "ルークにするコマをタップ（縦横だけ・威力マックス・自分で動いた時は落ちない）";
     if (skillSelect.skillId === "bishop")
       return who + "ビショップにするコマをタップ（斜めだけ・威力マックス・自分で動いた時は落ちない）";
+    if (skillSelect.skillId === "yayakoma")
+      return who + (skillSelect.stage
+        ? "引っ張ってつつく方向を指定、離すとつつく（別の相手コマをタップで選び直し）"
+        : "つつく相手のコマをタップ");
     if (skillSelect.skillId === "deme")
       return who + "相手を集める場所をタップ（ドラッグで調整、離すと吸引）";
     if (skillSelect.skillId === "eclipse")
@@ -23359,6 +23479,40 @@ function handleSkillTap(p){
       tick(1, 620);
       updateStatus();
     }
+    return;
+  }
+  if (skillSelect.skillId === "yayakoma"){
+    var yBest = null, yBd = 1e9;
+    stones.forEach(function(s){
+      if (!s.alive) return;
+      var d = Math.hypot(s.x - p.x, s.y - p.y);
+      if (d < yBd){ yBd = d; yBest = s; }
+    });
+    if (!yBest || yBd > grabRadius(yBest)) return;
+    if (yBest.kaki){
+      skillSelect.hint = "カキフライはつつけないよ";
+      tick(1, 620);
+      updateStatus();
+      return;
+    }
+    if (yBest.color === turn){
+      skillSelect.hint = "相手のコマをタップしてね";
+      tick(1, 620);
+      updateStatus();
+      return;
+    }
+    if (isChipiDancer(yBest)){
+      skillSelect.hint = "揺れてるコマはつつけないよ♪";
+      tick(1, 620);
+      updateStatus();
+      return;
+    }
+    skillSelect.firstId = yBest.id;
+    skillSelect.stage = 1;
+    skillSelect.point = null;
+    skillSelect.hint = "";
+    clack(0.85);
+    updateStatus();
     return;
   }
   if (skillSelect.skillId === "boogie"){
@@ -25764,6 +25918,380 @@ function drawBoogiekaiFx(t){
       ctx.restore();
     }
   });
+}
+
+/* ---- ヤヤコマのつつく ----
+   Common, once per round on your own turn: pick one enemy
+   stone, pull to choose a direction, and a little bird with an
+   orange head and chest and grey wings flies in and pecks it
+   gently — the stone shifts about half a stone in the chosen
+   direction (the peck speed is solved from that stone's own
+   friction, so ツルツル and tear-soaked stones shift the same
+   small amount), which is just enough to drop a stone already
+   teetering at the rim. It does not spend the turn: the normal
+   flick follows. A fried カキフライ stone cannot be pecked,
+   the Chipi Chapa dancer cannot be chosen, and a sealed side's
+   bird stays home. ATフィールド refuses the peck and is spent,
+   ゴットハンド parries it from the front, 武装色 softens it
+   and あべこべ inverts it like any other enemy blow. The slide
+   itself runs through the ordinary physics, so ropes, chains,
+   rifts and falls all judge exactly as usual; wiping a side
+   out settles the round like a flick. Online the target, the
+   direction and the starting spot travel, so the peck lands
+   identically for the opponent, spectators and 同時発射. */
+function yayakomaDist(stone){
+  return ((stone && stone.r) || R) * 1.15; // コマ半個分くらい
+}
+function yayakomaTiming(){
+  return reducedMotion ? {peck:0.22, end:0.55}
+                       : {peck:0.52, end:1.05};
+}
+function yayakomaChirpSound(){ // ちゅん: two bright little chirps
+  if (!soundOn) return;
+  var ac = audio(); if (!ac) return;
+  var t = ac.currentTime;
+  [0, 0.13].forEach(function(off, i){
+    var o = ac.createOscillator(), g = ac.createGain();
+    o.type = "sine";
+    o.frequency.setValueAtTime(i ? 2900 : 2400, t + off);
+    o.frequency.exponentialRampToValueAtTime(i ? 3400 : 3100,
+                                             t + off + 0.07);
+    g.gain.setValueAtTime(0.0001, t + off);
+    g.gain.exponentialRampToValueAtTime(0.07, t + off + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.001, t + off + 0.1);
+    o.connect(g); g.connect(masterGain);
+    o.start(t + off); o.stop(t + off + 0.12);
+  });
+}
+function yayakomaPeckSound(){ // つんっ: one soft wooden tap
+  if (!soundOn) return;
+  var ac = audio(); if (!ac) return;
+  var t = ac.currentTime;
+  var o = ac.createOscillator(), g = ac.createGain();
+  o.type = "triangle";
+  o.frequency.setValueAtTime(1150, t);
+  o.frequency.exponentialRampToValueAtTime(520, t + 0.07);
+  g.gain.setValueAtTime(0.16, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+  o.connect(g); g.connect(masterGain);
+  o.start(t); o.stop(t + 0.1);
+}
+function activateYayakoma(color, target, ux, uy, send, spot){
+  if (phase !== "aim" || renseiState) return false;
+  if (simulMode && simul){
+    if (simul.state !== "aim") return false;
+  } else if (turn !== color) return false;
+  if (!target || !target.alive) return false;
+  if (target.color !== other(color)) return false;
+  if (target.kaki || isChipiDancer(target)) return false;
+  if (kakiSealed[color]) return false;
+  if (skillUsesLeft(color, "yayakoma") <= 0) return false;
+  var len = Math.hypot(ux, uy);
+  if (!(len > 0.01) || !isFinite(len)) return false;
+  ux /= len; uy /= len;
+  skillUses[color].yayakoma++;
+  skillSelect = null; aiming = null;
+  cpuYayakomaPreview = null;
+  function cleanSpot(v, fallback){
+    return (typeof v === "number" && isFinite(v))
+      ? Math.max(0, Math.min(BOARD_W, v)) : fallback;
+  }
+  spot = spot || {};
+  yayakomaFx = {color:color, stoneId:target.id, ux:ux, uy:uy,
+                x0:cleanSpot(spot.x, target.x),
+                y0:cleanSpot(spot.y, target.y),
+                t:0, dur:yayakomaTiming().end, pecked:false};
+  target.x = yayakomaFx.x0; target.y = yayakomaFx.y0;
+  target.vx = 0; target.vy = 0;
+  phase = "yayakoma";
+  if (send && isOnline() && conn && conn.open)
+    conn.send({type:"yayakoma", round:roundNum,
+               shots:shotsTaken[color], stoneId:target.id,
+               ux:ux, uy:uy, x:yayakomaFx.x0, y:yayakomaFx.y0});
+  yayakomaChirpSound();
+  updateStatus();
+  return true;
+}
+function yayakomaPeck(){
+  var fx = yayakomaFx;
+  if (!fx || fx.pecked) return;
+  fx.pecked = true;
+  var s = stoneById(fx.stoneId);
+  yayakomaPeckSound();
+  if (mode === "local" || fx.color === myColor){
+    try{ if (navigator.vibrate) navigator.vibrate(18); }catch(e){}
+  }
+  if (!s || !s.alive || s.kaki) return;
+  if (s.atfield){ triggerAtField(s); return; } // refused, once
+  if (godHandBlocksDir(s, fx.color, fx.ux, fx.uy)){
+    godHandBlockFx(s); // the golden hand parries the beak
+    return;
+  }
+  /* gentle: solve the speed that slides this stone about half
+     a stone against its own friction, then let the ordinary
+     blow rules (武装色 / あべこべ) have their say */
+  var decel = Math.max(24, FRICTION_DECEL *
+                       frictionMul(s.color, s));
+  var speed = Math.sqrt(2 * decel * yayakomaDist(s));
+  speed = abekobeImpulse(s, fx.color, speed) *
+          busouFactor(s, fx.color);
+  busouPop(s, fx.color, speed);
+  s.vx += fx.ux * speed;
+  s.vy += fx.uy * speed;
+  var sp = Math.hypot(s.vx, s.vy);
+  if (sp > 1350){ s.vx *= 1350 / sp; s.vy *= 1350 / sp; }
+  dustFx.push({x:s.x - fx.ux * ((s.r || R) + 6),
+               y:s.y - fx.uy * ((s.r || R) + 6),
+               t0:performance.now(), r:13});
+  if (dustFx.length > 40) dustFx.shift();
+  updateStatus();
+}
+function finishYayakoma(){
+  var fx = yayakomaFx;
+  yayakomaFx = null;
+  stones.forEach(function(st){ st.vx = 0; st.vy = 0; });
+  resolveGrassOverlaps();
+  if (simulMode && simul){
+    phase = "aim"; // back to aiming; the launch is unspent
+    if (fx && (sideOut("black") || sideOut("white")))
+      simulShotReady(fx.color); // wiped out: judgement after launch
+    processPendingRemoteActions();
+    updateStatus();
+    return;
+  }
+  if (sideOut("black") || sideOut("white")){
+    /* the peck dropped the last stone: settle exactly like a
+       flick, so judgement (あきらめたら… included), the guest's
+       sync wait and spectators follow the usual path */
+    phase = "moving";
+    onSettled();
+    return;
+  }
+  if (!maybeRiftSettle()){
+    phase = "aim"; // the normal flick turn, unspent
+    processPendingRemoteActions();
+    firePendingShot();
+    cpuResumeAfterAnimation();
+  }
+  updateStatus();
+}
+function updateYayakoma(dt){
+  if (!yayakomaFx){
+    if (phase === "yayakoma"){ phase = "aim"; updateStatus(); }
+    return;
+  }
+  yayakomaFx.t += dt;
+  var timing = yayakomaTiming();
+  if (!yayakomaFx.pecked && yayakomaFx.t >= timing.peck)
+    yayakomaPeck();
+  if (yayakomaFx.t >= yayakomaFx.dur &&
+      (allStopped() || yayakomaFx.t >= yayakomaFx.dur + 2.6))
+    finishYayakoma();
+}
+/* the little bird itself, facing +x: orange head and chest,
+   grey wings and back, white belly, black tail with a white
+   band. flap -1..1 swings the wing; peck dips the head. */
+function drawYayakomaBird(x, y, ang, scale, flap, peck, alpha){
+  ctx.save();
+  ctx.globalAlpha = alpha == null ? 1 : alpha;
+  ctx.translate(x, y);
+  ctx.rotate(ang);
+  ctx.scale(scale, scale);
+  ctx.lineJoin = "round"; ctx.lineCap = "round";
+  var ink2 = "#3a3f47";
+  // tail: black feathers with a white band, fanned behind
+  ctx.beginPath();
+  ctx.moveTo(-20, 2); ctx.lineTo(-52, 14); ctx.lineTo(-40, 17);
+  ctx.lineTo(-50, 27); ctx.lineTo(-24, 16); ctx.closePath();
+  ctx.fillStyle = "#3c4048"; ctx.fill();
+  ctx.strokeStyle = ink2; ctx.lineWidth = 3; ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(-36, 12); ctx.lineTo(-27, 20);
+  ctx.moveTo(-30, 8); ctx.lineTo(-22, 15);
+  ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 4.5; ctx.stroke();
+  // body: grey back
+  ctx.beginPath();
+  ctx.ellipse(0, 2, 30, 21, -0.18, 0, 6.29);
+  ctx.fillStyle = "#9aa3ad"; ctx.fill();
+  ctx.strokeStyle = ink2; ctx.lineWidth = 3.2; ctx.stroke();
+  // white belly
+  ctx.beginPath();
+  ctx.ellipse(9, 12, 18, 10.5, -0.18, 0, 6.29);
+  ctx.fillStyle = "#ffffff"; ctx.fill();
+  // orange chest
+  ctx.beginPath();
+  ctx.ellipse(21, 4, 11, 13, -0.3, 0, 6.29);
+  ctx.fillStyle = "#f28c28"; ctx.fill();
+  // wing: darker grey, swinging with the flap
+  ctx.save();
+  ctx.translate(-4, -6);
+  ctx.rotate(-0.25 - flap * 0.75);
+  ctx.beginPath();
+  ctx.moveTo(16, 0);
+  ctx.quadraticCurveTo(-6, -20, -30, -8);
+  ctx.quadraticCurveTo(-16, 8, 8, 10);
+  ctx.quadraticCurveTo(18, 8, 16, 0);
+  ctx.closePath();
+  ctx.fillStyle = "#6e7885"; ctx.fill();
+  ctx.strokeStyle = ink2; ctx.lineWidth = 3; ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(6, 2); ctx.quadraticCurveTo(-8, -8, -20, -4);
+  ctx.strokeStyle = "#565f6b"; ctx.lineWidth = 2.6; ctx.stroke();
+  ctx.restore();
+  // head: orange, dipping forward for the peck
+  ctx.save();
+  ctx.translate(24 + peck * 9, -13 + peck * 7);
+  ctx.rotate(peck * 0.38);
+  ctx.beginPath();
+  ctx.moveTo(-3, -15);
+  ctx.quadraticCurveTo(0, -26, 10, -27);
+  ctx.quadraticCurveTo(7, -19, 11, -14);
+  ctx.quadraticCurveTo(3, -17, -3, -15);
+  ctx.closePath();
+  ctx.fillStyle = "#f28c28"; ctx.fill();
+  ctx.strokeStyle = ink2; ctx.lineWidth = 2.6; ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(0, 0, 17, 0, 6.29);
+  ctx.fillStyle = "#f28c28"; ctx.fill();
+  ctx.strokeStyle = ink2; ctx.lineWidth = 3.2; ctx.stroke();
+  ctx.beginPath();
+  ctx.ellipse(7, 7, 8.5, 6.5, 0, 0, 6.29);
+  ctx.fillStyle = "#ffb25e"; ctx.fill();
+  // beak: small and dark, pointing at the stone
+  ctx.beginPath();
+  ctx.moveTo(14, -2); ctx.lineTo(30, 4); ctx.lineTo(13, 7);
+  ctx.closePath();
+  ctx.fillStyle = "#4a4a52"; ctx.fill();
+  ctx.strokeStyle = ink2; ctx.lineWidth = 2.4; ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(5, -4, 3.6, 0, 6.29);
+  ctx.fillStyle = "#26262c"; ctx.fill();
+  ctx.beginPath();
+  ctx.arc(6.3, -5.4, 1.3, 0, 6.29);
+  ctx.fillStyle = "#ffffff"; ctx.fill();
+  ctx.restore();
+  ctx.restore();
+}
+/* the chosen peck direction: a short arrow and the ghost of
+   where the stone will end up, about half a stone away */
+function drawYayakomaArrow(stone, ux, uy, telepathy){
+  if (!stone || !stone.alive) return;
+  var r = stone.r || R;
+  var dist = yayakomaDist(stone);
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(stone.x + ux * dist, stone.y + uy * dist, r, 0, 6.29);
+  ctx.strokeStyle = telepathy ? "rgba(217,70,239,.8)"
+                              : "rgba(242,140,40,.85)";
+  ctx.lineWidth = 3.5;
+  ctx.setLineDash([8, 7]);
+  ctx.stroke(); ctx.setLineDash([]);
+  var ax = stone.x + ux * (r + 8), ay = stone.y + uy * (r + 8);
+  var bx = stone.x + ux * (r + dist + 26);
+  var by = stone.y + uy * (r + dist + 26);
+  ctx.beginPath();
+  ctx.moveTo(ax, ay); ctx.lineTo(bx, by);
+  ctx.strokeStyle = telepathy ? "rgba(217,70,239,.95)"
+                              : "rgba(194,87,27,.95)";
+  ctx.lineWidth = 6; ctx.lineCap = "round";
+  ctx.stroke();
+  var ha = Math.atan2(uy, ux);
+  ctx.beginPath();
+  ctx.moveTo(bx, by);
+  ctx.lineTo(bx - Math.cos(ha - 0.5) * 20,
+             by - Math.sin(ha - 0.5) * 20);
+  ctx.lineTo(bx - Math.cos(ha + 0.5) * 20,
+             by - Math.sin(ha + 0.5) * 20);
+  ctx.closePath();
+  ctx.fillStyle = telepathy ? "rgba(217,70,239,.95)"
+                            : "rgba(194,87,27,.95)";
+  ctx.fill();
+  ctx.restore();
+}
+function drawYayakomaSelect(t){
+  if (!skillSelect || skillSelect.skillId !== "yayakoma" ||
+      !skillSelect.stage || phase !== "aim") return;
+  var target = stoneById(skillSelect.firstId);
+  if (!target || !target.alive) return;
+  var r = target.r || R;
+  if (skillSelect.dragging && skillSelect.point){
+    var dx = skillSelect.point.x - target.x;
+    var dy = skillSelect.point.y - target.y;
+    var len = Math.hypot(dx, dy);
+    if (len >= 20){
+      var ux = dx / len, uy = dy / len;
+      drawYayakomaArrow(target, ux, uy, false);
+      /* the bird hovers behind the stone, ready to peck */
+      var bob = reducedMotion ? 0 : Math.sin(t / 130) * 5;
+      drawYayakomaBird(target.x - ux * (r + 58),
+                       target.y - uy * (r + 58) + bob,
+                       Math.atan2(uy, ux), 0.92,
+                       reducedMotion ? 0 : Math.sin(t / 70), 0, 1);
+      return;
+    }
+  }
+  /* waiting for the direction: the bird perches over the stone */
+  var bob2 = reducedMotion ? 0 : Math.sin(t / 240) * 6;
+  drawYayakomaBird(target.x, target.y - viewSign() * (r + 46) + bob2,
+                   viewFlipped() ? Math.PI : 0,
+                   0.92, reducedMotion ? 0 : Math.sin(t / 110) * 0.7,
+                   0, 1);
+}
+function drawYayakomaFx(t){
+  if (!yayakomaFx) return;
+  var fx = yayakomaFx;
+  var s = stoneById(fx.stoneId);
+  var timing = yayakomaTiming();
+  var r = (s && s.r) || R;
+  var tx = s ? s.x : fx.x0, ty = s ? s.y : fx.y0;
+  /* beak contact point just behind the stone */
+  var cx = fx.x0 - fx.ux * (r + 34), cy = fx.y0 - fx.uy * (r + 34);
+  var px = -fx.uy, py = fx.ux; // perpendicular
+  var bx, by, flap, peck = 0, alpha = 1;
+  if (fx.t < timing.peck){
+    /* swoop in from up and behind, easing onto the stone */
+    var q = fx.t / timing.peck;
+    var e = 1 - Math.pow(1 - q, 2.2);
+    var sx = fx.x0 - fx.ux * 560 + px * 210;
+    var sy = fx.y0 - fx.uy * 560 + py * 210 -
+             viewSign() * 120;
+    bx = sx + (cx - sx) * e;
+    by = sy + (cy - sy) * e - Math.sin(e * Math.PI) * 60;
+    flap = reducedMotion ? 0 : Math.sin(t / 55);
+    peck = Math.max(0, (q - 0.82) / 0.18);
+  } else {
+    /* pecked: hop back, then flutter off the way it came */
+    var q2 = Math.min(1, (fx.t - timing.peck) /
+                         Math.max(0.01, fx.dur - timing.peck));
+    var e2 = q2 * q2;
+    bx = cx - fx.ux * (30 + e2 * 520) + px * e2 * 190;
+    by = cy - fx.uy * (30 + e2 * 520) + py * e2 * 190 -
+         Math.sin(Math.min(1, q2 * 1.15) * Math.PI) * 90 -
+         viewSign() * e2 * 60;
+    flap = reducedMotion ? 0 : Math.sin(t / 48);
+    peck = Math.max(0, 1 - q2 * 5);
+    alpha = q2 > 0.72 ? Math.max(0, 1 - (q2 - 0.72) / 0.28) : 1;
+    /* つんっ pop at the contact point */
+    if (q2 < 0.55){
+      ctx.save();
+      var pop = reducedMotion ? 1 : 0.7 + Math.min(1, q2 * 6) * 0.45;
+      ctx.translate(fx.x0 - fx.ux * (r + 10),
+                    fx.y0 - fx.uy * (r + 10) -
+                    viewSign() * (52 + q2 * 44));
+      if (viewFlipped()) ctx.rotate(Math.PI);
+      ctx.scale(pop, pop);
+      ctx.globalAlpha = Math.min(1, (0.55 - q2) * 3.2);
+      ctx.font = "900 44px 'M PLUS Rounded 1c',sans-serif";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.lineWidth = 9; ctx.strokeStyle = "rgba(255,244,214,.95)";
+      ctx.strokeText("つんっ", 0, 0);
+      ctx.fillStyle = "#c2571b";
+      ctx.fillText("つんっ", 0, 0);
+      ctx.restore();
+    }
+  }
+  drawYayakomaBird(bx, by, Math.atan2(fx.uy, fx.ux), 0.98,
+                   flap, peck, alpha);
 }
 
 /* ---- ジ・イクリプス ----
@@ -34950,6 +35478,16 @@ function applyRemoteSkillAction(msg, sender){
                      {x1:msg.x1, y1:msg.y1, x2:msg.x2, y2:msg.y2});
     return true;
   }
+  if (msg.type === "yayakoma"){
+    /* 同時発射: either side may peck while both are aiming */
+    if (phase !== "aim" || (!simulMode && turn !== sender))
+      return false;
+    var yTarget = stoneById(msg.stoneId);
+    if (yTarget)
+      activateYayakoma(sender, yTarget, msg.ux, msg.uy, false,
+                       {x:msg.x, y:msg.y});
+    return true;
+  }
   if (msg.type === "boogiekai"){
     /* 同時発射: either side may clap while both are aiming */
     if (phase !== "aim" || (!simulMode && turn !== sender))
@@ -35161,7 +35699,8 @@ function processPendingRemoteActions(){
     if (!applyRemoteSkillAction(head.msg, head.sender)) break;
     pendingRemoteActions.shift();
     if (phase === "moving" || phase === "love" || phase === "over" ||
-        phase === "deme" || phase === "boogie" || phase === "shrine" ||
+        phase === "deme" || phase === "boogie" || phase === "yayakoma" ||
+        phase === "shrine" ||
         phase === "kaguya" || phase === "ben" ||
         phase === "ctrlz" ||
         phase === "fusion" || phase === "daiske" ||
@@ -35613,7 +36152,7 @@ var CPU_SKILL_VALUE = {
   busoshoku:64, haoshoku:88, kenbunshoku:60, conan:86, hecate:84, riderkick:85, ctrlz:88,
   fusion:87, matsuri:91, donchan:86, daiske:84, reborn:88,
   sengiri:92, ryoko:90, showtime:94, senpai:96, chipi:78, nonomura:85, sunkei:72, anzai:94,
-  perfectcopy:93, long3p:86, rook:74, bishop:74
+  perfectcopy:93, long3p:86, rook:74, bishop:74, yayakoma:58
 };
 function cpuSkillValue(id){
   var v = CPU_SKILL_VALUE[id] || 50;
@@ -36345,6 +36884,59 @@ function cpuBoogie(plan){
       if (epoch !== roundEpoch) return;
       cpuShot();
     }, 1150);
+  }, telepathyActive("black") ? 800 : 480);
+  return true;
+}
+/* ヤヤコマのつつく: the CPU pecks the foe nearest the rim
+   straight outward — a stone within a peck of the fall line
+   drops, one a little further in ends up teetering, and even
+   a mid-board nudge toward the edge is worth it late. */
+function cpuYayakomaPlan(){
+  var foes = stones.filter(function(s){
+    return s.color === "black" && s.alive && !s.kaki &&
+           !isChipiDancer(s);
+  });
+  if (!foes.length) return null;
+  var best = null;
+  foes.forEach(function(f){
+    if (f.atfield) return; // the barrier would just refuse it
+    var edge = fieldEdgeDist(f.x, f.y);
+    var n = fieldNormalAt(f.x, f.y);
+    if (godHandBlocksDir(f, "white", n.x, n.y)) return;
+    var score = edge <= yayakomaDist(f) + 4 ? 3.4
+      : Math.max(0, (300 - edge) / 130) +
+        (aliveCount("black") <= 2 ? 0.35 : 0) +
+        Math.random() * 0.25;
+    if (!best || score > best.score)
+      best = {stone:f, ux:n.x, uy:n.y, score:score};
+  });
+  return best;
+}
+function cpuYayakoma(plan){
+  if (!plan) return false;
+  /* the chosen stone and direction are telegraphed briefly:
+     a テレパシー holder sees the ring and arrow first */
+  cpuYayakomaPreview = {stoneId:plan.stone.id,
+                        ux:plan.ux, uy:plan.uy};
+  updateStatus();
+  var epoch = roundEpoch;
+  setTimeout(function(){
+    if (epoch !== roundEpoch) return;
+    cpuYayakomaPreview = null;
+    if (mode !== "cpu" || phase !== "aim" ||
+        (!simulMode && turn !== "white")){
+      updateStatus(); return;
+    }
+    if (!activateYayakoma("white", plan.stone, plan.ux, plan.uy,
+                          false)){
+      cpuShot(); // the board changed under the plan: just flick
+      return;
+    }
+    /* peck first, then the normal flick turn */
+    cpuTimer = setTimeout(function(){
+      if (epoch !== roundEpoch) return;
+      cpuShot();
+    }, 1500);
   }, telepathyActive("black") ? 800 : 480);
   return true;
 }
@@ -37347,6 +37939,13 @@ function cpuShot(){
            (remainingTurns() <= 4 && boogiePlan.score >= 44)) &&
           Math.random() < 0.9 && cpuBoogie(boogiePlan)) return;
     }
+    if (avail.indexOf("yayakoma") >= 0 && !veilUp){
+      var yayaPlan = cpuYayakomaPlan();
+      if (yayaPlan &&
+          (yayaPlan.score >= 2.2 ||
+           (remainingTurns() <= 3 && yayaPlan.score >= 1.2)) &&
+          Math.random() < 0.92 && cpuYayakoma(yayaPlan)) return;
+    }
     if (avail.indexOf("boogiekai") >= 0 && !veilUp){
       var kaiPlan = cpuBoogiekaiPlan();
       if (kaiPlan &&
@@ -37879,6 +38478,18 @@ canvas.addEventListener("pointerdown", function(e){
       tick(1, 980);
       updateStatus();
       try{ canvas.setPointerCapture(e.pointerId); }catch(err){}
+    } else if (skillSelect.skillId === "yayakoma" &&
+               skillSelect.stage){
+      /* press and pull away from the chosen stone: the pull
+         direction is the peck direction, release to peck.
+         A plain tap on another enemy stone chooses over. */
+      skillSelect.point = toBoard(e);
+      skillSelect.dragging = true;
+      skillSelect.pointerId = e.pointerId;
+      skillSelect.hint = "";
+      tick(1, 980);
+      updateStatus();
+      try{ canvas.setPointerCapture(e.pointerId); }catch(err){}
     } else if (skillSelect.skillId === "deme"){
       /* tap sets the gather spot, drag adjusts it, release sucks;
          the spot is clamped inside the board, never off the edge */
@@ -38011,6 +38622,12 @@ canvas.addEventListener("pointermove", function(e){
        the press) from cell to cell */
     skillSelect.point = toBoard(e);
     if (skillSelect.dragging) e.preventDefault();
+    return;
+  }
+  if (skillSelect && skillSelect.skillId === "yayakoma" &&
+      skillSelect.dragging && e.pointerId === skillSelect.pointerId){
+    skillSelect.point = toBoard(e);
+    e.preventDefault();
     return;
   }
   if (skillSelect && skillSelect.skillId === "deme" &&
@@ -38217,6 +38834,63 @@ function finishGrassPlace(e, fireIt){
   updateStatus();
   return true;
 }
+function finishYayakomaDrag(e, fireIt){
+  if (!skillSelect || skillSelect.skillId !== "yayakoma" ||
+      !skillSelect.dragging) return false;
+  if (e && e.pointerId !== undefined &&
+      e.pointerId !== skillSelect.pointerId) return true;
+  var pt = skillSelect.point;
+  skillSelect.dragging = false;
+  skillSelect.pointerId = null;
+  if (!fireIt || !pt){
+    skillSelect.point = null;
+    updateStatus();
+    return true;
+  }
+  var target = stoneById(skillSelect.firstId);
+  if (!target || !target.alive || target.kaki){
+    skillSelect = null;
+    updateStatus();
+    return true;
+  }
+  var dx = pt.x - target.x, dy = pt.y - target.y;
+  var len = Math.hypot(dx, dy);
+  if (len < 48){
+    /* a plain tap: on another enemy stone it chooses over,
+       on the chosen stone it backs out to choosing again */
+    var near = null, nd = 1e9;
+    stones.forEach(function(s){
+      if (!s.alive || s.color === turn || s.kaki ||
+          isChipiDancer(s)) return;
+      var d = Math.hypot(s.x - pt.x, s.y - pt.y);
+      if (d < nd){ nd = d; near = s; }
+    });
+    skillSelect.point = null;
+    if (near && nd < (near.r || R) + 46){
+      if (near.id === target.id){
+        skillSelect.firstId = null;
+        skillSelect.stage = 0;
+        tick(1, 900);
+      } else {
+        skillSelect.firstId = near.id;
+        clack(0.85);
+      }
+      skillSelect.hint = "";
+    } else {
+      skillSelect.hint = "引っ張ってつつく方向を指定してね";
+      tick(1, 620);
+    }
+    updateStatus();
+    return true;
+  }
+  if (!activateYayakoma(turn, target, dx / len, dy / len, true)){
+    skillSelect.point = null;
+    skillSelect.hint = "今は使えないよ";
+    tick(1, 620);
+    updateStatus();
+  }
+  return true;
+}
 function finishDemePoint(e, fireIt){
   if (!skillSelect || skillSelect.skillId !== "deme" ||
       !skillSelect.dragging) return false;
@@ -38318,6 +38992,7 @@ function finishGoemonCut(e, fireIt){
 }
 canvas.addEventListener("pointerup", function(e){
   if (finishGrassPlace(e, true)) return;
+  if (finishYayakomaDrag(e, true)) return;
   if (finishDemePoint(e, true)) return;
   if (finishEclipsePoint(e, true)) return;
   if (finishRiderPoint(e, true)) return;
@@ -38330,6 +39005,7 @@ canvas.addEventListener("pointerup", function(e){
 });
 canvas.addEventListener("pointercancel", function(e){
   if (finishGrassPlace(e, false)) return;
+  if (finishYayakomaDrag(e, false)) return;
   if (finishDemePoint(e, false)) return;
   if (finishEclipsePoint(e, false)) return;
   if (finishRiderPoint(e, false)) return;
@@ -38342,6 +39018,7 @@ canvas.addEventListener("pointercancel", function(e){
 });
 window.addEventListener("pointerup", function(e){
   if (finishGrassPlace(e, true)) return;
+  if (finishYayakomaDrag(e, true)) return;
   if (finishDemePoint(e, true)) return;
   if (finishEclipsePoint(e, true)) return;
   if (finishRiderPoint(e, true)) return;
@@ -38354,6 +39031,7 @@ window.addEventListener("pointerup", function(e){
 });
 window.addEventListener("pointercancel", function(e){
   if (finishGrassPlace(e, false)) return;
+  if (finishYayakomaDrag(e, false)) return;
   if (finishDemePoint(e, false)) return;
   if (finishEclipsePoint(e, false)) return;
   if (finishRiderPoint(e, false)) return;
@@ -38734,6 +39412,7 @@ function updateStatus(){
     else if (conanArmed || phase === "conan") tt = "名探偵コナン";
     else if (phase === "love") tt = "伸縮自在の愛";
     else if (phase === "boogie") tt = "「不義遊戯」改";
+    else if (phase === "yayakoma") tt = "ヤヤコマのつつく";
     else if (phase === "fusion") tt = "融合";
     else if (phase === "donchan") tt = "ドンちゃん騒ぎ";
     else if (phase === "daiske") tt = "Daiske Holi";
@@ -39133,7 +39812,7 @@ function handleGameMessage(msg, fromSeat, fromName){
            msg.type === "atfield" || msg.type === "naru" ||
            msg.type === "chipi" ||
            msg.type === "godhand" ||
-           msg.type === "boogie" || msg.type === "boogiekai" || msg.type === "eclipse" || msg.type === "hecate" || msg.type === "riderkick" ||
+           msg.type === "boogie" || msg.type === "boogiekai" || msg.type === "yayakoma" || msg.type === "eclipse" || msg.type === "hecate" || msg.type === "riderkick" ||
            msg.type === "deme" ||
            msg.type === "kaguya" || msg.type === "ben" ||
            msg.type === "tobari" || msg.type === "abekobe" ||
@@ -39198,6 +39877,7 @@ function handleGameMessage(msg, fromSeat, fromName){
       pendingShot = msg; // the player started a hair earlier; fire when our round begins
     } else if (s && s.color === senderColor && turn === senderColor &&
                (phase === "deme" || phase === "boogie" ||
+                phase === "yayakoma" ||
                 phase === "kaguya" || phase === "ben" ||
                 phase === "ctrlz" ||
                 phase === "fusion" || phase === "daiske" ||
