@@ -399,6 +399,11 @@
   .modeSeg{margin:0 0 4px;}
   .modeNote{font-size:.8rem; line-height:1.5; margin:.1rem 0 .3rem;}
   #roomModeRow{margin-top:10px;}
+  .seg[hidden]{display:none !important;}
+  /* the battle menu and room lobby stay short: the button labels say
+     enough, the details live on the 遊び方 screen */
+  #modeNote,#rarityNote,#doubleNote,
+  #roomModeNote,#roomRarityNote,#roomDoubleNote{display:none !important;}
   #roomModeRow .modeSeg{margin-bottom:2px;}
   #roomModeNote,#roomRarityNote,#roomDoubleNote,#roomStandardNote{font-size:.8rem; line-height:1.5; margin:.15rem 0 0;}
   /* グングニル予告: orange-rimmed, throbbing like its icon */
@@ -2036,7 +2041,7 @@
             <button type="button" id="segStandardOff" aria-pressed="false">なんでもあり</button>
           </div>
           <p class="modeNote" id="standardNote">公式戦。決まった18種の技で戦う</p>
-          <div class="seg modeSeg" role="group" aria-label="対戦モード">
+          <div class="seg modeSeg" id="segModeRow" role="group" aria-label="対戦モード">
             <button type="button" id="segModeNormal" class="active" aria-pressed="true">通常モード</button>
             <button type="button" id="segModeSimul" aria-pressed="false">同時発射モード</button>
           </div>
@@ -2046,7 +2051,7 @@
             <button type="button" id="segRarityHigh" aria-pressed="false">高レアリティモード</button>
           </div>
           <p class="modeNote" id="rarityNote">スキルの出現確率は通常通り（コモンが出やすい）。</p>
-          <div class="seg modeSeg" role="group" aria-label="スキル2個モード">
+          <div class="seg modeSeg" id="segDoubleRow" role="group" aria-label="スキル2個モード">
             <button type="button" id="segDoubleNormal" class="active" aria-pressed="true">スキル1個（通常）</button>
             <button type="button" id="segDoubleOn" aria-pressed="false">スキル2個モード</button>
           </div>
@@ -2181,7 +2186,7 @@
               <ul class="rulesSkills" id="rulesSkills"></ul>
             </li>
             <li><b>同時発射モード</b>：CPU戦とオンライン戦で選べる（同じ端末の2人対戦では選べない。オンラインは部屋のホストが決める）。ターン交代ではなく、両者が同時に狙いを決める。30秒以内に自分のコマを引っ張って狙いを決め、「発射準備OK」を押そう。相手の狙いは見えない（テレパシー保有者だけ相手のガイドが見える）。両者OKになるか時間切れで、カウントダウン（3・2・1）の後に両者のコマが同時に発射される。時間切れで準備OKを押していない場合はその回は発射なし（パス）。スキルは発射準備の前に構える／発動できて、重ねがけもそのまま使える。同時発射は10回までで、終わったら残り数→中心までの距離合計で判定。先に相手を全滅させたら勝ちで、3ラウンド先取は通常通り。ターン制のスキルは同時発射用に読み替える（コナンの睡眠は次の発射でそのコマが選べない、Daiske Holiは次の発射で相手だけ発射なし→その次は自分だけ発射なし、Ctrl+Zは直前の同時発射を巻き戻す、先輩の変換は1回の発射で1回までで、変換されたコマは次の発射で使えてその後に戻る、SHOW TIMEの打ち返しは相手の発射コマが触れた時に働く、Chipi Chapaはラウンド中ずっと揺れる）。ハンマー投げ・ワイルド・スピード・人体錬成は同時発射では出ない</li>
-            <li><b>スタンダード／なんでもあり</b>：対戦メニューで選ぶ。スタンダードは公式戦で、決まった18種の技だけが同じ確率で出る（天鳳は出ない、高レアリティモードは関係なし）。なんでもありは全部の技が出る。最初はスタンダードが選ばれている。CPU戦・同じ端末の2人対戦・オンライン戦で使える（オンラインは部屋のホストが決めて、部屋画面と対戦中のラウンド表示に出る）。スキルのお試しには影響しない</li>
+            <li><b>スタンダード／なんでもあり</b>：対戦メニューで選ぶ。スタンダードは公式戦で、決まった18種の技だけが同じ確率で出る（天鳳は出ない）。ルールは通常モード・通常の確率・スキル1個で固定。同時発射・高レアリティ・スキル2個は、なんでもありを選んだときだけ選べる。なんでもありは全部の技が出る。最初はスタンダードが選ばれている。CPU戦・同じ端末の2人対戦・オンライン戦で使える（オンラインは部屋のホストが決めて、部屋画面と対戦中のラウンド表示に出る）。スキルのお試しには影響しない</li>
             <li><b>高レアリティモード</b>：対戦メニューでオンにすると、スキルの出現確率が上下ひっくり返る。レジェンドが一番出やすく、次にエピック、レア、コモンが一番出にくくなる。通常モード／同時発射モードとは別に組み合わせられて、CPU戦・同じ端末の2人対戦・オンライン戦で使える（オンラインは部屋のホストが決めて、部屋画面に表示される）。天鳳だけは対象外で、出現確率は今まで通り0.001%。スキルのお試しには影響しない</li>
             <li><b>スキル2個モード</b>：対戦メニューでオンにすると、ラウンド前のスキル選択が2回になる。1個目を選ぶともう一回ルーレットが回って3枚出るので、2個目も選ぼう。両プレイヤーとも2個ずつ選べて、選んだスキルは今まで通り次ラウンドにも積み重なる（保有済みのスキルは候補に出ない）。相手が選んだスキルは、2人とも選び終わるまで見えない。通常モード／同時発射モード、高レアリティモードとは別に組み合わせられて、CPU戦・同じ端末の2人対戦・オンライン戦で使える（オンラインは部屋のホストが決めて、部屋画面に表示される）。スキルのお試しには影響しない</li>
             <li><b>オンライン</b>：「オンライン対戦」を選ぶだけで、開いている部屋があればそのまま入り、なければ自動で部屋を作って入る。部屋にはセット1とセット2があり、それぞれ対戦席の2人が準備完了で対戦開始。2つの対戦は同時に進められて、再戦や部屋に戻るのもセットごと。観戦席はセットごとに選べる。招待リンクでも入れる。名前とコマの見た目はみんなに見える</li>
@@ -2245,22 +2250,22 @@
           <div class="chipList" id="standList"></div>
         </div>
         <div id="roomModeRow">
-          <div class="seg modeSeg" role="group" aria-label="対戦モード">
-            <button type="button" id="roomModeNormal" class="active" aria-pressed="true">通常モード</button>
-            <button type="button" id="roomModeSimul" aria-pressed="false">同時発射モード</button>
-          </div>
-          <p id="roomModeNote"></p>
           <div class="seg modeSeg" role="group" aria-label="スキルの種類">
             <button type="button" id="roomStandardOn" class="active" aria-pressed="true">スタンダード</button>
             <button type="button" id="roomStandardOff" aria-pressed="false">なんでもあり</button>
           </div>
           <p id="roomStandardNote"></p>
+          <div class="seg modeSeg" id="roomSimulRow" role="group" aria-label="対戦モード">
+            <button type="button" id="roomModeNormal" class="active" aria-pressed="true">通常モード</button>
+            <button type="button" id="roomModeSimul" aria-pressed="false">同時発射モード</button>
+          </div>
+          <p id="roomModeNote"></p>
           <div class="seg modeSeg" id="roomRarityRow" role="group" aria-label="高レアリティモード">
             <button type="button" id="roomRarityNormal" class="active" aria-pressed="true">通常の確率</button>
             <button type="button" id="roomRarityHigh" aria-pressed="false">高レアリティモード</button>
           </div>
           <p id="roomRarityNote"></p>
-          <div class="seg modeSeg" role="group" aria-label="スキル2個モード">
+          <div class="seg modeSeg" id="roomDoubleRow" role="group" aria-label="スキル2個モード">
             <button type="button" id="roomDoubleNormal" class="active" aria-pressed="true">スキル1個（通常）</button>
             <button type="button" id="roomDoubleOn" aria-pressed="false">スキル2個モード</button>
           </div>
@@ -2659,7 +2664,7 @@
 /* ================= constants ================= */
 /* バージョン表示（画面右下の隅）。更新のたびにここだけ上げる:
    ver.YYYY.MM.DD-その日の何回目か */
-var GAME_VERSION = "ver.2026.12.20-28";
+var GAME_VERSION = "ver.2026.12.20-29";
 document.getElementById("versionTag").textContent = GAME_VERSION;
 var BOARD_W = 1400, BOARD_H = 1400;  // square board, go-board proportions
 var EDGE = 40;             // playable edge (stone center beyond this falls)
@@ -22675,6 +22680,9 @@ function startGame(newMode, color, firstTurn, opts){
   else if (!opts.keepScore && !opts.keepProfiles)
     standardMode = false;
   if (trialSkill) standardMode = false; // the trial lists every skill
+  if (standardMode){ // 公式戦: the rules are fixed
+    simulMode = false; highRarityMode = false; doubleSkillMode = false;
+  }
   if (!opts.keepScore){
     score = {black:0, white:0}; streak = 0; lastWinner = null;
     if (opts.keepProfiles){ /* new match, same players */ }
@@ -50824,7 +50832,8 @@ function renderRoom(){
     if (!room.isHost)
       $("roomStandardNote").textContent += "ホストが決めるよ。";
     $("roomRarityRow").hidden = !!room.standard;
-    $("roomRarityNote").hidden = !!room.standard;
+    $("roomSimulRow").hidden = !!room.standard;
+    $("roomDoubleRow").hidden = !!room.standard;
   }
   var doubleNormal = $("roomDoubleNormal"),
       doubleOn = $("roomDoubleOn");
@@ -51215,8 +51224,9 @@ function createRoom(autoRetries, fullSlots){
                     profile:cleanProfile(myProfile),
                     seat:null, ready:false, host:true,
                     lastSeen:Date.now()}],
-          simul:menuSimul,
-          highRarity:menuHighRarity, doubleSkill:menuDoubleSkill, standard:menuStandard};
+          simul:menuSimul && !menuStandard,
+          highRarity:menuHighRarity && !menuStandard,
+          doubleSkill:menuDoubleSkill && !menuStandard, standard:menuStandard};
   startRoomHeartbeat(epoch);
   refreshConnShim();
   roomNoticeText = "部屋ができました。席に座って、フレンドを待とう。";
@@ -51660,8 +51670,11 @@ function renderMenuMode(){
     menuSimul ? "false" : "true");
   $("segModeSimul").setAttribute("aria-pressed",
     menuSimul ? "true" : "false");
-  $("btnLocal").disabled = menuSimul;
-  $("btnLocal").textContent = menuSimul
+  var simulOn = menuSimul && !menuStandard;
+  $("segModeRow").hidden = menuStandard;
+  $("segDoubleRow").hidden = menuStandard;
+  $("btnLocal").disabled = simulOn;
+  $("btnLocal").textContent = simulOn
     ? "同じ端末で2人対戦（同時発射では選べない）"
     : "同じ端末で2人対戦";
   $("modeNote").textContent = menuSimul
@@ -51694,7 +51707,6 @@ function renderMenuMode(){
   /* スタンダード draws every skill at the same chance, so the
      rarity flip has nothing to do there: hide it */
   $("segRarityRow").hidden = menuStandard;
-  $("rarityNote").hidden = menuStandard;
   $("doubleNote").textContent = menuDoubleSkill
     ? "スキル2個モード：ラウンド前にルーレットが2回回って、1人2個ずつスキルを選べる。CPU戦・同じ端末の2人対戦・オンライン戦（部屋ではホストが決める）で遊べる。"
     : "ラウンド前にスキルを1個選ぶいつものドラフト。";
@@ -51779,6 +51791,9 @@ function pickRoomStandard(stdPick){
   audio();
   if (!room || !room.isHost || anySetPlaying()) return;
   room.standard = !!stdPick;
+  if (stdPick){ // 公式戦: the other rules go back to normal
+    room.simul = false; room.highRarity = false; room.doubleSkill = false;
+  }
   broadcastRoomState(stdPick
     ? "スタンダードになりました。"
     : "なんでもありになりました。");
