@@ -2615,7 +2615,7 @@
 /* ================= constants ================= */
 /* バージョン表示（画面右下の隅）。更新のたびにここだけ上げる:
    ver.YYYY.MM.DD-その日の何回目か */
-var GAME_VERSION = "ver.2026.12.20-10";
+var GAME_VERSION = "ver.2026.12.20-12";
 document.getElementById("versionTag").textContent = GAME_VERSION;
 var BOARD_W = 1400, BOARD_H = 1400;  // square board, go-board proportions
 var EDGE = 40;             // playable edge (stone center beyond this falls)
@@ -3276,7 +3276,7 @@ var SKILLS = [
   {id:"hanten", name:"反転", rarity:"legend", weight:1.75,
    tag:"自分の番に発動｜1試合1回",
    desc:"そのラウンド相手と自分を反転する。盤面が回転し駒とスキルが変わる。そのラウンド後元に戻る。"},
-  {id:"hungryspace", name:"ハングリースペース", rarity:"epic", weight:3.5,
+  {id:"hungryspace", name:"ハングリースペース", rarity:"rare", weight:6,
    tag:"自分の番に発動｜1ラウンド1回",
    desc:"透明で見えない穴を設置する、そこに引っかかったたらスピードが奪われる"},
   /* 天鳳 never comes from the weighted pool: drawOffers rolls it
@@ -3284,6 +3284,15 @@ var SKILLS = [
   {id:"chubukushishi", name:"誅伏賜死", rarity:"epic", weight:3.5,
    tag:"自分の番に発動｜1ラウンド1回",
    desc:"刑事裁判を簡易的に再現し、その判決によって対象に罰（ペナルティ）を科す。相手の駒に当ててはいけないや指定した駒に当てなければならないなど（１ターン）、守れなかった場合、スキル封印１ターン、駒の重さや反発力の低下、１ターン凍結、ランダムで一つの駒が場外などランダムで一つの罰をうける"},
+  {id:"vacance", name:"バカンス", rarity:"epic", weight:3.5,
+   tag:"自分の番に発動｜1ラウンド1回",
+   desc:"盤面外に優雅な島を設置。選ばれた自分の駒は優雅にバカンス。味方が全ていなくなると盤面中央に優雅に自家用ジェットで帰ってくる。"},
+  {id:"shokuun", name:"食運", rarity:"rare", weight:6,
+   tag:"自分の番に発動｜1ラウンド1回",
+   desc:"盤の上に食材アイテムを一つ出現させる。拾うと次のターンの自分のパワーが20%上昇 お互い食べられる。"},
+  {id:"frontier", name:"フロンティアスピリット", rarity:"epic", weight:3.5,
+   tag:"自分の番に発動｜1ラウンド1回",
+   desc:"開拓者精神により道無き道を進む。盤面外に進む場合、駒が進む場所に２駒分の広さの地面を追加する。その駒は緑黄緑の縦ラインが入った旗を背中に纏い進む。"},
   {id:"tenhou", name:"天鳳", rarity:"legend", weight:0,
    tag:"選んだ瞬間",
    desc:"選んだ瞬間にそのラウンドを即勝利する。出現率0.001%　君はすごい。"}
@@ -4611,6 +4620,65 @@ function skillArt(id){
       '<path d="M72 62 q10 8 24 4 q12 -3 14 -14 l-4 -10 q-16 6 -30 2 Z" fill="#f2c79b"/></g>' +
       arrow(52, 44, 62, 47, "#d9534a", 3.4) +
       me(20, 78, 10),
+    /* バカンス: an elegant island off the board — parasol, palm,
+       cocktail, and the chosen stone lounging in sunglasses */
+    vacance:
+      '<rect x="4" y="4" width="124" height="84" rx="10" fill="#7dd3e8"/>' +
+      '<path d="M8 74 q10 -6 20 0 q10 6 20 0 q10 -6 20 0 q10 6 20 0 q10 -6 20 0 q10 6 16 2" fill="none" stroke="rgba(255,255,255,.85)" stroke-width="3" stroke-linecap="round"/>' +
+      '<ellipse cx="66" cy="70" rx="52" ry="17" fill="#f7dc9a" stroke="' + ink + '" stroke-width="2.6"/>' +
+      '<ellipse cx="66" cy="66" rx="40" ry="12" fill="#fbeec4"/>' +
+      '<path d="M28 66 Q20 40 30 22" fill="none" stroke="#8a5a33" stroke-width="5" stroke-linecap="round"/>' +
+      '<path d="M30 22 Q14 8 4 16 M30 22 Q24 4 12 2 M30 22 Q38 4 50 6 M30 22 Q46 12 54 20" fill="none" stroke="#2f9e5f" stroke-width="4.4" stroke-linecap="round"/>' +
+      '<path d="M84 66 L96 30" stroke="#8a5a33" stroke-width="3.6" stroke-linecap="round"/>' +
+      '<path d="M58 34 A40 40 0 0 1 134 34 L116 34 A22 22 0 0 0 76 34 Z" fill="#e8483f" stroke="' + ink + '" stroke-width="2.4" stroke-linejoin="round"/>' +
+      '<path d="M76 34 A22 22 0 0 1 116 34 L104 34 A10 10 0 0 0 88 34 Z" fill="#fff7e8"/>' +
+      '<circle cx="96" cy="16" r="3.4" fill="#f6c945" stroke="' + ink + '" stroke-width="1.8"/>' +
+      '<path d="M44 72 L86 60 L90 68 L50 79 Z" fill="#38b6c9" stroke="' + ink + '" stroke-width="2.2" stroke-linejoin="round"/>' +
+      '<path d="M52 70 L84 61 M56 75 L88 66" stroke="#fff7e8" stroke-width="2.6"/>' +
+      me(66, 54, 15) +
+      '<g fill="#1f2937"><rect x="54" y="47" width="11" height="7.5" rx="3"/><rect x="68" y="47" width="11" height="7.5" rx="3"/><path d="M65 50 h3" stroke="#1f2937" stroke-width="2.4"/></g>' +
+      '<path d="M60 61 q6 4 12 0" fill="none" stroke="#fff7e8" stroke-width="2.4" stroke-linecap="round"/>' +
+      '<path d="M98 58 L112 58 L105 70 Z" fill="#ffb03a" stroke="' + ink + '" stroke-width="2.2" stroke-linejoin="round"/>' +
+      '<path d="M105 70 v7 M99 79 h12" stroke="' + ink + '" stroke-width="2.4" stroke-linecap="round"/>' +
+      '<path d="M108 58 L114 46" stroke="#e8483f" stroke-width="2.6" stroke-linecap="round"/>' +
+      '<circle cx="115" cy="45" r="3.2" fill="#d9352c" stroke="' + ink + '" stroke-width="1.6"/>' +
+      '<circle cx="18" cy="14" r="7" fill="#ffd34d" stroke="#e8a93c" stroke-width="2.4"/>',
+    /* 食運: a laden plate — onigiri in the middle, cake and
+       pudding either side — with both stones eyeing it */
+    shokuun:
+      '<rect x="4" y="4" width="124" height="84" rx="10" fill="#fff4e0"/>' +
+      burst(20, 18, 7, "#f5b43c") + burst(112, 16, 6, "#f5b43c") +
+      '<ellipse cx="66" cy="72" rx="46" ry="11" fill="#ffffff" stroke="' + ink + '" stroke-width="2.6"/>' +
+      '<ellipse cx="66" cy="71" rx="35" ry="7.5" fill="none" stroke="#f2b8c6" stroke-width="2.6"/>' +
+      '<path d="M66 16 Q70 16 74 23 L90 58 Q92 65 85 65 L47 65 Q40 65 42 58 L58 23 Q62 16 66 16 Z" fill="#ffffff" stroke="' + ink + '" stroke-width="2.8" stroke-linejoin="round"/>' +
+      '<rect x="57" y="44" width="18" height="21" fill="#23403a" stroke="' + ink + '" stroke-width="2.2"/>' +
+      '<circle cx="66" cy="31" r="5" fill="#e8483f" stroke="' + ink + '" stroke-width="1.8"/>' +
+      '<path d="M8 66 L34 66 L34 44 L8 54 Z" fill="#fff3d6" stroke="' + ink + '" stroke-width="2.4" stroke-linejoin="round"/>' +
+      '<path d="M8 54 L34 44 L34 39 L8 49 Z" fill="#ffffff" stroke="' + ink + '" stroke-width="2.2" stroke-linejoin="round"/>' +
+      '<circle cx="28" cy="38" r="6" fill="#e8483f" stroke="' + ink + '" stroke-width="2"/>' +
+      '<path d="M28 32 q4 -6 9 -5" fill="none" stroke="#2f9e5f" stroke-width="2.6" stroke-linecap="round"/>' +
+      '<path d="M98 48 L124 48 L118 66 L104 66 Z" fill="#f9d976" stroke="' + ink + '" stroke-width="2.4" stroke-linejoin="round"/>' +
+      '<ellipse cx="111" cy="48" rx="13" ry="4.4" fill="#b4622a" stroke="' + ink + '" stroke-width="2.2"/>' +
+      '<circle cx="111" cy="40" r="5.4" fill="#e8483f" stroke="' + ink + '" stroke-width="2"/>' +
+      me(18, 82, 9) + foe(114, 82, 9),
+    /* フロンティアスピリット: the pioneer stone charges off the
+       board wearing its green / yellow-green striped flag, the
+       two-stone-wide road growing under it past the fall line */
+    frontier:
+      '<rect x="4" y="4" width="124" height="84" rx="10" fill="#bfe3f2"/>' +
+      '<path d="M4 66 L128 66 L128 88 L4 88 Z" fill="#e8c07a"/>' +
+      '<path d="M92 4 V88" stroke="#d9534a" stroke-width="3" stroke-dasharray="7 6"/>' +
+      '<path d="M30 78 L128 78" stroke="#b98d57" stroke-width="17" stroke-linecap="round"/>' +
+      '<path d="M30 78 L128 78" stroke="#c9a166" stroke-width="12" stroke-linecap="round"/>' +
+      '<path d="M34 78 H124" stroke="rgba(240,214,160,.9)" stroke-width="3" stroke-dasharray="8 7"/>' +
+      '<path d="M62 62 L40 14" stroke="#8a5a33" stroke-width="4" stroke-linecap="round"/>' +
+      '<circle cx="39" cy="12" r="3.6" fill="#f6c945" stroke="' + ink + '" stroke-width="1.8"/>' +
+      '<path d="M41 15 L28 18 L29 40 L42 37 Z" fill="#1f9d55" stroke="' + ink + '" stroke-width="2.2" stroke-linejoin="round"/>' +
+      '<path d="M28 18 L15 21 L16 43 L29 40 Z" fill="#a6d93c" stroke="' + ink + '" stroke-width="2.2" stroke-linejoin="round"/>' +
+      '<path d="M15 21 L4 24 L5 46 L16 43 Z" fill="#1f9d55" stroke="' + ink + '" stroke-width="2.2" stroke-linejoin="round"/>' +
+      me(66, 58, 17) +
+      arrow(88, 52, 108, 52, "#1f9d55", 4) +
+      burst(112, 34, 7, "#a6d93c"),
     /* 天鳳: a golden phoenix spreads its wings over the board and
        the round is decided before a single stone is flicked */
     tenhou:
@@ -4800,6 +4868,11 @@ var hecateSettleColor = null; // whose sniper shot is settling (同時発射)
 var cpuHecatePreview = null;  // テレパシー telegraph {stoneId, ux, uy}
 var sunkeiArmed = null;  // 寸勁 {color} armed, next flick must stop touching
 var sunkeiShot = null;   // 寸勁 in flight {stoneId, color}
+var frontierArmed = null; // フロンティアスピリット {color} armed, rides the flick
+var frontierShots = [];   // pioneers in flight {stoneId, color, lx, ly, laid} (both sides in 同時発射)
+var frontierGround = [];  // the pioneered road {x1,y1,x2,y2,by}, stands all round
+var frontierFlags = [];   // planted flags at each road's far end {x,y,by}
+var frontierFx = [];      // launch shout / road dust / 開拓 pop
 var sunkeiFx = [];       // one-inch punch bursts {x, y, t0}
 var kageGroups = {black:null, white:null};
                          // 影分身の術: {stoneId, clones:[{dx,dy,alive}], t0}
@@ -4814,6 +4887,18 @@ var hungryHoles = {black:null, white:null};
                          // the spot is never transmitted — until a
                          // stone is caught and the hole is revealed
 var hungryFx = [];       // ハングリースペース place banner / catch pops
+var vacance = {black:null, white:null};
+                         // バカンス: {stoneId, away} per colour — the
+                         // island stands for the round once placed;
+                         // while away, that stone is off the board
+                         // (not counted, untouchable) until every
+                         // ally is gone and it jets back to centre
+var vacanceFx = [];      // バカンス departure / private-jet return flights
+var shokuItems = [];     // 食運: dishes on the board {id,x,y,kind,by,t0}
+var shokuPending = {black:0, white:0}; // meals eaten, power next turn
+var shokuActive = {black:0, white:0};  // meals powering this turn
+var shokuFx = [];        // 食運 spawn / ぱくっ pops
+var shokuSeq = 0;
 var windFx = [];         // 風 banner pops {x, y, ux, uy, t0, text}
 var mahoragaActive = {black:false, white:false}; // 調伏の儀: CPU runs this side
 var mahoragaAdapt = {black:null, white:null};    // {stage, seen:{}, sealTurns, wheelT0, lastAttackKey}
@@ -4832,6 +4917,11 @@ var chessFx = [];        // ルーク / ビショップ: transform pops {x, y, t
 var chessGuard = {};     // chess stones launched by their owner this shot: {stoneId:true} — they stop at the edge instead of falling
 var cpuFusionPreview = null; // CPU's chosen materials, shown to a テレパシー holder
 var matsuriFx = null;    // 狩りの祭典 round-start festival: {t0} bunting + confetti + shout
+var sangenUsed = {black:false, white:false};
+                         // 大三元: 白・發・中 assembled on one side's
+                         // stones — already fired this round, per colour
+var sangenFx = null;     // 大三元 banner + vanishing ghosts {t0, colors, ghosts, survivorIds}
+var sangenHold = 0;      // >0 while a double 先輩 conversion is mid-swap
 var donchan = null;      // ドンちゃん騒ぎ rhythm game in progress (local player only)
 var donPower = null;     // ドンちゃん騒ぎ result: {color, count, rainbow, mul, turnsLeft} for two of the owner's turns
 var donchanFx = null;    // ドンちゃん騒ぎ banner/result: {color, count, rainbow, mul, waiting, t0}
@@ -4927,8 +5017,8 @@ var revealTimer = null;
 var pendingShot = null;
 
 function freshSkillUses(){
-  return {black:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, boogiekai:0, eclipse:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, grass:0, goemon:0, kenbunshoku:0, conan:0, hecate:0, riderkick:0, ctrlz:0, fusion:0, donchan:0, daiske:0, reborn:0, sengiri:0, ryoko:0, showtime:0, chipi:0, nonomura:0, sunkei:0, anzai:0, perfectcopy:0, long3p:0, rook:0, bishop:0, yayakoma:0, zenmensenso:0, haku:0, hatsu:0, chun:0, kagebunshin:0, kaze:0, chobuku:0, hanten:0, chubukushishi:0, hungryspace:0},
-          white:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, boogiekai:0, eclipse:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, grass:0, goemon:0, kenbunshoku:0, conan:0, hecate:0, riderkick:0, ctrlz:0, fusion:0, donchan:0, daiske:0, reborn:0, sengiri:0, ryoko:0, showtime:0, chipi:0, nonomura:0, sunkei:0, anzai:0, perfectcopy:0, long3p:0, rook:0, bishop:0, yayakoma:0, zenmensenso:0, haku:0, hatsu:0, chun:0, kagebunshin:0, kaze:0, chobuku:0, hanten:0, chubukushishi:0, hungryspace:0}};
+  return {black:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, boogiekai:0, eclipse:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, grass:0, goemon:0, kenbunshoku:0, conan:0, hecate:0, riderkick:0, ctrlz:0, fusion:0, donchan:0, daiske:0, reborn:0, sengiri:0, ryoko:0, showtime:0, chipi:0, nonomura:0, sunkei:0, anzai:0, perfectcopy:0, long3p:0, rook:0, bishop:0, yayakoma:0, zenmensenso:0, haku:0, hatsu:0, chun:0, kagebunshin:0, kaze:0, chobuku:0, hanten:0, chubukushishi:0, hungryspace:0, vacance:0, shokuun:0, frontier:0},
+          white:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, boogiekai:0, eclipse:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, grass:0, goemon:0, kenbunshoku:0, conan:0, hecate:0, riderkick:0, ctrlz:0, fusion:0, donchan:0, daiske:0, reborn:0, sengiri:0, ryoko:0, showtime:0, chipi:0, nonomura:0, sunkei:0, anzai:0, perfectcopy:0, long3p:0, rook:0, bishop:0, yayakoma:0, zenmensenso:0, haku:0, hatsu:0, chun:0, kagebunshin:0, kaze:0, chobuku:0, hanten:0, chubukushishi:0, hungryspace:0, vacance:0, shokuun:0, frontier:0}};
 }
 function skillUsesLeft(color, id){
   /* once per round, however many stacks are held — except the
@@ -5829,6 +5919,10 @@ function powerMul(color, stone){
     /* ドンちゃん騒ぎ: the rhythm result rides on the owner's
        flicks (guide included) for two of their turns */
     if (donPower && donPower.color === color) m *= donPower.mul;
+    /* 食運: each dish eaten before this turn adds 20% to this
+       turn's flicks (guide included, via pullSpeed) */
+    if (shokuActive[color] > 0)
+      m *= Math.pow(1.2, shokuActive[color]);
   }
   /* 狩りの祭典: the other side's flicks land 30% softer — even a
      fried stone feels the festival across the board; sealing the
@@ -11931,6 +12025,7 @@ function makeStone(id, color, x, y, isChild){
           ryokoRest:0, // Ryoko Hirosue: 2 = just ran, 1 = 免許返納 next own turn
           wetLevel:0, wetInside:null, // 野々村竜太郎: tear-soak level 0..5
           anzaiPower:false, // あきらめたら…: revived stone, flicks 30% harder
+          onVacation:false, // バカンス: away on the island, off the board
           carStyle:null, carAngle:0, driving:false,
           tile:null, // 白 / 發 / 中: look only, never a stat
           mahoraga:false, mahoragaBlown:false, // 調伏の儀: the vessel / blown away by it
@@ -12142,6 +12237,8 @@ function resetStones(){
   boogieFx = null; boogiekaiFx = []; cpuBoogiePreview = null;
   yayakomaFx = null; cpuYayakomaPreview = null;
   fusionFx = null; cpuFusionPreview = null; matsuriFx = null;
+  sangenUsed = {black:false, white:false}; sangenFx = null;
+  sangenHold = 0;
   chessFx = []; chessGuard = {};
   donchan = null; donPower = null; donchanFx = null;
   hideDonchanUI();
@@ -12162,6 +12259,11 @@ function resetStones(){
   clearChubuku();
   windState = null; windFx = [];
   hungryHoles = {black:null, white:null}; hungryFx = [];
+  vacance = {black:null, white:null}; vacanceFx = [];
+  shokuItems = []; shokuPending = {black:0, white:0};
+  shokuActive = {black:0, white:0}; shokuFx = [];
+  frontierArmed = null; frontierShots = [];
+  frontierGround = []; frontierFlags = []; frontierFx = [];
   mahoragaActive = {black:false, white:false};
   mahoragaAdapt = {black:null, white:null};
   mahoragaFx = []; mahoragaSummon = null; mahoragaSlain = null;
@@ -13877,6 +13979,7 @@ function drawShogiPiece(s, r, drawY){
 }
 function drawStone(s, t){
   if (!s.alive && !s.falling) return;
+  if (vacanceJetCarrying(s, t)) return; // riding the private jet home
   if (tobariHidden(s)) return; // under the veil: simply not there
   /* 融合: before the merge the two materials are drawn spiralling
      into the vortex by drawFusionFx instead of standing here */
@@ -13932,6 +14035,19 @@ function drawStone(s, t){
     swayX = Math.sin(t / 430 + swaySeed) * swayAmp;
   }
   var drawX = s.x + swayX;
+  /* フロンティアスピリット: the striped flag streams from the
+     pioneer's back, opposite its travel */
+  var frontierRec = frontierShotOf(s.id);
+  if (frontierRec && s.alive){
+    var fSpd = Math.hypot(s.vx, s.vy);
+    var fAng = fSpd > 1 ? Math.atan2(s.vy, s.vx)
+      : Math.atan2(frontierRec.uy, frontierRec.ux);
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, alpha);
+    drawFrontierFlag(drawX, drawY + viewSign() * 10, fAng,
+                     Math.max(0.7, r / R), t);
+    ctx.restore();
+  }
   ctx.save();
   ctx.globalAlpha = Math.max(0, alpha);
   // shadow
@@ -14088,6 +14204,7 @@ function drawStone(s, t){
     !(skillSelect.skillId === "fusion" && s.fusion != null) &&
     !((skillSelect.skillId === "rook" ||
        skillSelect.skillId === "bishop") && s.chess) &&
+    !(skillSelect.skillId === "vacance" && (s.senpaiTemp || s.mahoraga)) &&
     !(skillSelect.skillId === "long3p" && skillSelect.stage === 1) &&
     !(skillSelect.skillId === "wild" && skillSelect.stage === 1);
   if ((phase === "aim" && myTurn() && s.color === turn && s.alive && !aiming &&
@@ -17843,7 +17960,10 @@ function render(t){
   drawBoard(t);
   drawNaruZones(t);
   drawRifts(t); // 石川五右衛門's tear in the board, under the stones
+  drawFrontierGround(t); // フロンティアスピリット: the pioneered road
   drawHungryHoles(t); // ハングリースペース: faint for the owner, invisible to the foe
+  drawVacanceIslands(t); // バカンス: the elegant island off the board corner
+  drawShokuItems(t); // 食運: the dish, in plain sight of both sides
   drawSukunaUnder(t); // cursed fingers lie on the board, no collision
   // jet guide wash + plume sit under the stones
   var aimNow = currentAim();
@@ -17943,6 +18063,9 @@ function render(t){
   drawWindSelect(t);
   drawHungrySelect(t);
   drawHungryFx(t);
+  drawVacanceFx(t); // バカンス departure / private-jet return
+  drawShokuFx(t); // 食運 spawn / ぱくっ pops
+  drawFrontierFx(t); // フロンティアスピリット launch / 開拓 pops
   drawRiderFx(t);
   drawRiderSelect(t);
   drawGoemonSelect(t);
@@ -17955,6 +18078,7 @@ function render(t){
   drawCtrlZFx(t);
   drawFusionFx(t);
   drawMatsuriFx(t);
+  drawSangenFx(t); // 大三元 banner + vanishing ghosts
   drawSengiriFx(t);
   drawRyokoFx(t);
   drawRebornFx(t);
@@ -18336,12 +18460,15 @@ function stepPhysics(dt){
       }
     }
     hungryDrain(s, dt); // ハングリースペース: the hole steals speed
+    shokuPickupCheck(s); // 食運: touch the dish and it is eaten
     if (s.spin){
       s.angle = (s.angle || 0) + s.spin * dt;
       s.spin *= Math.exp(-2.4 * dt);
       if (Math.abs(s.spin) < 0.02) s.spin = 0;
     }
-    var outsideField = fieldOutside(s.x, s.y);
+    frontierLay(s); // フロンティアスピリット: the road grows under the pioneer
+    var outsideField = fieldOutside(s.x, s.y) &&
+                       !frontierGroundAt(s.x, s.y);
     /* 石川五右衛門: a centre inside the rift is in the hole, and
        the hole kills exactly like the fall line — except the
        死亡遊戯 stone (it does not fall this turn, hole or edge),
@@ -18351,7 +18478,8 @@ function stepPhysics(dt){
        under it (goemonPush, cleared when the slash phase ends;
        entering the hole after that kills as usual) */
     var inRift = !outsideField && rifts.length &&
-                 riftAt(s.x, s.y) && !deathProtected(s) &&
+                 riftAt(s.x, s.y) && !frontierGroundAt(s.x, s.y) &&
+                 !deathProtected(s) &&
                  !spearProtected(s) &&
                  !s.kakiShield && !isSkewered(s) && !s.goemonPush;
     if (outsideField || inRift){
@@ -19648,6 +19776,31 @@ function fire(stone, vx, vy, fromRemote, opts){
     skillUses[stone.color].sunkei++;
     sunkeiShot = {stoneId:stone.id, color:stone.color};
   }
+  /* フロンティアスピリット: armed before the flick, spent by
+     it — the stone wears the green / yellow-green striped flag
+     and the ground it crosses off the field becomes a road two
+     stones wide (frontierLay, in the physics step). A fried
+     stone cannot carry it, a sealed side cannot raise it, and
+     the arming lapses with the turn either way. In 同時発射
+     both pioneers may fly at once; each keeps its own shot
+     record and lays its own road. */
+  var frontierFired = !!((opts.frontier ||
+      (frontierArmed && frontierArmed.color === stone.color)) &&
+    !stone.kaki && !kakiSealed[stone.color] &&
+    hasSkill(stone.color, "frontier") &&
+    skillUsesLeft(stone.color, "frontier") > 0 &&
+    Math.hypot(vx, vy) > 0);
+  if (frontierArmed && frontierArmed.color === stone.color)
+    frontierArmed = null;
+  if (frontierFired){
+    skillUses[stone.color].frontier++;
+    startFrontierShot(stone);
+  } else if (!(simulMode && simul)){
+    /* a plain flick: no pioneer rides this turn */
+    frontierShots = frontierShots.filter(function(sh){
+      return sh.color !== stone.color;
+    });
+  }
   /* 影分身の術: the clones already stand beside the real
      stone and ride its motion at their fixed offset */
   /* カキフライ: armed before the flick, spent by it — the flicked
@@ -19894,7 +20047,7 @@ function fire(stone, vx, vy, fromRemote, opts){
                sengiri:sengiriFired, ryoko:ryokoFired,
                showtime:showtimeFired,
                nonomura:nonomuraFired, kaki:kakiFired,
-               sunkei:sunkeiFired,
+               sunkei:sunkeiFired, frontier:frontierFired,
                chipiT:chipi ? chipi.t : null,
                death:deathShot ? deathShot.targetId : null,
                love:loveShot ? {x:loveShot.x, y:loveShot.y} : null});
@@ -19994,7 +20147,7 @@ function cleanSimulPlan(raw, color){
   if (raw.flags && typeof raw.flags === "object")
     ["burst","odm","chain","slow","conan","sengiri","ryoko",
      "showtime","nonomura","kaki","sunkei","kagebunshin",
-     "gungnir"].forEach(function(k){
+     "frontier","gungnir"].forEach(function(k){
       if (raw.flags[k]) flags[k] = true;
     });
   if (typeof raw.flags === "object" && raw.flags &&
@@ -20031,6 +20184,8 @@ function startSimulAim(){
   senpaiConverted = {black:false, white:false}; // 先輩: once per launch
   /* 先輩: a stone borrowed last launch is usable this launch */
   senpaiBeginOwnTurn("black"); senpaiBeginOwnTurn("white");
+  /* 食運: meals eaten last launch power this launch, both sides */
+  shokuBeginTurn("black"); shokuBeginTurn("white");
   /* Ctrl+Z rewinds the previous simultaneous launch: the board
      recorded at the start of the launch just finished stays
      available through this aim phase */
@@ -20254,6 +20409,7 @@ function simulLaunchBoth(){
           showtime:!!(plan.flags && plan.flags.showtime),
           nonomura:!!(plan.flags && plan.flags.nonomura),
           sunkei:!!(plan.flags && plan.flags.sunkei),
+          frontier:!!(plan.flags && plan.flags.frontier),
           kaki:!!(plan.flags && plan.flags.kaki),
           death:!!(plan.flags && plan.flags.death),
           deathTargetId:deathId});
@@ -20289,7 +20445,7 @@ function finishSimulLaunch(){
   if (warPreserve) warPreserve = null; // armed stacks ride through the war
   else { clearArmedStack("black"); clearArmedStack("white"); }
   nonomuraShot = null; sengiriShot = null; sengiriBanner = null;
-  sunkeiShot = null;
+  sunkeiShot = null; frontierShots = []; frontierShots = [];
   shotStone = null; odm = null; chainShots = [];
   deathShot = null; spearGuard = null; abekobePairs = {};
   chessGuard = {};
@@ -20385,6 +20541,7 @@ function finishSimulLaunch(){
     }
   });
   spendDonPowerTurn("black"); spendDonPowerTurn("white");
+  shokuActive = {black:0, white:0}; // 食運: the launch spent it
   endRyokoRest("black"); endRyokoRest("white");
   /* 先輩: zero only because a stone is borrowed is not out;
      the limit judgement still counts it for its borrower */
@@ -20748,8 +20905,13 @@ function buildStateMsg(extra){
     kage:kageStateMsg(),
     chubuku:chubukuStateMsg(),
     hungry:hungryStateMsg(),
+    vacance:vacanceStateMsg(), // island + away flag, public
+    shoku:shokuStateMsg(), // 食運 dishes + meal power, public
+    frontier:frontierStateMsg(), // the pioneered road, public
     mahoraga:mahoragaStateMsg(),
     swap:!!swapActive, winnerSeat:winnerSeat,
+    /* 大三元: which sides already fired this round is public */
+    sangen:{black:!!sangenUsed.black, white:!!sangenUsed.white},
     /* ドンちゃん騒ぎ's earned power and Daiske Holi's owed turns
        are public and host-confirmed */
     donPower:donPower ? {color:donPower.color, count:donPower.count,
@@ -20813,6 +20975,7 @@ function buildStateMsg(extra){
       ryokoRest:s.ryokoRest || 0,
       wetLevel:s.wetLevel || 0,
       anzaiPower:!!s.anzaiPower,
+      onVacation:!!s.onVacation,
       child:!!s.child, copyChild:!!s.copyChild,
       batPower:s.batPower || 0,
       tile:(s.tile === "haku" || s.tile === "hatsu" ||
@@ -20880,6 +21043,11 @@ function resolveTenhou(color){
   clearChubuku();
   windState = null; windFx = [];
   hungryHoles = {black:null, white:null}; hungryFx = [];
+  vacance = {black:null, white:null}; vacanceFx = [];
+  shokuItems = []; shokuPending = {black:0, white:0};
+  shokuActive = {black:0, white:0}; shokuFx = [];
+  frontierArmed = null; frontierShots = [];
+  frontierGround = []; frontierFlags = []; frontierFx = [];
   mahoragaSummon = null;
   sukunaPendingShrine = null; shrineFx = null;
   telepathyRemoteAim = null; cpuWildPreview = null;
@@ -20916,6 +21084,11 @@ function resolveDoubleTenhou(){
   clearChubuku();
   windState = null; windFx = [];
   hungryHoles = {black:null, white:null}; hungryFx = [];
+  vacance = {black:null, white:null}; vacanceFx = [];
+  shokuItems = []; shokuPending = {black:0, white:0};
+  shokuActive = {black:0, white:0}; shokuFx = [];
+  frontierArmed = null; frontierShots = [];
+  frontierGround = []; frontierFlags = []; frontierFx = [];
   mahoragaSummon = null;
   sukunaPendingShrine = null; shrineFx = null;
   telepathyRemoteAim = null; cpuWildPreview = null;
@@ -21075,6 +21248,7 @@ function finishTurn(){
        its second turn, spent when the extra turn ends. */
     daiskeState[turn].extra = false;
     daiskeState[turn].rest = true;
+    shokuBeginTurn(turn); // 食運: the extra turn is the next turn
     spendDonPowerTurn(turn);
     endRyokoRest(turn);
     daiskeExtraFx = {color:turn, t0:performance.now()};
@@ -21124,6 +21298,7 @@ function finishTurn(){
     showResult();
   } else {
     renseiState = null; // double action spent, or the actor fell
+    shokuActive[turn] = 0; // 食運: this turn's meal power is spent
     spendDonPowerTurn(turn); // one of its two turns is spent
     if (showtimeGuard && other(showtimeGuard.color) === turn)
       showtimeGuard = null; // the waited-for opponent turn is over
@@ -21156,6 +21331,7 @@ function finishTurn(){
     senpaiConverted = {black:false, white:false}; // a new turn
     /* 先輩: stones borrowed before this turn are usable now */
     senpaiBeginOwnTurn(turn);
+    shokuBeginTurn(turn); // 食運: queued meals power this turn
     if (chubukuSeal[turn] > 0) chubukuSealActive[turn] = true;
     chubukuBeginRuleTurn(); // 誅伏賜死の判決が適用される
     phase = "aim";
@@ -21322,6 +21498,7 @@ function applyState(msg){
     if (typeof ms.ryokoRest === "number" && isFinite(ms.ryokoRest))
       s.ryokoRest = Math.max(0, Math.min(2, ms.ryokoRest | 0));
     s.anzaiPower = !!ms.anzaiPower;
+    s.onVacation = !!ms.onVacation;
     s.tile = (ms.tile === "haku" || ms.tile === "hatsu" ||
               ms.tile === "chun") ? ms.tile : null;
     if (typeof ms.mahoraga === "boolean" &&
@@ -21413,7 +21590,7 @@ function applyState(msg){
     ["black", "white"].forEach(function(c){
       var mu = msg.skillUses[c];
       if (!mu || typeof mu !== "object") return;
-      ["hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "kin", "odm", "chain", "slowbeam", "boogie", "boogiekai", "eclipse", "deme", "kaguya", "ben", "tobari", "deathgame", "sukuna", "godhand", "grass", "goemon", "kenbunshoku",  "conan", "hecate", "riderkick", "ctrlz", "fusion", "donchan", "daiske", "reborn", "sengiri", "ryoko", "showtime", "chipi", "nonomura", "sunkei", "anzai", "perfectcopy", "long3p", "rook", "bishop", "yayakoma", "zenmensenso", "haku", "hatsu", "chun", "kagebunshin", "kaze", "chobuku", "hanten", "chubukushishi", "hungryspace"].forEach(function(id){
+      ["hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "kin", "odm", "chain", "slowbeam", "boogie", "boogiekai", "eclipse", "deme", "kaguya", "ben", "tobari", "deathgame", "sukuna", "godhand", "grass", "goemon", "kenbunshoku",  "conan", "hecate", "riderkick", "ctrlz", "fusion", "donchan", "daiske", "reborn", "sengiri", "ryoko", "showtime", "chipi", "nonomura", "sunkei", "anzai", "perfectcopy", "long3p", "rook", "bishop", "yayakoma", "zenmensenso", "haku", "hatsu", "chun", "kagebunshin", "kaze", "chobuku", "hanten", "chubukushishi", "hungryspace", "vacance", "shokuun", "frontier"].forEach(function(id){
         if (typeof mu[id] === "number" && isFinite(mu[id]))
           skillUses[c][id] = Math.max(0, Math.min(9, mu[id] | 0));
       });
@@ -21508,7 +21685,16 @@ function applyState(msg){
   applyChubukuState(msg.chubuku); // sentence + penalties agree
   windState = cleanWind(msg.wind); // the host's wind is authoritative
   applyHungryState(msg.hungry); // holes: revealed spots only, never a secret one
+  applyVacanceState(msg.vacance); // the island and who is away on it
+  applyShokuState(msg.shoku); // 食運: dishes and meal power agree
+  applyFrontierState(msg.frontier); // the road stands as the host laid it
   if (typeof msg.swap === "boolean") swapActive = msg.swap;
+  /* 大三元: fired is fired — the host's flags only ever add,
+     so a terminal that fired locally never un-fires */
+  if (msg.sangen && typeof msg.sangen === "object"){
+    sangenUsed.black = sangenUsed.black || !!msg.sangen.black;
+    sangenUsed.white = sangenUsed.white || !!msg.sangen.white;
+  }
   winnerSeat = (msg.winnerSeat === "black" ||
                 msg.winnerSeat === "white") ? msg.winnerSeat
     : (msg.winner && msg.winner !== "draw"
@@ -22310,6 +22496,7 @@ function maybeFinishRopeSetup(){
   if (phase === "rope" && allRopesChosen()) startAimPhase();
 }
 function beginRopeSetupOrAim(){
+  checkSangen(); // 大三元: assembled at round start, it fires now
   maybeMatsuriFx(); // 狩りの祭典: flags and confetti as the round opens
   if (mode === "cpu") autoTieRopes("white");
   if ((isOnline() || mode === "spectator") && pendingRopeChoices.length){
@@ -22732,7 +22919,7 @@ function showResult(){
    armed flag on the shot) is sent to the opponent and both
    terminals apply the same thing; the host's settled state then
    confirms skill uses, fried stones and the double action. */
-var ACTIVE_SKILLS = ["hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "odm", "chain", "slowbeam", "boogie", "boogiekai", "eclipse", "deme", "kaguya", "ben", "tobari", "deathgame", "sukuna", "godhand", "grass", "goemon", "conan", "hecate", "riderkick", "fusion", "rook", "bishop", "donchan", "daiske", "reborn", "sengiri", "ryoko", "showtime", "chipi", "nonomura", "sunkei", "perfectcopy", "long3p", "ctrlz", "yayakoma", "zenmensenso", "kagebunshin", "kaze", "chobuku", "hanten", "chubukushishi", "hungryspace"]; // 白 / 發 / 中 are 常時 passives, never buttons // 狩りの祭典 is a one-round passive, never a button // あべこべ is a switch, not a once-per-round activation // バット / 龍の舞 / 酔拳 / HP / 土遁・土流壁 / 先輩 / あきらめたら… are passive; 伸縮自在の愛 is a switch like あべこべ
+var ACTIVE_SKILLS = ["hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "odm", "chain", "slowbeam", "boogie", "boogiekai", "eclipse", "deme", "kaguya", "ben", "tobari", "deathgame", "sukuna", "godhand", "grass", "goemon", "conan", "hecate", "riderkick", "fusion", "rook", "bishop", "donchan", "daiske", "reborn", "sengiri", "ryoko", "showtime", "chipi", "nonomura", "sunkei", "perfectcopy", "long3p", "ctrlz", "yayakoma", "zenmensenso", "kagebunshin", "kaze", "chobuku", "hanten", "chubukushishi", "hungryspace", "vacance", "shokuun", "frontier"]; // 白 / 發 / 中 are 常時 passives, never buttons // 狩りの祭典 is a one-round passive, never a button // あべこべ is a switch, not a once-per-round activation // バット / 龍の舞 / 酔拳 / HP / 土遁・土流壁 / 先輩 / あきらめたら… are passive; 伸縮自在の愛 is a switch like あべこべ
 var skillBarSig = "";
 /* ---- 重ねがけ (stacking activations) ----
    Every flick-riding skill arms independently: pressing one
@@ -22748,7 +22935,7 @@ var skillBarSig = "";
    one again disarms only that skill. */
 var ARMED_SKILL_IDS = ["burst", "odm", "chain", "slowbeam",
   "deathgame", "conan", "sengiri", "ryoko", "showtime",
-  "nonomura", "kaki", "sunkei"];
+  "nonomura", "kaki", "sunkei", "frontier"];
 function getArmed(id){
   if (id === "burst") return burstArmed;
   if (id === "odm") return odmArmed;
@@ -22762,6 +22949,7 @@ function getArmed(id){
   if (id === "showtime") return showtimeArmed;
   if (id === "nonomura") return nonomuraArmed;
   if (id === "sunkei") return sunkeiArmed;
+  if (id === "frontier") return frontierArmed;
   if (id === "kaki") return kakiArmed;
   if (id === "gungnir") return gungnirArmed;
   return null;
@@ -22778,6 +22966,7 @@ function setArmed(id, val){
   else if (id === "showtime") showtimeArmed = val;
   else if (id === "nonomura") nonomuraArmed = val;
   else if (id === "sunkei") sunkeiArmed = val;
+  else if (id === "frontier") frontierArmed = val;
   else if (id === "kaki") kakiArmed = val;
   else if (id === "gungnir") gungnirArmed = val;
 }
@@ -22876,6 +23065,7 @@ function applyStackFlags(flags, color, stoneId){
   if (flags.showtime) showtimeArmed = {color:color};
   if (flags.nonomura) nonomuraArmed = {color:color};
   if (flags.sunkei) sunkeiArmed = {color:color};
+  if (flags.frontier) frontierArmed = {color:color};
   if (flags.kaki) kakiArmed = {color:color};
   if (flags.gungnir) gungnirArmed = {color:color};
   if (flags.chain) chainArmed = {color:color};
@@ -22975,6 +23165,11 @@ function consumeArmedStack(stone, ux, uy, speed, opts){
     skillUses[color].sunkei++;
     sunkeiShot = {stoneId:stone.id, color:color};
     flags.sunkei = true;
+  }
+  if (take("frontier", true)){
+    skillUses[color].frontier++;
+    startFrontierShot(stone);
+    flags.frontier = true;
   }
   if (take("kaki", false)){
     /* カキフライ: the launched stone fries the first enemy it
@@ -23452,7 +23647,8 @@ function availableActiveSkills(color){
          your stones stand; a sealed side cannot cast it */
       return !kakiSealed[color] && physicalCount(color) <= 4 &&
              stones.some(function(s){
-               return s.color === color && !s.alive && !s.falling;
+               return s.color === color && !s.alive && !s.falling &&
+                      !s.onVacation;
              });
     if (id === "sengiri")
       /* arm it, then flick: the dark slash blows everyone beside
@@ -23474,6 +23670,12 @@ function availableActiveSkills(color){
     if (id === "sunkei")
       /* arm it, then flick softly: stop touching a foe and the
          one-inch punch blows it away; a sealed side cannot */
+      return !kakiSealed[color] && ownSelectable(color).length >= 1;
+    if (id === "frontier")
+      /* arm it, then flick: the stone wears the striped flag
+         and pioneers a two-stone-wide road wherever it travels
+         off the field; a sealed side cannot raise the flag.
+         Stacks with every other armed skill */
       return !kakiSealed[color] && ownSelectable(color).length >= 1;
     if (id === "nonomura")
       /* arm it, then flick: the wailing stone soaks its path;
@@ -23520,6 +23722,25 @@ function availableActiveSkills(color){
          as normal; a sealed side cannot, and one hole per side
          stands for the round */
       return !kakiSealed[color] && !hungryHoles[color];
+    if (id === "vacance")
+      /* send one ally to the island off the board; it is not
+         counted and cannot be touched until every ally left
+         behind is gone, when it jets back to the centre. A
+         sealed side stays home, a borrowed or Mahoraga stone
+         cannot go, one island per side, and at least one ally
+         must stay and fight — in 同時発射 a readied launch
+         stands, so the trip is chosen before readying */
+      return !kakiSealed[color] && !vacanceReserve(color) &&
+             !(simulMode && simul && simul.ready[color]) &&
+             physicalCount(color) >= 2 &&
+             vacanceSelectable(color).length >= 1;
+    if (id === "shokuun")
+      /* lay one dish on the board at random, in plain sight;
+         whoever's stone touches it first eats it and flicks
+         20% harder next turn. A sealed side lays no table, and
+         in 同時発射 a readied launch stands */
+      return !kakiSealed[color] &&
+             !(simulMode && simul && simul.ready[color]);
     if (id === "perfectcopy")
       /* copy one of the opponent's visible held skills for this
          turn; a sealed side cannot, and with nothing copyable
@@ -23584,6 +23805,31 @@ function guidanceText(){
     base = base ? base + "｜風あと" + windState.turnsLeft + "ターン"
                 : "風が吹いている（あと" + windState.turnsLeft +
                   "ターン）動くコマが風に流されるよ";
+  if (phase === "aim" &&
+      (vacanceReserve("black") || vacanceReserve("white"))){
+    var vacNote = "バカンス中：味方が全滅したら自家用ジェットで中央に帰還";
+    base = base ? base + "｜" + vacNote : vacNote;
+  }
+  if (phase === "aim" &&
+      (shokuActive.black || shokuActive.white ||
+       shokuPending.black || shokuPending.white ||
+       shokuItems.length)){
+    var shokuNotes = [];
+    ["black", "white"].forEach(function(c){
+      if (shokuActive[c])
+        shokuNotes.push("食運：" + displayName(c) +
+          "はこのターン威力+20%" +
+          (shokuActive[c] > 1 ? "×" + shokuActive[c] : ""));
+      else if (shokuPending[c])
+        shokuNotes.push("食運：" + displayName(c) +
+          "は次のターン威力+20%" +
+          (shokuPending[c] > 1 ? "×" + shokuPending[c] : ""));
+    });
+    if (shokuItems.length)
+      shokuNotes.push("食材を拾うと次のターン威力+20%");
+    var shokuNote = shokuNotes.join("｜");
+    base = base ? base + "｜" + shokuNote : shokuNote;
+  }
   if (phase === "aim"){
     var sentence = chubukuRules.black || chubukuRules.white;
     if (sentence){
@@ -23675,6 +23921,10 @@ function guidanceTextInner(){
   if (showtimeArmed && showtimeArmed.color === turn && !skillSelect){
     var stWho = mode === "local" ? displayName(showtimeArmed.color) + "：" : "";
     return stWho + "SHOW TIME：弾くと165km/h！次の相手の番、触れたコマは200km/hで打ち返す";
+  }
+  if (frontierArmed && frontierArmed.color === turn && !skillSelect){
+    var frWho = mode === "local" ? displayName(frontierArmed.color) + "：" : "";
+    return frWho + "フロンティアスピリット：旗を纏って進む。盤面外では2コマ分の地面が追加されて落ちない";
   }
   if (sunkeiArmed && sunkeiArmed.color === turn && !skillSelect){
     var skWho = mode === "local" ? displayName(sunkeiArmed.color) + "：" : "";
@@ -23843,6 +24093,8 @@ function guidanceTextInner(){
       return who + "分身させるコマをタップ（3つに増えて位置が入れ替わる）";
     if (skillSelect.skillId === "kaze")
       return who + "ドラッグして風の向きを指定、離すと3ターン風が吹く（この番も数える）";
+    if (skillSelect.skillId === "vacance")
+      return who + "バカンスに行かせるコマをタップ（味方が全滅したらジェットで中央に帰還・この番はそのまま弾ける）";
     if (skillSelect.skillId === "hungryspace")
       return who + "透明な穴を置く場所をタップ（ドラッグで調整、離すと設置・相手には見えない）";
     if (skillSelect.skillId === "deme")
@@ -24375,7 +24627,7 @@ function updateSkillBar(){
          progress, so 立体機動装置を選んでいる最中に
          野々村竜太郎も構えられる */
       if (["burst", "chain", "sengiri", "ryoko", "showtime",
-           "nonomura", "kaki", "sunkei"].indexOf(id) < 0)
+           "nonomura", "kaki", "sunkei", "frontier"].indexOf(id) < 0)
         cancelSkillSelect();
       if (id === "burst"){
         /* no stone to choose: arm it, then the next flick beams */
@@ -24420,6 +24672,10 @@ function updateSkillBar(){
         nonomuraArmed = {color:turn};
       } else if (id === "sunkei"){
         sunkeiArmed = {color:turn};
+      } else if (id === "frontier"){
+        /* no stone to choose: whichever ally is flicked wears
+           the flag and pioneers the road */
+        frontierArmed = {color:turn};
       } else if (id === "kaki"){
         /* no stone to choose: arm it, then whichever ally is
            flicked this turn fries the first enemy it strikes */
@@ -24451,6 +24707,11 @@ function updateSkillBar(){
         /* no choice at all: the fingers scatter, then the
            normal flick turn, unspent */
         activateSukuna(turn, true);
+        return;
+      } else if (id === "shokuun"){
+        /* no choice at all: a dish appears somewhere on the
+           board, then the normal flick turn, unspent */
+        activateShokuun(turn, true, null);
         return;
       } else {
         skillSelect = {skillId:id, stage:0, firstId:null, hint:"",
@@ -24736,6 +24997,26 @@ function handleSkillTap(p){
   }
   if (id === "chipi"){
     activateChipi(turn, best, true);
+    return;
+  }
+  if (id === "vacance"){
+    if (best.senpaiTemp){
+      skillSelect.hint = "借りてるコマはバカンスに行けないよ";
+      tick(1, 620);
+      updateStatus();
+      return;
+    }
+    if (best.mahoraga){
+      skillSelect.hint = "魔虚羅はバカンスに行けないよ";
+      tick(1, 620);
+      updateStatus();
+      return;
+    }
+    if (!activateVacance(turn, best, true)){
+      skillSelect.hint = "今は使えないよ（味方が2個以上必要）";
+      tick(1, 620);
+      updateStatus();
+    }
     return;
   }
   if (id === "kagebunshin"){
@@ -28158,7 +28439,16 @@ function drawWar(t){
    that is not a tile yet becomes that mahjong tile by itself —
    no choosing, and the three transformations never land on the
    same stone. Look only: size, weight, power and collisions
-   are exactly a normal stone's. The turn does not end. */
+   are exactly a normal stone's. The turn does not end.
+   大三元: the moment all three dragon tiles stand assembled on
+   one side's living stones — at round start, or mid-round when
+   a conversion, a revival or a vacation return completes the
+   set — every opposing stone but one vanishes. Once per round
+   per side; both sides assembling at the same instant both
+   fire. The survivor is a deterministic pseudo-random pick
+   from the round, the colour and the living ids, so CPU,
+   online, spectator and 同時発射 terminals all keep the same
+   stone (a 魔虚羅 vessel is always the one kept). */
 var TILE_NAMES = {haku:"白", hatsu:"發", chun:"中"};
 function grantTile(color, kind, send, providedId){
   if (!TILE_NAMES[kind]) return false;
@@ -28183,8 +28473,273 @@ function grantTile(color, kind, send, providedId){
                stoneId:stone.id});
   clack(1);
   tick(1, kind === "haku" ? 880 : kind === "hatsu" ? 1046 : 1318);
+  checkSangen(); // the third dragon may just have landed
   updateStatus();
   return true;
+}
+function sangenComplete(color){
+  return ["haku", "hatsu", "chun"].every(function(kind){
+    return stones.some(function(s){
+      return s.alive && s.color === color && s.tile === kind;
+    });
+  });
+}
+/* the one opposing stone left standing: pseudo-random, but a
+   pure function of the round, the firing colour, the shots so
+   far and the living ids — every terminal keeps the same one */
+function sangenSurvivor(color, pool){
+  if (!pool.length) return null;
+  var maha = pool.filter(function(s){ return s.mahoraga; })[0];
+  if (maha) return maha; // the vessel is never spirited away
+  var seed = (roundNum * 2654435761) >>> 0;
+  seed ^= (color === "white" ? 0x9e3779b9 : 0x85ebca6b);
+  seed ^= (totalShots() + 1) * 97;
+  pool.forEach(function(s){
+    for (var i = 0; i < s.id.length; i++)
+      seed = ((seed * 33) ^ s.id.charCodeAt(i)) >>> 0;
+  });
+  seed ^= seed << 13; seed >>>= 0;
+  seed ^= seed >> 17;
+  seed ^= seed << 5; seed >>>= 0;
+  return pool[seed % pool.length];
+}
+function sangenRemoveStone(s, ghosts){
+  ghosts.push({x:s.x, y:s.y, r:s.r || R, color:s.color,
+               tile:s.tile, kaki:!!s.kaki, angle:s.angle || 0});
+  s.alive = false; s.falling = false; s.fallT = 0;
+  s.vx = 0; s.vy = 0; s.airT = 0; s.spin = 0;
+  s.chainDrag = null; s.batLaunch = null;
+  s.comboDoomed = false; s.kakiShield = false;
+  s.driving = false; s.carStyle = null; s.senpaiTemp = null;
+  severChainsFor(s);
+  ropes.forEach(function(rope){
+    if (rope.axisId === s.id || rope.partnerId === s.id){
+      rope.active = false; rope.dragging = false;
+    }
+  });
+  if (chipi && chipi.stoneId === s.id) chipi = null;
+  if (aiming && aiming.stone === s) aiming = null;
+  if (renseiState && renseiState.stoneId === s.id)
+    renseiState = null;
+}
+/* 大三元 itself: evaluated for both colours against the same
+   board first, so a simultaneous assembly fires for both and
+   leaves each side with a single stone */
+function checkSangen(){
+  if (sangenHold > 0 || phase === "over" || phase === "menu")
+    return false;
+  var triggers = ["black", "white"].filter(function(color){
+    return !sangenUsed[color] && sangenComplete(color);
+  });
+  if (!triggers.length) return false;
+  var plans = triggers.map(function(color){
+    var opp = other(color);
+    var pool = stones.filter(function(s){
+      return s.alive && s.color === opp;
+    });
+    return {color:color, opp:opp, pool:pool,
+            survivor:sangenSurvivor(color, pool)};
+  });
+  triggers.forEach(function(color){ sangenUsed[color] = true; });
+  var ghosts = [], survivorIds = [];
+  plans.forEach(function(plan){
+    if (plan.survivor) survivorIds.push(plan.survivor.id);
+    plan.pool.forEach(function(s){
+      if (s !== plan.survivor) sangenRemoveStone(s, ghosts);
+    });
+    /* the island reserve is an opposing stone too: it vanishes
+       with the rest instead of jetting back as a second life */
+    if (vacanceReserve(plan.opp)){
+      var away = stoneById(vacance[plan.opp].stoneId);
+      vacance[plan.opp].away = false;
+      if (away){
+        away.onVacation = false;
+        ghosts.push({x:away.x, y:away.y, r:away.r || R,
+                     color:away.color, tile:away.tile,
+                     kaki:!!away.kaki, angle:away.angle || 0});
+      }
+    }
+    clearKageGroup(plan.opp, true); // clones do not count as the one
+    /* whatever the vanished stones were about to do rides the
+       survivor instead, so no armed stack is stranded */
+    if (plan.survivor){
+      retargetArmedStone(plan.opp, plan.survivor);
+      if (hecateArmed && hecateArmed.color === plan.opp)
+        hecateArmed = {color:plan.opp, stoneId:plan.survivor.id};
+      if (gungnirCharge[plan.opp])
+        gungnirCharge[plan.opp].stoneId = plan.survivor.id;
+    } else {
+      if (hecateArmed && hecateArmed.color === plan.opp)
+        hecateArmed = null;
+      if (gungnirCharge[plan.opp]){
+        gungnirCharge[plan.opp] = null;
+        gungnirNotice[plan.opp] = -1;
+        if (gungnirAutoPending === plan.opp){
+          gungnirAutoPending = null;
+          clearTimeout(gungnirAutoTimer);
+        }
+      }
+    }
+    if (simulMode && simul && simul.locked){
+      var locked = stoneById(simul.locked.stoneId);
+      if (!locked || !locked.alive){
+        simul.locked = null; aiming = null;
+      }
+    }
+  });
+  /* a side left with a single stone cannot tie a rope: the
+     unchosen slots are settled so the round can open */
+  ropes.forEach(function(rope){
+    if (!rope.chosen && physicalCount(rope.color) < 2){
+      rope.chosen = true; rope.active = false;
+      rope.dragging = false;
+    }
+  });
+  sangenFx = {t0:performance.now(), colors:triggers.slice(),
+              ghosts:ghosts, survivorIds:survivorIds};
+  sangenSound();
+  if (!reducedMotion)
+    shakeFx = {t0:performance.now(), mag:0.65,
+               seed:Math.random() * 6.283};
+  try{ if (navigator.vibrate) navigator.vibrate([50, 40, 80]); }
+  catch(e){}
+  updateStatus();
+  return true;
+}
+function sangenSound(){
+  if (!soundOn) return;
+  var ac = audio(); if (!ac) return;
+  /* the three dragons clack down in turn, then a winning chord */
+  [880, 1046, 1318].forEach(function(fr, i){
+    var o = ac.createOscillator(), g = ac.createGain();
+    o.type = "triangle";
+    o.frequency.setValueAtTime(fr, ac.currentTime + i * 0.13);
+    g.gain.setValueAtTime(0.18, ac.currentTime + i * 0.13);
+    g.gain.exponentialRampToValueAtTime(
+      0.001, ac.currentTime + i * 0.13 + 0.22);
+    o.connect(g); g.connect(masterGain);
+    o.start(ac.currentTime + i * 0.13);
+    o.stop(ac.currentTime + i * 0.13 + 0.26);
+  });
+  [523.25, 659.25, 783.99, 1046.5].forEach(function(fr, i){
+    var o = ac.createOscillator(), g = ac.createGain();
+    o.type = "sine"; o.frequency.value = fr;
+    g.gain.setValueAtTime(0.0001, ac.currentTime + 0.42 + i * 0.05);
+    g.gain.exponentialRampToValueAtTime(
+      0.15, ac.currentTime + 0.48 + i * 0.05);
+    g.gain.exponentialRampToValueAtTime(
+      0.001, ac.currentTime + 1.5);
+    o.connect(g); g.connect(masterGain);
+    o.start(ac.currentTime + 0.42 + i * 0.05);
+    o.stop(ac.currentTime + 1.55);
+  });
+}
+/* 大三元演出: the vanished stones shrink away where they
+   stood, the survivor wears a gold ring, and the three dragon
+   tiles slam in over the 大三元！ banner */
+function drawSangenFx(t){
+  if (!sangenFx) return;
+  var age = Math.max(0, (t - sangenFx.t0) / 1000);
+  var dur = reducedMotion ? 2.4 : 2.8;
+  if (age > dur){ sangenFx = null; return; }
+  var fade = Math.min(1, age / 0.18) *
+    (age > dur - 0.45 ? Math.max(0, (dur - age) / 0.45) : 1);
+  /* ghosts of the vanished stones */
+  var gProg = Math.min(1, age / (reducedMotion ? 0.5 : 0.95));
+  sangenFx.ghosts.forEach(function(gh){
+    ctx.save();
+    ctx.globalAlpha = (1 - gProg) * 0.95;
+    ctx.beginPath();
+    ctx.arc(gh.x, gh.y, gh.r + 10 + gProg * 56, 0, 6.29);
+    ctx.strokeStyle = "#e8b93c";
+    ctx.lineWidth = Math.max(1.5, 6 - gProg * 4);
+    ctx.stroke();
+    var gr = gh.r * (1 - gProg * 0.55);
+    drawStoneBody(ctx, gh.x, gh.y, gr, profiles[gh.color],
+                  gh.color === "white" && colorsClose(), gh.angle);
+    if (gh.tile && !gh.kaki)
+      drawMahjongTile({tile:gh.tile, kaki:false, color:gh.color},
+                      gr, gh.x, gh.y);
+    ctx.restore();
+  });
+  /* the survivor's gold ring */
+  sangenFx.survivorIds.forEach(function(id){
+    var s = stoneById(id);
+    if (!s || !s.alive) return;
+    ctx.save();
+    ctx.globalAlpha = fade;
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, (s.r || R) + 16 +
+            (reducedMotion ? 0 : Math.sin(t / 180) * 4), 0, 6.29);
+    ctx.strokeStyle = "#f5b93c"; ctx.lineWidth = 6; ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, (s.r || R) + 28, 0, 6.29);
+    ctx.strokeStyle = "rgba(255,244,214,.85)";
+    ctx.lineWidth = 3; ctx.stroke();
+    ctx.restore();
+  });
+  /* banner: three tiles over 大三元！ */
+  ctx.save();
+  ctx.globalAlpha = fade;
+  ctx.translate(BOARD_W / 2, BOARD_H / 2 - 60);
+  if (viewFlipped()) ctx.rotate(Math.PI);
+  var pop = reducedMotion ? 1
+    : 0.7 + Math.min(1, age * 3.4) * 0.42;
+  ctx.scale(pop, pop);
+  ["haku", "hatsu", "chun"].forEach(function(kind, i){
+    var tileAge = reducedMotion ? 1
+      : Math.min(1, Math.max(0, age * 3.2 - i * 0.55));
+    if (tileAge <= 0) return;
+    ctx.save();
+    ctx.translate((i - 1) * 150, -168 - (1 - tileAge) * 90);
+    ctx.rotate((i - 1) * 0.07);
+    ctx.scale(0.6 + tileAge * 0.4, 0.6 + tileAge * 0.4);
+    ctx.lineJoin = "round";
+    function rr(rx, ry, rw, rh, rad){
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(rx, ry, rw, rh, rad);
+      else ctx.rect(rx, ry, rw, rh);
+    }
+    rr(-52, -66, 104, 132, 16);
+    ctx.fillStyle = "#c9b183"; ctx.fill();
+    rr(-58, -72, 104, 132, 16);
+    ctx.fillStyle = "#fffdf2"; ctx.fill();
+    ctx.strokeStyle = "rgba(37,32,58,.95)";
+    ctx.lineWidth = 5; ctx.stroke();
+    if (kind === "haku"){
+      rr(-38, -52, 68, 92, 8);
+      ctx.strokeStyle = "#2563eb"; ctx.lineWidth = 9; ctx.stroke();
+    } else {
+      ctx.font = "900 76px 'Hiragino Mincho ProN','Yu Mincho',serif";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillStyle = kind === "hatsu" ? "#178a4c" : "#d9352c";
+      ctx.fillText(TILE_NAMES[kind], -6, -8);
+    }
+    ctx.restore();
+  });
+  ctx.font = "900 118px 'M PLUS Rounded 1c',sans-serif";
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.lineWidth = 20; ctx.strokeStyle = "rgba(255,244,214,.97)";
+  ctx.strokeText("大三元！", 0, 10);
+  var grad = ctx.createLinearGradient(0, -50, 0, 70);
+  grad.addColorStop(0, "#f2762e");
+  grad.addColorStop(1, "#c0271b");
+  ctx.fillStyle = grad;
+  ctx.fillText("大三元！", 0, 10);
+  var sub = sangenFx.colors.length > 1
+    ? "両者とも大三元！お互いのコマが1つになった"
+    : displayName(sangenFx.colors[0]) +
+      "の大三元！相手のコマが1つになった";
+  ctx.font = "900 42px 'M PLUS Rounded 1c',sans-serif";
+  var sw = ctx.measureText(sub).width + 64;
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(-sw / 2, 92, sw, 66, 33);
+  else ctx.rect(-sw / 2, 92, sw, 66);
+  ctx.fillStyle = "rgba(146,64,14,.95)"; ctx.fill();
+  ctx.lineWidth = 4; ctx.strokeStyle = "#ffe89a"; ctx.stroke();
+  ctx.fillStyle = "#fff7e0";
+  ctx.fillText(sub, 0, 126);
+  ctx.restore();
 }
 /* the tile standing on its stone: ivory face, shaded side, the
    owner's colour along the bottom edge so whose it is stays
@@ -29451,7 +30006,12 @@ function hungryVisible(color){
   var hole = hungryHoles[color];
   if (!hole || typeof hole.x !== "number") return false;
   if (hole.revealed) return true;
-  if (mode === "local") return true; // shared screen: faint for both
+  if (mode === "local")
+    /* shared screen: faint only while the owner is aiming on
+       their own turn — hidden while the opponent aims or any
+       shot slides, and hidden through a 同時発射 aim, so the
+       other player never sees where it stands */
+    return !simulMode && phase === "aim" && turn === color;
   if (mode === "cpu") return controllerOf(color) === "black";
   if (isOnline()) return controllerOf(color) === myColor;
   return false; // spectators see nothing until the catch
@@ -29767,6 +30327,1318 @@ function drawHungryFx(t){
     ctx.strokeText("スピードを奪われた！", 0, 0);
     ctx.fillStyle = "#ddd6fe";
     ctx.fillText("スピードを奪われた！", 0, 0);
+    ctx.restore();
+  });
+}
+
+/* ---- 食運 ----
+   Rare, once per round, fired on your own turn without spending
+   it: one food item (onigiri, cake, pudding or nikuman) appears
+   at a random spot on the board, in plain sight of both sides.
+   The first stone to touch it eats it — ally or enemy, whoever
+   gets there — and that stone's owner flicks 20% harder on
+   their next turn (powerMul reads shokuActive, so the aim guide
+   and the CPU's planning agree with the launch). Pickups queue
+   in shokuPending and turn active when the owner's next turn
+   begins (finishTurn / startSimulAim); several pickups before
+   that turn stack. A fried stone cannot eat, and a sealed side
+   cannot lay the table. The spawn spot and kind travel with the
+   activation so every terminal (guest, spectators, 同時発射)
+   sees the same dish; the host's settled state and Ctrl+Z
+   snapshots carry items and boosts too. */
+var SHOKU_KINDS = ["onigiri", "cake", "pudding", "nikuman"];
+var SHOKU_R = 30; // the dish's reach: touch it and it is eaten
+function shokuSpot(){
+  for (var i = 0; i < 60; i++){
+    var x = 170 + Math.random() * (BOARD_W - 340);
+    var y = 170 + Math.random() * (BOARD_H - 340);
+    var ok = true;
+    stones.forEach(function(s){
+      if (s.alive && Math.hypot(s.x - x, s.y - y) < 125) ok = false;
+    });
+    shokuItems.forEach(function(it){
+      if (Math.hypot(it.x - x, it.y - y) < 140) ok = false;
+    });
+    if (ok) return {x:x, y:y};
+  }
+  return {x:BOARD_W / 2 + (Math.random() * 2 - 1) * 220,
+          y:BOARD_H / 2 + (Math.random() * 2 - 1) * 220};
+}
+function shokuSound(eat){
+  if (!soundOn) return;
+  var ac = audio(); if (!ac) return;
+  var t = ac.currentTime;
+  var notes = eat ? [523.25, 783.99, 1046.5] : [659.25, 987.77];
+  notes.forEach(function(freq, i){
+    var o = ac.createOscillator(), g = ac.createGain();
+    o.type = "triangle";
+    o.frequency.setValueAtTime(freq, t + i * 0.09);
+    g.gain.setValueAtTime(0.0001, t + i * 0.09);
+    g.gain.exponentialRampToValueAtTime(0.2, t + i * 0.09 + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.09 + 0.24);
+    o.connect(g); g.connect(masterGain);
+    o.start(t + i * 0.09); o.stop(t + i * 0.09 + 0.3);
+  });
+}
+function activateShokuun(color, send, given){
+  if (phase !== "aim" || renseiState) return false;
+  if (simulMode && simul){
+    if (simul.state !== "aim" || simul.ready[color]) return false;
+  } else if (turn !== color) return false;
+  if (kakiSealed[color]) return false; // sealed: no table laid
+  if (chubukuSeal[color] > 0) return false; // 誅伏賜死の罰: 封印
+  if (skillUsesLeft(color, "shokuun") <= 0) return false;
+  var item;
+  if (given && typeof given.x === "number" && isFinite(given.x) &&
+      typeof given.y === "number" && isFinite(given.y)){
+    var pt = clampToField(given.x, given.y, 60);
+    item = {id:(typeof given.id === "string" && given.id)
+              ? given.id.slice(0, 40)
+              : color + "-" + roundNum + "-" + (++shokuSeq),
+            x:pt.x, y:pt.y,
+            kind:SHOKU_KINDS.indexOf(given.kind) >= 0
+              ? given.kind : "onigiri",
+            by:color, t0:performance.now()};
+  } else {
+    var spot = shokuSpot();
+    item = {id:color + "-" + roundNum + "-" + (++shokuSeq),
+            x:spot.x, y:spot.y,
+            kind:SHOKU_KINDS[Math.floor(Math.random() *
+                                          SHOKU_KINDS.length)],
+            by:color, t0:performance.now()};
+  }
+  skillUses[color].shokuun++;
+  skillSelect = null; // the turn is not spent: flick as usual
+  shokuItems.push(item);
+  shokuFx.push({kind:"spawn", x:item.x, y:item.y, color:color,
+                t0:performance.now()});
+  if (shokuFx.length > 6) shokuFx.shift();
+  if (send && isOnline() && conn && conn.open)
+    conn.send({type:"shokuun", round:roundNum,
+               shots:shotsTaken[color],
+               item:{id:item.id, x:item.x, y:item.y,
+                     kind:item.kind}});
+  shokuSound(false);
+  if (mode === "local" || controllerOf(color) === myColor ||
+      (mode === "cpu" && controllerOf(color) === "black")){
+    try{ if (navigator.vibrate) navigator.vibrate(22); }catch(e){}
+  }
+  updateStatus();
+  return true;
+}
+/* a stone touched the dish: it is eaten on the spot, and the
+   owner's next turn carries the +20% */
+function shokuPickupCheck(s){
+  if (!shokuItems.length || !s.alive || s.falling ||
+      s.airT > 0 || s.kaki) return;
+  for (var i = 0; i < shokuItems.length; i++){
+    var it = shokuItems[i];
+    if (Math.hypot(s.x - it.x, s.y - it.y) >=
+        (s.r || R) + SHOKU_R) continue;
+    shokuItems.splice(i, 1);
+    shokuPending[s.color]++;
+    shokuFx.push({kind:"eat", x:it.x, y:it.y, color:s.color,
+                  t0:performance.now()});
+    if (shokuFx.length > 6) shokuFx.shift();
+    shokuSound(true);
+    try{ if (navigator.vibrate) navigator.vibrate([30, 25, 30]); }
+    catch(e){}
+    updateStatus();
+    return;
+  }
+}
+/* the owner's next turn begins: queued meals turn into power */
+function shokuBeginTurn(color){
+  shokuActive[color] = shokuPending[color];
+  shokuPending[color] = 0;
+}
+function shokuStateMsg(){
+  return {items:shokuItems.map(function(it){
+            return {id:it.id, x:it.x, y:it.y, kind:it.kind,
+                    by:it.by};
+          }),
+          pending:{black:shokuPending.black,
+                   white:shokuPending.white},
+          active:{black:shokuActive.black,
+                  white:shokuActive.white}};
+}
+function cleanShoku(raw){
+  var out = {items:[], pending:{black:0, white:0},
+             active:{black:0, white:0}};
+  if (!raw || typeof raw !== "object") return out;
+  if (Array.isArray(raw.items))
+    raw.items.slice(0, 8).forEach(function(it){
+      if (!it || typeof it.x !== "number" || !isFinite(it.x) ||
+          typeof it.y !== "number" || !isFinite(it.y)) return;
+      out.items.push({
+        id:(typeof it.id === "string" && it.id)
+          ? it.id.slice(0, 40) : "dish",
+        x:Math.max(0, Math.min(BOARD_W, it.x)),
+        y:Math.max(0, Math.min(BOARD_H, it.y)),
+        kind:SHOKU_KINDS.indexOf(it.kind) >= 0 ? it.kind : "onigiri",
+        by:(it.by === "white" ? "white" : "black"),
+        t0:0});
+    });
+  ["black", "white"].forEach(function(c){
+    if (raw.pending && typeof raw.pending[c] === "number")
+      out.pending[c] = Math.max(0, Math.min(5,
+                                 raw.pending[c] | 0));
+    if (raw.active && typeof raw.active[c] === "number")
+      out.active[c] = Math.max(0, Math.min(5, raw.active[c] | 0));
+  });
+  return out;
+}
+function applyShokuState(raw){
+  if (!raw || typeof raw !== "object") return;
+  var c = cleanShoku(raw);
+  shokuItems = c.items;
+  shokuPending = c.pending;
+  shokuActive = c.active;
+}
+function drawShokuFood(kind, x, y, sc, t){
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(sc, sc);
+  ctx.lineJoin = "round"; ctx.lineCap = "round";
+  /* the plate */
+  ctx.beginPath();
+  ctx.ellipse(0, 26, 46, 13, 0, 0, 6.29);
+  ctx.fillStyle = "#ffffff"; ctx.fill();
+  ctx.strokeStyle = "#25304a"; ctx.lineWidth = 3.4; ctx.stroke();
+  ctx.beginPath();
+  ctx.ellipse(0, 25, 34, 8.5, 0, 0, 6.29);
+  ctx.strokeStyle = "#f2b8c6"; ctx.lineWidth = 3; ctx.stroke();
+  if (kind === "cake"){
+    ctx.beginPath();
+    ctx.moveTo(-34, 24); ctx.lineTo(30, 24); ctx.lineTo(30, -8);
+    ctx.lineTo(-34, 8); ctx.closePath();
+    ctx.fillStyle = "#fff3d6"; ctx.fill();
+    ctx.strokeStyle = "#25304a"; ctx.lineWidth = 3.4; ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-34, 14); ctx.lineTo(30, 2); ctx.lineTo(30, 10);
+    ctx.lineTo(-34, 20); ctx.closePath();
+    ctx.fillStyle = "#f7a8b8"; ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(-34, 8); ctx.lineTo(30, -8); ctx.lineTo(30, -14);
+    ctx.lineTo(-34, 2); ctx.closePath();
+    ctx.fillStyle = "#ffffff"; ctx.fill();
+    ctx.strokeStyle = "#25304a"; ctx.lineWidth = 3; ctx.stroke();
+    ctx.beginPath(); ctx.arc(16, -20, 10, 0, 6.29);
+    ctx.fillStyle = "#e8483f"; ctx.fill();
+    ctx.strokeStyle = "#25304a"; ctx.lineWidth = 3; ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(16, -29); ctx.quadraticCurveTo(22, -38, 30, -36);
+    ctx.strokeStyle = "#2f9e5f"; ctx.lineWidth = 4; ctx.stroke();
+    ctx.fillStyle = "#ffd9de";
+    [[8, -24], [20, -16], [13, -13]].forEach(function(p){
+      ctx.beginPath(); ctx.arc(p[0], p[1], 1.8, 0, 6.29); ctx.fill();
+    });
+  } else if (kind === "pudding"){
+    ctx.beginPath();
+    ctx.moveTo(-30, -6); ctx.lineTo(30, -6); ctx.lineTo(22, 24);
+    ctx.lineTo(-22, 24); ctx.closePath();
+    ctx.fillStyle = "#f9d976"; ctx.fill();
+    ctx.strokeStyle = "#25304a"; ctx.lineWidth = 3.4; ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(0, -7, 31, 9, 0, 0, 6.29);
+    ctx.fillStyle = "#b4622a"; ctx.fill();
+    ctx.strokeStyle = "#25304a"; ctx.lineWidth = 3.2; ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-30, -4); ctx.quadraticCurveTo(-18, 8, -8, -2);
+    ctx.quadraticCurveTo(2, 10, 12, -2);
+    ctx.quadraticCurveTo(22, 8, 30, -4);
+    ctx.lineTo(30, -8); ctx.lineTo(-30, -8); ctx.closePath();
+    ctx.fillStyle = "#b4622a"; ctx.fill();
+    ctx.beginPath(); ctx.arc(0, -19, 9.5, 0, 6.29);
+    ctx.fillStyle = "#e8483f"; ctx.fill();
+    ctx.strokeStyle = "#25304a"; ctx.lineWidth = 3; ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(0, -28); ctx.quadraticCurveTo(6, -37, 14, -35);
+    ctx.strokeStyle = "#2f9e5f"; ctx.lineWidth = 4; ctx.stroke();
+    ctx.beginPath(); ctx.arc(-3, -22, 2.6, 0, 6.29);
+    ctx.fillStyle = "rgba(255,255,255,.85)"; ctx.fill();
+  } else if (kind === "nikuman"){
+    ctx.beginPath();
+    ctx.ellipse(0, 8, 36, 27, 0, 0, 6.29);
+    ctx.fillStyle = "#fffaf0"; ctx.fill();
+    ctx.strokeStyle = "#25304a"; ctx.lineWidth = 3.4; ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(0, -14, 11, 0.4, 5.6);
+    ctx.strokeStyle = "#e8dcc4"; ctx.lineWidth = 5; ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(0, -14, 5.5, 0.4, 5.6);
+    ctx.strokeStyle = "#d9c9a8"; ctx.lineWidth = 4; ctx.stroke();
+    /* steam */
+    var sway = reducedMotion ? 0 : Math.sin(t / 420) * 3;
+    ctx.strokeStyle = "rgba(120,150,180,.75)"; ctx.lineWidth = 4;
+    [-16, 14].forEach(function(sx){
+      ctx.beginPath();
+      ctx.moveTo(sx, -30);
+      ctx.quadraticCurveTo(sx + 6 + sway, -42, sx + sway, -54);
+      ctx.stroke();
+    });
+  } else { /* onigiri */
+    ctx.beginPath();
+    ctx.moveTo(0, -34);
+    ctx.quadraticCurveTo(6, -34, 12, -24);
+    ctx.lineTo(34, 16);
+    ctx.quadraticCurveTo(38, 26, 28, 26);
+    ctx.lineTo(-28, 26);
+    ctx.quadraticCurveTo(-38, 26, -34, 16);
+    ctx.lineTo(-12, -24);
+    ctx.quadraticCurveTo(-6, -34, 0, -34);
+    ctx.closePath();
+    ctx.fillStyle = "#ffffff"; ctx.fill();
+    ctx.strokeStyle = "#25304a"; ctx.lineWidth = 3.6; ctx.stroke();
+    ctx.beginPath();
+    ctx.rect(-13, 2, 26, 24);
+    ctx.fillStyle = "#23403a"; ctx.fill();
+    ctx.strokeStyle = "#25304a"; ctx.lineWidth = 3; ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, -13, 6.5, 0, 6.29);
+    ctx.fillStyle = "#e8483f"; ctx.fill();
+    ctx.strokeStyle = "#25304a"; ctx.lineWidth = 2.6; ctx.stroke();
+    ctx.fillStyle = "#3c4a3a";
+    [[-20, -2], [20, -4], [-16, 12], [17, 13]].forEach(function(p){
+      ctx.beginPath();
+      ctx.ellipse(p[0], p[1], 2.4, 1.5, 0.6, 0, 6.29); ctx.fill();
+    });
+  }
+  ctx.restore();
+}
+function drawShokuItems(t){
+  if (phase === "menu" || phase === "draft" || phase === "over")
+    return;
+  shokuItems.forEach(function(it, idx){
+    var bob = reducedMotion ? 0
+      : Math.sin(t / 380 + idx * 1.7) * 4;
+    /* a soft halo so the dish reads at a glance */
+    ctx.save();
+    var g = ctx.createRadialGradient(it.x, it.y, 8,
+                                     it.x, it.y, 72);
+    g.addColorStop(0, "rgba(255,214,120,.5)");
+    g.addColorStop(1, "rgba(255,214,120,0)");
+    ctx.beginPath(); ctx.arc(it.x, it.y, 72, 0, 6.29);
+    ctx.fillStyle = g; ctx.fill();
+    ctx.restore();
+    drawShokuFood(it.kind, it.x, it.y + bob, 1.05, t);
+    /* sparkles around the plate */
+    if (!reducedMotion)
+      for (var i = 0; i < 3; i++){
+        var a = t / 700 + i * 2.1 + idx;
+        var sx = it.x + Math.cos(a) * 56;
+        var sy = it.y + Math.sin(a) * 40 - 6;
+        ctx.save();
+        ctx.translate(sx, sy);
+        ctx.rotate(a);
+        ctx.fillStyle = "rgba(245,180,60,.9)";
+        ctx.beginPath();
+        ctx.moveTo(0, -8); ctx.lineTo(2.4, -2.4);
+        ctx.lineTo(8, 0); ctx.lineTo(2.4, 2.4);
+        ctx.lineTo(0, 8); ctx.lineTo(-2.4, 2.4);
+        ctx.lineTo(-8, 0); ctx.lineTo(-2.4, -2.4);
+        ctx.closePath(); ctx.fill();
+        ctx.restore();
+      }
+    /* the label, readable from the viewer's side */
+    ctx.save();
+    ctx.translate(it.x, it.y - viewSign() * 66);
+    if (viewFlipped()) ctx.rotate(Math.PI);
+    ctx.font = "900 27px 'M PLUS Rounded 1c',sans-serif";
+    var label = "食運";
+    var w = ctx.measureText(label).width + 30;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(-w / 2, -19, w, 38, 19);
+    else ctx.rect(-w / 2, -19, w, 38);
+    ctx.fillStyle = "rgba(255,248,230,.94)"; ctx.fill();
+    ctx.strokeStyle = "#b4622a"; ctx.lineWidth = 3; ctx.stroke();
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillStyle = "#8a4a16";
+    ctx.fillText(label, 0, 1);
+    ctx.restore();
+  });
+}
+function drawShokuFx(t){
+  shokuFx = shokuFx.filter(function(fx){ return t - fx.t0 < 1500; });
+  shokuFx.forEach(function(fx){
+    var q = Math.min(1, (t - fx.t0) / 1500);
+    var fade = Math.min(1, q * 6) * Math.min(1, (1 - q) * 3.2);
+    ctx.save();
+    ctx.globalAlpha = fade;
+    for (var i = 0; i < 3; i++){
+      var rr = 34 + q * 78 + i * 24;
+      ctx.beginPath(); ctx.arc(fx.x, fx.y, rr, 0, 6.29);
+      ctx.strokeStyle = "rgba(245,160,60," + (0.7 - i * 0.18) + ")";
+      ctx.lineWidth = 6 - i * 1.4;
+      ctx.stroke();
+    }
+    ctx.translate(Math.max(300, Math.min(BOARD_W - 300, fx.x)),
+                  Math.max(100, Math.min(BOARD_H - 100,
+                    fx.y - viewSign() * 118)));
+    if (viewFlipped()) ctx.rotate(Math.PI);
+    var pop = reducedMotion ? 1 : 0.62 + Math.min(1, q * 4) * 0.5;
+    ctx.scale(pop, pop);
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.font = "900 54px 'M PLUS Rounded 1c',sans-serif";
+    ctx.lineWidth = 11; ctx.strokeStyle = "rgba(90,45,10,.92)";
+    var main = fx.kind === "eat" ? "ぱくっ！" : "食材出現！";
+    ctx.strokeText(main, 0, 0);
+    ctx.fillStyle = "#ffe3ae";
+    ctx.fillText(main, 0, 0);
+    ctx.font = "800 33px 'M PLUS Rounded 1c',sans-serif";
+    ctx.lineWidth = 8;
+    var sub = fx.kind === "eat"
+      ? displayName(fx.color) + "は次のターン威力+20%！"
+      : "拾った側の次のターン威力+20%";
+    ctx.strokeText(sub, 0, 58);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillText(sub, 0, 58);
+    ctx.restore();
+  });
+}
+
+/* ---- フロンティアスピリット ----
+   Epic, once per round, armed on your own turn and spent by the
+   flick — stackable with every other armed skill, as the stack
+   system carries it. The flicked stone advances wearing a flag
+   of green and yellow-green vertical stripes on its back. Where
+   it travels outside the field (or over a rift), the ground it
+   crosses becomes a road two stones wide, laid segment by
+   segment under it in the physics step before the fall check,
+   so it never drops through its own trail. The road stands for
+   the rest of the round and any stone, ally or enemy, can rest
+   or slide on it; a small planted flag marks how far the
+   pioneering reached. The road cannot run off the canvas: a
+   centre carried past the canvas edge has no ground and falls,
+   so a pioneer still has to mind its power. A sealed side
+   cannot raise the flag, and a fried stone cannot carry it.
+   Both terminals lay the same road from the same shot (the flag
+   travels with the shot / simul plan), the host's settled state
+   confirms the segments for guest and spectators, and Ctrl+Z
+   snapshots carry them too. */
+var FRONTIER_HALF = 72; // half of the two-stone-wide road
+function frontierGroundAt(x, y){
+  if (!frontierGround.length) return false;
+  if (x < -36 || x > BOARD_W + 36 ||
+      y < -36 || y > BOARD_H + 36) return false;
+  for (var i = 0; i < frontierGround.length; i++){
+    var g = frontierGround[i];
+    if (segDist(x, y, {x:g.x1, y:g.y1}, {x:g.x2, y:g.y2}).d <=
+        FRONTIER_HALF)
+      return true;
+  }
+  return false;
+}
+function frontierSound(laid){
+  if (!soundOn) return;
+  var ac = audio(); if (!ac) return;
+  var t = ac.currentTime;
+  if (laid){
+    var o = ac.createOscillator(), g = ac.createGain();
+    o.type = "sine";
+    o.frequency.setValueAtTime(180, t);
+    o.frequency.exponentialRampToValueAtTime(70, t + 0.22);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.26, t + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+    o.connect(g); g.connect(masterGain);
+    o.start(t); o.stop(t + 0.32);
+    return;
+  }
+  [392, 523.25, 659.25].forEach(function(freq, i){
+    var o2 = ac.createOscillator(), g2 = ac.createGain();
+    o2.type = "triangle";
+    o2.frequency.setValueAtTime(freq, t + i * 0.1);
+    g2.gain.setValueAtTime(0.0001, t + i * 0.1);
+    g2.gain.exponentialRampToValueAtTime(0.18, t + i * 0.1 + 0.03);
+    g2.gain.exponentialRampToValueAtTime(0.001, t + i * 0.1 + 0.3);
+    o2.connect(g2); g2.connect(masterGain);
+    o2.start(t + i * 0.1); o2.stop(t + i * 0.1 + 0.36);
+  });
+}
+function frontierShotOf(stoneId){
+  for (var i = 0; i < frontierShots.length; i++)
+    if (frontierShots[i].stoneId === stoneId)
+      return frontierShots[i];
+  return null;
+}
+function startFrontierShot(stone){
+  frontierShots = frontierShots.filter(function(sh){
+    return sh.stoneId !== stone.id;
+  });
+  frontierShots.push({stoneId:stone.id, color:stone.color,
+                  lx:stone.x, ly:stone.y, laid:false,
+                  shouted:false, ux:0, uy:-1});
+  frontierFx.push({kind:"launch", x:stone.x, y:stone.y,
+                   t0:performance.now()});
+  if (frontierFx.length > 8) frontierFx.shift();
+  frontierSound(false);
+}
+/* lay the road under the pioneer, inside the physics step and
+   before the fall check, so the ground is always already there */
+function frontierLay(s){
+  var frontierShot = frontierShotOf(s.id);
+  if (!frontierShot || !s.alive || s.falling || s.airT > 0) return;
+  var sp = Math.hypot(s.vx, s.vy);
+  if (sp > 0){
+    frontierShot.ux = s.vx / sp;
+    frontierShot.uy = s.vy / sp;
+  }
+  var out = fieldOutside(s.x, s.y) ||
+            (rifts.length && riftAt(s.x, s.y));
+  if (!out){
+    if (frontierShot.laid &&
+        Math.hypot(s.x - frontierShot.lx,
+                   s.y - frontierShot.ly) > 10)
+      frontierPushSegment(frontierShot.lx, frontierShot.ly,
+                          s.x, s.y, s.color);
+    frontierShot.laid = false;
+    frontierShot.lx = s.x; frontierShot.ly = s.y;
+    return;
+  }
+  if (s.x < -36 || s.x > BOARD_W + 36 ||
+      s.y < -36 || s.y > BOARD_H + 36) return; // off the canvas
+  /* the first segment lands the instant the pioneer crosses,
+     however short — the fall check runs right after this */
+  if (!frontierShot.laid ||
+      Math.hypot(s.x - frontierShot.lx,
+                 s.y - frontierShot.ly) >= 22){
+    frontierPushSegment(frontierShot.lx, frontierShot.ly,
+                        s.x, s.y, s.color);
+    frontierShot.lx = s.x; frontierShot.ly = s.y;
+    frontierShot.laid = true;
+    frontierFx.push({kind:"dust", x:s.x, y:s.y,
+                     t0:performance.now()});
+    if (frontierFx.length > 24) frontierFx.shift();
+    if (!frontierShot.shouted){
+      frontierShot.shouted = true;
+      frontierFx.push({kind:"shout", x:s.x, y:s.y,
+                       t0:performance.now()});
+      frontierSound(true);
+      try{ if (navigator.vibrate) navigator.vibrate(30); }
+      catch(e){}
+    }
+  }
+}
+function frontierPushSegment(x1, y1, x2, y2, color){
+  if (frontierGround.length >= 900) return;
+  frontierGround.push({x1:x1, y1:y1, x2:x2, y2:y2, by:color});
+  /* the planted flag stands at the far end of the road */
+  var flag = null;
+  frontierFlags.forEach(function(f){
+    if (f.by === color) flag = f;
+  });
+  if (flag){ flag.x = x2; flag.y = y2; }
+  else frontierFlags.push({x:x2, y:y2, by:color});
+}
+function cleanFrontier(raw){
+  var out = {ground:[], flags:[]};
+  if (!raw || typeof raw !== "object") return out;
+  function num(v){
+    return (typeof v === "number" && isFinite(v))
+      ? Math.max(-80, Math.min(BOARD_W + 80, v)) : null;
+  }
+  if (Array.isArray(raw.ground))
+    raw.ground.slice(0, 900).forEach(function(g){
+      if (!g) return;
+      var x1 = num(g.x1), y1 = num(g.y1),
+          x2 = num(g.x2), y2 = num(g.y2);
+      if (x1 === null || y1 === null ||
+          x2 === null || y2 === null) return;
+      out.ground.push({x1:x1, y1:y1, x2:x2, y2:y2,
+                       by:g.by === "white" ? "white" : "black"});
+    });
+  if (Array.isArray(raw.flags))
+    raw.flags.slice(0, 4).forEach(function(f){
+      if (!f) return;
+      var x = num(f.x), y = num(f.y);
+      if (x === null || y === null) return;
+      out.flags.push({x:x, y:y,
+                      by:f.by === "white" ? "white" : "black"});
+    });
+  return out;
+}
+function frontierStateMsg(){
+  return {ground:frontierGround.map(function(g){
+            return {x1:g.x1, y1:g.y1, x2:g.x2, y2:g.y2, by:g.by};
+          }),
+          flags:frontierFlags.map(function(f){
+            return {x:f.x, y:f.y, by:f.by};
+          })};
+}
+function applyFrontierState(raw){
+  if (!raw || typeof raw !== "object") return;
+  var c = cleanFrontier(raw);
+  frontierGround = c.ground;
+  frontierFlags = c.flags;
+}
+/* the flag itself: green and yellow-green vertical stripes,
+   waving behind the pole. (x, y) is the pole's foot, angle the
+   direction of travel — the cloth streams opposite it. */
+function drawFrontierFlag(x, y, angle, sc, t){
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  ctx.scale(sc, sc);
+  var wave = reducedMotion ? 0 : Math.sin(t / 160) * 5;
+  /* pole, leaning back over the stone's back */
+  ctx.beginPath();
+  ctx.moveTo(6, 14);
+  ctx.lineTo(-16, -64);
+  ctx.strokeStyle = "#25304a"; ctx.lineWidth = 7;
+  ctx.lineCap = "round"; ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(6, 14);
+  ctx.lineTo(-16, -64);
+  ctx.strokeStyle = "#8a5a33"; ctx.lineWidth = 4; ctx.stroke();
+  ctx.beginPath(); ctx.arc(-16, -66, 5, 0, 6.29);
+  ctx.fillStyle = "#f6c945"; ctx.fill();
+  ctx.strokeStyle = "#25304a"; ctx.lineWidth = 2.4; ctx.stroke();
+  /* cloth: three vertical stripes streaming behind */
+  var stripes = ["#1f9d55", "#a6d93c", "#1f9d55"];
+  for (var i = 0; i < 3; i++){
+    var x0 = -16 - i * 17, x1 = x0 - 17;
+    var yTop0 = -62 + i * 3 + wave * (i * 0.4);
+    var yTop1 = -59 + i * 3 + wave * ((i + 1) * 0.4);
+    ctx.beginPath();
+    ctx.moveTo(x0, yTop0);
+    ctx.quadraticCurveTo((x0 + x1) / 2, yTop0 - 4 + wave * 0.5,
+                         x1, yTop1);
+    ctx.lineTo(x1, yTop1 + 34);
+    ctx.quadraticCurveTo((x0 + x1) / 2, yTop0 + 30 + wave * 0.5,
+                         x0, yTop0 + 34);
+    ctx.closePath();
+    ctx.fillStyle = stripes[i]; ctx.fill();
+    ctx.strokeStyle = "#25304a"; ctx.lineWidth = 2.6;
+    ctx.lineJoin = "round"; ctx.stroke();
+  }
+  ctx.restore();
+}
+function drawFrontierGround(t){
+  if (!frontierGround.length && !frontierFlags.length) return;
+  if (phase === "menu" || phase === "draft") return;
+  ctx.save();
+  ctx.lineCap = "round"; ctx.lineJoin = "round";
+  function strokeRoad(width, style, dash){
+    ctx.beginPath();
+    frontierGround.forEach(function(g){
+      ctx.moveTo(g.x1, g.y1);
+      ctx.lineTo(g.x2, g.y2);
+    });
+    ctx.strokeStyle = style;
+    ctx.lineWidth = width;
+    ctx.setLineDash(dash || []);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  strokeRoad(FRONTIER_HALF * 2 + 12, "#7c5527");
+  strokeRoad(FRONTIER_HALF * 2, "#b98d57");
+  strokeRoad(FRONTIER_HALF * 2 - 26, "#c9a166");
+  /* the trodden centre line */
+  strokeRoad(9, "rgba(240,214,160,.85)", [26, 22]);
+  /* pebbles along the way, settled where they fell */
+  ctx.fillStyle = "rgba(110,76,40,.55)";
+  frontierGround.forEach(function(g, i){
+    if (i % 2) return;
+    var mx = (g.x1 + g.x2) / 2, my = (g.y1 + g.y2) / 2;
+    var seed = Math.sin(i * 127.1) * 43758.5453;
+    var off = (seed - Math.floor(seed) - 0.5) * 90;
+    var dx = g.x2 - g.x1, dy = g.y2 - g.y1;
+    var len = Math.hypot(dx, dy) || 1;
+    ctx.beginPath();
+    ctx.ellipse(mx - dy / len * off, my + dx / len * off,
+                7, 4.6, i, 0, 6.29);
+    ctx.fill();
+  });
+  ctx.restore();
+  /* planted flags at the far end of each road */
+  frontierFlags.forEach(function(f){
+    var toward = Math.atan2(BOARD_H / 2 - f.y,
+                            BOARD_W / 2 - f.x);
+    drawFrontierFlag(f.x, f.y + 16, toward + Math.PI, 0.82, t);
+  });
+}
+function drawFrontierFx(t){
+  frontierFx = frontierFx.filter(function(fx){
+    return t - fx.t0 < 1500;
+  });
+  frontierFx.forEach(function(fx){
+    var q = Math.min(1, (t - fx.t0) / 1500);
+    if (fx.kind === "dust"){
+      ctx.save();
+      ctx.globalAlpha = (1 - q) * 0.5;
+      ctx.beginPath();
+      ctx.arc(fx.x, fx.y, 16 + q * 42, 0, 6.29);
+      ctx.fillStyle = "#d9b47e"; ctx.fill();
+      ctx.restore();
+      return;
+    }
+    var fade = Math.min(1, q * 6) * Math.min(1, (1 - q) * 3.2);
+    ctx.save();
+    ctx.globalAlpha = fade;
+    ctx.translate(Math.max(320, Math.min(BOARD_W - 320, fx.x)),
+                  Math.max(110, Math.min(BOARD_H - 110,
+                    fx.y - viewSign() * 130)));
+    if (viewFlipped()) ctx.rotate(Math.PI);
+    var pop = reducedMotion ? 1 : 0.62 + Math.min(1, q * 4) * 0.5;
+    ctx.scale(pop, pop);
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.font = "900 52px 'M PLUS Rounded 1c',sans-serif";
+    ctx.lineWidth = 11; ctx.strokeStyle = "rgba(20,70,35,.92)";
+    var main = fx.kind === "launch"
+      ? "フロンティアスピリット！" : "道なき道を開拓！";
+    ctx.strokeText(main, 0, 0);
+    ctx.fillStyle = "#c8f169";
+    ctx.fillText(main, 0, 0);
+    if (fx.kind === "shout"){
+      ctx.font = "800 32px 'M PLUS Rounded 1c',sans-serif";
+      ctx.lineWidth = 8;
+      ctx.strokeText("2コマ分の地面が追加された", 0, 56);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillText("2コマ分の地面が追加された", 0, 56);
+    }
+    ctx.restore();
+  });
+}
+
+/* ---- バカンス ----
+   Epic, once per round, fired on your own turn without spending
+   it: an elegant island is placed off the board (black's in the
+   bottom-left corner, white's in the top-right, outside the fall
+   line) and one chosen ally goes there to lounge under a parasol
+   with a cocktail. While away the stone is simply not on the
+   board — alive=false, so no attack reaches it and aliveCount /
+   centre distance never see it — and sideOut never calls its
+   side out. The moment every ally left behind is gone (and the
+   slide has settled, and none is merely borrowed away by 先輩)
+   it returns to the exact centre by private jet, a normal stone
+   again; the empty island stays for the rest of the round. A
+   fried stone cannot go, a sealed side cannot send one, and at
+   least one ally must stay and fight, so the return is never
+   instant. Both terminals run the same settle checks, the
+   activation travels as one message, and the host's settled
+   state (island + away flag + the stone itself) confirms it for
+   the guest and spectators; Ctrl+Z snapshots carry all of it. */
+function vacanceIslandSpot(color){
+  return color === "black" ? {x:122, y:BOARD_H - 122}
+                           : {x:BOARD_W - 122, y:122};
+}
+function vacanceReserve(color){
+  var v = vacance[color];
+  if (!v || !v.away) return false;
+  var s = stoneById(v.stoneId);
+  return !!(s && s.onVacation && s.color === color);
+}
+function vacanceSelectable(color){
+  return ownSelectable(color).filter(function(s){
+    return !s.senpaiTemp && !s.mahoraga;
+  });
+}
+function vacanceSound(kind){
+  if (!soundOn) return;
+  var ac = audio(); if (!ac) return;
+  var t = ac.currentTime;
+  if (kind === "go"){
+    /* a breezy little major arpeggio, cocktail in hand */
+    [523.25, 659.25, 783.99, 1046.5].forEach(function(freq, i){
+      var o = ac.createOscillator(), g = ac.createGain();
+      o.type = "sine";
+      o.frequency.setValueAtTime(freq, t + i * 0.11);
+      g.gain.setValueAtTime(0.0001, t + i * 0.11);
+      g.gain.exponentialRampToValueAtTime(0.13, t + i * 0.11 + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.11 + 0.55);
+      o.connect(g); g.connect(masterGain);
+      o.start(t + i * 0.11); o.stop(t + i * 0.11 + 0.6);
+    });
+  } else {
+    /* the private jet swoops in, then a warm landing chord */
+    var o = ac.createOscillator(), g = ac.createGain();
+    o.type = "sawtooth";
+    o.frequency.setValueAtTime(1900, t);
+    o.frequency.exponentialRampToValueAtTime(320, t + 0.85);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.055, t + 0.18);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.95);
+    o.connect(g); g.connect(masterGain);
+    o.start(t); o.stop(t + 1);
+    [392, 523.25, 659.25].forEach(function(freq){
+      var oo = ac.createOscillator(), gg = ac.createGain();
+      oo.type = "triangle";
+      oo.frequency.setValueAtTime(freq, t + 0.8);
+      gg.gain.setValueAtTime(0.0001, t + 0.8);
+      gg.gain.exponentialRampToValueAtTime(0.11, t + 0.86);
+      gg.gain.exponentialRampToValueAtTime(0.001, t + 1.7);
+      oo.connect(gg); gg.connect(masterGain);
+      oo.start(t + 0.8); oo.stop(t + 1.75);
+    });
+  }
+}
+function activateVacance(color, stone, send){
+  if (phase !== "aim" || renseiState) return false;
+  if (simulMode && simul){
+    if (simul.state !== "aim" || simul.ready[color]) return false;
+  } else if (turn !== color) return false;
+  if (kakiSealed[color]) return false; // sealed: nobody travels
+  if (chubukuSeal[color] > 0) return false; // 誅伏賜死の罰: 封印
+  if (skillUsesLeft(color, "vacance") <= 0) return false;
+  if (vacanceReserve(color)) return false; // one island per side
+  if (!stone || !stone.alive || stone.color !== color ||
+      stone.kaki || stone.asleep || isChipiDancer(stone) ||
+      stone.senpaiTemp || stone.mahoraga) return false;
+  /* at least one ally stays and fights: sending the last stone
+     would bring it straight back, which is no vacation at all */
+  if (physicalCount(color) < 2) return false;
+  skillUses[color].vacance++;
+  skillSelect = null;
+  var spot = vacanceIslandSpot(color);
+  vacanceFx.push({kind:"go", color:color, stoneId:stone.id,
+                  x0:stone.x, y0:stone.y, x1:spot.x, y1:spot.y,
+                  t0:performance.now()});
+  if (vacanceFx.length > 4) vacanceFx.shift();
+  /* every tie to the board is cut for the trip: chains, ropes,
+     and the clones of a split stone (they poof in smoke) */
+  severChainsFor(stone);
+  ropes.forEach(function(rope){
+    if (rope.axisId === stone.id || rope.partnerId === stone.id){
+      rope.active = false; rope.dragging = false;
+    }
+  });
+  if (kageGroups[color] && kageGroups[color].stoneId === stone.id)
+    clearKageGroup(color, true);
+  /* a stone-choice skill armed on the traveller rides the next
+     ally instead, so the stack can always be flicked; へカート
+     has no retarget and simply disarms, its use unspent */
+  var armedOnStone = ["odm", "slowbeam", "deathgame", "conan"]
+    .some(function(id){
+      var a = getArmed(id);
+      return a && a.color === color && a.stoneId === stone.id;
+    });
+  if (hecateArmed && hecateArmed.color === color &&
+      hecateArmed.stoneId === stone.id)
+    hecateArmed = null;
+  stone.alive = false; stone.onVacation = true;
+  stone.falling = false; stone.fallT = 0;
+  stone.x = spot.x; stone.y = spot.y; stone.vx = 0; stone.vy = 0;
+  stone.airT = 0; stone.carStyle = null; stone.driving = false;
+  stone.comboDoomed = false; stone.kakiPower = false;
+  stone.kakiShield = false; stone.chainDrag = null;
+  vacance[color] = {stoneId:stone.id, away:true};
+  if (armedOnStone){
+    var next = vacanceSelectable(color)[0] ||
+               ownSelectable(color)[0];
+    if (next) retargetArmedStone(color, next);
+  }
+  /* 同時発射: a locked plan on the traveller is taken back */
+  if (simulMode && simul && simul.locked &&
+      simul.locked.stoneId === stone.id){
+    simul.locked = null; aiming = null;
+  }
+  if (send && isOnline() && conn && conn.open)
+    conn.send({type:"vacance", round:roundNum,
+               shots:shotsTaken[color], stoneId:stone.id});
+  vacanceSound("go");
+  if (mode === "local" || controllerOf(color) === myColor ||
+      (mode === "cpu" && controllerOf(color) === "black")){
+    try{ if (navigator.vibrate) navigator.vibrate([25, 40, 25]); }
+    catch(e){}
+  }
+  updateStatus();
+  return true;
+}
+/* the private jet lands the stone on the exact centre; anyone
+   standing there is eased aside to just clear of it, the same
+   on every terminal */
+function vacanceReturn(color){
+  var v = vacance[color];
+  var stone = v ? stoneById(v.stoneId) : null;
+  if (!stone || !stone.onVacation) return false;
+  var spot = vacanceIslandSpot(color);
+  v.away = false;
+  stone.onVacation = false;
+  stone.alive = true; stone.falling = false; stone.fallT = 0;
+  stone.x = BOARD_W / 2; stone.y = BOARD_H / 2;
+  stone.vx = 0; stone.vy = 0; stone.airT = 0;
+  stone.comboDoomed = false; stone.kakiShield = false;
+  refreshStoneBody(stone);
+  stones.forEach(function(o, i){
+    if (o === stone || !o.alive) return;
+    var min = (stone.r || R) + (o.r || R) + 3;
+    var dx = o.x - stone.x, dy = o.y - stone.y;
+    var d = Math.hypot(dx, dy);
+    if (d >= min) return;
+    if (d < 1){
+      var ang = i * 2.39996; // deterministic scatter direction
+      dx = Math.cos(ang); dy = Math.sin(ang); d = 1;
+    }
+    o.x = stone.x + dx / d * min;
+    o.y = stone.y + dy / d * min;
+    var c = clampToField(o.x, o.y, (o.r || R) * 0.4);
+    o.x = c.x; o.y = c.y;
+  });
+  vacanceFx.push({kind:"return", color:color, stoneId:stone.id,
+                  x0:spot.x, y0:spot.y,
+                  x1:BOARD_W / 2, y1:BOARD_H / 2,
+                  t0:performance.now()});
+  if (vacanceFx.length > 4) vacanceFx.shift();
+  vacanceSound("return");
+  if (mode === "local" || controllerOf(color) === myColor ||
+      (mode === "cpu" && controllerOf(color) === "black")){
+    try{ if (navigator.vibrate) navigator.vibrate([40, 60, 40]); }
+    catch(e){}
+  }
+  checkSangen(); // the returning dragon may complete the set
+  updateStatus();
+  return true;
+}
+/* checked wherever anzaiCheckRevives is: the stone comes home
+   once every ally is gone — but only once the slide has settled,
+   so it never lands in the middle of a still-rolling attack,
+   and never while an ally is merely borrowed away by 先輩 */
+function vacanceCheckReturns(){
+  if (phase === "over" || phase === "menu" || phase === "draft")
+    return false;
+  var did = false;
+  ["black", "white"].forEach(function(color){
+    if (!vacanceReserve(color)) return;
+    if (aliveCount(color) > 0) return;
+    if (senpaiHasTempAway(color)) return;
+    if (!allStopped()) return;
+    if (vacanceReturn(color)) did = true;
+  });
+  return did;
+}
+function vacanceStateMsg(){
+  function one(color){
+    var v = vacance[color];
+    return v ? {stoneId:v.stoneId, away:!!v.away} : null;
+  }
+  return {black:one("black"), white:one("white")};
+}
+function cleanVacance(raw){
+  var out = {black:null, white:null};
+  if (!raw || typeof raw !== "object") return out;
+  ["black", "white"].forEach(function(c){
+    var v = raw[c];
+    if (!v || typeof v !== "object") return;
+    var s = stoneById(v.stoneId);
+    if (!s || s.color !== c) return;
+    out[c] = {stoneId:s.id, away:!!v.away};
+  });
+  return out;
+}
+function applyVacanceState(raw){
+  if (!raw || typeof raw !== "object") return;
+  var before = vacance;
+  vacance = cleanVacance(raw);
+  stones.forEach(function(s){
+    s.onVacation = !!(vacance[s.color] && vacance[s.color].away &&
+                      vacance[s.color].stoneId === s.id);
+  });
+  /* the host's stone already landed here: fly the jet for it */
+  ["black", "white"].forEach(function(color){
+    var was = before[color], now = vacance[color];
+    if (was && was.away && now && !now.away &&
+        was.stoneId === now.stoneId){
+      var stone = stoneById(now.stoneId);
+      var flying = vacanceFx.some(function(fx){
+        return fx.kind === "return" && fx.stoneId === now.stoneId;
+      });
+      if (stone && stone.alive && !flying){
+        var spot = vacanceIslandSpot(color);
+        vacanceFx.push({kind:"return", color:color,
+                        stoneId:stone.id, x0:spot.x, y0:spot.y,
+                        x1:stone.x, y1:stone.y,
+                        t0:performance.now()});
+        if (vacanceFx.length > 4) vacanceFx.shift();
+        vacanceSound("return");
+      }
+    }
+  });
+}
+function vacanceFxDur(fx){
+  return fx.kind === "return" ? (reducedMotion ? 700 : 1500)
+                              : (reducedMotion ? 500 : 1100);
+}
+function vacanceJetCarrying(s, t){
+  return vacanceFx.some(function(fx){
+    return fx.kind === "return" && fx.stoneId === s.id &&
+           t - fx.t0 < vacanceFxDur(fx);
+  });
+}
+/* sunglasses, worn elegantly (drawn in island-local space, or
+   counter-rotated by the caller for the jet) */
+function drawVacanceShades(r){
+  ctx.save();
+  ctx.fillStyle = "#1f2937";
+  var w = r * 0.62, h = r * 0.42, y = -r * 0.28;
+  [-1, 1].forEach(function(side){
+    ctx.beginPath();
+    if (ctx.roundRect)
+      ctx.roundRect(side * r * 0.38 - w / 2, y, w, h, h * 0.45);
+    else ctx.rect(side * r * 0.38 - w / 2, y, w, h);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(side * r * 0.38 - w * 0.18, y + h * 0.32,
+                w * 0.2, h * 0.16, -0.5, 0, 6.29);
+    ctx.fillStyle = "rgba(255,255,255,.75)"; ctx.fill();
+    ctx.fillStyle = "#1f2937";
+  });
+  ctx.strokeStyle = "#1f2937"; ctx.lineWidth = Math.max(2.4, r * 0.09);
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(-r * 0.1, y + h * 0.3); ctx.lineTo(r * 0.1, y + h * 0.3);
+  ctx.stroke();
+  ctx.restore();
+}
+/* the lounging stone itself, wearing whatever it wore on the
+   board (tile, chess form, fusion monster, promoted piece) */
+function drawVacanceStone(s, x, y, t){
+  var r = s.r || R;
+  ctx.save();
+  ctx.beginPath();
+  ctx.ellipse(x + 6, y + r * 0.82, r * 0.95, r * 0.34, 0, 0, 6.29);
+  ctx.fillStyle = "rgba(122,84,20,.35)"; ctx.fill();
+  ctx.restore();
+  ctx.save();
+  if (viewFlipped()){
+    ctx.translate(x, y); ctx.rotate(Math.PI); ctx.translate(-x, -y);
+  }
+  if (s.promoted && s.fusion == null && !s.chess){
+    var keepX = s.x;
+    s.x = x;
+    drawShogiPiece(s, r, y);
+    s.x = keepX;
+  } else {
+    drawStoneBody(ctx, x, y, r, profiles[s.color],
+                  s.color === "white" && colorsClose(), s.angle || 0);
+    if (s.fusion != null && s.chess !== "queen")
+      drawFusionMonster(s, r, x, y, t);
+    if (s.chess) drawChessPiece(s, r, x, y);
+    if (s.tile) drawMahjongTile(s, r, x, y);
+  }
+  ctx.translate(x, y);
+  drawVacanceShades(r);
+  ctx.restore();
+}
+function drawVacanceIslands(t){
+  if (phase === "menu" || phase === "draft") return;
+  ["black", "white"].forEach(function(color){
+    var v = vacance[color];
+    if (!v) return;
+    var spot = vacanceIslandSpot(color);
+    var stone = stoneById(v.stoneId);
+    var away = !!(v.away && stone && stone.onVacation);
+    var going = vacanceFx.some(function(fx){
+      return fx.kind === "go" && fx.stoneId === v.stoneId &&
+             t - fx.t0 < vacanceFxDur(fx);
+    });
+    ctx.save();
+    ctx.translate(spot.x, spot.y);
+    if (color === "white") ctx.rotate(Math.PI);
+    /* the sea around the island, foam lapping the sand */
+    var sea = ctx.createRadialGradient(0, 0, 30, 0, 0, 190);
+    sea.addColorStop(0, "rgba(56,182,201,.95)");
+    sea.addColorStop(0.72, "rgba(38,150,190,.9)");
+    sea.addColorStop(1, "rgba(38,150,190,0)");
+    ctx.beginPath(); ctx.ellipse(0, 6, 188, 138, 0, 0, 6.29);
+    ctx.fillStyle = sea; ctx.fill();
+    ctx.beginPath(); ctx.ellipse(0, 6, 152, 108, 0, 0, 6.29);
+    ctx.strokeStyle = "rgba(255,255,255,.8)"; ctx.lineWidth = 5;
+    ctx.setLineDash([26, 18]);
+    ctx.lineDashOffset = reducedMotion ? 0 : t / 60;
+    ctx.stroke(); ctx.setLineDash([]);
+    /* the sand */
+    ctx.beginPath(); ctx.ellipse(0, 4, 138, 94, 0, 0, 6.29);
+    ctx.fillStyle = "#f7dc9a"; ctx.fill();
+    ctx.strokeStyle = "rgba(160,110,40,.85)"; ctx.lineWidth = 4;
+    ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(-8, -2, 104, 68, 0, 0, 6.29);
+    ctx.fillStyle = "#fbeec4"; ctx.fill();
+    /* a palm leaning over the beach */
+    ctx.strokeStyle = "#8a5a33"; ctx.lineWidth = 11;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(-88, 52);
+    ctx.quadraticCurveTo(-104, -6, -84, -58);
+    ctx.stroke();
+    ctx.strokeStyle = "#2f9e5f"; ctx.lineWidth = 9;
+    [[-150, -84], [-118, -104], [-70, -108], [-34, -92],
+     [-128, -58]].forEach(function(p){
+      ctx.beginPath();
+      ctx.moveTo(-84, -58);
+      ctx.quadraticCurveTo((-84 + p[0]) / 2, p[1] - 16, p[0], p[1]);
+      ctx.stroke();
+    });
+    ctx.fillStyle = "#6e4520";
+    ctx.beginPath(); ctx.arc(-90, -50, 8, 0, 6.29); ctx.fill();
+    ctx.beginPath(); ctx.arc(-76, -48, 7, 0, 6.29); ctx.fill();
+    /* the deck chair, striped, waiting under the parasol */
+    ctx.save();
+    ctx.translate(2, 30); ctx.rotate(-0.16);
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(-58, -14, 116, 30, 12);
+    else ctx.rect(-58, -14, 116, 30);
+    ctx.fillStyle = "#38b6c9"; ctx.fill();
+    ctx.strokeStyle = "rgba(20,80,100,.8)"; ctx.lineWidth = 3.4;
+    ctx.stroke();
+    ctx.strokeStyle = "rgba(255,247,232,.9)"; ctx.lineWidth = 6;
+    [-34, -6, 22].forEach(function(x){
+      ctx.beginPath(); ctx.moveTo(x, -13); ctx.lineTo(x + 8, 15);
+      ctx.stroke();
+    });
+    ctx.restore();
+    ctx.restore();
+    /* the stone, lounging (not while it is still flying in) */
+    if (away && !going){
+      var bob = reducedMotion ? 0 : Math.sin(t / 720) * 3;
+      drawVacanceStone(stone, spot.x, spot.y - 6 + bob, t);
+    }
+    /* the parasol over the chair, and a cocktail beside it */
+    ctx.save();
+    ctx.translate(spot.x, spot.y);
+    if (color === "white") ctx.rotate(Math.PI);
+    ctx.strokeStyle = "#8a5a33"; ctx.lineWidth = 6;
+    ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(46, 44); ctx.lineTo(66, -66);
+    ctx.stroke();
+    for (var seg = 0; seg < 6; seg++){
+      var a0 = Math.PI + seg * Math.PI / 6;
+      var a1 = Math.PI + (seg + 1) * Math.PI / 6;
+      ctx.beginPath();
+      ctx.moveTo(66, -66);
+      ctx.arc(66, -66, 96, a0, a1);
+      ctx.closePath();
+      ctx.fillStyle = seg % 2 ? "#fff7e8" : "#e8483f";
+      ctx.fill();
+      ctx.strokeStyle = "rgba(120,40,30,.55)"; ctx.lineWidth = 2.6;
+      ctx.stroke();
+    }
+    ctx.beginPath(); ctx.arc(66, -168, 7, 0, 6.29);
+    ctx.fillStyle = "#f6c945"; ctx.fill();
+    ctx.strokeStyle = "rgba(140,95,20,.8)"; ctx.lineWidth = 2.4;
+    ctx.stroke();
+    /* the cocktail: orange, straw, cherry, tiny umbrella */
+    ctx.save();
+    ctx.translate(74, 34);
+    ctx.beginPath();
+    ctx.moveTo(-17, -16); ctx.lineTo(17, -16); ctx.lineTo(0, 8);
+    ctx.closePath();
+    ctx.fillStyle = "#ffb03a"; ctx.fill();
+    ctx.strokeStyle = "rgba(140,85,20,.9)"; ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-17, -16); ctx.lineTo(17, -16); ctx.lineTo(9, -4);
+    ctx.lineTo(-9, -4); ctx.closePath();
+    ctx.fillStyle = "#ffd34d"; ctx.fill();
+    ctx.strokeStyle = "rgba(140,85,20,.9)"; ctx.lineWidth = 3.4;
+    ctx.beginPath(); ctx.moveTo(0, 8); ctx.lineTo(0, 22); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-11, 24); ctx.lineTo(11, 24);
+    ctx.stroke();
+    ctx.strokeStyle = "#e8483f"; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(6, -14); ctx.lineTo(18, -38);
+    ctx.stroke();
+    ctx.beginPath(); ctx.arc(19, -40, 6, 0, 6.29);
+    ctx.fillStyle = "#d9352c"; ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(-26, -30);
+    ctx.quadraticCurveTo(-12, -46, 2, -30);
+    ctx.quadraticCurveTo(-12, -36, -26, -30);
+    ctx.closePath();
+    ctx.fillStyle = "#38b6c9"; ctx.fill();
+    ctx.strokeStyle = "rgba(20,80,100,.8)"; ctx.lineWidth = 2.4;
+    ctx.stroke();
+    ctx.restore();
+    ctx.restore();
+    if (away && !going){
+      /* sparkles drifting off the island, and the label */
+      if (!reducedMotion){
+        ctx.save();
+        ctx.fillStyle = "rgba(255,211,77,.95)";
+        for (var i = 0; i < 3; i++){
+          var ph = (t / 1600 + i / 3) % 1;
+          var sx = spot.x + (color === "black" ? 1 : -1) *
+                   (30 + i * 34);
+          var sy = spot.y + (color === "black" ? -1 : 1) *
+                   (66 + ph * 54);
+          var sr = 5 + Math.sin(ph * Math.PI) * 6;
+          ctx.globalAlpha = Math.sin(ph * Math.PI) * 0.9;
+          ctx.beginPath();
+          ctx.moveTo(sx, sy - sr);
+          ctx.quadraticCurveTo(sx, sy, sx + sr, sy);
+          ctx.quadraticCurveTo(sx, sy, sx, sy + sr);
+          ctx.quadraticCurveTo(sx, sy, sx - sr, sy);
+          ctx.quadraticCurveTo(sx, sy, sx, sy - sr);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+      var lx = spot.x + (color === "black" ? 128 : -128);
+      var ly = spot.y + (color === "black" ? -128 : 128);
+      ctx.save();
+      ctx.translate(lx, ly);
+      if (viewFlipped()) ctx.rotate(Math.PI);
+      ctx.font = "900 34px 'M PLUS Rounded 1c',sans-serif";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      var tw = ctx.measureText("バカンス中").width + 34;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(-tw / 2, -24, tw, 48, 24);
+      else ctx.rect(-tw / 2, -24, tw, 48);
+      ctx.fillStyle = "rgba(14,116,144,.92)"; ctx.fill();
+      ctx.strokeStyle = "rgba(255,247,232,.95)"; ctx.lineWidth = 3.4;
+      ctx.stroke();
+      ctx.fillStyle = "#fff7e8";
+      ctx.fillText("バカンス中", 0, 1);
+      ctx.restore();
+    }
+  });
+}
+/* the private jet, nose toward +x in local space */
+function drawVacanceJet(x, y, ang, sc, alpha){
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(x, y);
+  ctx.rotate(ang);
+  ctx.scale(sc, sc);
+  ctx.lineJoin = "round"; ctx.lineCap = "round";
+  /* tail fin */
+  ctx.beginPath();
+  ctx.moveTo(-62, -6); ctx.lineTo(-88, -44); ctx.lineTo(-64, -46);
+  ctx.lineTo(-44, -12); ctx.closePath();
+  ctx.fillStyle = "#0e7490"; ctx.fill();
+  ctx.strokeStyle = "#164e63"; ctx.lineWidth = 3; ctx.stroke();
+  /* rear wing */
+  ctx.beginPath();
+  ctx.moveTo(-58, 8); ctx.lineTo(-84, 30); ctx.lineTo(-62, 32);
+  ctx.lineTo(-40, 14); ctx.closePath();
+  ctx.fillStyle = "#38b6c9"; ctx.fill();
+  ctx.strokeStyle = "#164e63"; ctx.stroke();
+  /* fuselage */
+  ctx.beginPath();
+  ctx.moveTo(-78, 0);
+  ctx.quadraticCurveTo(-78, -20, -38, -22);
+  ctx.lineTo(38, -20);
+  ctx.quadraticCurveTo(84, -16, 96, 0);
+  ctx.quadraticCurveTo(84, 16, 38, 20);
+  ctx.lineTo(-38, 22);
+  ctx.quadraticCurveTo(-78, 20, -78, 0);
+  ctx.closePath();
+  var body = ctx.createLinearGradient(0, -22, 0, 22);
+  body.addColorStop(0, "#ffffff");
+  body.addColorStop(0.55, "#eef6fa");
+  body.addColorStop(1, "#c7dde8");
+  ctx.fillStyle = body; ctx.fill();
+  ctx.strokeStyle = "#164e63"; ctx.lineWidth = 3.4; ctx.stroke();
+  /* gold stripe, elegantly */
+  ctx.beginPath();
+  ctx.moveTo(-72, 9);
+  ctx.quadraticCurveTo(10, 15, 88, 3);
+  ctx.strokeStyle = "#e8a93c"; ctx.lineWidth = 5; ctx.stroke();
+  /* main wing */
+  ctx.beginPath();
+  ctx.moveTo(-6, 12); ctx.lineTo(-34, 52); ctx.lineTo(-8, 54);
+  ctx.lineTo(26, 16); ctx.closePath();
+  ctx.fillStyle = "#38b6c9"; ctx.fill();
+  ctx.strokeStyle = "#164e63"; ctx.lineWidth = 3; ctx.stroke();
+  /* windows and cockpit */
+  ctx.fillStyle = "#164e63";
+  for (var i = 0; i < 5; i++){
+    ctx.beginPath();
+    ctx.arc(-34 + i * 20, -7, 5.4, 0, 6.29);
+    ctx.fill();
+  }
+  ctx.beginPath();
+  ctx.ellipse(66, -8, 13, 7, -0.18, 0, 6.29);
+  ctx.fillStyle = "#7dd3e8"; ctx.fill();
+  ctx.strokeStyle = "#164e63"; ctx.lineWidth = 2.6; ctx.stroke();
+  ctx.restore();
+}
+function drawVacanceFx(t){
+  vacanceFx = vacanceFx.filter(function(fx){
+    return t - fx.t0 < vacanceFxDur(fx) + 250;
+  });
+  vacanceFx.forEach(function(fx){
+    var dur = vacanceFxDur(fx);
+    var q = Math.min(1, (t - fx.t0) / dur);
+    var e = q < 0.5 ? 2 * q * q : 1 - Math.pow(-2 * q + 2, 2) / 2;
+    var x = fx.x0 + (fx.x1 - fx.x0) * e;
+    var y = fx.y0 + (fx.y1 - fx.y0) * e -
+            viewSign() * (reducedMotion ? 0 : Math.sin(q * Math.PI) * 130);
+    var ang = Math.atan2(fx.y1 - fx.y0, fx.x1 - fx.x0);
+    var fade = Math.min(1, q * 7) * (q > 0.86 ? (1 - q) / 0.14 : 1);
+    var stone = stoneById(fx.stoneId);
+    /* contrail puffs behind the jet */
+    if (!reducedMotion){
+      ctx.save();
+      for (var i = 1; i <= 6; i++){
+        var pq = Math.max(0, e - i * 0.045);
+        var px = fx.x0 + (fx.x1 - fx.x0) * pq;
+        var py = fx.y0 + (fx.y1 - fx.y0) * pq -
+                 viewSign() * Math.sin(Math.min(1, pq) * Math.PI) * 130;
+        ctx.globalAlpha = fade * (0.5 - i * 0.07);
+        ctx.beginPath();
+        ctx.arc(px, py, 9 + i * 4.5, 0, 6.29);
+        ctx.fillStyle = "#ffffff"; ctx.fill();
+      }
+      ctx.restore();
+    }
+    drawVacanceJet(x, y, ang, fx.kind === "return" ? 1.05 : 0.9,
+                   Math.max(0, fade));
+    /* the traveller rides on top, sunglasses on */
+    if (stone && q < 0.97){
+      var rr = (stone.r || R) * 0.74;
+      var rx = x - Math.sin(ang) * -34, ry = y + Math.cos(ang) * -34;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, fade);
+      if (viewFlipped()){
+        ctx.translate(rx, ry); ctx.rotate(Math.PI);
+        ctx.translate(-rx, -ry);
+      }
+      drawStoneBody(ctx, rx, ry, rr, profiles[stone.color],
+                    stone.color === "white" && colorsClose(),
+                    stone.angle || 0);
+      if (stone.tile) drawMahjongTile(stone, rr, rx, ry);
+      ctx.translate(rx, ry);
+      drawVacanceShades(rr);
+      ctx.restore();
+    }
+    /* landing rings at the centre as the jet sets it down */
+    if (fx.kind === "return" && q > 0.8){
+      var lq = (q - 0.8) / 0.2;
+      ctx.save();
+      ctx.globalAlpha = (1 - lq) * 0.9;
+      [0, 1].forEach(function(i){
+        ctx.beginPath();
+        ctx.arc(fx.x1, fx.y1, 44 + lq * 96 + i * 34, 0, 6.29);
+        ctx.strokeStyle = i ? "#38b6c9" : "#e8a93c";
+        ctx.lineWidth = 7 - i * 2;
+        ctx.stroke();
+      });
+      ctx.restore();
+    }
+    /* the shout */
+    var pop = reducedMotion ? 1 : 0.62 + Math.min(1, q * 4) * 0.5;
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, q * 6) *
+                      (q > 0.78 ? Math.max(0, (1 - q) / 0.22) : 1);
+    ctx.translate(BOARD_W / 2,
+                  BOARD_H / 2 - viewSign() * 330);
+    if (viewFlipped()) ctx.rotate(Math.PI);
+    ctx.scale(pop, pop);
+    ctx.font = "900 64px 'M PLUS Rounded 1c',sans-serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.lineWidth = 12; ctx.strokeStyle = "rgba(8,74,95,.92)";
+    var shout = fx.kind === "return" ? "自家用ジェットで帰還！"
+                                     : "優雅にバカンス！";
+    ctx.strokeText(shout, 0, 0);
+    ctx.fillStyle = "#cffafe";
+    ctx.fillText(shout, 0, 0);
+    ctx.font = "800 34px 'M PLUS Rounded 1c',sans-serif";
+    ctx.lineWidth = 8;
+    var sub = fx.kind === "return"
+      ? "味方が全滅したので盤面中央に帰ってきた"
+      : "島でくつろいで、味方が全滅したら帰ってくる";
+    ctx.strokeText(sub, 0, 64);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillText(sub, 0, 64);
     ctx.restore();
   });
 }
@@ -35164,7 +37036,8 @@ function rebornTiming(){
 }
 function rebornCandidate(color){
   var dead = stones.filter(function(s){
-    return s.color === color && !s.alive && !s.falling;
+    return s.color === color && !s.alive && !s.falling &&
+           !s.onVacation; // バカンス中は死んでいない
   });
   if (!dead.length) return null;
   /* a plain fallen stone first; a swallowed fusion material or
@@ -35233,7 +37106,8 @@ function activateReborn(color, send, provided){
   provided = provided || {};
   var cand = provided.stoneId ? stoneById(provided.stoneId)
                               : rebornCandidate(color);
-  if (!cand || cand.color !== color || cand.alive || cand.falling)
+  if (!cand || cand.color !== color || cand.alive || cand.falling ||
+      cand.onVacation)
     cand = rebornCandidate(color);
   if (!cand) return false;
   var spot = (typeof provided.x === "number" && isFinite(provided.x) &&
@@ -35271,6 +37145,7 @@ function doRebornRevive(fx){
   s.fusion = null; s.fusedAway = false; s.chess = null; s.ryokoRest = 0;
   refreshStoneBody(s);
   resolveGrassOverlaps();
+  checkSangen(); // the revived dragon may complete the set
   updateStatus();
 }
 function updateReborn(dt){
@@ -36433,6 +38308,9 @@ function drawShowtimeFx(t){
    revived stone, its +30% flag and the spent count, so online
    and spectators agree; Ctrl+Z snapshots carry all three. */
 function anzaiCanRevive(color){
+  /* バカンス's reserve comes home first; the coach waits until
+     that stone has had its chance and fallen too */
+  if (vacanceReserve(color)) return false;
   return !!(hasSkill(color, "anzai") &&
             skillUsesLeft(color, "anzai") > 0 &&
             !kakiSealed[color] && aliveCount(color) === 0 &&
@@ -36481,7 +38359,8 @@ function anzaiTryRevive(color){
   var mine = stones.filter(function(st){
     return senpaiHomeColor(st) === color;
   });
-  var stone = mine.filter(function(st){ return !st.alive; })[0] ||
+  var stone = mine.filter(function(st){
+                return !st.alive && !st.onVacation; })[0] ||
               mine.filter(function(st){
                 return st.alive && st.color !== color;
               })[0];
@@ -36521,13 +38400,16 @@ function anzaiTryRevive(color){
   if (mode === "local" || color === myColor){
     try{ if (navigator.vibrate) navigator.vibrate([40, 60, 40]); }catch(e){}
   }
+  checkSangen(); // the revived dragon may complete the set
   updateStatus();
   return true;
 }
 function anzaiCheckRevives(){
   if (phase === "over" || phase === "menu" || phase === "draft")
     return false;
-  var did = false;
+  /* バカンス: the island stone jets home before any judgement
+     (and before the coach), wherever this check is called from */
+  var did = vacanceCheckReturns();
   ["black", "white"].forEach(function(color){
     if (aliveCount(color) === 0 && anzaiTryRevive(color)) did = true;
   });
@@ -36734,7 +38616,10 @@ function senpaiHasTempAway(color){
 /* truly out of the round: no stones of this colour, and none
    merely borrowed away by 先輩 */
 function sideOut(color){
-  return aliveCount(color) === 0 && !senpaiHasTempAway(color);
+  /* バカンス: a stone away on the island is not out either —
+     it jets back to the centre before the round can be lost */
+  return aliveCount(color) === 0 && !senpaiHasTempAway(color) &&
+         !vacanceReserve(color);
 }
 /* the owner's next turn begins: borrowed stones become usable
    for this turn (同時発射: the next launch's aim phase) */
@@ -36758,15 +38643,19 @@ function senpaiRevertStone(s){
                  fromColor:fromColor, revert:true});
   if (senpaiFx.length > 6) senpaiFx.shift();
   senpaiConvertSound();
+  checkSangen(); // the tile came home: the set may be complete
   updateStatus();
   return true;
 }
 function senpaiEndOwnTurn(color){
+  sangenHold++; // judge 大三元 once every borrowed stone is home
   stones.slice().forEach(function(s){
     var tmp = senpaiTempOf(s);
     if (tmp && tmp.owner === color && tmp.stage === "use")
       senpaiRevertStone(s);
   });
+  sangenHold--;
+  checkSangen();
 }
 /* a stone that can convert: the holder's own from the round's
    start, not fried, and the holder's skills unsealed. A
@@ -36838,6 +38727,7 @@ function senpaiConvertStone(victim, newColor){
   if (mode === "local" || newColor === myColor){
     try{ if (navigator.vibrate) navigator.vibrate(35); }catch(e){}
   }
+  checkSangen(); // a borrowed dragon may complete the set
   updateStatus();
   return true;
 }
@@ -36880,8 +38770,11 @@ function trySenpaiConvert(a, b){
     /* both sides hold 先輩 and both stones are originals: each
        converts the other, so they trade colours */
     var aColor = a.color, bColor = b.color;
+    sangenHold++; // 大三元 waits until the trade is complete
     senpaiConvertStone(a, bColor);
     senpaiConvertStone(b, aColor);
+    sangenHold--;
+    checkSangen();
   } else if (aCan) senpaiConvertStone(b, a.color);
   else senpaiConvertStone(a, b.color);
   /* no instant win, no あきらめたら… revive: conversion alone
@@ -38081,7 +39974,7 @@ function firePendingShot(){
         sengiri:!!ps.sengiri, ryoko:!!ps.ryoko,
         showtime:!!ps.showtime,
         nonomura:!!ps.nonomura, kaki:!!ps.kaki,
-        sunkei:!!ps.sunkei,
+        sunkei:!!ps.sunkei, frontier:!!ps.frontier,
         chipiT:ps.chipiT,
         death:!!ps.death, deathTargetId:ps.death});
   return true;
@@ -39022,6 +40915,7 @@ function captureUndoState(){
               ryokoRest:s.ryokoRest || 0,
               wetLevel:s.wetLevel || 0,
               anzaiPower:!!s.anzaiPower,
+              onVacation:!!s.onVacation,
               child:!!s.child, copyChild:!!s.copyChild,
               tile:(s.tile === "haku" || s.tile === "hatsu" ||
                     s.tile === "chun") ? s.tile : null,
@@ -39062,7 +40956,11 @@ function captureUndoState(){
     chubuku:chubukuStateMsg(),
     mahoraga:mahoragaStateMsg(),
     hungry:undoDeep(hungryHoles),
+    vacance:undoDeep(vacance),
+    shoku:shokuStateMsg(),
+    frontier:frontierStateMsg(),
     swap:!!swapActive,
+    sangen:{black:!!sangenUsed.black, white:!!sangenUsed.white},
     abekobeOn:{black:!!abekobeOn.black, white:!!abekobeOn.white},
     bungeeOn:{black:!!bungeeOn.black, white:!!bungeeOn.white},
     senpaiConverted:{black:!!senpaiConverted.black,
@@ -39190,6 +41088,7 @@ function cleanUndoSnap(raw){
             wetLevel:Math.max(0, Math.min(NONOMURA_MAX_LEVEL,
                                           ms.wetLevel | 0)),
             anzaiPower:!!ms.anzaiPower,
+            onVacation:!!ms.onVacation,
             child:!!ms.child, copyChild:!!ms.copyChild,
             tile:(ms.tile === "haku" || ms.tile === "hatsu" ||
                   ms.tile === "chun") ? ms.tile : null,
@@ -39308,11 +41207,17 @@ function cleanUndoSnap(raw){
   snap.sukunaPendingShrine = null;
   snap.wind = cleanWind(raw.wind);
   snap.hungry = cleanHungry(raw.hungry);
+  snap.vacance = cleanVacance(raw.vacance);
+  snap.shoku = cleanShoku(raw.shoku);
+  snap.frontier = cleanFrontier(raw.frontier);
   snap.kage = (raw.kage && typeof raw.kage === "object")
     ? raw.kage : {black:null, white:null};
   snap.chubuku = (raw.chubuku && typeof raw.chubuku === "object")
     ? raw.chubuku : null;
   snap.swap = !!raw.swap;
+  snap.sangen = (raw.sangen && typeof raw.sangen === "object")
+    ? {black:!!raw.sangen.black, white:!!raw.sangen.white}
+    : {black:false, white:false};
   snap.tobari = (raw.tobari &&
                  (raw.tobari.color === "black" ||
                   raw.tobari.color === "white"))
@@ -39521,6 +41426,12 @@ function restoreUndoBoard(snap){
                 white:!!snap.kakiSealed.white};
   hungryHoles = cleanHungry(snap.hungry);
   hungryFx = [];
+  vacance = cleanVacance(snap.vacance);
+  vacanceFx = [];
+  applyShokuState(snap.shoku);
+  shokuFx = [];
+  applyFrontierState(snap.frontier);
+  frontierShots = []; frontierFx = [];
   nonomuraTrails = cleanNonomuraTrails(snap.nonomuraTrails);
   nonomuraTrails.forEach(function(tr){
     if (tr.id > nonomuraTrailSeq) nonomuraTrailSeq = tr.id;
@@ -39572,6 +41483,7 @@ function applyUndoSnapshot(snap, color){
     if (s.fusion === 3) s.chess = "queen";
     s.ryokoRest = Math.max(0, Math.min(2, ms.ryokoRest | 0));
     s.anzaiPower = !!ms.anzaiPower;
+    s.onVacation = !!ms.onVacation;
     s.tile = (ms.tile === "haku" || ms.tile === "hatsu" ||
               ms.tile === "chun") ? ms.tile : null;
     s.mahoraga = !!ms.mahoraga; s.mahoragaBlown = false;
@@ -39642,6 +41554,12 @@ function applyUndoSnapshot(snap, color){
   applyChubukuState(snap.chubuku);
   windState = cleanWind(snap.wind);
   swapActive = !!snap.swap; hantenFx = null;
+  /* 大三元 never un-fires, like a spent skill use: rewinding
+     past it brings the stones back but does not re-arm it */
+  if (snap.sangen){
+    sangenUsed.black = sangenUsed.black || !!snap.sangen.black;
+    sangenUsed.white = sangenUsed.white || !!snap.sangen.white;
+  }
   applyMahoragaState(snap.mahoraga);
   mahoragaSummon = null;
   stones.forEach(function(st){
@@ -40870,6 +42788,21 @@ function applyRemoteSkillAction(msg, sender){
     activateWind(sender, msg.ux, msg.uy, false);
     return true;
   }
+  if (msg.type === "vacance"){
+    /* 同時発射: either side may send a stone away while both aim */
+    if (phase !== "aim" || (!simulMode && turn !== sender))
+      return false;
+    var vacStone = stoneById(msg.stoneId);
+    if (vacStone) activateVacance(sender, vacStone, false);
+    return true;
+  }
+  if (msg.type === "shokuun"){
+    /* 同時発射: either side may lay the dish while both aim;
+       the spot and kind travel, so both boards serve the same */
+    if (phase !== "aim" || (!simulMode && turn !== sender))
+      return false;
+    return activateShokuun(sender, false, msg.item);
+  }
   if (msg.type === "ctrlz"){
     if (phase !== "aim" || turn !== sender) return false;
     /* each terminal rewinds its own recording of the turn;
@@ -41478,7 +43411,7 @@ var CPU_SKILL_VALUE = {
   fusion:87, matsuri:91, donchan:86, daiske:84, reborn:88,
   sengiri:92, ryoko:90, showtime:94, senpai:96, chipi:78, nonomura:85, sunkei:72, anzai:94,
   perfectcopy:93, long3p:86, rook:74, bishop:74, yayakoma:58,
-  zenmensenso:95, haku:52, hatsu:52, chun:52, kagebunshin:68, kaze:78, chobuku:96, hanten:92, chubukushishi:82, hungryspace:80
+  zenmensenso:95, haku:52, hatsu:52, chun:52, kagebunshin:68, kaze:78, chobuku:96, hanten:92, chubukushishi:82, hungryspace:80, vacance:84, shokuun:64, frontier:82
 };
 function cpuSkillValue(id){
   var v = CPU_SKILL_VALUE[id] || 50;
@@ -43078,6 +45011,10 @@ function cpuArmStack(avail, veilUp){
     if (ch && ch.block < 1 && Math.random() < 0.8)
       chainArmed = {color:cpuSide};
   }
+  if (can("frontier") &&
+      (left <= 6 || aliveCount(cpuSide) <= aliveCount(cpuFoe()) ||
+       Math.random() < 0.45) && Math.random() < 0.75)
+    frontierArmed = {color:cpuSide};
   if (can("slowbeam")){
     var sl = cpuSlowPlan();
     if (sl && (sl.victims >= 2 || left <= 5) &&
@@ -43588,6 +45525,30 @@ function cpuShot(){
         activateHungry(cpuSide, hungrySpot.x, hungrySpot.y,
                        cpuSendFlag());
     }
+    /* バカンス: bank the most exposed plain stone on the island
+       while at least two allies stay and fight — likelier when
+       behind or as the round runs down. It does not spend the
+       turn, so the flick planning below still runs, with the
+       traveller struck from the shooter list. */
+    if (avail.indexOf("vacance") >= 0 && physicalCount(cpuSide) >= 3 &&
+        (aliveCount(cpuSide) <= aliveCount(cpuFoe()) ||
+         remainingTurns() <= 6 || Math.random() < 0.5)){
+      var vacCands = vacanceSelectable(cpuSide);
+      if (vacCands.length){
+        vacCands.sort(function(a, b){
+          var fa = a.fusion != null ? 1 : 0;
+          var fb = b.fusion != null ? 1 : 0;
+          if (fa !== fb) return fa - fb;
+          return fieldEdgeDist(a.x, a.y) - fieldEdgeDist(b.x, b.y);
+        });
+        if (activateVacance(cpuSide, vacCands[0], cpuSendFlag()))
+          mine = mine.filter(function(s){ return s.alive; });
+      }
+    }
+    /* 食運: lay the dish, then flick as usual — it may eat it
+       itself, and if the player gets there first, so be it */
+    if (avail.indexOf("shokuun") >= 0 && Math.random() < 0.9)
+      activateShokuun(cpuSide, cpuSendFlag(), null);
   }
   /* 断捨離コンボ: ahead or level on stones (and never down to its
      last one), the CPU happily trades one-for-one — the target's
@@ -45483,6 +47444,8 @@ function handleGameMessage(msg, fromSeat, fromName){
            msg.type === "chubukuVerdict" ||
            msg.type === "hungry" ||
            msg.type === "hungryCaught" ||
+           msg.type === "vacance" ||
+           msg.type === "shokuun" ||
            msg.type === "hanten" ||
            msg.type === "wildDrive"){
     if (senderColor) queueOrApplyRemoteAction(msg, senderColor);
@@ -45609,7 +47572,7 @@ function handleGameMessage(msg, fromSeat, fromName){
             sengiri:!!msg.sengiri, ryoko:!!msg.ryoko,
             showtime:!!msg.showtime,
             nonomura:!!msg.nonomura, kaki:!!msg.kaki,
-            sunkei:!!msg.sunkei,
+            sunkei:!!msg.sunkei, frontier:!!msg.frontier,
             chipiT:msg.chipiT,
             death:!!msg.death, deathTargetId:msg.death});
     }
