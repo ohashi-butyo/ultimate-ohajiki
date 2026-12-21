@@ -1094,6 +1094,54 @@
   .rankVote button.on.vS{background:#e4573d; color:#fff;}
   .rankVote button.on.vN{background:#f2c641; color:#25304a;}
   .rankVote button.on.vW{background:#4a90d9; color:#fff;}
+  /* 記録: 二つ名 */
+  .titleBand{display:inline-block; max-width:100%; overflow:hidden; text-overflow:ellipsis;
+    white-space:nowrap; font-size:.78rem; font-weight:900; line-height:1.35;
+    padding:2px 10px; border-radius:999px; border:2px solid #9aa3b2;
+    background:#eef0f4; color:#4b5563;}
+  .titleBand.tb-rare{background:#dbeafe; color:#1d4ed8; border-color:#3b82f6;}
+  .titleBand.tb-epic{background:#ede9fe; color:#6d28d9; border-color:#8b5cf6;}
+  .titleBand.tb-legend{background:#fff3cf; color:#8a5a0b; border-color:#d99a22;}
+  .titleBand.tb-myth{color:#fff; border-color:#fff; text-shadow:0 1px 2px rgba(0,0,0,.6);
+    background:linear-gradient(90deg,#ff5a5a,#ffb03a,#ffe14a,#4fd67a,#46b3ff,#8b6bff,#ff5ad0,#ff5a5a);
+    background-size:200% 100%; box-shadow:0 0 10px rgba(255,190,80,.85);}
+  .titleBand.tb-hidden{background:#d7dbe2; color:#6b7280; border-color:#9aa3b2; letter-spacing:.15em;}
+  @media (prefers-reduced-motion:no-preference){
+    .titleBand.tb-myth{animation:mythFlow 2.8s linear infinite, mythGlow 1.4s ease-in-out infinite alternate;}
+  }
+  @keyframes mythFlow{to{background-position:200% 0;}}
+  @keyframes mythGlow{from{box-shadow:0 0 5px rgba(255,210,90,.55);}
+    to{box-shadow:0 0 16px rgba(255,110,220,.95), 0 0 4px rgba(255,255,255,.9);}}
+  .vsSide .titleBand{font-size:min(.74rem, 2.55vw); padding:2px 6px; letter-spacing:-.02em;}
+  .seatTitle{margin:1px 0 2px; max-width:100%;}
+  .seatTitle .titleBand{font-size:.68rem; padding:1px 8px;}
+  .recDot{display:inline-block; width:9px; height:9px; border-radius:50%;
+    background:#ef4444; margin-left:2px; vertical-align:top;}
+  .recDot[hidden]{display:none;}
+  .resultAch{font-weight:900; font-size:.86rem; line-height:1.45; margin:.1rem 0 .35rem; color:#b45309;}
+  .resultAch[hidden]{display:none;}
+  .titleSummary{text-align:center; font-weight:800; margin:.3rem 0 .1rem;}
+  .titleSummary .eqNow{display:block; font-size:.8rem; color:var(--sub); font-weight:700; margin-top:2px;}
+  .titleHint{font-size:.78rem; line-height:1.5; color:var(--sub); text-align:center; margin:.2rem 0 .6rem;}
+  .titleList{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px;}
+  .titleRow{display:flex; flex-direction:column; gap:5px; width:100%; text-align:left;
+    font:inherit; color:var(--ink); background:var(--panel); border:3px solid var(--ink);
+    border-radius:12px; padding:9px 11px; cursor:default;}
+  button.titleRow{cursor:pointer;}
+  .titleRow.locked{background:#f1f3f6; border-color:#b8bfcb;}
+  .titleRow.locked .titleBand{filter:grayscale(1); opacity:.6;}
+  .titleRow.equipped{box-shadow:0 0 0 3px #22c55e;}
+  .titleTop{display:flex; align-items:center; gap:6px; flex-wrap:wrap; min-width:0;}
+  .titleTag{font-size:.66rem; font-weight:900; padding:1px 7px; border-radius:999px; white-space:nowrap;}
+  .titleTag.rar{border:1.5px solid currentColor; color:var(--sub);}
+  .titleTag.new{background:#ef4444; color:#fff;}
+  .titleTag.near{background:#f59e0b; color:#fff;}
+  .titleTag.eq{background:#22c55e; color:#fff;}
+  .titleCond{font-size:.82rem; line-height:1.45; color:var(--sub);}
+  .titleProg{display:flex; align-items:center; gap:8px; font-size:.74rem; font-weight:800; color:var(--sub);}
+  .titleProg .bar{flex:1; height:8px; border-radius:5px; background:#e3e7ee; overflow:hidden;}
+  .titleProg .bar span{display:block; height:100%; background:#4a90d9;}
+  .titleRow.near .titleProg .bar span{background:#f59e0b;}
   .trialList .trialOpt{flex-direction:row; justify-content:flex-start; text-align:left;
     min-height:0; padding:11px 13px; gap:12px; animation:none;}
   .trialList .trialOpt .skillArt{width:104px;}
@@ -2040,9 +2088,9 @@
             </button>
             <button type="button" class="homeRules" id="btnRanking" data-goto="viewRanking">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-                <path d="M5 20 V13 M12 20 V5 M19 20 V9"/>
+                <path d="M7 4 h10 v4 a5 5 0 0 1 -10 0 Z M7 6 H4 a3 3 0 0 0 3 4 M17 6 h3 a3 3 0 0 1 -3 4 M12 13 v4 M8 20 h8"/>
               </svg>
-              みんなの強さランキング
+              記録<span class="recDot" id="recDot" hidden aria-label="新しい二つ名"></span>
             </button>
           </div>
           <div class="homeSurveyWrap">
@@ -2170,9 +2218,19 @@
         <!-- skill trial -->
         <div class="menuView" id="viewRanking" hidden>
           <div class="settingsHead">
-            <span class="settingsTitle">みんなの強さランキング</span>
+            <span class="settingsTitle">記録</span>
             <button class="ghost" data-goto="viewMain">← もどる</button>
           </div>
+          <div class="seg modeSeg" role="group" aria-label="記録の切り替え">
+            <button type="button" id="recTabTitles" class="active" aria-pressed="true">二つ名</button>
+            <button type="button" id="recTabRank" aria-pressed="false">強さランキング</button>
+          </div>
+          <div id="recTitles">
+            <p class="titleSummary" id="titleSummary"></p>
+            <p class="titleHint">CPU戦とオンライン対戦で集まるよ。手に入れた二つ名をタップすると装備。VS画面と部屋で相手に見えるよ。</p>
+            <ol class="titleList" id="titleList"></ol>
+          </div>
+          <div id="recRank" hidden>
           <div class="seg modeSeg" role="group" aria-label="並び替え">
             <button type="button" id="rankSortStrong" class="active" aria-pressed="true">強い順</button>
             <button type="button" id="rankSortWeak" aria-pressed="false">弱い順</button>
@@ -2184,6 +2242,7 @@
           </div>
           <p id="rankStatus" aria-live="polite"></p>
           <ol class="rankList" id="rankList"></ol>
+          </div>
         </div>
 
         <div class="menuView" id="viewTrial" hidden>
@@ -2342,6 +2401,7 @@
         <h2 id="resultTitle">ラウンド勝利！</h2>
         <div class="resultScore" id="resultScore"></div>
         <p id="resultSub"></p>
+        <p class="resultAch" id="resultAch" hidden></p>
         <div class="col">
           <button class="primary" id="btnRematch">次のラウンドへ</button>
           <button class="ghost" id="btnResultMenu">メニューへ</button>
@@ -2708,7 +2768,7 @@
 /* ================= constants ================= */
 /* バージョン表示（画面右下の隅）。更新のたびにここだけ上げる:
    ver.YYYY.MM.DD-その日の何回目か */
-var GAME_VERSION = "ver.2026.12.21-2";
+var GAME_VERSION = "ver.2026.12.21-3";
 document.getElementById("versionTag").textContent = GAME_VERSION;
 var BOARD_W = 1400, BOARD_H = 1400;  // square board, go-board proportions
 var EDGE = 40;             // playable edge (stone center beyond this falls)
@@ -3112,6 +3172,41 @@ var PALETTE = [
 ];
 /* face is its own on/off layer, independent of pattern and art,
    and starts off: no face unless the player turns it on */
+/* 二つ名: cosmetic titles unlocked by 実績 on this device (no
+   accounts). Only the id travels online; it is checked against
+   this list, so a peer can never inject text. */
+var TITLES = [
+  {id:"shinjin", name:"新人", rarity:"common", cond:"試合をさいごまで1回遊ぶ", stat:"matches", goal:1},
+  {id:"hatsuboshi", name:"初白星", rarity:"common", cond:"試合に1回勝つ", stat:"wins", goal:1},
+  {id:"hajikiya", name:"はじき屋", rarity:"common", cond:"通算100回はじく", stat:"shots", goal:100},
+  {id:"joren", name:"常連", rarity:"common", cond:"試合を10回遊ぶ", stat:"matches", goal:10},
+  {id:"netawaku", name:"ネタ枠", rarity:"common", cond:"試合に3連敗する", stat:"lossStreak", goal:3},
+  {id:"homerun", name:"ホームラン王", rarity:"rare", cond:"バットを選んだ試合で10回勝つ", stat:"batWins", goal:10},
+  {id:"shinsou", name:"神槍使い", rarity:"rare", cond:"グングニルで相手のコマを落とす"},
+  {id:"hammer", name:"ハンマー職人", rarity:"rare", cond:"ハンマー投げの1投で相手のコマを2個以上落とす"},
+  {id:"teppeki", name:"鉄壁", rarity:"rare", cond:"自分のコマを1個も落とされずにラウンドに勝つ"},
+  {id:"chidori", name:"千鳥足", rarity:"rare", cond:"酔拳を持って、ラウンド最後の自分の一手で自分のコマを落とす"},
+  {id:"jibaku", name:"自爆職人", rarity:"rare", cond:"自分の番に自分のコマを1試合で3個落として、その試合に勝つ"},
+  {id:"kyousha", name:"強者", rarity:"rare", cond:"スタンダードで試合に10回勝つ", stat:"stdWins", goal:10},
+  {id:"gyakuten", name:"逆転の鬼", rarity:"epic", cond:"0-2から3-2で逆転優勝する"},
+  {id:"musou", name:"無双", rarity:"epic", cond:"3-0で優勝する"},
+  {id:"saigo", name:"最後の一手", rarity:"epic", cond:"負けていたラウンドを、最後の14手目でひっくり返して勝つ"},
+  {id:"shukumei", name:"宿命の相手", rarity:"epic", cond:"オンラインで同じ相手と10試合する", stat:"rival", goal:10},
+  {id:"ichigeki", name:"一撃必殺", rarity:"legend", cond:"相手のコマが3個以上ある状態から、1回のはじきで全部落とす"},
+  {id:"zengi", name:"全技制覇", rarity:"legend", cond:"スタンダードの18技それぞれを持った試合で1回ずつ勝つ", stat:"stdSkills", goal:18},
+  {id:"tenhou", name:"天に選ばれし者", rarity:"myth", cond:"0.001%の「天鳳」を引き当てる", secret:true}
+];
+var TITLE_MAP = {};
+TITLES.forEach(function(t){ TITLE_MAP[t.id] = t; });
+var TITLE_RARITY_LABEL = {common:"コモン", rare:"レア", epic:"エピック", legend:"レジェンド", myth:"神話"};
+function validTitle(id){
+  return typeof id === "string" && TITLE_MAP.hasOwnProperty(id) ? id : "";
+}
+function titleBandHtml(id){
+  var t = TITLE_MAP[validTitle(id)];
+  if (!t) return "";
+  return '<span class="titleBand tb-' + t.rarity + '">〈' + esc(t.name) + "〉</span>";
+}
 var myProfile = {name:"", color:"#26262c", design:"none", shape:"circle", art:"", face:false};
 var rivalProfile = {name:"", color:"#f4efe2", design:"none", shape:"circle", art:"", face:false};
 var rivalTouched = false;
@@ -5358,6 +5453,9 @@ function drawOffers(color){
     }
     out.push(pool.splice(idx, 1)[0]);
   }
+  if (color && color === myColor && achActive() &&
+      out.some(function(o){ return o && o.id === "tenhou"; }))
+    achUnlock("tenhou");
   return out;
 }
 function hasSkill(color, id){
@@ -12330,7 +12428,7 @@ function cleanProfile(p, fallback){
   if (!p || typeof p !== "object")
     return {name:f.name, color:f.color, design:f.design,
             shape:f.shape || "circle", art:validArt(f.art) ? f.art : "",
-            face:f.face === true};
+            face:f.face === true, title:validTitle(f.title)};
   return {
     name: String(p.name || "").replace(/[<>]/g, "").slice(0, 8),
     color: /^#[0-9a-fA-F]{6}$/.test(p.color || "") ? p.color.toLowerCase() : f.color,
@@ -12340,7 +12438,8 @@ function cleanProfile(p, fallback){
     /* only an explicit true turns the face on, so settings saved
        before the toggle existed (and older online clients) stay
        faceless until the player opts in */
-    face: p.face === true
+    face: p.face === true,
+    title: validTitle(p.title)
   };
 }
 function displayName(color){
@@ -20703,6 +20802,7 @@ function fire(stone, vx, vy, fromRemote, opts){
         skillUsesLeft(stone.color, "gungnir") > 0){
       skillUses[stone.color].gungnir++;
       gungnirFired = true;
+      if (achShot) achShot.gungnir = true;
       spearGuard = {stoneId:stone.id, color:stone.color};
       gungnirNotice[stone.color] = -1; // the notice is spent
       gungnirCharge[stone.color] = null;
@@ -21759,6 +21859,7 @@ function resolveTenhou(color){
   if (phase === "over" && judgeReason === "tenhou" && winner === color)
     return true;
   if (phase === "over") return false;
+  if (achActive() && controllerOf(color) === myColor) achUnlock("tenhou");
   stopDraftSync(); clearSpin();
   clearTimeout(revealTimer); clearTimeout(cpuTimer);
   draft = null; aiming = null; skillSelect = null;
@@ -21846,6 +21947,7 @@ function resolveDoubleTenhou(){
   return true;
 }
 function finishTurn(){
+  achSettleShot();
   if (phase === "over") return; // decided mid-slide
   if (simulMode && simul){ finishSimulLaunch(); return; }
   /* 誅伏賜死: the sentenced side's turn is ending — judge it,
@@ -22728,6 +22830,7 @@ function startGame(newMode, color, firstTurn, opts){
     simulMode = false; highRarityMode = false; doubleSkillMode = false;
   }
   if (!opts.keepScore){
+    achResetMatch();
     score = {black:0, white:0}; streak = 0; lastWinner = null;
     if (opts.keepProfiles){ /* new match, same players */ }
     else if (opts.profiles){ /* room match: both seats' profiles */
@@ -23265,11 +23368,9 @@ function revealSkills(){
     side.innerHTML =
       '<span class="stone" style="background:' +
         stoneBgCss(profiles[color]) + '"></span>' +
+      titleBandHtml(profiles[color] && profiles[color].title) +
       '<span class="vsName">' + esc(displayName(color)) + "</span>" +
-      picked.map(function(skill){
-        return skillArt(skill.id) +
-          '<span class="vsSkill">' + esc(skill.name) + "</span>";
-      }).join("");
+      picked.map(function(skill){ return skillArt(skill.id); }).join("");
     list.appendChild(side);
   });
   body.appendChild(list);
@@ -23613,6 +23714,7 @@ function startCelebration(big, kicker, text, sub, tenhou){
 }
 
 function showResult(){
+  achSettleShot();
   var mw = matchWinnerColor();
   var title, sub;
   var isTenhou = judgeReason === "tenhou";
@@ -23738,6 +23840,7 @@ function showResult(){
         "</span> " +
         esc(displayName("white")) + "</span>";
   $("resultSub").textContent = sub;
+  achOnResult();
   if (room && (isOnline() || mode === "spectator")){
     /* in a room the match ends back at the seats, where the
        players can swap seats and go again */
@@ -23891,6 +23994,7 @@ function countShotStone(stone){
   lastShooter = stone.color;
   shotStone = {id:stone.id, color:stone.color};
   chubukuNoteShot(stone);
+  achOnShot(stone);
 }
 /* online: a stacked shot carries every armed flag with it, so
    the opponent's terminal and the spectators arm the same
@@ -26280,6 +26384,7 @@ function releaseHammer(remote){
   fire(spinner, vx, vy, true,
        {noRyu:true, loveOrigin:loveOrigin,
         vacanceReach:true}); // hammer throw: it flies to the island too
+  if (achShot && achShot.stoneId === spinner.id) achShot.hammer = true;
 }
 
 /* ---- 人体錬成 ----
@@ -50743,6 +50848,8 @@ function seatCardHtml(setNo, color){
   if (m){
     html += '<div class="seatStone" data-stone="' + setNo + color + '"></div>' +
       '<div class="seatName">' + esc(memberName(m)) + "</div>" +
+      (m.profile && validTitle(m.profile.title)
+        ? '<div class="seatTitle">' + titleBandHtml(m.profile.title) + "</div>" : "") +
       '<div class="seatBadges">' + badgesHtml(m) + "</div>";
     if (me && m.id === me.id){
       html += '<div class="seatBtns">' +
@@ -52203,6 +52310,262 @@ function renderRanking(){
 });
 $("btnRanking").addEventListener("click", function(){ fetchRanking(false); });
 renderRanking();
+
+/* ================= 実績と二つ名 =================
+   Saved on this device only. Counted in CPU matches (not the skill
+   trial) and online matches, from this player's own seat. A shot is
+   judged when it settles: which stones it knocked off, whose turn it
+   was, and which skill threw it. */
+var ACH_KEY = "koma-otoshi-achievements-v1";
+var ach = {stats:{shots:0, matches:0, wins:0, lossStreak:0, batWins:0,
+                  stdWins:0, stdSkills:[], rivals:{}},
+           unlocked:{}, fresh:[], equipped:""};
+(function loadAch(){
+  var saved = null;
+  try{ saved = JSON.parse(localStorage.getItem(ACH_KEY) || "null"); }catch(e){}
+  if (!saved || typeof saved !== "object") return;
+  var st = saved.stats || {};
+  ["shots", "matches", "wins", "lossStreak", "batWins", "stdWins"].forEach(function(k){
+    if (typeof st[k] === "number" && isFinite(st[k]) && st[k] >= 0) ach.stats[k] = Math.floor(st[k]);
+  });
+  if (Array.isArray(st.stdSkills))
+    ach.stats.stdSkills = st.stdSkills.filter(function(id){
+      return STANDARD_SKILLS.indexOf(id) >= 0;
+    }).filter(function(id, i, a){ return a.indexOf(id) === i; });
+  if (st.rivals && typeof st.rivals === "object")
+    Object.keys(st.rivals).slice(0, 60).forEach(function(k){
+      var n = st.rivals[k];
+      if (typeof n === "number" && n > 0) ach.stats.rivals[String(k).slice(0, 8)] = Math.floor(n);
+    });
+  if (saved.unlocked && typeof saved.unlocked === "object")
+    Object.keys(saved.unlocked).forEach(function(id){
+      if (TITLE_MAP[id]) ach.unlocked[id] = Number(saved.unlocked[id]) || 1;
+    });
+  if (Array.isArray(saved.fresh))
+    ach.fresh = saved.fresh.filter(function(id){ return !!ach.unlocked[id]; });
+  ach.equipped = ach.unlocked[saved.equipped] ? validTitle(saved.equipped) : "";
+})();
+myProfile.title = ach.equipped;
+function achSave(){
+  try{ localStorage.setItem(ACH_KEY, JSON.stringify(ach)); }catch(e){}
+}
+var achShot = null;            // the shot in flight, judged when it settles
+var achRound = {myLost:false, lastFlip:false};
+var achMatch = null;
+var achNotice = [];            // unlocked since the last result card
+var achResultKey = "";
+var achResultText = "";
+function achResetMatch(){
+  achMatch = {selfDrops:0, trailed02:false};
+  achRound = {myLost:false, lastFlip:false};
+  achShot = null; achResultKey = ""; achResultText = "";
+}
+achResetMatch();
+function achActive(){
+  if (!myColor) return false;
+  if (mode === "cpu") return !trialSkill;
+  return mode === "host" || mode === "guest";
+}
+function achUnlock(id){
+  if (!TITLE_MAP[id] || ach.unlocked[id]) return false;
+  ach.unlocked[id] = Date.now();
+  if (ach.fresh.indexOf(id) < 0) ach.fresh.push(id);
+  achNotice.push(id);
+  achSave();
+  updateRecDot();
+  return true;
+}
+function achRivalBest(){
+  var best = 0, r = ach.stats.rivals;
+  Object.keys(r).forEach(function(k){ if (r[k] > best) best = r[k]; });
+  return best;
+}
+function achStatValue(stat){
+  var st = ach.stats;
+  if (stat === "stdSkills") return st.stdSkills.length;
+  if (stat === "rival") return achRivalBest();
+  return st[stat] || 0;
+}
+function achCheckStats(){
+  TITLES.forEach(function(t){
+    if (t.stat && !ach.unlocked[t.id] && achStatValue(t.stat) >= t.goal)
+      achUnlock(t.id);
+  });
+}
+function achAliveIds(){
+  var out = {black:{}, white:{}};
+  stones.forEach(function(s){
+    if (s.alive && out[s.color]) out[s.color][s.id] = true;
+  });
+  return out;
+}
+function achLeading(me){ // would this seat win if the round were judged now?
+  var opp = other(me);
+  var a = aliveCount(me), b = aliveCount(opp);
+  if (a !== b) return a > b;
+  return centerDistSum(me) < centerDistSum(opp) - 1;
+}
+function achOnShot(stone){
+  if (!achActive() || !stone) return;
+  var mine = controllerOf(stone.color) === myColor;
+  if (mine){ ach.stats.shots++; achCheckStats(); achSave(); }
+  if (simulMode) return; // both flicks fly at once: no per-shot judging
+  if (achShot) achSettleShot(); // 人体錬成 and friends: judge the first flick
+  achShot = {mine:mine, stoneId:stone.id, alive:achAliveIds(),
+             total:totalShots(), preLead:achLeading(myColor),
+             gungnir:false, hammer:false};
+}
+function achSettleShot(){
+  var s = achShot; achShot = null;
+  if (!s || !achActive()) return;
+  var me = myColor, opp = other(me);
+  var now = achAliveIds();
+  var fell = {black:0, white:0}, before = {black:0, white:0};
+  ["black", "white"].forEach(function(c){
+    Object.keys(s.alive[c]).forEach(function(id){
+      before[c]++;
+      if (!now[c][id]) fell[c]++;
+    });
+  });
+  if (fell[me] > 0) achRound.myLost = true;
+  if (!s.mine) return;
+  if (fell[me] > 0) achMatch.selfDrops += fell[me];
+  if (s.gungnir && fell[opp] > 0) achUnlock("shinsou");
+  if (s.hammer && fell[opp] >= 2) achUnlock("hammer");
+  if (before[opp] >= 3 && fell[opp] === before[opp] &&
+      Object.keys(now[opp]).length === 0) achUnlock("ichigeki");
+  if (hasSkill(me, "suiken") && fell[me] > 0 && s.total >= TURN_LIMIT - 1)
+    achUnlock("chidori");
+  if (s.total === TURN_LIMIT && !s.preLead) achRound.lastFlip = true;
+}
+function achOnResult(){
+  var el = $("resultAch");
+  if (!achActive()){ el.hidden = true; return; }
+  var key = roundNum + ":" + winner + ":" + judgeReason + ":" +
+    score.black + "-" + score.white;
+  if (key !== achResultKey){
+    achResultKey = key;
+    var me = myColor, opp = other(me);
+    var ws = (winner && winner !== "draw")
+      ? (winnerSeat || controllerOf(winner)) : null;
+    if (ws === me){
+      if (!achRound.myLost && judgeReason !== "tenhou") achUnlock("teppeki");
+      if (achRound.lastFlip && judgeReason !== "tenhou") achUnlock("saigo");
+    }
+    achRound = {myLost:false, lastFlip:false};
+    var mw = matchWinnerColor();
+    if (mw){
+      var st = ach.stats;
+      st.matches++;
+      if (mw === me){
+        st.wins++; st.lossStreak = 0;
+        var held = skills[me] || [];
+        if (held.indexOf("bat") >= 0) st.batWins++;
+        if (standardMode) st.stdWins++;
+        held.forEach(function(id){
+          if (STANDARD_SKILLS.indexOf(id) >= 0 && st.stdSkills.indexOf(id) < 0)
+            st.stdSkills.push(id);
+        });
+        if (score[opp] === 0) achUnlock("musou");
+        if (achMatch.trailed02 && score[opp] === MATCH_TARGET - 1) achUnlock("gyakuten");
+        if (achMatch.selfDrops >= 3) achUnlock("jibaku");
+      } else {
+        st.lossStreak++;
+      }
+      if (isOnline()){
+        var rival = (profiles[opp] && profiles[opp].name || "").trim().slice(0, 8);
+        if (rival){
+          if (!st.rivals[rival] && Object.keys(st.rivals).length >= 60) st.rivals = {};
+          st.rivals[rival] = (st.rivals[rival] || 0) + 1;
+        }
+      }
+      achMatch = {selfDrops:0, trailed02:false};
+    } else if (score[me] === 0 && score[opp] === MATCH_TARGET - 1){
+      achMatch.trailed02 = true;
+    }
+    achCheckStats();
+    achSave();
+    var ids = achNotice.splice(0);
+    if (ids.length === 1){
+      var t = TITLE_MAP[ids[0]];
+      achResultText = "★ 実績解除：" + t.cond + " → 〈" + t.name + "〉";
+    } else if (ids.length > 1){
+      achResultText = "★ 実績を" + ids.length + "つ解除（「記録」で見られるよ）";
+    } else achResultText = "";
+  }
+  el.textContent = achResultText;
+  el.hidden = !achResultText;
+}
+function updateRecDot(){
+  var dot = $("recDot");
+  if (dot) dot.hidden = ach.fresh.length === 0;
+}
+function equipTitle(id){
+  ach.equipped = (id && ach.unlocked[id] && ach.equipped !== id) ? id : "";
+  myProfile.title = ach.equipped;
+  achSave(); saveSettings();
+  renderTitles();
+}
+function renderTitles(){
+  var list = $("titleList");
+  list.innerHTML = "";
+  var got = TITLES.filter(function(t){ return !!ach.unlocked[t.id]; }).length;
+  var eq = TITLE_MAP[ach.equipped];
+  $("titleSummary").innerHTML = "集めた二つ名 <strong>" + got + " / " + TITLES.length +
+    '</strong><span class="eqNow">装備中：' +
+    (eq ? titleBandHtml(eq.id) : "なし") + "</span>";
+  TITLES.forEach(function(t){
+    var have = !!ach.unlocked[t.id];
+    var hidden = t.secret && !have;
+    var row = document.createElement(have ? "button" : "div");
+    if (have) row.type = "button";
+    var prog = "", near = false;
+    if (!have && t.stat && t.goal > 1){
+      var v = Math.min(achStatValue(t.stat), t.goal);
+      near = v / t.goal >= 0.7;
+      prog = '<div class="titleProg"><span class="bar"><span style="width:' +
+        Math.round(v / t.goal * 100) + '%"></span></span>' + v + " / " + t.goal + "</div>";
+    }
+    row.className = "titleRow" + (have ? "" : " locked") + (near ? " near" : "") +
+      (have && ach.equipped === t.id ? " equipped" : "");
+    var band = hidden
+      ? '<span class="titleBand tb-hidden">〈？？？〉</span>'
+      : '<span class="titleBand tb-' + t.rarity + '">〈' + esc(t.name) + "〉</span>";
+    row.innerHTML = '<div class="titleTop">' + band +
+      '<span class="titleTag rar">' + TITLE_RARITY_LABEL[t.rarity] + "</span>" +
+      (have && ach.fresh.indexOf(t.id) >= 0 ? '<span class="titleTag new">NEW</span>' : "") +
+      (have && ach.equipped === t.id ? '<span class="titleTag eq">装備中</span>' : "") +
+      (near ? '<span class="titleTag near">あと少し！</span>' : "") +
+      "</div>" +
+      '<div class="titleCond">' + (hidden ? "？？？" : (have ? "✓ " : "") + esc(t.cond)) + "</div>" +
+      prog;
+    if (have){
+      row.setAttribute("aria-pressed", ach.equipped === t.id ? "true" : "false");
+      row.addEventListener("click", function(){ audio(); equipTitle(t.id); });
+    }
+    var li = document.createElement("li");
+    li.appendChild(row);
+    list.appendChild(li);
+  });
+}
+var recTab = "titles";
+function showRecTab(tab){
+  recTab = tab;
+  $("recTitles").hidden = tab !== "titles";
+  $("recRank").hidden = tab !== "rank";
+  [["recTabTitles", "titles"], ["recTabRank", "rank"]].forEach(function(p){
+    $(p[0]).classList.toggle("active", p[1] === tab);
+    $(p[0]).setAttribute("aria-pressed", p[1] === tab ? "true" : "false");
+  });
+  if (tab === "rank") fetchRanking(false);
+}
+$("recTabTitles").addEventListener("click", function(){ audio(); showRecTab("titles"); });
+$("recTabRank").addEventListener("click", function(){ audio(); showRecTab("rank"); });
+$("btnRanking").addEventListener("click", function(){
+  renderTitles();          // NEW tags show this visit…
+  ach.fresh = []; achSave(); updateRecDot(); // …and the dot clears
+});
+updateRecDot();
 $("btnTrialEnd").addEventListener("click", function(){
   audio();
   aiming = null;
