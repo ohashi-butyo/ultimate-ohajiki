@@ -1074,6 +1074,26 @@
   /* one wide row per skill, picture left and explanation right,
      so the text stays readable without towering cards */
   .trialList{display:flex; flex-direction:column; gap:10px; margin-top:14px;}
+  /* みんなの強さランキング */
+  #rankStatus{font-size:.8rem; line-height:1.5; margin:.2rem 0 .4rem; color:var(--sub); text-align:center;}
+  .rankList{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px;}
+  .rankRow{display:grid; grid-template-columns:2.1em 64px 1fr; gap:4px 10px; align-items:center;
+    background:var(--panel); border:3px solid var(--ink); border-radius:12px; padding:8px 10px;}
+  .rankNo{font-weight:900; font-size:1.15rem; text-align:center; grid-row:1 / span 2;}
+  .rankRow .skillArt{width:64px; grid-row:1 / span 2;}
+  .rankName{font-weight:800; font-size:.95rem; line-height:1.25; min-width:0;
+    overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .rankName small{font-weight:600; color:var(--sub); margin-left:.4em; font-size:.72rem;}
+  .rankBar{display:flex; height:10px; border-radius:6px; overflow:hidden; background:#e3e7ee;}
+  .rankBar span{display:block; height:100%;}
+  .rankBar .bS{background:#e4573d;} .rankBar .bN{background:#f2c641;} .rankBar .bW{background:#4a90d9;}
+  .rankVote{grid-column:1 / -1; display:flex; gap:6px;}
+  .rankVote button{flex:1; min-height:2.1rem; border-radius:10px; border:2px solid var(--ink);
+    background:#fff; color:var(--ink); font-weight:800; font-size:.85rem; padding:0 .3rem;}
+  .rankVote button .cnt{font-weight:600; font-size:.75rem; margin-left:.25em; opacity:.8;}
+  .rankVote button.on.vS{background:#e4573d; color:#fff;}
+  .rankVote button.on.vN{background:#f2c641; color:#25304a;}
+  .rankVote button.on.vW{background:#4a90d9; color:#fff;}
   .trialList .trialOpt{flex-direction:row; justify-content:flex-start; text-align:left;
     min-height:0; padding:11px 13px; gap:12px; animation:none;}
   .trialList .trialOpt .skillArt{width:104px;}
@@ -2018,6 +2038,12 @@
               </svg>
               遊び方
             </button>
+            <button type="button" class="homeRules" id="btnRanking" data-goto="viewRanking">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                <path d="M5 20 V13 M12 20 V5 M19 20 V9"/>
+              </svg>
+              みんなの強さランキング
+            </button>
           </div>
           <div class="homeSurveyWrap">
             <a class="homeSurvey" href="https://docs.google.com/forms/d/e/1FAIpQLSdIBqtMGL3cRUbE2bk2MVZFVzQFONJVqglnfK8R5ib52YaoAQ/viewform" target="_blank" rel="noopener noreferrer" aria-label="アンケート（新しいタブで開く）">
@@ -2142,6 +2168,24 @@
         </div>
 
         <!-- skill trial -->
+        <div class="menuView" id="viewRanking" hidden>
+          <div class="settingsHead">
+            <span class="settingsTitle">みんなの強さランキング</span>
+            <button class="ghost" data-goto="viewMain">← もどる</button>
+          </div>
+          <div class="seg modeSeg" role="group" aria-label="並び替え">
+            <button type="button" id="rankSortStrong" class="active" aria-pressed="true">強い順</button>
+            <button type="button" id="rankSortWeak" aria-pressed="false">弱い順</button>
+            <button type="button" id="rankSortVotes" aria-pressed="false">票が多い順</button>
+          </div>
+          <div class="seg modeSeg" role="group" aria-label="表示する技">
+            <button type="button" id="rankScopeStd" class="active" aria-pressed="true">スタンダード</button>
+            <button type="button" id="rankScopeAll" aria-pressed="false">全部の技</button>
+          </div>
+          <p id="rankStatus" aria-live="polite"></p>
+          <ol class="rankList" id="rankList"></ol>
+        </div>
+
         <div class="menuView" id="viewTrial" hidden>
           <div class="settingsHead">
             <span class="settingsTitle">スキルのお試し</span>
@@ -2664,7 +2708,7 @@
 /* ================= constants ================= */
 /* バージョン表示（画面右下の隅）。更新のたびにここだけ上げる:
    ver.YYYY.MM.DD-その日の何回目か */
-var GAME_VERSION = "ver.2026.12.20-29";
+var GAME_VERSION = "ver.2026.12.21-1";
 document.getElementById("versionTag").textContent = GAME_VERSION;
 var BOARD_W = 1400, BOARD_H = 1400;  // square board, go-board proportions
 var EDGE = 40;             // playable edge (stone center beyond this falls)
@@ -51961,6 +52005,204 @@ $("btnTrialPickClear").addEventListener("click", function(){
   });
   renderTrialPick();
 })();
+/* ================= みんなの強さランキング =================
+   Everyone rates each skill 強い / 普通 / 弱い. The votes live in a
+   small Google Apps Script web app (RANKING_URL) that only stores
+   them: nobody ever leaves the game. One vote per device and skill,
+   changeable any time; tapping your own choice again takes it back.
+   Without RANKING_URL the screen still works with this device's own
+   votes. Score = (強い - 弱い) / votes, -1..1. */
+var RANKING_URL = ""; // the Apps Script web app's /exec URL
+var RANKING_KEY = "koma-otoshi-ranking-v1";
+var RANK_LABEL = {s:"強い", n:"普通", w:"弱い"};
+var rankMine = {};      // skill id -> "s" | "n" | "w"
+var rankTally = {};     // skill id -> {s, n, w} from the server
+var rankVoters = 0;
+var rankSort = "strong", rankScope = "std";
+var rankState = "idle"; // idle | loading | ok | error | offline
+var rankLastFetch = 0;
+try{
+  var rankSaved = JSON.parse(localStorage.getItem(RANKING_KEY) || "null");
+  if (rankSaved && typeof rankSaved === "object"){
+    Object.keys(rankSaved).forEach(function(id){
+      if (SKILL_MAP[id] && RANK_LABEL[rankSaved[id]]) rankMine[id] = rankSaved[id];
+    });
+  }
+}catch(e){}
+function saveRankMine(){
+  try{ localStorage.setItem(RANKING_KEY, JSON.stringify(rankMine)); }catch(e){}
+}
+function cleanTally(raw){
+  var out = {};
+  if (!raw || typeof raw !== "object") return out;
+  Object.keys(raw).forEach(function(id){
+    if (!SKILL_MAP[id]) return;
+    var t = raw[id] || {};
+    out[id] = {s:Math.max(0, t.s | 0), n:Math.max(0, t.n | 0), w:Math.max(0, t.w | 0)};
+  });
+  return out;
+}
+/* what to show for one skill: the server's count, or, offline, just
+   this device's own vote */
+function rankCounts(id){
+  if (RANKING_URL && rankState === "ok")
+    return rankTally[id] || {s:0, n:0, w:0};
+  var c = {s:0, n:0, w:0};
+  if (rankMine[id]) c[rankMine[id]] = 1;
+  return c;
+}
+function rankScore(c){
+  var total = c.s + c.n + c.w;
+  return total ? (c.s - c.w) / total : 0;
+}
+function fetchRanking(force){
+  if (!RANKING_URL){ rankState = "offline"; renderRanking(); return; }
+  if (!force && rankState === "loading") return;
+  if (!force && rankState === "ok" && Date.now() - rankLastFetch < 20000) return;
+  if (rankState !== "ok") rankState = "loading";
+  renderRanking();
+  fetch(RANKING_URL + "?action=list", {cache:"no-store"})
+    .then(function(r){ return r.json(); })
+    .then(function(data){
+      if (!data || !data.ok) throw new Error("bad");
+      rankTally = cleanTally(data.tallies);
+      rankVoters = Math.max(0, data.voters | 0);
+      rankState = "ok"; rankLastFetch = Date.now();
+      renderRanking();
+    })
+    .catch(function(){
+      if (rankState !== "ok") rankState = "error";
+      renderRanking();
+    });
+}
+function voteRanking(id, rating){
+  var prev = rankMine[id] || "";
+  var next = prev === rating ? "" : rating; // same choice again: take it back
+  if (next) rankMine[id] = next; else delete rankMine[id];
+  saveRankMine();
+  if (RANKING_URL && rankState === "ok"){ // show it at once, the server confirms
+    var t = rankTally[id] || (rankTally[id] = {s:0, n:0, w:0});
+    if (prev) t[prev] = Math.max(0, t[prev] - 1);
+    if (next) t[next]++;
+  }
+  renderRanking();
+  if (!RANKING_URL) return;
+  /* text/plain body: a simple request, no CORS preflight */
+  fetch(RANKING_URL, {method:"POST",
+    body:JSON.stringify({action:"vote", client:myClientId(), skill:id, rating:next})})
+    .then(function(r){ return r.json(); })
+    .then(function(data){
+      if (!data || !data.ok) return;
+      rankTally = cleanTally(data.tallies);
+      rankVoters = Math.max(0, data.voters | 0);
+      rankState = "ok"; rankLastFetch = Date.now();
+      renderRanking();
+    })
+    .catch(function(){});
+}
+function renderRankSegs(){
+  [["rankSortStrong", rankSort === "strong"], ["rankSortWeak", rankSort === "weak"],
+   ["rankSortVotes", rankSort === "votes"], ["rankScopeStd", rankScope === "std"],
+   ["rankScopeAll", rankScope === "all"]].forEach(function(p){
+    $(p[0]).classList.toggle("active", p[1]);
+    $(p[0]).setAttribute("aria-pressed", p[1] ? "true" : "false");
+  });
+}
+function renderRanking(){
+  var list = $("rankList");
+  if (!list) return;
+  renderRankSegs();
+  var status = $("rankStatus");
+  if (!RANKING_URL)
+    status.textContent = "みんなの集計はまだ準備中。今はこの端末の評価だけ表示しているよ。";
+  else if (rankState === "loading")
+    status.textContent = "読み込み中…";
+  else if (rankState === "error")
+    status.textContent = "みんなの集計を読み込めなかった。この端末の評価だけ表示しているよ。";
+  else
+    status.textContent = rankVoters
+      ? rankVoters + "人が投票中。もう一度押すと取り消せるよ。"
+      : "まだ誰も投票していないよ。最初の1票をどうぞ。";
+  var rows = SKILLS.filter(function(skill){
+    if (skill.id === "tenhou") return false;
+    return rankScope === "all" || inStandardPool(skill);
+  }).map(function(skill, index){
+    var c = rankCounts(skill.id);
+    return {skill:skill, index:index, c:c, total:c.s + c.n + c.w, score:rankScore(c)};
+  });
+  rows.sort(function(a, b){
+    if (rankSort === "votes")
+      return (b.total - a.total) || (b.score - a.score) || (a.index - b.index);
+    if (!a.total !== !b.total) return a.total ? -1 : 1; // unrated skills go last
+    var d = rankSort === "weak" ? a.score - b.score : b.score - a.score;
+    return d || (b.total - a.total) || (a.index - b.index);
+  });
+  list.innerHTML = "";
+  rows.forEach(function(row, i){
+    var skill = row.skill, c = row.c, total = row.total;
+    var li = document.createElement("li");
+    li.className = "rankRow";
+    var no = document.createElement("span");
+    no.className = "rankNo";
+    no.textContent = total ? String(i + 1) : "－";
+    li.appendChild(no);
+    li.insertAdjacentHTML("beforeend", skillArt(skill.id));
+    var name = document.createElement("span");
+    name.className = "rankName";
+    name.textContent = skill.name;
+    var small = document.createElement("small");
+    small.textContent = total ? total + "票" : "まだ票なし";
+    name.appendChild(small);
+    li.appendChild(name);
+    var bar = document.createElement("span");
+    bar.className = "rankBar";
+    bar.setAttribute("aria-label", "強い" + c.s + "・普通" + c.n + "・弱い" + c.w);
+    if (total){
+      [["bS", c.s], ["bN", c.n], ["bW", c.w]].forEach(function(p){
+        if (!p[1]) return;
+        var seg = document.createElement("span");
+        seg.className = p[0];
+        seg.style.width = (p[1] / total * 100) + "%";
+        bar.appendChild(seg);
+      });
+    }
+    li.appendChild(bar);
+    var vote = document.createElement("div");
+    vote.className = "rankVote";
+    vote.setAttribute("role", "group");
+    vote.setAttribute("aria-label", skill.name + "の強さ");
+    ["s", "n", "w"].forEach(function(r){
+      var b = document.createElement("button");
+      b.type = "button";
+      var on = rankMine[skill.id] === r;
+      b.className = "v" + r.toUpperCase() + (on ? " on" : "");
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+      b.textContent = RANK_LABEL[r];
+      var cnt = document.createElement("span");
+      cnt.className = "cnt";
+      cnt.textContent = c[r] ? String(c[r]) : "";
+      b.appendChild(cnt);
+      b.addEventListener("click", function(){
+        audio(); tick(1, r === "s" ? 1400 : r === "n" ? 1100 : 820);
+        voteRanking(skill.id, r);
+      });
+      vote.appendChild(b);
+    });
+    li.appendChild(vote);
+    list.appendChild(li);
+  });
+}
+[["rankSortStrong", "sort", "strong"], ["rankSortWeak", "sort", "weak"],
+ ["rankSortVotes", "sort", "votes"], ["rankScopeStd", "scope", "std"],
+ ["rankScopeAll", "scope", "all"]].forEach(function(p){
+  $(p[0]).addEventListener("click", function(){
+    audio();
+    if (p[1] === "sort") rankSort = p[2]; else rankScope = p[2];
+    renderRanking();
+  });
+});
+$("btnRanking").addEventListener("click", function(){ fetchRanking(false); });
+renderRanking();
 $("btnTrialEnd").addEventListener("click", function(){
   audio();
   aiming = null;
