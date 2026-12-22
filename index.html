@@ -1105,6 +1105,10 @@
   .titleBand.tb-myth{color:#fff; border-color:#fff; text-shadow:0 1px 2px rgba(0,0,0,.6);
     background:linear-gradient(90deg,#ff5a5a,#ffb03a,#ffe14a,#4fd67a,#46b3ff,#8b6bff,#ff5ad0,#ff5a5a);
     background-size:200% 100%; box-shadow:0 0 10px rgba(255,190,80,.85);}
+  .titleBand.tb-creator{background:linear-gradient(135deg,#17171c,#2c2a33 55%,#17171c);
+    color:#f5cf5b; border-color:#d9a92b; letter-spacing:.04em;
+    box-shadow:0 0 0 1px #17171c, 0 0 8px rgba(245,207,91,.55);}
+  .titleBand.tb-creator .devMark{color:#ffe28a; margin-right:.3em;}
   .titleBand.tb-hidden{background:#d7dbe2; color:#6b7280; border-color:#9aa3b2; letter-spacing:.15em;}
   @media (prefers-reduced-motion:no-preference){
     .titleBand.tb-myth{animation:mythFlow 2.8s linear infinite, mythGlow 1.4s ease-in-out infinite alternate;}
@@ -2218,7 +2222,7 @@
         <!-- skill trial -->
         <div class="menuView" id="viewRanking" hidden>
           <div class="settingsHead">
-            <span class="settingsTitle">記録</span>
+            <span class="settingsTitle" id="recHeading">記録</span>
             <button class="ghost" data-goto="viewMain">← もどる</button>
           </div>
           <div class="seg modeSeg" role="group" aria-label="記録の切り替え">
@@ -2768,7 +2772,7 @@
 /* ================= constants ================= */
 /* バージョン表示（画面右下の隅）。更新のたびにここだけ上げる:
    ver.YYYY.MM.DD-その日の何回目か */
-var GAME_VERSION = "ver.2026.12.21-3";
+var GAME_VERSION = "ver.2026.12.22-1";
 document.getElementById("versionTag").textContent = GAME_VERSION;
 var BOARD_W = 1400, BOARD_H = 1400;  // square board, go-board proportions
 var EDGE = 40;             // playable edge (stone center beyond this falls)
@@ -3196,16 +3200,23 @@ var TITLES = [
   {id:"zengi", name:"全技制覇", rarity:"legend", cond:"スタンダードの18技それぞれを持った試合で1回ずつ勝つ", stat:"stdSkills", goal:18},
   {id:"tenhou", name:"天に選ばれし者", rarity:"myth", cond:"0.001%の「天鳳」を引き当てる", secret:true}
 ];
-var TITLE_MAP = {};
+/* 製作者専用: never listed, never earned in play. It is unlocked on
+   a device by the creator's passphrase; only its SHA-256 is here. */
+var DEV_TITLE = {id:"dev", name:"開発者【公式】", rarity:"creator",
+                 cond:"このゲームを作った人", hidden:true};
+var DEV_HASH = "526d332be6afc24a64d0838ef948c584367a1f6f0f91016ba269674ba2a5a544";
+var TITLE_MAP = {dev:DEV_TITLE};
 TITLES.forEach(function(t){ TITLE_MAP[t.id] = t; });
-var TITLE_RARITY_LABEL = {common:"コモン", rare:"レア", epic:"エピック", legend:"レジェンド", myth:"神話"};
+var TITLE_RARITY_LABEL = {common:"コモン", rare:"レア", epic:"エピック", legend:"レジェンド", myth:"神話", creator:"製作者"};
 function validTitle(id){
   return typeof id === "string" && TITLE_MAP.hasOwnProperty(id) ? id : "";
 }
 function titleBandHtml(id){
   var t = TITLE_MAP[validTitle(id)];
   if (!t) return "";
-  return '<span class="titleBand tb-' + t.rarity + '">〈' + esc(t.name) + "〉</span>";
+  return '<span class="titleBand tb-' + t.rarity + '">' +
+    (t.rarity === "creator" ? '<span class="devMark" aria-hidden="true">✦</span>' + esc(t.name)
+                            : "〈" + esc(t.name) + "〉") + "</span>";
 }
 var myProfile = {name:"", color:"#26262c", design:"none", shape:"circle", art:"", face:false};
 var rivalProfile = {name:"", color:"#f4efe2", design:"none", shape:"circle", art:"", face:false};
@@ -52514,7 +52525,7 @@ function renderTitles(){
   $("titleSummary").innerHTML = "集めた二つ名 <strong>" + got + " / " + TITLES.length +
     '</strong><span class="eqNow">装備中：' +
     (eq ? titleBandHtml(eq.id) : "なし") + "</span>";
-  TITLES.forEach(function(t){
+  (ach.unlocked.dev ? [DEV_TITLE] : []).concat(TITLES).forEach(function(t){
     var have = !!ach.unlocked[t.id];
     var hidden = t.secret && !have;
     var row = document.createElement(have ? "button" : "div");
@@ -52530,7 +52541,7 @@ function renderTitles(){
       (have && ach.equipped === t.id ? " equipped" : "");
     var band = hidden
       ? '<span class="titleBand tb-hidden">〈？？？〉</span>'
-      : '<span class="titleBand tb-' + t.rarity + '">〈' + esc(t.name) + "〉</span>";
+      : titleBandHtml(t.id);
     row.innerHTML = '<div class="titleTop">' + band +
       '<span class="titleTag rar">' + TITLE_RARITY_LABEL[t.rarity] + "</span>" +
       (have && ach.fresh.indexOf(t.id) >= 0 ? '<span class="titleTag new">NEW</span>' : "") +
@@ -52559,6 +52570,31 @@ function showRecTab(tab){
   });
   if (tab === "rank") fetchRanking(false);
 }
+var devTaps = 0, devTapTimer = 0;
+$("recHeading").addEventListener("click", function(){
+  devTaps++;
+  clearTimeout(devTapTimer);
+  devTapTimer = setTimeout(function(){ devTaps = 0; }, 1500);
+  if (devTaps < 5) return;
+  devTaps = 0;
+  var code = window.prompt("合言葉を入れてください");
+  if (!code) return;
+  code = code.replace(/\s+/g, "").toLowerCase();
+  if (!(window.crypto && crypto.subtle && window.TextEncoder)){
+    alert("このブラウザでは確かめられませんでした"); return;
+  }
+  crypto.subtle.digest("SHA-256", new TextEncoder().encode("ultimate-ohajiki-dev:" + code))
+    .then(function(buf){
+      var hex = Array.prototype.map.call(new Uint8Array(buf), function(b){
+        return ("0" + b.toString(16)).slice(-2);
+      }).join("");
+      if (hex !== DEV_HASH){ alert("合言葉がちがいます"); return; }
+      ach.unlocked.dev = ach.unlocked.dev || Date.now();
+      ach.equipped = "dev"; myProfile.title = "dev";
+      achSave(); saveSettings(); renderTitles();
+      alert("「開発者【公式】」を解除して装備しました");
+    }, function(){ alert("このブラウザでは確かめられませんでした"); });
+});
 $("recTabTitles").addEventListener("click", function(){ audio(); showRecTab("titles"); });
 $("recTabRank").addEventListener("click", function(){ audio(); showRecTab("rank"); });
 $("btnRanking").addEventListener("click", function(){
