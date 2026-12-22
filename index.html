@@ -252,7 +252,7 @@
   #btnTrialReset{border-color:rgba(255,226,170,.78);}
   /* 100均の紐: one short instruction while tying the rope before a round */
   #ropeHint{position:absolute; z-index:4; pointer-events:none;
-    left:50%; transform:translateX(-50%); max-width:94%;
+    left:50%; transform:translateX(-50%); width:max-content; max-width:94%;
     text-align:center; line-height:1.35;
     top:calc(10px + env(safe-area-inset-top,0px));
     padding:.5rem 1.05rem; border-radius:999px;
@@ -1629,6 +1629,7 @@
     background:#ffffff; color:var(--ink); border:3px solid var(--ink);
     box-shadow:0 4px 0 var(--ink);}
   #roomBadge[hidden]{display:none;}
+  body.roomBadgeOn #ropeHint{top:calc(10px + 2.4rem + 12px + env(safe-area-inset-top,0px));}
   .specDraftRows{display:flex; flex-direction:column; gap:9px; margin-top:6px;}
   .specDraftRow{display:flex; align-items:center; gap:9px; text-align:left;
     background:#ffffff; border:3px solid var(--ink); border-radius:12px;
@@ -2772,7 +2773,7 @@
 /* ================= constants ================= */
 /* バージョン表示（画面右下の隅）。更新のたびにここだけ上げる:
    ver.YYYY.MM.DD-その日の何回目か */
-var GAME_VERSION = "ver.2026.12.22-1";
+var GAME_VERSION = "ver.2026.12.22-2";
 document.getElementById("versionTag").textContent = GAME_VERSION;
 var BOARD_W = 1400, BOARD_H = 1400;  // square board, go-board proportions
 var EDGE = 40;             // playable edge (stone center beyond this falls)
@@ -50228,7 +50229,11 @@ function updateRoomBadge(){
   var inGame = room && setNo && setPlaying(setNo) &&
                (isOnline() || mode === "spectator");
   var specs = setNo ? roomSpecCount(setNo) : 0;
-  if (!inGame || (mode !== "spectator" && !specs)){
+  var show = !!inGame && (mode === "spectator" || !!specs);
+  /* the guide pill sits top-centre too: it steps down below the
+     badge while the badge is up, so the two never overlap */
+  document.body.classList.toggle("roomBadgeOn", show);
+  if (!show){
     badge.hidden = true;
     return;
   }
