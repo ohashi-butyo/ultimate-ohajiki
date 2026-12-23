@@ -1117,6 +1117,7 @@
   @keyframes mythGlow{from{box-shadow:0 0 5px rgba(255,210,90,.55);}
     to{box-shadow:0 0 16px rgba(255,110,220,.95), 0 0 4px rgba(255,255,255,.9);}}
   .vsSide .titleBand{font-size:min(.74rem, 2.55vw); padding:2px 6px; letter-spacing:-.02em;}
+  .cpuLevels button small{display:block; font-size:.76rem; font-weight:700; opacity:.8; margin-top:2px;}
   .seatTitle{margin:1px 0 2px; max-width:100%;}
   .seatTitle .titleBand{font-size:.68rem; padding:1px 8px;}
   .recDot{display:inline-block; width:9px; height:9px; border-radius:50%;
@@ -2138,10 +2139,23 @@
           <div class="col">
             <button class="primary" id="btnOnline">オンライン対戦</button>
             <button id="btnLocal">同じ端末で2人対戦</button>
-            <button id="btnCpu">CPUと対戦</button>
+            <button id="btnCpu" data-goto="viewCpu">CPUと対戦</button>
             <button data-goto="viewTrial">スキルのお試し</button>
           </div>
           <div class="err" id="menuErr" aria-live="polite" hidden></div>
+        </div>
+
+        <!-- CPU level -->
+        <div class="menuView" id="viewCpu" hidden>
+          <div class="settingsHead">
+            <span class="settingsTitle">CPUの強さ</span>
+            <button type="button" class="ghost" data-goto="viewBattle">← もどる</button>
+          </div>
+          <div class="col cpuLevels">
+            <button type="button" data-cpu-level="easy">よわい<small>はじめての人向け</small></button>
+            <button type="button" class="primary" data-cpu-level="normal">ふつう<small>少し先を読む。たまにミスする</small></button>
+            <button type="button" data-cpu-level="hard">つよい<small>先を読んで、ほとんど外さない</small></button>
+          </div>
         </div>
 
         <!-- settings -->
@@ -2773,7 +2787,7 @@
 /* ================= constants ================= */
 /* バージョン表示（画面右下の隅）。更新のたびにここだけ上げる:
    ver.YYYY.MM.DD-その日の何回目か */
-var GAME_VERSION = "ver.2026.12.22-2";
+var GAME_VERSION = "ver.2026.12.23-1";
 document.getElementById("versionTag").textContent = GAME_VERSION;
 var BOARD_W = 1400, BOARD_H = 1400;  // square board, go-board proportions
 var EDGE = 40;             // playable edge (stone center beyond this falls)
@@ -47754,6 +47768,307 @@ function cpuArmStack(avail, veilUp){
     }
   }
 }
+/* ================= CPU の先読み =================
+   Before a plain flick the CPU rolls a few hundred candidate shots
+   through a small copy of the board physics (friction, collisions,
+   the fall line, ropes, hearts, ATフィールド, the jet's exhaust) and
+   keeps the one whose outcome is best even when the aim is slightly
+   off. Situations the copy does not model fall back to the simple
+   aim in cpuShot. */
+/* よわい = the simple aim only; ふつう looks ahead but misjudges and
+   misses a little; つよい plays what it finds almost exactly.
+   err: aim error in radians either way, fog: how far off its
+   judgement of a shot can be (one stone = 1) */
+var CPU_LEVELS = {
+  easy:{search:false, err:0.03, fog:0, great:9},
+  normal:{search:true, err:0.034, fog:0.9, great:9},
+  hard:{search:true, err:0.011, fog:0, great:1.6}
+};
+var cpuLevel = "normal";    // picked on the CPU screen
+function cpuLv(){
+  if (trialSkill) return CPU_LEVELS.easy;       // trying a skill out: stay gentle
+  if (mode !== "cpu") return CPU_LEVELS.normal; // 魔虚羅 in other modes
+  return CPU_LEVELS[cpuLevel] || CPU_LEVELS.normal;
+}
+var CPU_THINK_MS = 130;     // hard cap on one search, phones included
+function cpuCanSearch(veilUp){
+  if (!cpuLv().search) return false;
+  if (simulMode || veilUp || windState || chipi || spear) return false;
+  if (grassBlocks.length || rifts.length || portalPairs.length) return false;
+  if (kageGroups.black || kageGroups.white) return false;
+  if (vacance.black || vacance.white) return false;
+  if (hungryHoles.black || hungryHoles.white) return false;
+  if (abekobeActive(cpuFoe()) || abekobeActive(cpuSide)) return false;
+  if (chubukuRuleAgainst(cpuSide)) return false;
+  if (hasSkill(cpuSide, "senpai") || hasSkill(cpuFoe(), "senpai")) return false;
+  if (armedIds(cpuSide).length || gungnirArmed) return false;
+  return !stones.some(function(s){
+    return s.alive && (chessActive(s) || s.isagi || s.mahoraga ||
+                       s.senpaiTemp || s.airT > 0);
+  });
+}
+function cpuSimBase(){
+  var list = [];
+  stones.forEach(function(s){
+    if (!s.alive) return;
+    list.push({id:s.id, src:s, foe:s.color !== cpuSide, color:s.color,
+      x:s.x, y:s.y, r:s.r || R, m:s.mass || 1, w:stoneWeight(s) || 1,
+      dec:FRICTION_DECEL * frictionMul(s.color, s),
+      hp:s.hp == null ? -1 : s.hp, kaki:!!s.kaki, wall:!!(s.atfield && !s.kaki),
+      push:busouFactor(s, other(s.color)),
+      sticky:!s.kaki && (hasSkill(s.color, "mashi") || !!s.promoted)});
+  });
+  var links = [];
+  ropes.forEach(function(rp){
+    if (rp.active) links.push({axis:rp.axisId, partner:rp.partnerId});
+  });
+  return {list:list, links:links,
+    hpMine:hasSkill(cpuSide, "hp"), hpFoe:hasSkill(cpuFoe(), "hp"),
+    jet:hasSkill(cpuSide, "jet"),
+    safe:bungeeActive(cpuSide), wall:hasSkill(cpuSide, "doton"),
+    kinMine:hasSkill(cpuSide, "kin"), kinFoe:hasSkill(cpuFoe(), "kin")};
+}
+function cpuSimRun(base, shooterId, ang, speed){
+  var S = base.list.map(function(o){
+    return {o:o, x:o.x, y:o.y, vx:0, vy:0, live:true, hp:o.hp, wall:o.wall};
+  });
+  var n = S.length, i, j, me = null, touched = {}, cracked = 0, selfCrack = 0;
+  for (i = 0; i < n; i++) if (S[i].o.id === shooterId) me = S[i];
+  me.vx = Math.cos(ang) * speed; me.vy = Math.sin(ang) * speed;
+  if (base.jet && !me.o.kaki){
+    var ux = Math.cos(ang), uy = Math.sin(ang);
+    var frac = Math.min(1, speed / (MAX_SPEED * powerMul(cpuSide, me.o.src)));
+    jetVictims(me.o.src, ux, uy).forEach(function(v){
+      var bl = jetBlastSpeed(me.o.src, v, frac);
+      S.forEach(function(q){
+        if (q.o.src === v){ q.vx -= ux * bl; q.vy -= uy * bl; }
+      });
+    });
+  }
+  function drop(q){
+    if (!q.live) return;
+    q.live = false; q.vx = q.vy = 0;
+    base.links.forEach(function(l){ // the axis takes its partner down
+      if (l.axis === q.o.id) S.forEach(function(p){
+        if (p.o.id === l.partner) drop(p);
+      });
+    });
+  }
+  function anchorOf(q){
+    for (var k = 0; k < base.links.length; k++)
+      if (base.links[k].partner === q.o.id)
+        for (var z = 0; z < n; z++)
+          if (S[z].o.id === base.links[k].axis && S[z].live) return S[z];
+    return null;
+  }
+  var dt = 1 / 120, square = fieldShape === "square" &&
+      !frontierGround.length;
+  for (var step = 0; step < 720; step++){
+    var moving = false;
+    for (i = 0; i < n; i++){
+      var a = S[i];
+      if (!a.live || (a.vx === 0 && a.vy === 0)) continue;
+      a.x += a.vx * dt; a.y += a.vy * dt;
+      var sp = Math.sqrt(a.vx * a.vx + a.vy * a.vy);
+      var ns = sp - (a.o.dec + DRAG * sp * sp) * dt;
+      if (ns < 6){ a.vx = a.vy = 0; }
+      else { a.vx *= ns / sp; a.vy *= ns / sp; moving = true; }
+      var out = square
+        ? (Math.abs(a.x - BOARD_W / 2) > 660 || Math.abs(a.y - BOARD_H / 2) > 660)
+        : (fieldOutside(a.x, a.y) && !groundAt(a.x, a.y, a.o.src));
+      if (out){
+        var anc = a.o.kaki ? null : anchorOf(a);
+        if (anc){
+          var rc = clampToField(a.x, a.y, 4);
+          a.x = rc.x; a.y = rc.y;
+          var rx = anc.x - a.x, ry = anc.y - a.y, rd = Math.hypot(rx, ry) || 1;
+          var haul = Math.max(400, Math.min(760, sp * 0.55 + 340));
+          a.vx = rx / rd * haul; a.vy = ry / rd * haul; moving = true;
+        } else if (a === me && (base.safe || base.wall) && !a.o.kaki){
+          var cc = clampToField(a.x, a.y, 4);
+          a.x = cc.x; a.y = cc.y; a.vx = a.vy = 0;
+        } else drop(a);
+      }
+    }
+    if (!moving) break;
+    for (i = 0; i < n; i++){
+      var p = S[i]; if (!p.live) continue;
+      for (j = i + 1; j < n; j++){
+        var q = S[j]; if (!q.live) continue;
+        if (p.vx === 0 && p.vy === 0 && q.vx === 0 && q.vy === 0) continue;
+        var dx = q.x - p.x, dy = q.y - p.y, min = p.o.r + q.o.r;
+        var d2 = dx * dx + dy * dy;
+        if (d2 >= min * min || d2 === 0){
+          if (p.o.color === q.o.color && (p.o.sticky || q.o.sticky)){
+            var rg = min * 2.1;
+            if (d2 > 0 && d2 < rg * rg){
+              var kk = (1 - Math.exp(-dt * (3.1 + 6.2 *
+                (1 - Math.sqrt(d2) / rg)))) * 0.5;
+              var ex = (q.vx - p.vx) * kk, ey = (q.vy - p.vy) * kk;
+              p.vx += ex; p.vy += ey; q.vx -= ex; q.vy -= ey;
+            }
+          }
+          continue;
+        }
+        var d = Math.sqrt(d2), nx = dx / d, ny = dy / d;
+        var enemy = p.o.color !== q.o.color;
+        var ip = enemy && p.wall ? 0 : 1 / p.o.m;
+        var iq = enemy && q.wall ? 0 : 1 / q.o.m;
+        var sum = ip + iq; if (sum === 0){ sum = 1; ip = iq = 0.5; }
+        var ov = min - d;
+        p.x -= nx * ov * ip / sum; p.y -= ny * ov * ip / sum;
+        q.x += nx * ov * iq / sum; q.y += ny * ov * iq / sum;
+        var vn = (q.vx - p.vx) * nx + (q.vy - p.vy) * ny;
+        if (vn >= 0) continue;
+        var pIn = p.vx * nx + p.vy * ny, qIn = -(q.vx * nx + q.vy * ny);
+        var imp = -(1 + REST) * vn / sum;
+        var tx = -ny, ty = nx;
+        var pox = p.vx, poy = p.vy, qox = q.vx, qoy = q.vy;
+        p.vx -= imp * ip * nx; p.vy -= imp * ip * ny;
+        q.vx += imp * iq * nx; q.vy += imp * iq * ny;
+        var jt = -((q.vx - p.vx) * tx + (q.vy - p.vy) * ty) / sum;
+        var mj = 0.22 * imp; jt = Math.max(-mj, Math.min(mj, jt));
+        p.vx -= jt * ip * tx; p.vy -= jt * ip * ty;
+        q.vx += jt * iq * tx; q.vy += jt * iq * ty;
+        if (enemy && p.o.push < 1){
+          p.vx = pox + (p.vx - pox) * p.o.push; p.vy = poy + (p.vy - poy) * p.o.push;
+        }
+        if (enemy && q.o.push < 1){
+          q.vx = qox + (q.vx - qox) * q.o.push; q.vy = qoy + (q.vy - qoy) * q.o.push;
+        }
+        var s1 = Math.hypot(p.vx, p.vy), s2 = Math.hypot(q.vx, q.vy);
+        if (s1 > 1350){ p.vx *= 1350 / s1; p.vy *= 1350 / s1; }
+        if (s2 > 1350){ q.vx *= 1350 / s2; q.vy *= 1350 / s2; }
+        if (enemy){
+          if (p.wall && qIn > 40) p.wall = false;
+          if (q.wall && pIn > 40) q.wall = false;
+          var key = p.o.id + "|" + q.o.id;
+          if (!touched[key]){ // hearts: the stone run into loses one
+            touched[key] = true;
+            var def = pIn >= qIn ? q : p, atk = def === q ? p : q;
+            if (!def.o.kaki && !atk.o.kaki){
+              if (def.hp < 0 && (atk.o.foe ? base.hpFoe : base.hpMine)) def.hp = 3;
+              if (def.hp > 0){
+                def.hp--;
+                if (def.o.foe) cracked++; else selfCrack++;
+                if (def.hp === 0) drop(def);
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+  if (base.safe && me.live){ me.x = me.o.x; me.y = me.o.y; } // the gum brings it home
+  return {S:S, cracked:cracked, selfCrack:selfCrack};
+}
+function cpuRisk(x, y){ // how easily the next hit drops a stone standing here
+  var e = Math.max(0, fieldEdgeDist(x, y));
+  return e >= 420 ? 0 : Math.pow(1 - e / 420, 1.6);
+}
+function cpuSimScore(base, res, turnsLeft){
+  var mine = 0, foes = 0, lost = 0, kills = 0, riskM = 0, riskF = 0,
+      cenM = 0, cenF = 0;
+  res.S.forEach(function(q){
+    var o = q.o;
+    if (!q.live){ if (o.foe) kills += o.w; else lost += o.w; return; }
+    var c = Math.hypot(q.x - BOARD_W / 2, q.y - BOARD_H / 2) * o.w;
+    if (o.foe){ foes += o.w; riskF += cpuRisk(q.x, q.y); cenF += c; }
+    else { mine += o.w; riskM += cpuRisk(q.x, q.y); cenM += c; }
+  });
+  var left = turnsLeft - 1; // turns still to come after this flick
+  var v = kills * (base.kinFoe ? 0.65 : 1) - lost * (base.kinMine ? 0.6 : 1.05);
+  if (!foes && !mine) v -= 1;
+  else if (!foes) v += 6;
+  else if (!mine) v -= 6;
+  else if (left <= 0){
+    var lead = mine !== foes ? (mine > foes ? 1 : -1)
+      : Math.abs(cenM - cenF) < 1 ? 0 : cenM < cenF ? 1 : -1;
+    if (hasSkill(cpuSide, "mashi")) lead = -1;
+    else if (hasSkill(cpuFoe(), "mashi")) lead = 1;
+    v += lead * 4;
+  } else {
+    /* the opponent answers next: its reach matters more than ours */
+    v += riskF * 0.2 - riskM * 0.3;
+    v += (cenF - cenM) / 1000 * (left <= 4 ? 0.3 : 0.06);
+  }
+  v += res.cracked * 0.16 - res.selfCrack * 0.16;
+  return {v:v, kills:kills, lost:lost, win:!foes && !!mine};
+}
+function cpuSearchPlan(shooters, foes){
+  if (!shooters.length || !foes.length) return null;
+  var t0 = performance.now(), base = cpuSimBase(), left = remainingTurns();
+  var ryu = hasSkill(cpuSide, "ryu"), cands = [], lv = cpuLv();
+  function add(m, ang, speed, f){
+    var cap = MAX_SPEED * powerMul(cpuSide, m) * (ryu && !m.kaki ? 1.3 : 1);
+    cands.push({m:m, f:f, ang:ang, speed:Math.max(150, Math.min(cap, speed)), cap:cap});
+  }
+  shooters.forEach(function(m){
+    foes.forEach(function(f){
+      var dx = f.x - m.x, dy = f.y - m.y, dist = Math.hypot(dx, dy) || 1;
+      var a0 = Math.atan2(dy, dx), min = (m.r || R) + (f.r || R);
+      var half = Math.asin(Math.min(0.95, min / Math.max(dist, min * 1.06)));
+      var dec = FRICTION_DECEL * frictionMul(cpuSide, m);
+      var reach = Math.sqrt(2 * dec * dist);
+      var cap = MAX_SPEED * powerMul(cpuSide, m) * (ryu && !m.kaki ? 1.3 : 1);
+      [0, -0.28, 0.28, -0.56, 0.56, -0.8, 0.8].forEach(function(k){
+        [1, 0.8, 0.62, 0.45].forEach(function(p){
+          if (cap * p > reach * 1.02) add(m, a0 + half * k, cap * p, f);
+        });
+      });
+    });
+    /* tidy-up rolls: pull an exposed stone back toward the middle */
+    var cx = BOARD_W / 2 - m.x, cy = BOARD_H / 2 - m.y, cd = Math.hypot(cx, cy);
+    if (cd > 120) [1, 0.7].forEach(function(k){
+      add(m, Math.atan2(cy, cx),
+        Math.sqrt(2 * FRICTION_DECEL * frictionMul(cpuSide, m) * cd * k), null);
+    });
+  });
+  /* if the clock runs out the search has still sampled every stone */
+  for (var i = cands.length - 1; i > 0; i--){
+    var j = Math.floor(Math.random() * (i + 1)), tmp = cands[i];
+    cands[i] = cands[j]; cands[j] = tmp;
+  }
+  function judge(c, ang, speed){
+    return cpuSimScore(base, cpuSimRun(base, c.m.id, ang, speed), left);
+  }
+  var done = [];
+  for (i = 0; i < cands.length; i++){
+    if (performance.now() - t0 > CPU_THINK_MS * 0.6) break;
+    cands[i].v = judge(cands[i], cands[i].ang, cands[i].speed).v +
+      (Math.random() - 0.5) * 2 * lv.fog;
+    done.push(cands[i]);
+  }
+  if (!done.length) return null;
+  done.sort(function(a, b){ return b.v - a.v; });
+  /* second look: nudge the favourites, then replay each with a
+     wandering aim so a shot that only works when perfect loses */
+  var top = done.slice(0, 7), pool = top.slice();
+  top.slice(0, 4).forEach(function(c){
+    [[-0.02, 1], [0.02, 1], [0, 0.93], [0, 1.07]].forEach(function(n){
+      pool.push({m:c.m, f:c.f, cap:c.cap, ang:c.ang + n[0],
+                 speed:Math.max(150, Math.min(c.cap, c.speed * n[1]))});
+    });
+  });
+  if (lv.fog) pool = top.slice(0, 2); // no careful second look
+  var best = null;
+  for (i = 0; i < pool.length; i++){
+    if (best && performance.now() - t0 > CPU_THINK_MS) break;
+    var c = pool[i], v = 0, kills = 0, wins = 0, N = 7;
+    var drunk = c.m.kaki ? 0 : suikenMaxDevDeg(cpuSide, left) * Math.PI / 180;
+    for (var z = 0; z < N; z++){
+      var u = (z / (N - 1) - 0.5) * 2; // even spread, -1 … 1
+      var dev = u * lv.err + (drunk ? u * Math.abs(u) * drunk : 0);
+      var r = judge(c, c.ang + dev, c.speed * (1 + ((z * 3) % N / (N - 1) - 0.5) * 0.04));
+      v += r.v; kills += r.kills; if (r.win) wins++;
+    }
+    v /= N;
+    if (!best || v > best.v)
+      best = {m:c.m, f:c.f, ang:c.ang, speed:c.speed, v:v,
+              kills:kills / N, wins:wins / N};
+  }
+  return best;
+}
 function cpuShot(){
   if (phase !== "aim") return;
   if (simulMode && simul && simul.cpuCapture)
@@ -47872,7 +48187,12 @@ function cpuShot(){
     }
   }
   /* active skills, when the situation calls for them */
-  if (!renseiState){
+  var searchPlan = null;
+  if (cpuCanSearch(veilUp)) searchPlan = cpuSearchPlan(mine, foes);
+  var flickIsGreat = !!searchPlan &&
+    cpuLv().great < 9 &&
+    (searchPlan.wins >= 0.7 || searchPlan.kills >= cpuLv().great);
+  if (!renseiState && !flickIsGreat){
     var avail = availableActiveSkills(cpuSide);
     var cpuSentence = chubukuRuleAgainst(cpuSide);
     if (cpuSentence && chubukuHasRule(cpuSentence, "noskill"))
@@ -48439,6 +48759,19 @@ function cpuShot(){
   }
   var ang = Math.atan2(best.dy, best.dx) +
     (Math.random() - 0.5) * (cpuComboTrade && !best.m.kaki ? 0.03 : 0.06);
+  /* 先読み: if nothing above changed the board, the searched shot
+     replaces the simple aim */
+  var planned = !!searchPlan && !cpuComboTrade && searchPlan.m.alive &&
+    cpuCanSearch(veilUp);
+  if (planned){
+    best.m = searchPlan.m;
+    if (searchPlan.f){
+      best.f = searchPlan.f;
+      best.edgeDist = Math.max(0, fieldEdgeDist(best.f.x, best.f.y));
+    }
+    ang = searchPlan.ang + (Math.random() - 0.5) * 2 * cpuLv().err;
+    speed = searchPlan.speed * (0.98 + Math.random() * 0.04);
+  }
   /* グングニル予告: declaring spends this whole turn (no flick),
      but the skewered foe is now carried to the edge and dropped
      however weak the charge, and the carrier stops at the fall
@@ -48450,7 +48783,7 @@ function cpuShot(){
      next turn. Decided before any other skill is granted, so
      nothing stacks for free. */
   if (!renseiState && !veilUp && canDeclareGungnirNotice(cpuSide) &&
-      Math.random() < 0.8){
+      !(planned && searchPlan.kills >= 0.85) && Math.random() < 0.8){
     var chargeBest = null;
     mine.forEach(function(m){
       if (m.kaki) return;
@@ -48487,6 +48820,7 @@ function cpuShot(){
      (above all 100禁の術), not on a shot that would drop the
      target anyway, since a freshly fried stone cannot fall */
   if (!renseiState && !cpuComboTrade && !best.m.kaki &&
+      !(planned && (searchPlan.kills >= 0.4 || !searchPlan.f)) &&
       availableActiveSkills(cpuSide).indexOf("kaki") >= 0 &&
       skills[cpuFoe()].length &&
       (hasSkill(cpuFoe(), "kin") ? Math.random() < 0.9
@@ -48591,11 +48925,11 @@ function cpuShot(){
   }
   /* 土遁・土流壁: the CPU's shot stone cannot fall on the first
      crossing, so it throws a little harder than the metered speed */
-  if (hasSkill(cpuSide, "doton") && !best.m.kaki)
+  if (!planned && hasSkill(cpuSide, "doton") && !best.m.kaki)
     speed = Math.min(MAX_SPEED * powerMul(cpuSide, best.m), speed * 1.09);
   /* 伸縮自在の愛 ON: the attacker cannot fall and ends back
      home, so throw harder than the metered speed */
-  if (bungeeActive(cpuSide) && !best.m.kaki)
+  if (!planned && bungeeActive(cpuSide) && !best.m.kaki)
     speed = Math.min(MAX_SPEED * powerMul(cpuSide, best.m), speed * 1.13);
   /* 龍の舞 is always on for the CPU too: the flick launches
      faster than flicked, so meter the flick down to land the
@@ -51825,8 +52159,11 @@ $("btnOnline").addEventListener("click", function(){
   audio(); enterOnline();
 });
 $("btnLocal").addEventListener("click", function(){ audio(); startGame("local", null, "black", {highRarity:menuHighRarity, doubleSkill:menuDoubleSkill, standard:menuStandard}); });
-$("btnCpu").addEventListener("click", function(){
-  audio(); startGame("cpu", "black", "black", {simul:menuSimul, highRarity:menuHighRarity, doubleSkill:menuDoubleSkill, standard:menuStandard});
+Array.prototype.forEach.call(document.querySelectorAll("[data-cpu-level]"), function(b){
+  b.addEventListener("click", function(){
+    audio(); cpuLevel = b.getAttribute("data-cpu-level");
+    startGame("cpu", "black", "black", {simul:menuSimul, highRarity:menuHighRarity, doubleSkill:menuDoubleSkill, standard:menuStandard});
+  });
 });
 /* 同時発射モード selection: CPU and online only — the same-device
    2P button greys out while it is chosen */
