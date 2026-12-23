@@ -2800,7 +2800,7 @@
 /* ================= constants ================= */
 /* バージョン表示（画面右下の隅）。更新のたびにここだけ上げる:
    ver.YYYY.MM.DD-その日の何回目か */
-var GAME_VERSION = "ver.2026.12.24-1";
+var GAME_VERSION = "ver.2026.12.24-2";
 document.getElementById("versionTag").textContent = GAME_VERSION;
 var BOARD_W = 1400, BOARD_H = 1400;  // square board, go-board proportions
 var EDGE = 40;             // playable edge (stone center beyond this falls)
@@ -12762,16 +12762,17 @@ var bossMode = false, bossTurns = 0, bossFx = null;
    it holds, the boss is twice as heavy. Breaking it, or landing a big
    skill, makes the boss flinch and lose its next move. */
 var BOSS_ROUNDS = 3, BOSS_LIVES = 2, BOSS_TURN_LIMIT = 24, NORMAL_TURN_LIMIT = TURN_LIMIT;
+var BOSS_RAGE_ARMOR = 0.5, BOSS_RAGE_POWER = 1.05;
 var bossKind = "giant", bossStage = 1, bossStunned = false, bossThrowId = null;
 var BOSS_STAGES = {
   giant:[
-    {name:"巨大おはじき", color:"#8f2433", hp:12, armor:0, r:86, mass:8, power:0.62, every:3, reach:350},
-    {name:"鋼鉄おはじき", color:"#5f7186", hp:14, armor:5, r:90, mass:9, power:0.74, every:3, reach:380},
-    {name:"魔王おはじき", color:"#3a1750", hp:20, armor:8, r:96, mass:10, power:0.80, every:2, reach:400}],
+    {name:"巨大おはじき", color:"#8f2433", hp:16, armor:0, r:86, mass:8, power:0.62, every:3, reach:350},
+    {name:"鋼鉄おはじき", color:"#5f7186", hp:16, armor:6, r:90, mass:9, power:0.74, every:3, reach:380},
+    {name:"魔王おはじき", color:"#3a1750", hp:22, armor:9, r:96, mass:10, power:0.80, every:2, reach:400}],
   trio:[
     {name:"三人衆", color:"#d63a3a", hp:4, armor:0, r:48, mass:1.9, power:0.8},
-    {name:"超オハジロイド", color:"#6a4bc4", hp:14, armor:5, r:92, mass:6.5, power:0.72, fan:3, bombs:3},
-    {name:"真オハジロイド", color:"#c9302c", hp:20, armor:8, r:96, mass:7, power:0.80, fan:5, bombs:5}]
+    {name:"超オハジロイド", color:"#6a4bc4", hp:16, armor:6, r:92, mass:6.5, power:0.72, fan:3, bombs:3},
+    {name:"真オハジロイド", color:"#c9302c", hp:22, armor:9, r:96, mass:9, power:0.80, fan:5, bombs:5}]
 };
 /* what each skill is worth against a boss: bonus on every hit, or the
    damage of the big one-off moves */
@@ -12829,8 +12830,62 @@ function bossDamage(bs, dmg, big){
     }
   } else bs.boss.hp = Math.max(0, bs.boss.hp - dmg);
   if (bs.boss.hp === 0) hpVanish(bs);
-  else if (big) bossStun(bs);
+  else {
+    if (big) bossStun(bs);
+    if (bossStage > 1 && !bs.boss.rage && bs.boss.hp <= bs.boss.max / 2) bossRage(bs);
+  }
   updateStatus();
+}
+/* half its health gone, rounds 2 and 3: it gets serious once. Half the
+   armour grows back and it charges a little harder */
+function bossRage(bs){
+  bs.boss.rage = true;
+  bs.boss.armor = Math.ceil(bs.boss.amax * BOSS_RAGE_ARMOR);
+  bs.boss.power *= BOSS_RAGE_POWER;
+  refreshStoneBody(bs);
+  trioPlan = null; // it picks a fresh target
+  bossFx = {kind:"hit", x:bs.x, y:bs.y, text:"本気モード！", big:true,
+            stun:bossFx && bossFx.stun, t0:performance.now()};
+  boom();
+  if (!reducedMotion)
+    shakeFx = {t0:performance.now(), mag:1.3, seed:Math.random() * 6.283};
+}
+/* over the edge is a heavy blow, not the end: the big ones climb back
+   while they have health left. The three small robots stay down. */
+var BOSS_FALL_DMG = 8;
+function bossClimbBack(){
+  var bs = null;
+  stones.forEach(function(o){
+    if (o.boss && !o.alive && o.boss.hp > 0 && !(o.boss.unit < 3)) bs = o;
+  });
+  if (!bs) return;
+  bs.boss.hp = Math.max(0, bs.boss.hp - BOSS_FALL_DMG);
+  if (!bs.boss.hp) return; // that finished it
+  var spot = bossOpenSpot();
+  bs.x = spot[0]; bs.y = spot[1]; bs.vx = 0; bs.vy = 0; bs.airT = 0;
+  bs.alive = true; bs.falling = false; bs.fallT = 0; bs.chainDrag = null;
+  stones.forEach(function(o){ // nobody is left standing inside it
+    if (!o.alive || o === bs) return;
+    var dx = o.x - bs.x, dy = o.y - bs.y, d = Math.hypot(dx, dy) || 1, need = bs.r + o.r + 6;
+    if (d < need){ o.x = bs.x + dx / d * need; o.y = bs.y + dy / d * need; }
+  });
+  trioPlan = null;
+  bossFx = {kind:"hit", x:bs.x, y:bs.y, text:"-" + BOSS_FALL_DMG, sub:"はい上がってきた！",
+            big:true, t0:performance.now()};
+  if (bossStage > 1 && !bs.boss.rage && bs.boss.hp <= bs.boss.max / 2) bossRage(bs);
+  boom();
+}
+/* the spot in the upper half furthest from the player's stones */
+function bossOpenSpot(){
+  var best = null, bestD = -1;
+  [[700, 380], [430, 380], [970, 380], [700, 620], [430, 620], [970, 620]].forEach(function(p){
+    var d = 420;
+    stones.forEach(function(o){
+      if (o.alive) d = Math.min(d, Math.hypot(o.x - p[0], o.y - p[1]));
+    });
+    if (d > bestD){ bestD = d; best = p; }
+  });
+  return best;
 }
 /* a stone runs into the boss on the player's turn */
 function bossHit(a, b, power){
@@ -12988,15 +13043,7 @@ function trioAct(){
 var trioCharger = null;
 function trioStartMerge(){
   trioPlan = null; trioFx = null;
-  /* the open spot furthest from the player's stones, in the upper half */
-  var best = null, bestD = -1;
-  [[700, 380], [430, 380], [970, 380], [700, 620], [430, 620], [970, 620]].forEach(function(p){
-    var d = 420;
-    stones.forEach(function(o){
-      if (o.alive) d = Math.min(d, Math.hypot(o.x - p[0], o.y - p[1]));
-    });
-    if (d > bestD){ bestD = d; best = p; }
-  });
+  var best = bossOpenSpot();
   trioMerge = {t:-1, x:best[0], y:best[1], clank:0, pressed:false}; // t < 0: the button
   phase = "fuse"; updateStatus();
 }
@@ -13281,6 +13328,13 @@ function drawTrioMerge(t){
   ctx.restore();
 }
 function drawBossUnder(t){
+  trioLiving().forEach(function(b){
+    if (!b.boss.rage) return;
+    var pr = b.r + 34 + (reducedMotion ? 0 : Math.sin(t / 130) * 9);
+    var g = ctx.createRadialGradient(b.x, b.y, b.r * 0.8, b.x, b.y, pr + 14);
+    g.addColorStop(0, "rgba(255,60,30,.85)"); g.addColorStop(1, "rgba(255,60,30,0)");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(b.x, b.y, pr + 14, 0, 6.29); ctx.fill();
+  });
   if (bossKind === "trio"){ drawTrioUnder(t); return; }
   var bs = bossStone();
   if (bs && bossStompNext() && phase !== "over"){
@@ -13318,7 +13372,8 @@ function drawBossOver(t){
       ctx.fillStyle = col; ctx.fillText(txt, fx, y);
     }
     word(bossFx.text, bossFx.big ? 120 : 84, fy, bossFx.big ? "#ff8a3d" : "#ffd23f");
-    if (bossFx.stun) word("ひるんだ！", 76, fy + 96, "#ffffff");
+    if (bossFx.stun || bossFx.sub)
+      word(bossFx.sub || "ひるんだ！", bossFx.sub ? 62 : 76, fy + 96, "#ffffff");
     ctx.restore();
   }
 }
@@ -22666,6 +22721,7 @@ function finishTurn(){
     s.kakiPower = false; // カキフライ: a miss spends it with the turn
     s.comboDoomed = false; // a stone the rope or the fry saved is safe again
   });
+  if (bossMode) bossClimbBack();
   var b = aliveCount("black"), w = aliveCount("white");
   if ((b === 0 || w === 0) && anzaiCheckRevives()){
     b = aliveCount("black"); w = aliveCount("white");
@@ -25472,7 +25528,7 @@ function availableActiveSkills(color){
 function guidanceText(){
   var base = guidanceTextInner();
   if (bossStompNext() && phase === "aim" && turn === "black" && !skillSelect)
-    return "ドスンが来る！赤い円から逃げるか、ボスを押し出そう";
+    return "ドスンが来る！赤い円から逃げよう";
   if (bossGuide()) return bossGuide();
   if (swapActive && phase === "aim")
     base = base ? base + "｜反転中：相手のコマとスキルを操作中"
@@ -48459,6 +48515,7 @@ var CPU_LEVELS = {
 };
 var cpuLevel = "normal";    // picked on the CPU screen
 function cpuLv(){
+  if (bossMode) return bossStage > 1 ? CPU_LEVELS.hard : CPU_LEVELS.normal;
   if (trialSkill) return CPU_LEVELS.easy;       // trying a skill out: stay gentle
   if (mode !== "cpu") return CPU_LEVELS.normal; // 魔虚羅 in other modes
   return CPU_LEVELS[cpuLevel] || CPU_LEVELS.normal;
