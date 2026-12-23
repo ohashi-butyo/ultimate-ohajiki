@@ -2799,7 +2799,7 @@
 /* ================= constants ================= */
 /* バージョン表示（画面右下の隅）。更新のたびにここだけ上げる:
    ver.YYYY.MM.DD-その日の何回目か */
-var GAME_VERSION = "ver.2026.12.23-4";
+var GAME_VERSION = "ver.2026.12.23-5";
 document.getElementById("versionTag").textContent = GAME_VERSION;
 var BOARD_W = 1400, BOARD_H = 1400;  // square board, go-board proportions
 var EDGE = 40;             // playable edge (stone center beyond this falls)
@@ -12793,7 +12793,7 @@ var bossKind = "giant", trioStage = 1, trioPlan = null, trioFx = null, trioMerge
 var TRIO_HP = 3, TRIO_R = 48, TRIO_MASS = 1.9, TRIO_POWER = 0.8, TRIO_TURN_LIMIT = 24,
     MECHA_HP = 9, MECHA_R = 94, MECHA_MASS = 6.5, MECHA_POWER = 0.72, MECHA_TURNS = 24,
     TRIO_BEAM_W = 58, TRIO_BEAM_PUSH = 560, TRIO_BOMB_R = 135, TRIO_BOMB_PUSH = 470,
-    TRIO_MERGE_T = 4.6;
+    TRIO_MERGE_T = 5.4;
 var TRIO_COLORS = ["#d63a3a", "#2f6fd6", "#e8b21a"];
 function trioSetup(){
   trioStage = 1; trioPlan = null; trioFx = null; trioMerge = null;
@@ -12897,13 +12897,14 @@ function trioStartMerge(){
     });
     if (d > bestD){ bestD = d; best = p; }
   });
-  trioMerge = {t:0, x:best[0], y:best[1], clank:0};
+  trioMerge = {t:-1, x:best[0], y:best[1], clank:0, pressed:false}; // t < 0: the button
   phase = "fuse"; updateStatus();
 }
 function updateTrioMerge(dt){
   if (!trioMerge) return;
   if (!$("pauseOverlay").hidden) return;
   var m = trioMerge; m.t += dt;
+  if (m.t >= -0.45 && !m.pressed){ m.pressed = true; tick(3, 880); thock(); }
   [1.25, 1.85, 2.45].forEach(function(at, i){
     if (m.t >= at && m.clank === i){ m.clank++; thock(); }
   });
@@ -13019,16 +13020,63 @@ function drawTrioOver(t){
     });
   }
 }
+/* the whole robot for the finishing pose: one limb per teammate, and
+   an ohajiki on a pole for a weapon */
+function drawMechaBody(c, x, y, k){
+  c.save(); c.translate(x, y); c.scale(k, k);
+  c.lineJoin = "round"; c.strokeStyle = "#1b2236"; c.lineWidth = 7;
+  function poly(pts, fill){
+    c.beginPath();
+    pts.forEach(function(p, i){ if (i) c.lineTo(p[0], p[1]); else c.moveTo(p[0], p[1]); });
+    c.closePath(); c.fillStyle = fill; c.fill(); c.stroke();
+  }
+  function disc(px, py, pr, fill){
+    c.beginPath(); c.arc(px, py, pr, 0, 6.29); c.fillStyle = fill; c.fill(); c.stroke();
+  }
+  poly([[-232, 250], [-218, 256], [252, -262], [238, -272]], "#c9d0e0");          // pole
+  disc(262, -290, 74, "#26262c"); disc(262, -290, 44, "#ffd23f");
+  poly([[-86, 130], [-14, 130], [-24, 300], [-120, 300]], TRIO_COLORS[1]);         // legs
+  poly([[86, 130], [14, 130], [24, 300], [120, 300]], TRIO_COLORS[2]);
+  poly([[-132, 290], [-14, 290], [-14, 336], [-152, 336]], "#e9edf5");
+  poly([[132, 290], [14, 290], [14, 336], [152, 336]], "#e9edf5");
+  poly([[-120, -60], [-196, 40], [-164, 176], [-112, 160], [-124, 50], [-78, 10]], TRIO_COLORS[1]);
+  poly([[120, -60], [204, -110], [196, -196], [146, -186], [148, -136], [78, -90]], TRIO_COLORS[2]);
+  poly([[-118, -80], [118, -80], [84, 70], [62, 146], [-62, 146], [-84, 70]], "#6a4bc4");
+  poly([[-74, -56], [74, -56], [0, 66]], TRIO_COLORS[0]);
+  disc(0, -18, 24, "#ffd23f");
+  disc(-134, -78, 52, "#e9edf5"); disc(134, -78, 52, "#e9edf5");
+  disc(-140, 184, 30, "#e9edf5"); disc(172, -206, 30, "#e9edf5");
+  drawBossMecha(c, 0, -142, 92, 3);
+  c.restore();
+}
 function drawTrioMerge(t){
   var m = trioMerge; if (!m) return;
   var T = m.t, i;
   /* staged big in the middle; the finished robot then drops to its spot */
-  var land = Math.max(0, Math.min(1, (T - 4.0) / 0.5)); land = land * land * (3 - 2 * land);
+  var land = Math.max(0, Math.min(1, (T - 4.8) / 0.5)); land = land * land * (3 - 2 * land);
   var cx = BOARD_W / 2 + (m.x - BOARD_W / 2) * land, cy = 560 + (m.y - 560) * land;
   ctx.save();
-  ctx.fillStyle = "rgba(14,18,38," + Math.min(.82, T * 1.6) * (1 - land) + ")";
+  ctx.fillStyle = "rgba(14,18,38," + Math.min(.82, (T + 1) * 2.4) * (1 - land) + ")";
   ctx.fillRect(-2000, -2000, BOARD_W + 4000, BOARD_H + 4000);
-  if (!reducedMotion){ // speed lines closing in on the docking point
+  if (T < 0){ // the button that starts it all
+    var down = T >= -0.45, bx = BOARD_W / 2, by = 600, dy = down ? 26 : 0;
+    ctx.fillStyle = "#c9d0e0"; ctx.strokeStyle = "#1b2236"; ctx.lineWidth = 14;
+    ctx.fillRect(bx - 330, by - 250, 660, 560); ctx.strokeRect(bx - 330, by - 250, 660, 560);
+    ctx.beginPath(); ctx.ellipse(bx, by + 60, 235, 190, 0, 0, 6.29);
+    ctx.fillStyle = "#7d1b1b"; ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(bx, by + dy, 235, 190, 0, 0, 6.29);
+    ctx.fillStyle = down ? "#ff6a5a" : "#d63a3a"; ctx.fill(); ctx.stroke();
+    ctx.font = "900 130px 'M PLUS Rounded 1c',sans-serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillStyle = "#fffdf5"; ctx.fillText("合体", bx, by + dy);
+    if (down){
+      var pq = (T + 0.45) / 0.45;
+      ctx.globalAlpha = 1 - pq; ctx.strokeStyle = "#ffd23f"; ctx.lineWidth = 22;
+      ctx.beginPath(); ctx.arc(bx, by, 260 + pq * 420, 0, 6.29); ctx.stroke();
+    }
+    ctx.restore(); return;
+  }
+  if (!reducedMotion && T < 3.05){ // speed lines closing in on the docking point
     ctx.strokeStyle = "rgba(255,255,255,.28)"; ctx.lineWidth = 6;
     for (i = 0; i < 26; i++){
       var a = i * 2.399, d = 1250 - ((T * 900 + i * 173) % 1050);
@@ -13052,17 +13100,34 @@ function drawTrioMerge(t){
       drawBossMecha(ctx, x, y, rr, u);
     });
   } else {
-    var g = Math.min(1, (T - 3.05) / 0.45), R2 = 330 - 40 * g + (MECHA_R - 290) * land;
+    var g = Math.min(1, (T - 3.05) / 0.45); g = 1 - Math.pow(1 - g, 3);
+    /* the pose: open sky behind it, then it shrinks down onto the board */
+    ctx.globalAlpha = 1 - land;
+    var sky = ctx.createLinearGradient(0, -500, 0, BOARD_H + 400);
+    sky.addColorStop(0, "#2f8be0"); sky.addColorStop(1, "#c9efff");
+    ctx.fillStyle = sky; ctx.fillRect(-2000, -2000, BOARD_W + 4000, BOARD_H + 4000);
     for (i = 0; i < 14; i++){
-      var ra = i * 6.2832 / 14 + (reducedMotion ? 0 : T * 0.5);
+      var ra = i * 6.2832 / 14 + (reducedMotion ? 0 : T * 0.25);
       ctx.beginPath(); ctx.moveTo(cx, cy);
-      ctx.lineTo(cx + Math.cos(ra - .09) * 900, cy + Math.sin(ra - .09) * 900);
-      ctx.lineTo(cx + Math.cos(ra + .09) * 900, cy + Math.sin(ra + .09) * 900);
-      ctx.fillStyle = "rgba(255,210,63," + .3 * (1 - land) + ")"; ctx.fill();
+      ctx.lineTo(cx + Math.cos(ra - .09) * 2200, cy + Math.sin(ra - .09) * 2200);
+      ctx.lineTo(cx + Math.cos(ra + .09) * 2200, cy + Math.sin(ra + .09) * 2200);
+      ctx.fillStyle = "rgba(255,255,255,.26)"; ctx.fill();
     }
-    ctx.beginPath(); ctx.arc(cx, cy, R2, 0, 6.29);
-    ctx.fillStyle = "#6a4bc4"; ctx.fill(); ctx.lineWidth = 9; ctx.strokeStyle = "#1b2236"; ctx.stroke();
-    drawBossMecha(ctx, cx, cy, R2, 3);
+    ctx.fillStyle = "rgba(255,255,255,.9)";
+    [[180, 180, 1], [1230, 60, .8], [60, 900, 1.2], [1330, 860, 1]].forEach(function(p){
+      var px = p[0] + (reducedMotion ? 0 : (T - 3) * 26);
+      [[0, 0, 70], [80, 18, 56], [-78, 20, 52], [20, -34, 54]].forEach(function(b){
+        ctx.beginPath(); ctx.arc(px + b[0] * p[2], p[1] + b[1] * p[2], b[2] * p[2], 0, 6.29); ctx.fill();
+      });
+    });
+    drawMechaBody(ctx, cx, cy - 20, (1.75 - 0.3 * g) * (1 - land * 0.75));
+    if (land > 0){
+      ctx.globalAlpha = land;
+      ctx.beginPath(); ctx.arc(cx, cy, MECHA_R, 0, 6.29);
+      ctx.fillStyle = "#6a4bc4"; ctx.fill(); ctx.lineWidth = 5; ctx.strokeStyle = "#1b2236"; ctx.stroke();
+      drawBossMecha(ctx, cx, cy, MECHA_R, 3);
+    }
+    ctx.globalAlpha = 1 - land;
     if (!reducedMotion && T < 3.4){
       ctx.fillStyle = "rgba(255,255,255," + (1 - (T - 3.05) / 0.35) + ")";
       ctx.fillRect(-2000, -2000, BOARD_W + 4000, BOARD_H + 4000);
@@ -13072,7 +13137,7 @@ function drawTrioMerge(t){
   if (word){
     ctx.font = "900 " + (T < 3.05 ? 150 : 140) + "px 'M PLUS Rounded 1c',sans-serif";
     ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
-    var ty = 1130;
+    var ty = 1180;
     ctx.lineWidth = 26; ctx.strokeStyle = "#1b2236"; ctx.strokeText(word, BOARD_W / 2, ty);
     ctx.fillStyle = "#ffd23f"; ctx.fillText(word, BOARD_W / 2, ty);
   }
