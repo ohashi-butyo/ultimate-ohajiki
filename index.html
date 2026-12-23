@@ -2800,7 +2800,7 @@
 /* ================= constants ================= */
 /* バージョン表示（画面右下の隅）。更新のたびにここだけ上げる:
    ver.YYYY.MM.DD-その日の何回目か */
-var GAME_VERSION = "ver.2026.12.24-5";
+var GAME_VERSION = "ver.2026.12.24-6";
 document.getElementById("versionTag").textContent = GAME_VERSION;
 var BOARD_W = 1400, BOARD_H = 1400;  // square board, go-board proportions
 var EDGE = 40;             // playable edge (stone center beyond this falls)
@@ -3338,7 +3338,7 @@ var SKILLS = [
    desc:"小さいコマが1個増えて、6個で戦える。隠していました。すいません。"},
   {id:"hammer", name:"ハンマー投げ", rarity:"rare", weight:6,
    tag:"自分の番に発動｜1ラウンド1回",
-   desc:"軸と回すコマを選び、8回転までにタップで離すと飛んでいく。回すほど強く、3回転で最大。近くの相手に少し吸いつく。これで君も金メダルだ。"},
+   desc:"軸と回すコマを選び、16回転までにタップで離すと飛んでいく。回すほど強く、5回転で最大。近くの相手に少し吸いつく。これで君も金メダルだ。"},
   {id:"rensei", name:"人体錬成", rarity:"epic", weight:3.5,
    tag:"自分の番に発動｜1ラウンド1回",
    desc:"味方1個がその番に2回弾ける（2回目はターン数に数えない）。残りの味方1個が生贄になって消える。勘のいいガキは嫌いだよ。"},
@@ -16293,21 +16293,43 @@ function drawHammerUnder(t){
   if (!hammer) return;
   var axis = stoneById(hammer.axisId), spinner = stoneById(hammer.spinnerId);
   if (!axis || !spinner) return;
-  var n = Math.min(5, hammer.total / (Math.PI * 2));
+  var p = Math.min(1, hammer.total / (Math.PI * 2 * HAMMER_FULL));
   // orbit
   ctx.beginPath(); ctx.arc(hammer.cx, hammer.cy, hammer.radius, 0, 6.29);
   ctx.strokeStyle = "rgba(42,157,143,.4)"; ctx.lineWidth = 3;
   ctx.setLineDash([9, 10]);
   ctx.lineDashOffset = reducedMotion ? 0 : -t / 34;
   ctx.stroke(); ctx.setLineDash([]);
-  // trail behind the spinner, longer and warmer as it speeds up
-  if (!reducedMotion){
-    var trail = 0.55 + n * 0.34;
+  // the green stretches: let go there and it strikes an enemy
+  if (!hammer.zones){
+    hammer.zones = [];
+    for (var z = 0; z < 90; z++)
+      if (hammerGood(z * Math.PI / 45)) hammer.zones.push(hammer.angle + z * Math.PI / 45);
+  }
+  ctx.lineCap = "butt"; ctx.strokeStyle = "rgba(46,190,100,.9)"; ctx.lineWidth = 13;
+  hammer.zones.forEach(function(a){
     ctx.beginPath();
-    ctx.arc(hammer.cx, hammer.cy, hammer.radius,
-            hammer.angle - trail, hammer.angle);
-    ctx.strokeStyle = n > 3.4 ? "rgba(217,83,44,.55)" : "rgba(232,132,60,.45)";
-    ctx.lineWidth = 15 + n * 4; ctx.lineCap = "round"; ctx.stroke();
+    ctx.arc(hammer.cx, hammer.cy, hammer.radius, a - 0.037, a + 0.037); ctx.stroke();
+  });
+  // the whirl: a tail that grows to most of a lap, and after-images
+  if (!reducedMotion){
+    var tail = 0.7 + p * 3.2, hot = p >= 1;
+    for (var k = 0; k < 16; k++){
+      ctx.beginPath();
+      ctx.arc(hammer.cx, hammer.cy, hammer.radius,
+              hammer.angle - tail * (k + 1) / 16, hammer.angle - tail * k / 16 + 0.01);
+      ctx.strokeStyle = (hot ? "rgba(230,60,40," : "rgba(240,140,50,") +
+                        (0.6 * (1 - k / 16)).toFixed(2) + ")";
+      ctx.lineWidth = (26 + 34 * p) * (1 - k / 18); ctx.stroke();
+    }
+    ctx.fillStyle = hot ? "rgba(255,210,90,.4)" : "rgba(60,45,30,.22)";
+    for (k = 1; k <= 3; k++){
+      var ga = hammer.angle - k * (0.1 + 0.12 * p);
+      ctx.beginPath();
+      ctx.arc(hammer.cx + Math.cos(ga) * hammer.radius, hammer.cy + Math.sin(ga) * hammer.radius,
+              (spinner.r || R) * (1 - k * 0.12), 0, 6.29);
+      ctx.fill();
+    }
   }
   // chain
   ctx.beginPath(); ctx.moveTo(axis.x, axis.y); ctx.lineTo(spinner.x, spinner.y);
@@ -27096,11 +27118,61 @@ function handleSkillTap(p){
    exactly where that tangent leads. */
 /* full power after HAMMER_FULL turns, thrown by itself after
    HAMMER_TURNS: plenty of laps left to pick the moment */
-var HAMMER_FULL = 3, HAMMER_TURNS = 8, HAMMER_ASSIST = 0.2;
+var HAMMER_FULL = 5, HAMMER_TURNS = 16, HAMMER_ASSIST = 0.2;
 function hammerSpeed(n, radius){
   var p = Math.max(0, Math.min(1, n / HAMMER_FULL));
   return Math.min(1650, (850 + 650 * p) * (0.85 + radius / 900)) *
          slowMul(hammer && stoneById(hammer.spinnerId));
+}
+/* radians a second: it winds up to a real whirl by full power */
+function hammerOmega(n){ return 4.5 + 5 * Math.min(1, n / HAMMER_FULL); }
+function hammerTurnTo(total){
+  var sp = stoneById(hammer.spinnerId);
+  hammer.angle += total - hammer.total; hammer.total = total;
+  sp.x = hammer.cx + Math.cos(hammer.angle) * hammer.radius;
+  sp.y = hammer.cy + Math.sin(hammer.angle) * hammer.radius;
+}
+/* would letting go `off` radians from here strike an enemy first? */
+function hammerGood(off){
+  var sp = stoneById(hammer.spinnerId);
+  var a0 = hammer.angle, t0 = hammer.total, x0 = sp.x, y0 = sp.y;
+  hammerTurnTo(t0 + off);
+  var ok = false;
+  if (fieldContains(sp.x, sp.y, 0)){
+    var w = hammerAim(sp), h = predictHit(sp, w.x, w.y, 1700);
+    ok = !!h && h.stone.color !== sp.color;
+  }
+  hammer.angle = a0; hammer.total = t0; sp.x = x0; sp.y = y0;
+  return ok;
+}
+/* the tap. It whirls too fast to ask for the exact frame, so a tap a
+   little early holds on until the next green, one just late steps back */
+function hammerTap(){
+  if (!hammer || hammer.release) return;
+  var w = hammerOmega(hammer.total / (Math.PI * 2)), k;
+  hammer.release = hammer.total;
+  if (hammerGood(0)) return;
+  for (k = 1; k <= 4; k++) if (hammerGood(-w * k * 0.015)){
+    hammer.release = hammer.total - w * k * 0.015; return;
+  }
+  for (k = 1; k <= 8; k++) if (hammerGood(w * k * 0.015)){
+    hammer.release = hammer.total + w * k * 0.015; return;
+  }
+}
+/* ブンッ: a gust of noise, higher and louder as it speeds up */
+function hammerSwoosh(p){
+  if (!soundOn) return;
+  var ac = audio(); if (!ac) return;
+  var t = ac.currentTime, dur = 0.26 - 0.1 * p, len = Math.floor(ac.sampleRate * dur);
+  var buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
+  for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * i / len);
+  var src = ac.createBufferSource(); src.buffer = buf;
+  var f = ac.createBiquadFilter(); f.type = "bandpass"; f.Q.value = 1.6;
+  f.frequency.setValueAtTime(220 + 260 * p, t);
+  f.frequency.linearRampToValueAtTime(520 + 900 * p, t + dur * 0.5);
+  f.frequency.linearRampToValueAtTime(200 + 200 * p, t + dur);
+  var g = ac.createGain(); g.gain.value = 0.35 + 0.45 * p;
+  src.connect(f); f.connect(g); g.connect(masterGain); src.start(t);
 }
 /* the way it flies if released now: the tangent (clockwise), pulled
    onto an enemy that is nearly in line and first in the way */
@@ -27131,7 +27203,7 @@ function updateHammerMeter(){
   $("hmLeft").textContent = "勝手に飛ぶまで";
   $("hmRight").textContent = left <= 0.05 ? "勝手に飛ぶ！"
     : "あと" + left.toFixed(1) + "回転で勝手に飛ぶ";
-  meter.classList.toggle("danger", left <= 1);
+  meter.classList.toggle("danger", left <= 2);
 }
 function startHammer(color, axis, spinner, controller, opts){
   opts = opts || {};
@@ -27195,9 +27267,7 @@ function updateHammer(dt){
     return;
   }
   var n = hammer.total / (Math.PI * 2);
-  /* deliberately unhurried, and it never gets faster than about
-     half a turn a second: the moment has to be hittable by hand */
-  var omega = 2.7 + 0.7 * Math.min(1, n / HAMMER_FULL);
+  var omega = hammerOmega(n);
   hammer.total += omega * dt;
   updateHammerMeter();
   hammer.angle += omega * dt; // clockwise
@@ -27207,16 +27277,22 @@ function updateHammer(dt){
   spinner.angle = (spinner.angle || 0) + omega * dt * 0.8;
   checkPromotion(spinner); // swung into the zone: it flips mid-spin
   var rot = Math.floor(hammer.total / (Math.PI * 2));
+  if (Math.floor(hammer.total / Math.PI) !== Math.floor((hammer.total - omega * dt) / Math.PI))
+    hammerSwoosh(Math.min(1, n / HAMMER_FULL)); // twice a lap
   if (rot !== hammer.lastRot && rot <= HAMMER_TURNS){
     hammer.lastRot = rot;
-    tick(1.1, 820 + Math.min(rot, HAMMER_FULL) * 320); // pitch climbs with the power
+    if (rot <= HAMMER_FULL) tick(1.1, 820 + rot * 190); // pitch climbs with the power
+    if (rot >= HAMMER_FULL && !reducedMotion)
+      shakeFx = {t0:performance.now(), mag:rot === HAMMER_FULL ? 0.6 : 0.22, seed:Math.random() * 6.283};
     if (hammer.controller === "me"){
       try{ if (navigator.vibrate) navigator.vibrate(8); }catch(e){}
     }
     updateStatus();
   }
-  if (hammer.controller === "cpu" && hammer.cpuTargetTotal &&
-      hammer.total >= hammer.cpuTargetTotal){
+  if (hammer.controller === "cpu" && hammer.cpuTargetTotal)
+    hammer.release = hammer.cpuTargetTotal;
+  if (hammer.release && hammer.total >= hammer.release){
+    hammerTurnTo(hammer.release); // the exact spot, not the next frame's
     releaseHammer(null);
   } else if (hammer.total >= Math.PI * 2 * HAMMER_TURNS && hammer.controller !== "remote"){
     releaseHammer(null); // out of turns: it flies off by itself
@@ -47078,7 +47154,7 @@ function cpuHammer(){
   if (delta < 0) delta += Math.PI * 2;
   /* power arrives early now: two or three rotations is plenty,
      and the timing error is a couple of degrees, not a suicide */
-  var rotations = 3; // full power
+  var rotations = HAMMER_FULL;
   var targetTotal = delta + rotations * Math.PI * 2 +
                     (Math.random() - 0.5) * 0.055;
   return startHammer(cpuSide, best.axis, best.spinner, "cpu",
@@ -49915,7 +49991,7 @@ canvas.addEventListener("pointerdown", function(e){
     return;
   }
   if (phase === "hammer"){
-    if (hammer && hammer.controller === "me") releaseHammer(null);
+    if (hammer && hammer.controller === "me") hammerTap();
     e.preventDefault();
     return;
   }
