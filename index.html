@@ -993,6 +993,7 @@
   .sTag{font-size:.68rem; font-weight:900; letter-spacing:.06em; color:var(--sub);
     background:var(--panel2); border:1px solid var(--line); border-radius:999px;
     padding:.14rem .6rem; line-height:1.35; white-space:nowrap;}
+  .sTag.bossChip{color:#fff; background:#d63a3a; border-color:#25304a; font-size:.78rem;}
   .sDesc,.sRisk{align-self:stretch; text-align:left; font-size:.83rem; font-weight:500;
     line-height:1.58; overflow-wrap:anywhere;}
   .sDesc b,.sRisk b{font-weight:900; margin-right:.35em;}
@@ -2799,7 +2800,7 @@
 /* ================= constants ================= */
 /* バージョン表示（画面右下の隅）。更新のたびにここだけ上げる:
    ver.YYYY.MM.DD-その日の何回目か */
-var GAME_VERSION = "ver.2026.12.23-5";
+var GAME_VERSION = "ver.2026.12.24-1";
 document.getElementById("versionTag").textContent = GAME_VERSION;
 var BOARD_W = 1400, BOARD_H = 1400;  // square board, go-board proportions
 var EDGE = 40;             // playable edge (stone center beyond this falls)
@@ -5053,7 +5054,7 @@ var newlyPicked = {black:[], white:[]}; // this round's draft picks, by slot
    Picks are stored by slot (0 = first, 1 = second) so a resent
    or reordered online pick lands in its own slot and never
    duplicates or overwrites the other. */
-function draftPickTarget(){ return doubleSkillMode ? 2 : 1; }
+function draftPickTarget(){ return doubleSkillMode || (bossMode && roundNum === 1) ? 2 : 1; }
 function picksCount(color){
   return newlyPicked[color].filter(function(id){ return !!id; }).length;
 }
@@ -6358,7 +6359,7 @@ function powerMul(color, stone){
     /* 魔虚羅 hits far harder than an ordinary stone */
     if (stone && stone.mahoraga) m *= 1.5;
     /* 巨大おはじき: slow, but six stones heavy */
-    if (stone && stone.boss) m *= stone.boss.power || BOSS_POWER;
+    if (stone && stone.boss) m *= stone.boss.power;
     /* クイーン hits harder still than an ordinary fusion */
     if (stone && stone.chess === "queen" && !kakiSealed[color])
       m *= QUEEN_POWER_MUL;
@@ -6815,6 +6816,17 @@ function skewerStone(o){
   var carrier = spearStone();
   if (!carrier || !o || (!o.alive && !o.onVacation) || isSpearMember(o)) return false;
   if (spear.victims.length >= 1) return false; // one skewer only: the rest get wind
+  if (o.boss){
+    /* too big for the shaft: the spear drives in, then springs back */
+    var sux = spear.ux, suy = spear.uy;
+    endSpear();
+    carrier.vx = -sux * 260; carrier.vy = -suy * 260;
+    o.vx += sux * 420; o.vy += suy * 420;
+    spearPierceSound();
+    bossSkillHit(carrier, o, 6, true);
+    updateStatus();
+    return true;
+  }
   /* added mass bleeds speed, like a perfectly inelastic hit, so
      each extra victim shortens the carry */
   var totalMass = carrier.mass || 1;
@@ -6931,6 +6943,7 @@ function hpDamage(s){
    later hits crack one each */
 function hpHit(src, dst){
   if (!dst || !dst.alive || dst.kaki) return;
+  if (dst.boss){ bossSkillHit(src, dst, 2); return; }
   if (dst.hp == null){ hpImpose(src, dst); return; }
   hpDamage(dst);
 }
@@ -6980,7 +6993,7 @@ function hpExplode(src){
   if (!reducedMotion)
     shakeFx = {t0:performance.now(), mag:0.85,
                seed:Math.random() * 6.283};
-  if (src.boss && src.boss.unit != null) return; // a robot breaks without a shove
+  if (src.boss) return; // a boss breaks without a shove
   stones.forEach(function(s){
     if (!s.alive || s === src || s.kaki || s.driving) return;
     if (isLoveReturning(s) || isRyuOrbiting(s)) return;
@@ -7019,6 +7032,8 @@ function hpExplode(src){
    home. */
 function hpContact(a, b, aApproach, bApproach, aWall, bWall){
   if (a.color === b.color || aWall || bWall) return;
+  if (a.boss){ if (bApproach <= 0.5 && aApproach > 0.5) hpHit(a, b); return; }
+  if (b.boss){ if (aApproach <= 0.5 && bApproach > 0.5) hpHit(b, a); return; } // bossHit counts the rest
   if (aApproach > 0.5 && !isLoveReturning(b)) hpHit(a, b);
   if (b.alive && bApproach > 0.5 && !isLoveReturning(a)) hpHit(b, a);
 }
@@ -8621,6 +8636,11 @@ var CHAIN_REFLECT_REST = 0.96; // speed kept through each ricochet
 function fryStone(src, dst, keepPower){
   if (!src || !dst || !src.kakiPower || !dst.alive || dst.kaki ||
       dst.color === src.color) return false;
+  if (dst.boss){ // too big to fry through: it only loses its next move
+    src.kakiPower = false;
+    bossSkillHit(src, dst, 2, true);
+    return false;
+  }
   if (dst.mahoraga && mahoragaSeen(dst.color, "kaki") >= 1){
     /* adapted to the fry: the second one does not take */
     if (!keepPower) src.kakiPower = false;
@@ -12679,7 +12699,7 @@ function refreshStoneBody(s){
     s.r = Math.max(s.r, R * 1.9);
     s.mass = Math.max(s.mass, 3.4);
   }
-  if (s.boss){ s.r = s.boss.r || BOSS_R; s.mass = s.boss.mass || BOSS_MASS; }
+  if (s.boss){ s.r = s.boss.r; s.mass = s.boss.mass * (s.boss.armor > 0 ? 2 : 1); }
 }
 function stoneById(id){
   for (var i = 0; i < stones.length; i++)
@@ -12736,37 +12756,113 @@ function checkPromotion(s){
    ring that shows where the stomp lands is up for the whole player
    turn before it, so there is always one move to answer with. */
 var bossMode = false, bossTurns = 0, bossFx = null;
-var BOSS_HP = 10, BOSS_POWER = 0.72, BOSS_R = 88, BOSS_MASS = 6, BOSS_TURN_LIMIT = 20,
-    BOSS_STOMP_R = 350, NORMAL_TURN_LIMIT = TURN_LIMIT;
-/* skills that would settle the fight on their own, or do nothing in it */
-var BOSS_BANNED = ["gungnir", "kin", "hp", "kaki", "burst", "danshari", "mashi"];
+/* three rounds, each against a tougher form. The player starts with two
+   skills, adds one before every later round, and may lose once.
+   Armour: a plain flick barely scratches it, skills bite through; while
+   it holds, the boss is twice as heavy. Breaking it, or landing a big
+   skill, makes the boss flinch and lose its next move. */
+var BOSS_ROUNDS = 3, BOSS_LIVES = 2, BOSS_TURN_LIMIT = 24, NORMAL_TURN_LIMIT = TURN_LIMIT;
+var bossKind = "giant", bossStage = 1, bossStunned = false, bossThrowId = null;
+var BOSS_STAGES = {
+  giant:[
+    {name:"巨大おはじき", color:"#8f2433", hp:12, armor:0, r:86, mass:8, power:0.62, every:3, reach:350},
+    {name:"鋼鉄おはじき", color:"#5f7186", hp:14, armor:5, r:90, mass:9, power:0.74, every:3, reach:380},
+    {name:"魔王おはじき", color:"#3a1750", hp:20, armor:8, r:96, mass:10, power:0.80, every:2, reach:400}],
+  trio:[
+    {name:"三人衆", color:"#d63a3a", hp:4, armor:0, r:48, mass:1.9, power:0.8},
+    {name:"超オハジロイド", color:"#6a4bc4", hp:14, armor:5, r:92, mass:6.5, power:0.72, fan:3, bombs:3},
+    {name:"真オハジロイド", color:"#c9302c", hp:20, armor:8, r:96, mass:7, power:0.80, fan:5, bombs:5}]
+};
+/* what each skill is worth against a boss: bonus on every hit, or the
+   damage of the big one-off moves */
+var BOSS_BONUS = {jet:1, suiken:1, ryu:1, mashi:1, danshari:1, hp:1};
+var BOSS_CHIP = {jet:"攻撃+1", suiken:"攻撃+1", ryu:"攻撃+1", mashi:"攻撃+1",
+  danshari:"攻撃+1", hp:"攻撃+1", naru:"成ると攻撃+2", bat:"追撃 2", hammer:"大技 +3",
+  wild:"大技 5", burst:"大技 5", gungnir:"大技 6", kaki:"ボスの技を封じる",
+  rensei:"2回攻撃", atfield:"守り", lifeline:"守り", brake:"すべって届く"};
+/* swaps the whole boss off the board in one roll: not in this mode */
+var BOSS_BANNED = ["kin"];
+function bossSpec(){ return BOSS_STAGES[bossKind][bossStage - 1]; }
+function bossSetForm(st, spec, extra){
+  st.boss = {hp:spec.hp, max:spec.hp, armor:spec.armor, amax:spec.armor,
+             r:spec.r, mass:spec.mass, power:spec.power};
+  Object.keys(extra || {}).forEach(function(k){ st.boss[k] = extra[k]; });
+  refreshStoneBody(st);
+}
 function bossStone(){
   if (!bossMode) return null;
   for (var i = 0; i < stones.length; i++)
     if (stones[i].boss && stones[i].alive) return stones[i];
   return null;
 }
-function bossStompNext(){ return bossMode && bossKind === "giant" && bossTurns % 3 === 2; }
+function bossStompNext(){ return bossMode && bossKind === "giant" && !bossStunned &&
+  bossTurns % bossSpec().every === bossSpec().every - 1; }
 function startBoss(kind){
   startGame("cpu", "black", "black", {boss:kind || "giant", standard:true, simul:false,
                                       highRarity:false, doubleSkill:false});
 }
+/* the next round of the same fight: skills, score and lives carry on */
+function bossNext(){
+  startGame("cpu", "black", "black", {boss:bossKind, keepScore:true, standard:true,
+                                      simul:false, highRarity:false, doubleSkill:false});
+}
+function bossStun(bs){
+  if (bossStunned || !bs.alive) return;
+  bossStunned = true; trioPlan = null;
+  bossFx.stun = true;
+}
+function bossDamage(bs, dmg, big){
+  if (!bs.alive || phase === "over") return;
+  bs.hpHurtT = performance.now();
+  bossFx = {kind:"hit", x:bs.x, y:bs.y, text:dmg ? "-" + dmg : "カキン！", big:big || dmg > 3,
+            t0:performance.now()};
+  if (!dmg){ clack(0.9); return; }
+  if (bs.boss.armor > 0){
+    bs.boss.armor = Math.max(0, bs.boss.armor - dmg);
+    clack(1);
+    if (!bs.boss.armor){
+      refreshStoneBody(bs); boom();
+      if (!reducedMotion)
+        shakeFx = {t0:performance.now(), mag:1.1, seed:Math.random() * 6.283};
+      bossFx.text = "装甲破壊！"; bossFx.big = true;
+      bossStun(bs);
+    }
+  } else bs.boss.hp = Math.max(0, bs.boss.hp - dmg);
+  if (bs.boss.hp === 0) hpVanish(bs);
+  else if (big) bossStun(bs);
+  updateStatus();
+}
+/* a stone runs into the boss on the player's turn */
 function bossHit(a, b, power){
   var bs = a.boss ? a : b.boss ? b : null;
   if (!bs || !bs.alive || turn !== "black" || power < 90) return;
   var by = bs === a ? b : a;
   if (by.color === bs.color) return;
-  var dmg = power > 760 ? 2 : 1;
-  bs.boss.hp = Math.max(0, bs.boss.hp - dmg);
-  bs.hpHurtT = performance.now();
-  bossFx = {kind:"hit", x:bs.x, y:bs.y, text:"-" + dmg, t0:performance.now()};
-  if (bs.boss.hp === 0) hpVanish(bs);
+  var bonus = by.promoted ? 2 : 0, thrown = by.id === bossThrowId;
+  Object.keys(BOSS_BONUS).forEach(function(id){ if (hasSkill("black", id)) bonus += BOSS_BONUS[id]; });
+  if (thrown){ bonus += 3; bossThrowId = null; }
+  var dmg = (power > 760 ? 2 : 1) + bonus;
+  if (bs.boss.armor > 0 && !bonus) dmg--; // no skill behind it: it glances off
+  bossDamage(bs, dmg, thrown);
+}
+/* beams, blasts, the bat: hits that need no contact */
+function bossSkillHit(src, bs, dmg, big){
+  if (!bossMode || !bs.boss || !src || src.color === bs.color || turn !== "black") return;
+  bossDamage(bs, dmg, big);
+}
+/* a flinching boss spends its turn standing still */
+function bossPass(){
+  bossStunned = false; bossTurns++; trioPlan = null;
+  shotsTaken.white++; lastShooter = "white";
+  phase = "moving"; movingT = 0;
+  updateStatus();
 }
 function bossStomp(){
   var bs = bossStone(); if (!bs) return false;
+  var reach = bossSpec().reach;
   bossTurns++;
   shotsTaken.white++; lastShooter = "white";
-  bossFx = {kind:"stomp", x:bs.x, y:bs.y, t0:performance.now()};
+  bossFx = {kind:"stomp", x:bs.x, y:bs.y, r:bs.r, reach:reach, t0:performance.now()};
   phase = "moving"; movingT = 0; hpPairs = {};
   boom();
   if (!reducedMotion)
@@ -12774,9 +12870,9 @@ function bossStomp(){
   stones.forEach(function(o){
     if (!o.alive || o === bs) return;
     var dx = o.x - bs.x, dy = o.y - bs.y, d = Math.hypot(dx, dy) || 1;
-    if (d > BOSS_STOMP_R) return;
+    if (d > reach) return;
     if (o.atfield){ o.atfield = false; return; } // the barrier takes it once
-    var push = 320 + 380 * (1 - d / BOSS_STOMP_R);
+    var push = 320 + 380 * (1 - d / reach);
     o.vx += dx / d * push; o.vy += dy / d * push;
   });
   updateStatus();
@@ -12789,19 +12885,20 @@ function bossStomp(){
    player turn before it, aimed at a fixed line or spot, so it can be
    dodged; breaking the robot that was going to act cancels its move.
    When the third one falls they combine, and the real fight begins. */
-var bossKind = "giant", trioStage = 1, trioPlan = null, trioFx = null, trioMerge = null;
-var TRIO_HP = 3, TRIO_R = 48, TRIO_MASS = 1.9, TRIO_POWER = 0.8, TRIO_TURN_LIMIT = 24,
-    MECHA_HP = 9, MECHA_R = 94, MECHA_MASS = 6.5, MECHA_POWER = 0.72, MECHA_TURNS = 24,
-    TRIO_BEAM_W = 58, TRIO_BEAM_PUSH = 560, TRIO_BOMB_R = 135, TRIO_BOMB_PUSH = 470,
-    TRIO_MERGE_T = 5.4;
+var trioPlan = null, trioFx = null, trioMerge = null;
+var TRIO_BEAM_W = 58, TRIO_BEAM_PUSH = 560, TRIO_BOMB_R = 135, TRIO_BOMB_PUSH = 470,
+    TRIO_MERGE_T = 4.9;
 var TRIO_COLORS = ["#d63a3a", "#2f6fd6", "#e8b21a"];
 function trioSetup(){
-  trioStage = 1; trioPlan = null; trioFx = null; trioMerge = null;
+  trioPlan = null; trioFx = null; trioMerge = null;
+  if (bossStage > 1){
+    var m = makeStone("w0", "white", 700, 360);
+    bossSetForm(m, bossSpec(), {unit:3});
+    stones.push(m); return;
+  }
   [[700, 420], [380, 300], [1020, 300]].forEach(function(p, i){
     var st = makeStone("w" + i, "white", p[0], p[1]);
-    st.boss = {hp:TRIO_HP, max:TRIO_HP, unit:i, r:TRIO_R, mass:TRIO_MASS, power:TRIO_POWER,
-               prof:cleanProfile({color:TRIO_COLORS[i]})};
-    st.r = TRIO_R; st.mass = TRIO_MASS;
+    bossSetForm(st, bossSpec(), {unit:i, prof:cleanProfile({color:TRIO_COLORS[i]})});
     stones.push(st);
   });
 }
@@ -12824,11 +12921,14 @@ function trioMakePlan(){
     var cx = BOARD_W / 2 - target.x, cy = BOARD_H / 2 - target.y, d = Math.hypot(cx, cy) || 1;
     bombs.push({x:target.x + cx / d * 38, y:target.y + cy / d * 38});
   }
-  if (trioStage === 2){
+  if (bossStage > 1){
     who = bots[0]; var foes = trioTargets(who); if (!foes.length) return null;
     act = ["beam", "charge", "bomb"][bossTurns % 3];
-    if (act === "beam") [-0.34, 0, 0.34].forEach(function(a){ beam(who, foes[0], a); });
-    if (act === "bomb") foes.slice(0, 3).forEach(bomb);
+    if (act === "beam") {
+      for (var f = 0; f < bossSpec().fan; f++)
+        beam(who, foes[0], (f - (bossSpec().fan - 1) / 2) * 0.34);
+    }
+    if (act === "bomb") foes.slice(0, bossSpec().bombs).forEach(bomb);
   } else {
     var step = bossTurns % (bots.length === 3 ? 4 : bots.length);
     if (step === 3){
@@ -12887,7 +12987,7 @@ function trioAct(){
 }
 var trioCharger = null;
 function trioStartMerge(){
-  trioStage = 1.5; trioPlan = null; trioFx = null;
+  trioPlan = null; trioFx = null;
   /* the open spot furthest from the player's stones, in the upper half */
   var best = null, bestD = -1;
   [[700, 380], [430, 380], [970, 380], [700, 620], [430, 620], [970, 620]].forEach(function(p){
@@ -12914,28 +13014,21 @@ function updateTrioMerge(dt){
       shakeFx = {t0:performance.now(), mag:1.5, seed:Math.random() * 6.283};
   }
   if (m.t < TRIO_MERGE_T) return;
-  trioMerge = null; trioStage = 2; bossTurns = 0; trioPlan = null;
-  profiles.white = cleanProfile({name:"超オハジロイド", color:"#6a4bc4"});
-  var st = makeStone("w9", "white", m.x, m.y);
-  st.boss = {hp:MECHA_HP, max:MECHA_HP, unit:3, r:MECHA_R, mass:MECHA_MASS, power:MECHA_POWER};
-  st.r = MECHA_R; st.mass = MECHA_MASS;
-  /* nobody stands inside the robot as it lands */
-  stones.forEach(function(o){
-    if (!o.alive) return;
-    var dx = o.x - m.x, dy = o.y - m.y, d = Math.hypot(dx, dy) || 1, need = MECHA_R + o.r + 6;
-    if (d < need){ o.x = m.x + dx / d * need; o.y = m.y + dy / d * need; }
-  });
-  stones.push(st);
-  TURN_LIMIT = totalShots() + MECHA_TURNS; // the second fight has its own clock
-  turn = "black"; phase = "aim";
-  updateStatus();
-  if (cpuTurnHere()) cpuTimer = setTimeout(cpuShot, 800);
+  /* combined: that was round 1. Pick a skill, then face it */
+  trioMerge = null;
+  winner = "black"; judgeReason = null; phase = "over";
+  countWin(); bossNext();
 }
 function trioTick(dt){
   if (phase === "fuse") updateTrioMerge(dt);
-  else if (phase === "aim" && turn === "black" && !trioPlan && trioStage !== 1.5){
+  else if (phase === "aim" && turn === "black" && !trioPlan && !bossStunned){
     trioPlan = trioMakePlan(); updateStatus();
   }
+}
+function bossGuide(){
+  if (!bossMode || phase !== "aim" || turn !== "black" || skillSelect) return "";
+  if (bossStunned) return "ひるんでいる！今のうちに攻めよう";
+  return bossKind === "trio" ? trioGuide() : "";
 }
 function trioGuide(){
   if (!trioPlan || phase !== "aim" || turn !== "black" || skillSelect) return "";
@@ -12995,17 +13088,61 @@ function drawTrioUnder(t){
     ctx.restore();
   }
 }
-function drawTrioOver(t){
+function drawBossBars(){
   trioLiving().forEach(function(b){
-    var w = b.boss.unit === 3 ? 230 : 120, h = 22, n = b.boss.max;
+    var small = b.boss.unit != null && b.boss.unit < 3, w = small ? 120 : 260, h = 22;
     var x = Math.max(24, Math.min(BOARD_W - w - 24, b.x - w / 2));
-    var y = Math.max(14, b.y - b.r * 1.15 - 42);
-    ctx.fillStyle = "#25304a"; ctx.fillRect(x - 5, y - 5, w + 10, h + 10);
-    ctx.fillStyle = "#fffdf5"; ctx.fillRect(x, y, w, h);
-    ctx.fillStyle = "#e5484d"; ctx.fillRect(x, y, w * b.boss.hp / n, h);
-    ctx.fillStyle = "rgba(37,48,74,.55)";
-    for (var i = 1; i < n; i++) ctx.fillRect(x + w * i / n - 1, y, 2, h);
+    var y = Math.max(b.boss.amax ? 46 : 14, b.y - b.r * 1.15 - 42);
+    function bar(yy, v, n, col){
+      ctx.fillStyle = "#25304a"; ctx.fillRect(x - 5, yy - 5, w + 10, h + 10);
+      ctx.fillStyle = "#fffdf5"; ctx.fillRect(x, yy, w, h);
+      ctx.fillStyle = col; ctx.fillRect(x, yy, w * v / n, h);
+      ctx.fillStyle = "rgba(37,48,74,.55)";
+      for (var i = 1; i < n; i++) ctx.fillRect(x + w * i / n - 1, yy, 2, h);
+    }
+    bar(y, b.boss.hp, b.boss.max, "#e5484d");
+    if (b.boss.armor > 0){
+      bar(y - 32, b.boss.armor, b.boss.amax, "#6f8fb5");
+      ctx.beginPath(); ctx.arc(b.x, b.y, b.r + 9, 0, 6.29);
+      ctx.strokeStyle = "#25304a"; ctx.lineWidth = 15; ctx.stroke();
+      ctx.strokeStyle = "#a9c1dd"; ctx.lineWidth = 9; ctx.setLineDash([46, 9]); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    if (bossStunned){ // stars circling a flinching boss
+      ctx.font = "900 52px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillStyle = "#ffd23f"; ctx.strokeStyle = "#25304a"; ctx.lineWidth = 9; ctx.lineJoin = "round";
+      for (var k = 0; k < 3; k++){
+        var a = k * 2.094 + (reducedMotion ? 0 : performance.now() / 420);
+        var sx = b.x + Math.cos(a) * b.r * 1.05, sy = b.y - b.r * 0.55 + Math.sin(a) * b.r * 0.3;
+        ctx.strokeText("★", sx, sy); ctx.fillText("★", sx, sy);
+      }
+    }
   });
+}
+/* the big ohajiki's own face: calm, helmeted, then horned */
+function drawBossGiant(c, x, y, r){
+  c.save(); c.translate(x, y); c.scale(r / 50, r / 50);
+  c.lineJoin = "round"; c.lineCap = "round"; c.strokeStyle = "#1b1420"; c.lineWidth = 3.5;
+  if (bossStage === 3) [-1, 1].forEach(function(d){
+    c.beginPath(); c.moveTo(d * 16, -40); c.quadraticCurveTo(d * 46, -48, d * 44, -74);
+    c.quadraticCurveTo(d * 62, -44, d * 36, -24); c.closePath();
+    c.fillStyle = "#ffd23f"; c.fill(); c.stroke();
+  });
+  if (bossStage === 2){
+    c.beginPath(); c.arc(0, 0, 49, 3.5, 5.92); c.lineTo(0, -8); c.closePath();
+    c.fillStyle = "#c3cfdd"; c.fill(); c.stroke();
+  }
+  [-1, 1].forEach(function(d){
+    c.beginPath(); c.moveTo(d * 28, -9); c.lineTo(d * 7, 2); c.lineTo(d * 11, 11); c.lineTo(d * 25, 7);
+    c.closePath(); c.fillStyle = bossStage === 3 ? "#ff5a4d" : "#fff3d6"; c.fill(); c.stroke();
+    c.beginPath(); c.arc(d * 16, 4, 2.6, 0, 6.29); c.fillStyle = "#1b1420"; c.fill();
+  });
+  c.beginPath(); c.moveTo(-17, 27); c.lineTo(-9, 21); c.lineTo(0, 27); c.lineTo(9, 21); c.lineTo(17, 27);
+  c.strokeStyle = "#fff3d6"; c.lineWidth = 4; c.stroke();
+  c.restore();
+}
+function drawTrioOver(t){
+  drawBossBars();
   if (trioFx){
     var q = (t - trioFx.t0) / 480;
     if (q >= 1) trioFx = null;
@@ -13123,9 +13260,9 @@ function drawTrioMerge(t){
     drawMechaBody(ctx, cx, cy - 20, (1.75 - 0.3 * g) * (1 - land * 0.75));
     if (land > 0){
       ctx.globalAlpha = land;
-      ctx.beginPath(); ctx.arc(cx, cy, MECHA_R, 0, 6.29);
+      ctx.beginPath(); ctx.arc(cx, cy, 96, 0, 6.29);
       ctx.fillStyle = "#6a4bc4"; ctx.fill(); ctx.lineWidth = 5; ctx.strokeStyle = "#1b2236"; ctx.stroke();
-      drawBossMecha(ctx, cx, cy, MECHA_R, 3);
+      drawBossMecha(ctx, cx, cy, 96, 3);
     }
     ctx.globalAlpha = 1 - land;
     if (!reducedMotion && T < 3.4){
@@ -13149,7 +13286,7 @@ function drawBossUnder(t){
   if (bs && bossStompNext() && phase !== "over"){
     var beat = reducedMotion ? 0.5 : 0.5 + 0.5 * Math.sin(t / 190);
     ctx.save();
-    ctx.beginPath(); ctx.arc(bs.x, bs.y, BOSS_STOMP_R, 0, 6.29);
+    ctx.beginPath(); ctx.arc(bs.x, bs.y, bossSpec().reach, 0, 6.29);
     ctx.fillStyle = "rgba(229,72,77," + (0.13 + beat * 0.1) + ")"; ctx.fill();
     ctx.setLineDash([22, 14]); ctx.lineWidth = 7;
     ctx.strokeStyle = "rgba(200,35,45,.9)"; ctx.stroke();
@@ -13160,33 +13297,28 @@ function drawBossUnder(t){
     if (q >= 1) bossFx = null;
     else {
       ctx.beginPath();
-      ctx.arc(bossFx.x, bossFx.y, BOSS_R + (BOSS_STOMP_R - BOSS_R) * q, 0, 6.29);
+      ctx.arc(bossFx.x, bossFx.y, bossFx.r + (bossFx.reach - bossFx.r) * q, 0, 6.29);
       ctx.strokeStyle = "rgba(200,35,45," + (1 - q) + ")";
       ctx.lineWidth = 26 * (1 - q) + 4; ctx.stroke();
     }
   }
 }
 function drawBossOver(t){
-  var bs = bossStone();
   if (bossKind === "trio") drawTrioOver(t);
-  else if (bs){
-    var w = 230, h = 26, x = Math.max(24, Math.min(BOARD_W - w - 24, bs.x - w / 2));
-    var y = Math.max(14, bs.y - BOSS_R - 50);
-    ctx.fillStyle = "#25304a"; ctx.fillRect(x - 5, y - 5, w + 10, h + 10);
-    ctx.fillStyle = "#fffdf5"; ctx.fillRect(x, y, w, h);
-    ctx.fillStyle = "#e5484d"; ctx.fillRect(x, y, w * bs.boss.hp / BOSS_HP, h);
-    ctx.fillStyle = "rgba(37,48,74,.55)";
-    for (var i = 1; i < BOSS_HP; i++) ctx.fillRect(x + w * i / BOSS_HP - 1, y, 2, h);
-  }
+  else drawBossBars();
   if (bossFx && bossFx.kind === "hit"){
-    var q = (t - bossFx.t0) / 800;
+    var q = (t - bossFx.t0) / (bossFx.big ? 1200 : 800);
     if (q >= 1){ bossFx = null; return; }
+    var fx = Math.max(300, Math.min(BOARD_W - 300, bossFx.x)), fy = Math.max(170, bossFx.y - 30) - q * 70;
     ctx.save(); ctx.globalAlpha = 1 - q * q;
-    ctx.font = "900 84px sans-serif"; ctx.textAlign = "center";
-    ctx.lineWidth = 14; ctx.lineJoin = "round"; ctx.strokeStyle = "#25304a";
-    ctx.strokeText(bossFx.text, bossFx.x, bossFx.y - 30 - q * 70);
-    ctx.fillStyle = "#ffd23f";
-    ctx.fillText(bossFx.text, bossFx.x, bossFx.y - 30 - q * 70);
+    ctx.textAlign = "center"; ctx.textBaseline = "alphabetic"; ctx.lineJoin = "round";
+    function word(txt, size, y, col){
+      ctx.font = "900 " + size + "px 'M PLUS Rounded 1c',sans-serif";
+      ctx.lineWidth = size / 6; ctx.strokeStyle = "#25304a"; ctx.strokeText(txt, fx, y);
+      ctx.fillStyle = col; ctx.fillText(txt, fx, y);
+    }
+    word(bossFx.text, bossFx.big ? 120 : 84, fy, bossFx.big ? "#ff8a3d" : "#ffd23f");
+    if (bossFx.stun) word("ひるんだ！", 76, fy + 96, "#ffffff");
     ctx.restore();
   }
 }
@@ -13213,12 +13345,12 @@ function resetStones(){
   for (var e2 = 0; e2 < skillCount("black", "hidden"); e2++)
     stones.push(makeStone("b" + (5 + e2), "black", BOARD_W / 2 + (e2 % 2 ? 130 : -130) * Math.ceil(e2 / 2), BOARD_H - 350, true));
   if (bossMode){
-    bossTurns = 0; bossFx = null;
+    bossTurns = 0; bossFx = null; bossStunned = false; bossThrowId = null;
     stones = stones.filter(function(s){ return s.color === "black"; });
     if (bossKind === "trio") trioSetup();
     else {
     var giant = makeStone("w0", "white", BOARD_W / 2, 360);
-    giant.boss = {hp:BOSS_HP}; giant.r = BOSS_R; giant.mass = BOSS_MASS;
+    bossSetForm(giant, bossSpec());
     stones.push(giant);
     }
   }
@@ -13554,7 +13686,8 @@ function applyBurstBlast(stone, bux, buy){
     busouPop(o, stone.color, power);
     /* HP: the beam itself is a hit on every stone it catches,
        ally or enemy (first time imposes and cracks at once) */
-    hpHit(stone, o);
+    if (o.boss) bossSkillHit(stone, o, 5, true);
+    else hpHit(stone, o);
     if (!o.alive) return; // vanished in the beam: no flight
     o.vx += bux * power + -buy * Math.sign(side) * 130;
     o.vy += buy * power + bux * Math.sign(side) * 130;
@@ -15209,7 +15342,10 @@ function drawStone(s, t){
     else {
       drawStoneBody(ctx, drawX, drawY, r, s.boss && s.boss.prof || profiles[s.color],
         s.color === "white" && colorsClose(), s.angle || 0);
-      if (s.boss && s.boss.unit != null) drawBossMecha(ctx, drawX, drawY, r, s.boss.unit);
+      if (s.boss){
+        if (s.boss.unit != null) drawBossMecha(ctx, drawX, drawY, r, s.boss.unit);
+        else drawBossGiant(ctx, drawX, drawY, r);
+      }
       /* 魔虚羅: the giant rides its stone, wheel overhead */
       if (s.mahoraga) drawMahoragaFigure(s, r, drawX, drawY, t);
       /* 融合: the chibi monster rides on its owner's stone, so
@@ -20533,7 +20669,7 @@ function stepPhysics(dt){
           var cnx = atk === a ? nx : -nx, cny = atk === a ? ny : -ny;
           if (atkApproach > 40){
             comboShot = null;
-            if (def.color !== atk.color && !defWall && !def.kaki &&
+            if (def.color !== atk.color && !defWall && !def.kaki && !def.boss &&
                 kakiSrc !== atk && comboActiveForStone(atk)){
               atk.comboDoomed = true;
               def.comboDoomed = true;
@@ -22348,7 +22484,7 @@ function sendHostState(extra){
 
 function matchWinnerColor(){
   if (score.black >= MATCH_TARGET) return "black";
-  if (score.white >= MATCH_TARGET) return "white";
+  if (score.white >= (bossMode ? BOSS_LIVES : MATCH_TARGET)) return "white";
   return null;
 }
 function pipsHtml(color, justEarned){
@@ -22577,8 +22713,10 @@ function finishTurn(){
      even if other stones of theirs still stand */
   if (mahoragaSlain === "black") bOut = true;
   if (mahoragaSlain === "white") wOut = true;
-  if (bossMode && bossKind === "trio" && trioStage === 1 && wOut && !bOut){
+  if (bossMode && bossKind === "trio" && bossStage === 1 && wOut && !bOut){
     renseiState = null; hammer = null; skillSelect = null; drive = null;
+    gungnirNotice = {black:-1, white:-1}; gungnirCharge = {black:null, white:null};
+    gungnirCharging = null; gungnirAutoPending = null; clearTimeout(gungnirAutoTimer);
     trioStartMerge(); // all three are down: now the real one
     return;
   }
@@ -22647,12 +22785,12 @@ function finishTurn(){
                        (turn === "black" && copiedMashi)) && w > 0;
     var whiteFailed = (hasSkill("white", "mashi") ||
                        (turn === "white" && copiedMashi)) && b > 0;
-    if (blackFailed || whiteFailed){
+    if (bossMode){
+      winner = "white"; judgeReason = "bosstime"; // it was still standing
+    } else if (blackFailed || whiteFailed){
       winner = (blackFailed && whiteFailed) ? "draw"
         : (blackFailed ? "white" : "black");
       judgeReason = "allmight";
-    } else if (bossMode){
-      winner = "white"; judgeReason = "bosstime"; // it was still standing
     } else if (b !== w){
       winner = b > w ? "black" : "white";
       judgeReason = "count";
@@ -23357,8 +23495,7 @@ function startGame(newMode, color, firstTurn, opts){
   if (trialSkill) standardMode = false; // the trial lists every skill
   bossMode = !!opts.boss && newMode === "cpu" && !trialSkill;
   bossKind = bossMode && opts.boss === "trio" ? "trio" : "giant";
-  TURN_LIMIT = !bossMode ? NORMAL_TURN_LIMIT
-    : bossKind === "trio" ? TRIO_TURN_LIMIT : BOSS_TURN_LIMIT;
+  TURN_LIMIT = bossMode ? BOSS_TURN_LIMIT : NORMAL_TURN_LIMIT;
   if (standardMode){ // 公式戦: the rules are fixed
     simulMode = false; highRarityMode = false; doubleSkillMode = false;
   }
@@ -23384,11 +23521,11 @@ function startGame(newMode, color, firstTurn, opts){
       profiles.white = rivalTouched
         ? cleanProfile(rivalProfile, {name:"CPU", color:"#f4efe2", design:"none"})
         : cleanProfile(CPU_PERSONAS[Math.floor(Math.random() * CPU_PERSONAS.length)]);
-      if (bossMode)
-        profiles.white = bossKind === "trio"
-          ? cleanProfile({name:"三人衆", color:"#d63a3a"})
-          : cleanProfile({name:"巨大おはじき", color:"#8f2433", face:true});
     }
+  }
+  if (bossMode){
+    bossStage = Math.min(BOSS_ROUNDS, score.black + 1);
+    profiles.white = cleanProfile({name:bossSpec().name, color:bossSpec().color});
   }
   scoreCounted = false;
   roundNum = opts.keepScore ? roundNum + 1 : 1;
@@ -23462,7 +23599,9 @@ function draftHeader(title, whoColor, sub){
 function skillTextHtml(skill){
   return '<span class="sText"><span class="sName' +
     (skill.name.length > 10 ? " long" : "") + '">' + esc(skill.name) + "</span>" +
-    (skill.tag ? '<span class="sTag">' + esc(skill.tag) + "</span>" : "") +
+    (bossMode && BOSS_CHIP[skill.id] // boss fights: what it does to the boss
+      ? '<span class="sTag bossChip">' + BOSS_CHIP[skill.id] + "</span>"
+      : skill.tag ? '<span class="sTag">' + esc(skill.tag) + "</span>" : "") +
     (skill.desc ? '<span class="sDesc"><b>効果</b>' + esc(skill.desc) + "</span>" : "") +
     "</span>";
 }
@@ -23536,7 +23675,8 @@ function spinOffers(cards){
          as a real 0.001% offer */
       var pool = SKILLS.filter(function(s){
         return s.id !== "tenhou" && taken.indexOf(s) < 0 &&
-               (!standardMode || inStandardPool(s));
+               (!standardMode || inStandardPool(s)) &&
+               (!bossMode || BOSS_BANNED.indexOf(s.id) < 0);
       });
       var shown = pool[Math.floor(Math.random() * pool.length)] || SKILLS[0];
       card.shown = shown;
@@ -23553,7 +23693,7 @@ function renderOffers(picker, offers, sub){
   /* a re-render for the same picker mid-spin (opponent profile or pick
      arriving online) only refreshes the header, never restarts the spin */
   var subText = sub || "効果を読んで、1つ選ぼう";
-  if (doubleSkillMode)
+  if (draftPickTarget() === 2)
     subText = (picksCount(picker) + 1) + "個目／2個　" + subText;
   if (draft && draft.spinning && draft.picker === picker && draft.offers === offers){
     draftHeader("スキルを選ぼう", picker, subText);
@@ -24285,11 +24425,13 @@ function showResult(){
     title = "引き分け";
     sub = "両方の石が全部落ちました。このラウンドはノーカウント、スコアはそのまま。";
   } else if (bossMode){
-    title = iWon ? "ボス撃破！" : winner === "draw" ? "相打ち" : "ボスの勝ち…";
-    sub = iWon ? (bossKind === "trio" ? "超オハジロイドを倒した！" : "巨大おはじきを倒した！")
-      : judgeReason === "bosstime" ? "時間切れ。手数がなくなる前に倒そう。"
-      : "コマが全部落とされた。赤い印が出たら逃げよう。";
-    if (iWon) fanfare(true); else jingle(false);
+    title = iWon ? (mw ? "ボス完全撃破！" : "ラウンド" + bossStage + " 突破！") :
+      winner === "draw" ? "相打ち" : "ボスの勝ち…";
+    sub = iWon ? (mw ? displayName("white") + "を倒した！"
+                     : "次は" + BOSS_STAGES[bossKind][bossStage].name + "。スキルを1個選ぼう。")
+      : (judgeReason === "bosstime" ? "時間切れ。" : "コマが全部落とされた。") +
+        (mw ? "" : "スキルを足して、あと1回いどめる。");
+    if (iWon) fanfare(!!mw); else jingle(false);
   } else if (trialSkill){
     title = iWon ? "お試し勝利！" : "お試し敗北…";
     sub = trialSkills.length > 1
@@ -24331,7 +24473,7 @@ function showResult(){
       Math.round(centerDistSum("black")) + "・" + displayName("white") + " " +
       Math.round(centerDistSum("white")) + "。" + sub;
   }
-  if (streak >= 2 && winner !== "draw" && !mw){
+  if (streak >= 2 && winner !== "draw" && !mw && !bossMode){
     sub += " " + displayName(ws) + "、" + streak + "連勝中！";
   }
   var bigWin = !!mw && winner === mw;
@@ -24345,14 +24487,13 @@ function showResult(){
   $("resultCrown").hidden = !bigWin;
   if (celebrateWin){
     var bannerText = isTenhou ? "天鳳" :
-      bigWin ? "優勝！" : bossMode ? "撃破！" : trialSkill ? "勝利！" :
+      bossMode ? (bigWin ? "完全撃破！" : "撃破！") : bigWin ? "優勝！" : trialSkill ? "勝利！" :
       iWon ? "ラウンド勝利！" : displayName(ws) + "の勝利！";
     var bannerKicker = isTenhou
       ? (winner === "draw" ? "両者同時" : "0.001%の奇跡")
-      : bigWin ? MATCH_TARGET + "ラウンド先取" :
+      : bossMode ? "ボス戦" : bigWin ? MATCH_TARGET + "ラウンド先取" :
       trialSkill ? (trialSkills.length > 1 ? "組み合わせお試し"
         : "「" + SKILL_MAP[trialSkill].name + "」お試し") :
-      bossMode ? "ボス戦" :
       streak >= 2 ? streak + "連勝中" : "ラウンド獲得";
     var bannerSub = isTenhou
       ? (winner === "draw" ? "両者同時に選んだため引き分け"
@@ -24387,7 +24528,7 @@ function showResult(){
   $("resultSub").textContent = sub;
   achOnResult();
   var bossTitle = bossKind === "trio" ? "gattai" : "kyojin";
-  if (bossMode && iWon && achUnlock(bossTitle)){
+  if (bossMode && iWon && mw && achUnlock(bossTitle)){
     achNotice = achNotice.filter(function(id){ return id !== bossTitle; });
     $("resultAch").textContent = "★ 実績解除：ボスを倒す → 〈" + TITLE_MAP[bossTitle].name + "〉";
     $("resultAch").hidden = false;
@@ -24402,7 +24543,7 @@ function showResult(){
       ? "観戦をやめて部屋に戻る" : "メニューへ";
   } else {
     $("btnRematch").disabled = false;
-    $("btnRematch").textContent = bossMode ? "もう一度いどむ" : trialSkill ? "もう一度お試し"
+    $("btnRematch").textContent = bossMode ? (mw ? "もう一度いどむ" : iWon ? "次のラウンドへ" : "スキルを足して再挑戦") : trialSkill ? "もう一度お試し"
       : mw ? "新しい対戦をはじめる" : "次のラウンドへ";
     $("btnResultMenu").textContent = trialSkill ? "スキル一覧へ" : "メニューへ";
   }
@@ -25028,7 +25169,7 @@ function availableActiveSkills(color){
       /* 滅びのバーストストリーム: only from behind — fewer stones
          left (the hidden child counts) than the opponent */
       return ownSelectable(color).length >= 1 &&
-             aliveCount(color) < aliveCount(other(color));
+             (bossMode || aliveCount(color) < aliveCount(other(color)));
     if (id === "gungnir")
       /* グングニル: charged at 予告 time, flies by itself next turn;
          there is nothing to activate */
@@ -25332,7 +25473,7 @@ function guidanceText(){
   var base = guidanceTextInner();
   if (bossStompNext() && phase === "aim" && turn === "black" && !skillSelect)
     return "ドスンが来る！赤い円から逃げるか、ボスを押し出そう";
-  if (bossMode && bossKind === "trio" && trioGuide()) return trioGuide();
+  if (bossGuide()) return bossGuide();
   if (swapActive && phase === "aim")
     base = base ? base + "｜反転中：相手のコマとスキルを操作中"
                 : "反転中：相手のコマとスキルを操作中";
@@ -26936,8 +27077,9 @@ function releaseHammer(remote){
                stack:armedStackFlags(spinner.color)});
   if (Math.hypot(vx, vy) > 1120) boom();
   fire(spinner, vx, vy, true,
-       {noRyu:true, loveOrigin:loveOrigin,
+        {noRyu:true, loveOrigin:loveOrigin,
         vacanceReach:true}); // hammer throw: it flies to the island too
+  if (bossMode && spinner.color === "black") bossThrowId = spinner.id;
   if (achShot && achShot.stoneId === spinner.id) achShot.hammer = true;
 }
 
@@ -45153,7 +45295,7 @@ function startPostShotBatSwing(){
     stones.forEach(function(o){
       if (!batTargetOk(batter, o)) return;
       var d = Math.hypot(o.x - batter.x, o.y - batter.y);
-      if (d <= reach && d < bestD){ best = o; bestD = d; }
+      if (d <= reach + (o.boss ? o.r - R : 0) && d < bestD){ best = o; bestD = d; }
     });
     ux = best ? (best.x - batter.x) / (bestD || 1) : pending.ux;
     uy = best ? (best.y - batter.y) / (bestD || 1) : pending.uy;
@@ -45178,7 +45320,8 @@ function applyBatHit(sw){
   var hits = stones.filter(function(o){
     if (!batTargetOk(batter, o) || sw.hitIds[o.id]) return false;
     var dx = o.x - batter.x, dy = o.y - batter.y;
-    if (Math.hypot(dx, dy) > reach) return false;
+    /* a boss is met at its rim, not its far-off centre */
+    if (Math.hypot(dx, dy) > reach + (o.boss ? o.r - R : 0)) return false;
     var diff = Math.atan2(Math.sin(Math.atan2(dy, dx) - ang),
                           Math.cos(Math.atan2(dy, dx) - ang));
     return Math.abs(diff) <= BAT_HIT_HALF;
@@ -45194,6 +45337,7 @@ function applyBatHit(sw){
        home-run flight cracks that enemy's heart on contact. */
     if (o.alive) hpHit(batter, o);
     if (!o.alive && !o.onVacation) return;
+    if (o.boss) return; // damaged, but far too heavy for a home run
     var dx = o.x - batter.x, dy = o.y - batter.y;
     var d = Math.hypot(dx, dy) || 1;
     /* a gentle flick swings weakly (0.35x), a full-power flick
@@ -45658,7 +45802,8 @@ function explodeCar(){
        stone brought to zero explodes in turn, right here).
        A stacked カキフライ fries every enemy it catches
        instead, and the blast still throws them. */
-    if (s.alive && !(stone && fryStone(stone, s, true)))
+    if (s.boss) bossSkillHit(stone, s, 5, true);
+    else if (s.alive && !(stone && fryStone(stone, s, true)))
       hpHit(stone, s);
     if (!s.alive && !s.onVacation) return;
     s.vacanceReach = true; // blast flight can land on the island
@@ -48623,7 +48768,8 @@ function cpuShot(){
     return;
   }
   if (bossMode && cpuSide === "white" && bossStone()){
-    trioCharger = null;
+    trioCharger = null; bossThrowId = null;
+    if (bossStunned){ bossPass(); return; }
     if (bossKind === "trio"){ if (trioAct()) return; }
     else {
       if (bossStompNext()){ bossStomp(); return; }
@@ -50674,7 +50820,7 @@ function updateStatus(){
   if (!inMenu){
     var mwNow = matchWinnerColor();
     var narrow = window.innerWidth < 620; // short centre label so the bar never overlaps
-    round = trialSkill ? "スキルのお試し" : bossMode ? "ボス戦" :
+    round = trialSkill ? "スキルのお試し" : bossMode ? "ボス " + bossStage + "/" + BOSS_ROUNDS + " " + "♥♥♥".slice(0, Math.max(0, BOSS_LIVES - score.white)) :
       mwNow ? "優勝決定" :
       (score.black === MATCH_TARGET - 1 && score.white === MATCH_TARGET - 1)
         ? (narrow ? "次で優勝決定！" : "ラウンド" + roundNum + "・次で優勝決定") :
@@ -50727,8 +50873,8 @@ function updateStatus(){
       tt = judgeReason === "tenhou"
              ? (winner === "draw" ? "天鳳・引き分け" : "天鳳！") :
            winner === "draw" ? "引き分け" :
-           mwNow ? displayName(mwNow) + "の優勝！" :
            bossMode ? (winner === "black" ? "ボス撃破！" : "ボスの勝ち") :
+           mwNow ? displayName(mwNow) + "の優勝！" :
            mine && (winnerSeat || winner) === myColor
              ? score[winnerSeat || winner] + "ラウンド勝利！" :
            mine ? "ラウンド敗北…" :
@@ -53573,7 +53719,7 @@ $("btnCopyInvite").addEventListener("click", function(){
 });
 $("btnRematch").addEventListener("click", function(){
   if (trialSkill){ startTrial(trialSkills); return; }
-  if (bossMode){ audio(); startBoss(bossKind); return; }
+  if (bossMode){ audio(); if (matchWinnerColor()) startBoss(bossKind); else bossNext(); return; }
   if (room && (isOnline() || mode === "spectator")){
     if (matchWinnerColor()){ audio(); returnToRoom(); }
     else if (mode === "spectator") return; // rounds advance on their own
