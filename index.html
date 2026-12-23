@@ -2800,7 +2800,7 @@
 /* ================= constants ================= */
 /* バージョン表示（画面右下の隅）。更新のたびにここだけ上げる:
    ver.YYYY.MM.DD-その日の何回目か */
-var GAME_VERSION = "ver.2026.12.24-2";
+var GAME_VERSION = "ver.2026.12.25-1";
 document.getElementById("versionTag").textContent = GAME_VERSION;
 var BOARD_W = 1400, BOARD_H = 1400;  // square board, go-board proportions
 var EDGE = 40;             // playable edge (stone center beyond this falls)
@@ -12764,23 +12764,22 @@ var bossMode = false, bossTurns = 0, bossFx = null;
 var BOSS_ROUNDS = 3, BOSS_LIVES = 2, BOSS_TURN_LIMIT = 24, NORMAL_TURN_LIMIT = TURN_LIMIT;
 var BOSS_RAGE_ARMOR = 0.5, BOSS_RAGE_POWER = 1.05;
 var bossKind = "giant", bossStage = 1, bossStunned = false, bossThrowId = null;
+var bossFollowUp = false; // the special is done, the charge is still to come
 var BOSS_STAGES = {
   giant:[
-    {name:"巨大おはじき", color:"#8f2433", hp:16, armor:0, r:86, mass:8, power:0.62, every:3, reach:350},
-    {name:"鋼鉄おはじき", color:"#5f7186", hp:16, armor:6, r:90, mass:9, power:0.74, every:3, reach:380},
-    {name:"魔王おはじき", color:"#3a1750", hp:22, armor:9, r:96, mass:10, power:0.80, every:2, reach:400}],
+    {name:"巨大おはじき", color:"#8f2433", hp:12, armor:0, r:88, mass:9, power:0.66, every:2, reach:370},
+    {name:"鋼鉄おはじき", color:"#5f7186", hp:12, armor:3, r:92, mass:10, power:0.72, every:1, reach:360},
+    {name:"魔王おはじき", color:"#3a1750", hp:14, armor:5, r:98, mass:11, power:0.80, every:1, reach:400}],
   trio:[
-    {name:"三人衆", color:"#d63a3a", hp:4, armor:0, r:48, mass:1.9, power:0.8},
-    {name:"超オハジロイド", color:"#6a4bc4", hp:16, armor:6, r:92, mass:6.5, power:0.72, fan:3, bombs:3},
-    {name:"真オハジロイド", color:"#c9302c", hp:22, armor:9, r:96, mass:9, power:0.80, fan:5, bombs:5}]
+    {name:"三人衆", color:"#d63a3a", hp:4, armor:0, r:48, mass:2.1, power:0.8},
+    {name:"超オハジロイド", color:"#6a4bc4", hp:12, armor:3, r:92, mass:10, power:0.68, fan:3, bombs:2},
+    {name:"真オハジロイド", color:"#c9302c", hp:14, armor:5, r:98, mass:11, power:0.75, fan:5, bombs:2}]
 };
-/* what each skill is worth against a boss: bonus on every hit, or the
-   damage of the big one-off moves */
-var BOSS_BONUS = {jet:1, suiken:1, ryu:1, mashi:1, danshari:1, hp:1};
-var BOSS_CHIP = {jet:"攻撃+1", suiken:"攻撃+1", ryu:"攻撃+1", mashi:"攻撃+1",
-  danshari:"攻撃+1", hp:"攻撃+1", naru:"成ると攻撃+2", bat:"追撃 2", hammer:"大技 +3",
-  wild:"大技 5", burst:"大技 5", gungnir:"大技 6", kaki:"ボスの技を封じる",
-  rensei:"2回攻撃", atfield:"守り", lifeline:"守り", brake:"すべって届く"};
+/* what the big moves do to a boss, shown on their cards. Everything
+   else is worth what it does on the board: there are no damage bonuses */
+var BOSS_THROW_DMG = 4;
+var BOSS_CHIP = {bat:"追撃 2", hammer:"大技 4", wild:"大技 5", burst:"大技 5",
+  gungnir:"大技 6", kaki:"ボスの技を封じる"};
 /* swaps the whole boss off the board in one roll: not in this mode */
 var BOSS_BANNED = ["kin"];
 function bossSpec(){ return BOSS_STAGES[bossKind][bossStage - 1]; }
@@ -12852,7 +12851,7 @@ function bossRage(bs){
 }
 /* over the edge is a heavy blow, not the end: the big ones climb back
    while they have health left. The three small robots stay down. */
-var BOSS_FALL_DMG = 8;
+var BOSS_FALL_DMG = 5;
 function bossClimbBack(){
   var bs = null;
   stones.forEach(function(o){
@@ -12893,11 +12892,10 @@ function bossHit(a, b, power){
   if (!bs || !bs.alive || turn !== "black" || power < 90) return;
   var by = bs === a ? b : a;
   if (by.color === bs.color) return;
-  var bonus = by.promoted ? 2 : 0, thrown = by.id === bossThrowId;
-  Object.keys(BOSS_BONUS).forEach(function(id){ if (hasSkill("black", id)) bonus += BOSS_BONUS[id]; });
-  if (thrown){ bonus += 3; bossThrowId = null; }
-  var dmg = (power > 760 ? 2 : 1) + bonus;
-  if (bs.boss.armor > 0 && !bonus) dmg--; // no skill behind it: it glances off
+  var thrown = by.id === bossThrowId;
+  var dmg = thrown ? BOSS_THROW_DMG : power > 760 ? 2 : 1;
+  if (thrown) bossThrowId = null;
+  else if (bs.boss.armor > 0) dmg--; // a plain flick glances off the armour
   bossDamage(bs, dmg, thrown);
 }
 /* beams, blasts, the bat: hits that need no contact */
@@ -12916,7 +12914,7 @@ function bossStomp(){
   var bs = bossStone(); if (!bs) return false;
   var reach = bossSpec().reach;
   bossTurns++;
-  shotsTaken.white++; lastShooter = "white";
+  bossFollowUp = true; lastShooter = "white";
   bossFx = {kind:"stomp", x:bs.x, y:bs.y, r:bs.r, reach:reach, t0:performance.now()};
   phase = "moving"; movingT = 0; hpPairs = {};
   boom();
@@ -12941,7 +12939,7 @@ function bossStomp(){
    dodged; breaking the robot that was going to act cancels its move.
    When the third one falls they combine, and the real fight begins. */
 var trioPlan = null, trioFx = null, trioMerge = null;
-var TRIO_BEAM_W = 58, TRIO_BEAM_PUSH = 560, TRIO_BOMB_R = 135, TRIO_BOMB_PUSH = 470,
+var TRIO_BEAM_W = 58, TRIO_BEAM_PUSH = 520, TRIO_BOMB_R = 135, TRIO_BOMB_PUSH = 440,
     TRIO_MERGE_T = 4.9;
 var TRIO_COLORS = ["#d63a3a", "#2f6fd6", "#e8b21a"];
 function trioSetup(){
@@ -12978,22 +12976,25 @@ function trioMakePlan(){
   }
   if (bossStage > 1){
     who = bots[0]; var foes = trioTargets(who); if (!foes.length) return null;
-    act = ["beam", "charge", "bomb"][bossTurns % 3];
-    if (act === "beam") {
+    act = bossStage === 3 ? "both" : ["beam", "bomb"][bossTurns % 2];
+    if (act !== "bomb"){
       for (var f = 0; f < bossSpec().fan; f++)
         beam(who, foes[0], (f - (bossSpec().fan - 1) / 2) * 0.34);
     }
-    if (act === "bomb") foes.slice(0, bossSpec().bombs).forEach(bomb);
+    if (act !== "beam") foes.slice(-bossSpec().bombs).forEach(bomb); // the far ones: nowhere is safe
   } else {
-    var step = bossTurns % (bots.length === 3 ? 4 : bots.length);
-    if (step === 3){
+    /* beam, bombs, then everyone at once; the red one only charges */
+    var gun = bots.filter(function(b){ return b.boss.unit === 1; })[0];
+    var bag = bots.filter(function(b){ return b.boss.unit === 2; })[0];
+    var step = bossTurns % 3;
+    if (step === 2 && bots.length > 1 || !gun && !bag){
       act = "beam"; who = bots[0];
       bots.forEach(function(b){ var f = trioTargets(b); if (f.length) beam(b, f[0]); });
     } else {
-      who = bots[step]; act = ["charge", "beam", "bomb"][who.boss.unit];
+      who = step === 0 && gun || bag || gun; act = who === gun ? "beam" : "bomb";
       var near = trioTargets(who); if (!near.length) return null;
       if (act === "beam") beam(who, near[0]);
-      if (act === "bomb") near.slice(0, 2).forEach(bomb);
+      else near.slice(0, 2).forEach(bomb);
     }
   }
   return {act:act, who:who.id, beams:beams, bombs:bombs};
@@ -13004,11 +13005,8 @@ function trioAct(){
   if (!plan) return false;
   function up(id){ var b = stoneById(id); return b && b.alive && b.boss ? b : null; }
   var beams = plan.beams.filter(function(b){ return up(b.who); });
-  if (plan.act === "charge" || !up(plan.who) && !beams.length){
-    trioCharger = up(plan.who) ? plan.who : null;
-    return false;
-  }
-  shotsTaken.white++; lastShooter = "white";
+  if (!up(plan.who) && !beams.length){ trioCharger = null; return false; }
+  bossFollowUp = true; lastShooter = "white";
   phase = "moving"; movingT = 0; hpPairs = {};
   trioFx = {t0:performance.now(), beams:[], bombs:plan.bombs};
   function shove(o, ux, uy, v){
@@ -13079,8 +13077,8 @@ function bossGuide(){
 }
 function trioGuide(){
   if (!trioPlan || phase !== "aim" || turn !== "black" || skillSelect) return "";
-  if (trioPlan.beams.length > 1) return "一斉ビームが来る！";
-  return trioPlan.beams.length ? "ビームが来る！" : trioPlan.bombs.length ? "爆弾が来る！" : "突進が来る！";
+  var bm = trioPlan.beams.length, bo = trioPlan.bombs.length;
+  return (bm > 1 ? "一斉ビーム" : bm ? "ビーム" : "") + (bm && bo ? "と" : "") + (bo ? "爆弾" : "") + "、そのあと突進！";
 }
 /* the robot heads, drawn over the stone: unit 0-2, or 3 = combined */
 function drawBossMecha(c, x, y, r, unit){
@@ -13128,9 +13126,6 @@ function drawTrioUnder(t){
       trioPlan.bombs.forEach(function(bo){
         ctx.beginPath(); ctx.arc(bo.x, bo.y, TRIO_BOMB_R, 0, 6.29); ctx.fill(); ctx.stroke();
       });
-      if (trioPlan.act === "charge"){
-        ctx.beginPath(); ctx.arc(actor.x, actor.y, actor.r + 18 + beat * 8, 0, 6.29); ctx.stroke();
-      }
     }
     ctx.restore();
   }
@@ -13400,7 +13395,7 @@ function resetStones(){
   for (var e2 = 0; e2 < skillCount("black", "hidden"); e2++)
     stones.push(makeStone("b" + (5 + e2), "black", BOARD_W / 2 + (e2 % 2 ? 130 : -130) * Math.ceil(e2 / 2), BOARD_H - 350, true));
   if (bossMode){
-    bossTurns = 0; bossFx = null; bossStunned = false; bossThrowId = null;
+    bossTurns = 0; bossFx = null; bossStunned = false; bossThrowId = null; bossFollowUp = false;
     stones = stones.filter(function(s){ return s.color === "black"; });
     if (bossKind === "trio") trioSetup();
     else {
@@ -22791,6 +22786,11 @@ function finishTurn(){
     phase = "over";
     countWin();
     showResult();
+  } else if (bossMode && bossFollowUp && turn === "white"){
+    phase = "aim"; // the boss is not done: here comes the charge
+    updateStatus();
+    cpuTimer = setTimeout(cpuShot, 350);
+    return;
   } else if (renseiState && renseiState.shotsLeft === 1 &&
              renseiState.color === turn &&
              (function(){ var a = stoneById(renseiState.stoneId);
@@ -25528,7 +25528,7 @@ function availableActiveSkills(color){
 function guidanceText(){
   var base = guidanceTextInner();
   if (bossStompNext() && phase === "aim" && turn === "black" && !skillSelect)
-    return "ドスンが来る！赤い円から逃げよう";
+    return "ドスン、そのあと突進！";
   if (bossGuide()) return bossGuide();
   if (swapActive && phase === "aim")
     base = base ? base + "｜反転中：相手のコマとスキルを操作中"
@@ -48515,7 +48515,7 @@ var CPU_LEVELS = {
 };
 var cpuLevel = "normal";    // picked on the CPU screen
 function cpuLv(){
-  if (bossMode) return bossStage > 1 ? CPU_LEVELS.hard : CPU_LEVELS.normal;
+  if (bossMode) return CPU_LEVELS.hard;
   if (trialSkill) return CPU_LEVELS.easy;       // trying a skill out: stay gentle
   if (mode !== "cpu") return CPU_LEVELS.normal; // 魔虚羅 in other modes
   return CPU_LEVELS[cpuLevel] || CPU_LEVELS.normal;
@@ -48826,8 +48826,12 @@ function cpuShot(){
   }
   if (bossMode && cpuSide === "white" && bossStone()){
     trioCharger = null; bossThrowId = null;
-    if (bossStunned){ bossPass(); return; }
-    if (bossKind === "trio"){ if (trioAct()) return; }
+    if (bossFollowUp){
+      bossFollowUp = false;
+      if (bossKind === "trio" && bossStage === 1 && stoneById("w0").alive) trioCharger = "w0";
+    }
+    else if (bossStunned){ bossPass(); return; }
+    else if (bossKind === "trio"){ if (trioAct()) return; }
     else {
       if (bossStompNext()){ bossStomp(); return; }
       bossTurns++;
