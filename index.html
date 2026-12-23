@@ -2800,7 +2800,7 @@
 /* ================= constants ================= */
 /* バージョン表示（画面右下の隅）。更新のたびにここだけ上げる:
    ver.YYYY.MM.DD-その日の何回目か */
-var GAME_VERSION = "ver.2026.12.25-1";
+var GAME_VERSION = "ver.2026.12.25-2";
 document.getElementById("versionTag").textContent = GAME_VERSION;
 var BOARD_W = 1400, BOARD_H = 1400;  // square board, go-board proportions
 var EDGE = 40;             // playable edge (stone center beyond this falls)
@@ -12764,7 +12764,9 @@ var bossMode = false, bossTurns = 0, bossFx = null;
 var BOSS_ROUNDS = 3, BOSS_LIVES = 2, BOSS_TURN_LIMIT = 24, NORMAL_TURN_LIMIT = TURN_LIMIT;
 var BOSS_RAGE_ARMOR = 0.5, BOSS_RAGE_POWER = 1.05;
 var bossKind = "giant", bossStage = 1, bossStunned = false, bossThrowId = null;
-var bossFollowUp = false; // the special is done, the charge is still to come
+/* what the boss still has to do this turn: "charge" or "bombs". A turn
+   costs one shot however many charges are in it */
+var bossQueue = [], bossUncount = false;
 var BOSS_STAGES = {
   giant:[
     {name:"巨大おはじき", color:"#8f2433", hp:12, armor:0, r:88, mass:9, power:0.66, every:2, reach:370},
@@ -12772,8 +12774,8 @@ var BOSS_STAGES = {
     {name:"魔王おはじき", color:"#3a1750", hp:14, armor:5, r:98, mass:11, power:0.80, every:1, reach:400}],
   trio:[
     {name:"三人衆", color:"#d63a3a", hp:4, armor:0, r:48, mass:2.1, power:0.8},
-    {name:"超オハジロイド", color:"#6a4bc4", hp:12, armor:3, r:92, mass:10, power:0.68, fan:3, bombs:2},
-    {name:"真オハジロイド", color:"#c9302c", hp:14, armor:5, r:98, mass:11, power:0.75, fan:5, bombs:2}]
+    {name:"超オハジロイド", color:"#6a4bc4", hp:12, armor:3, r:92, mass:10, power:0.68, fan:3, bombs:3},
+    {name:"真オハジロイド", color:"#c9302c", hp:14, armor:5, r:98, mass:11, power:0.75, fan:5, bombs:3}]
 };
 /* what the big moves do to a boss, shown on their cards. Everything
    else is worth what it does on the board: there are no damage bonuses */
@@ -12807,7 +12809,7 @@ function bossNext(){
                                       simul:false, highRarity:false, doubleSkill:false});
 }
 function bossStun(bs){
-  if (bossStunned || !bs.alive) return;
+  if (bossStunned || !bs.alive || bs.boss.fury) return; // too angry to flinch
   bossStunned = true; trioPlan = null;
   bossFx.stun = true;
 }
@@ -12843,8 +12845,9 @@ function bossRage(bs){
   bs.boss.power *= BOSS_RAGE_POWER;
   refreshStoneBody(bs);
   trioPlan = null; // it picks a fresh target
+  bs.boss.fury = 1; bossStunned = false; // its very next turn: three moves
   bossFx = {kind:"hit", x:bs.x, y:bs.y, text:"本気モード！", big:true,
-            stun:bossFx && bossFx.stun, t0:performance.now()};
+            t0:performance.now()};
   boom();
   if (!reducedMotion)
     shakeFx = {t0:performance.now(), mag:1.3, seed:Math.random() * 6.283};
@@ -12911,10 +12914,11 @@ function bossPass(){
   updateStatus();
 }
 function bossStomp(){
+  bossQueue = ["charge"];
   var bs = bossStone(); if (!bs) return false;
   var reach = bossSpec().reach;
   bossTurns++;
-  bossFollowUp = true; lastShooter = "white";
+  lastShooter = "white";
   bossFx = {kind:"stomp", x:bs.x, y:bs.y, r:bs.r, reach:reach, t0:performance.now()};
   phase = "moving"; movingT = 0; hpPairs = {};
   boom();
@@ -12964,7 +12968,7 @@ function trioTargets(from){ // the player's stones, nearest first
       return Math.hypot(a.x - from.x, a.y - from.y) - Math.hypot(b.x - from.x, b.y - from.y);
     });
 }
-function trioMakePlan(){
+function trioMakePlan(fury){
   var bots = trioLiving(); if (!bots.length) return null;
   var beams = [], bombs = [], act, who;
   function beam(b, target, turnBy){
@@ -12976,7 +12980,7 @@ function trioMakePlan(){
   }
   if (bossStage > 1){
     who = bots[0]; var foes = trioTargets(who); if (!foes.length) return null;
-    act = bossStage === 3 ? "both" : ["beam", "bomb"][bossTurns % 2];
+    act = fury || bossStage === 3 ? "both" : ["beam", "bomb"][bossTurns % 2];
     if (act !== "bomb"){
       for (var f = 0; f < bossSpec().fan; f++)
         beam(who, foes[0], (f - (bossSpec().fan - 1) / 2) * 0.34);
@@ -12994,29 +12998,46 @@ function trioMakePlan(){
       who = step === 0 && gun || bag || gun; act = who === gun ? "beam" : "bomb";
       var near = trioTargets(who); if (!near.length) return null;
       if (act === "beam") beam(who, near[0]);
-      else near.slice(0, 2).forEach(bomb);
+      else near.slice(0, 3).forEach(bomb);
     }
   }
   return {act:act, who:who.id, beams:beams, bombs:bombs};
 }
-/* returns true when the turn was spent on a beam or bombs */
+/* starts this turn's special; true when there is one */
+var trioCast = null;
 function trioAct(){
   var plan = trioPlan || trioMakePlan(); trioPlan = null; bossTurns++;
+  return trioBegin(plan, ["charge"]);
+}
+function trioUp(id){ var b = stoneById(id); return b && b.alive && b.boss ? b : null; }
+/* the wind-up: electricity gathers, or the bombs fly. It lands after */
+function trioBegin(plan, queue){
   if (!plan) return false;
-  function up(id){ var b = stoneById(id); return b && b.alive && b.boss ? b : null; }
-  var beams = plan.beams.filter(function(b){ return up(b.who); });
-  if (!up(plan.who) && !beams.length){ trioCharger = null; return false; }
-  bossFollowUp = true; lastShooter = "white";
-  phase = "moving"; movingT = 0; hpPairs = {};
-  trioFx = {t0:performance.now(), beams:[], bombs:plan.bombs};
+  plan.beams = plan.beams.filter(function(b){ return trioUp(b.who); });
+  if (!trioUp(plan.who)){ plan.bombs = []; if (!plan.beams.length) return false; }
+  bossQueue = queue; lastShooter = "white";
+  trioCast = {plan:plan, t:0, dur:plan.bombs.length ? 0.72 : 0.55};
+  phase = "bosscast"; hpPairs = {};
+  if (plan.beams.length) burstChargeSound(); else tick(2, 520);
+  updateStatus();
+  return true;
+}
+function updateTrioCast(dt){
+  if (!trioCast || !$("pauseOverlay").hidden) return;
+  trioCast.t += dt;
+  if (trioCast.t < trioCast.dur) return;
+  var plan = trioCast.plan; trioCast = null;
+  phase = "moving"; movingT = 0;
+  trioFx = {t0:performance.now(), beams:[], bombs:plan.bombs, hits:[]};
   function shove(o, ux, uy, v){
     if (o.atfield){ o.atfield = false; return; } // the barrier takes it once
-    o.vx += ux * v; o.vy += uy * v;
+    o.vx += ux * v; o.vy += uy * v; trioFx.hits.push(o.id);
   }
   var mine = stones.filter(function(o){ return o.color === "black" && o.alive; });
-  beams.forEach(function(bm){
-    var b = up(bm.who), ux = Math.cos(bm.ang), uy = Math.sin(bm.ang);
-    trioFx.beams.push({x:b.x, y:b.y, ang:bm.ang});
+  plan.beams.forEach(function(bm){
+    var b = trioUp(bm.who), ux = Math.cos(bm.ang), uy = Math.sin(bm.ang);
+    if (!b) return;
+    trioFx.beams.push({x:b.x, y:b.y, r:b.r, ang:bm.ang});
     mine = mine.filter(function(o){
       var dx = o.x - b.x, dy = o.y - b.y;
       if (dx * ux + dy * uy < 0 || Math.abs(dx * uy - dy * ux) > TRIO_BEAM_W + o.r * 0.6) return true;
@@ -13024,19 +13045,44 @@ function trioAct(){
     });
   });
   plan.bombs.forEach(function(bo){
-    explosionFx.push({x:bo.x, y:bo.y, r:TRIO_BOMB_R, t0:performance.now()});
     mine = mine.filter(function(o){
       var dx = o.x - bo.x, dy = o.y - bo.y, d = Math.hypot(dx, dy) || 1;
       if (d > TRIO_BOMB_R + o.r * 0.4) return true;
       shove(o, dx / d, dy / d, TRIO_BOMB_PUSH); return false;
     });
   });
-  while (explosionFx.length > 8) explosionFx.shift();
-  boom();
+  boom(); zapSound();
   if (!reducedMotion)
     shakeFx = {t0:performance.now(), mag:1, seed:Math.random() * 6.283};
   updateStatus();
-  return true;
+}
+/* electricity: a crackle of fast random steps over a hiss */
+function zapSound(){
+  if (!soundOn) return;
+  var ac = audio(); if (!ac) return;
+  var t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
+  o.type = "sawtooth";
+  for (var i = 0; i < 14; i++) o.frequency.setValueAtTime(180 + Math.random() * 1900, t + i * 0.032);
+  g.gain.setValueAtTime(0.13, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.46);
+  o.connect(g); g.connect(masterGain); o.start(t); o.stop(t + 0.48);
+}
+/* the angry turn, once per fight round: called when it begins (first
+   true to show the warning, then again to act) */
+function bossFury(bs){
+  if (bs.boss.fury === 1){
+    bs.boss.fury = 2;
+    if (bossKind === "trio") trioPlan = trioMakePlan(true);
+    bossFx = {kind:"hit", x:bs.x, y:bs.y, text:"怒りの3連続！", big:true, t0:performance.now()};
+    boom(); updateStatus();
+    cpuTimer = setTimeout(cpuShot, 1300);
+    return;
+  }
+  bs.boss.fury = 0;
+  if (bossKind !== "trio"){ bossStomp(); bossQueue = ["charge", "charge"]; return; }
+  var plan = trioPlan; trioPlan = null; bossTurns++;
+  if (!plan) return;
+  trioPlan = {act:"bomb", who:plan.who, beams:[], bombs:plan.bombs}; // still marked on the board
+  trioBegin({act:"beam", who:plan.who, beams:plan.beams, bombs:[]}, ["bombs", "charge"]);
 }
 var trioCharger = null;
 function trioStartMerge(){
@@ -13066,6 +13112,7 @@ function updateTrioMerge(dt){
 }
 function trioTick(dt){
   if (phase === "fuse") updateTrioMerge(dt);
+  else if (phase === "bosscast") updateTrioCast(dt);
   else if (phase === "aim" && turn === "black" && !trioPlan && !bossStunned){
     trioPlan = trioMakePlan(); updateStatus();
   }
@@ -13108,22 +13155,113 @@ function drawBossMecha(c, x, y, r, unit){
   c.moveTo(-9, 20); c.lineTo(9, 20); c.moveTo(-7, 26); c.lineTo(7, 26); c.stroke();
   c.restore();
 }
+/* a jagged bolt; the shape holds for a few frames, then jumps */
+function drawBolt(x0, y0, x1, y1, amp, seed, wide){
+  var len = Math.hypot(x1 - x0, y1 - y0) || 1, n = Math.max(3, Math.round(len / 55));
+  var nx = -(y1 - y0) / len, ny = (x1 - x0) / len, pts = [];
+  for (var i = 0; i <= n; i++){
+    var h = Math.sin(seed * 12.9898 + i * 78.233) * 43758.5453; h = (h - Math.floor(h)) * 2 - 1;
+    var off = i === 0 || i === n ? 0 : h * amp;
+    pts.push([x0 + (x1 - x0) * i / n + nx * off, y0 + (y1 - y0) * i / n + ny * off]);
+  }
+  ctx.lineJoin = "round"; ctx.lineCap = "round";
+  [["rgba(40,150,255,.55)", wide * 3], ["#7df0ff", wide * 1.5], ["#ffffff", wide * 0.6]].forEach(function(l){
+    ctx.beginPath();
+    pts.forEach(function(p, k){ if (k) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); });
+    ctx.strokeStyle = l[0]; ctx.lineWidth = l[1]; ctx.stroke();
+  });
+}
+function boltSeed(t){ return reducedMotion ? 7 : Math.floor(t / 55); }
+/* a ball of electricity, for the bombs in flight and the gathering beam */
+function drawSparkBall(x, y, r, t, k){
+  var g = ctx.createRadialGradient(x, y, r * 0.1, x, y, r * 1.5);
+  g.addColorStop(0, "#ffffff"); g.addColorStop(0.35, "#8ff3ff");
+  g.addColorStop(0.65, "rgba(40,130,255,.65)"); g.addColorStop(1, "rgba(40,130,255,0)");
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r * 1.5, 0, 6.29); ctx.fill();
+  for (var i = 0; i < 4; i++){
+    var a = i * 1.571 + (boltSeed(t) + k) * 1.3;
+    drawBolt(x, y, x + Math.cos(a) * r * 1.7, y + Math.sin(a) * r * 1.7, r * 0.4, boltSeed(t) + i * 3 + k, 3);
+  }
+}
+function drawTrioCast(t){
+  var c = trioCast; if (!c) return;
+  var q = Math.min(1, c.t / c.dur), who = stoneById(c.plan.who);
+  c.plan.beams.forEach(function(bm, i){
+    var b = stoneById(bm.who); if (!b) return;
+    var mx = b.x + Math.cos(bm.ang) * (b.r + 16), my = b.y + Math.sin(bm.ang) * (b.r + 16);
+    for (var k = 0; k < 3; k++){ // sparks drawn in towards the muzzle
+      var a = bm.ang + (k - 1) * 1.1, d = 190 * (1 - q) + 30;
+      drawBolt(mx + Math.cos(a) * d, my + Math.sin(a) * d, mx, my, 22, boltSeed(t) + k * 5 + i, 3);
+    }
+    drawSparkBall(mx, my, 10 + 26 * q, t, i);
+  });
+  if (who) c.plan.bombs.forEach(function(bo, i){
+    var p = Math.max(0, Math.min(1, (q - i * 0.1) / (1 - i * 0.1)));
+    var x = who.x + (bo.x - who.x) * p, y = who.y + (bo.y - who.y) * p;
+    ctx.fillStyle = "rgba(20,30,60,.3)"; // its shadow stays on the board
+    ctx.beginPath(); ctx.ellipse(x, y + 8, 26, 15, 0, 0, 6.29); ctx.fill();
+    drawSparkBall(x, y - Math.sin(Math.PI * p) * 230, 34, t, i * 7);
+  });
+}
+function drawTrioFx(t){
+  var fx = trioFx, q = (t - fx.t0) / 720;
+  if (q >= 1){ trioFx = null; return; }
+  var sd = boltSeed(t), fade = 1 - q * q;
+  ctx.save();
+  fx.beams.forEach(function(bm, bi){
+    var ux = Math.cos(bm.ang), uy = Math.sin(bm.ang), hw = TRIO_BEAM_W * (1 - q * 0.55);
+    var x0 = bm.x + ux * bm.r, y0 = bm.y + uy * bm.r;
+    ctx.globalAlpha = fade;
+    ctx.save(); ctx.translate(x0, y0); ctx.rotate(bm.ang);
+    [["rgba(30,110,255,.38)", 1], ["rgba(90,220,255,.55)", .55], ["rgba(255,255,255,.9)", .2]].forEach(function(l){
+      ctx.fillStyle = l[0]; ctx.fillRect(0, -hw * l[1], 2100, hw * 2 * l[1]);
+    });
+    ctx.restore();
+    for (var k = -1; k <= 1; k++)
+      drawBolt(x0, y0, x0 + ux * 1700 - uy * k * 24, y0 + uy * 1700 + ux * k * 24, hw * 1.15, sd + k * 9 + bi * 17, k ? 4 : 6);
+    drawSparkBall(x0, y0, 40 * (1 - q * 0.5), t, bi);
+  });
+  fx.bombs.forEach(function(bo, bi){
+    var r = TRIO_BOMB_R * (0.45 + 0.6 * Math.min(1, q * 2.6));
+    ctx.globalAlpha = fade;
+    var g = ctx.createRadialGradient(bo.x, bo.y, 0, bo.x, bo.y, r);
+    g.addColorStop(0, "rgba(255,255,255,.95)"); g.addColorStop(0.4, "rgba(120,235,255,.7)");
+    g.addColorStop(1, "rgba(30,110,255,.12)");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(bo.x, bo.y, r, 0, 6.29); ctx.fill();
+    ctx.strokeStyle = "#7df0ff"; ctx.lineWidth = 8 * (1 - q) + 2; ctx.stroke();
+    for (var k = 0; k < 7; k++){
+      var a = k * 0.898 + sd * 0.7;
+      drawBolt(bo.x, bo.y, bo.x + Math.cos(a) * r * 1.12, bo.y + Math.sin(a) * r * 1.12, 26, sd + k * 4 + bi * 11, 4);
+    }
+  });
+  fx.hits.forEach(function(id, hi){ // whoever was caught keeps crackling
+    var o = stoneById(id); if (!o || !o.alive) return;
+    ctx.globalAlpha = 1 - q;
+    for (var k = 0; k < 4; k++){
+      var a = k * 1.571 + sd * 1.1 + hi;
+      drawBolt(o.x + Math.cos(a) * o.r * 0.5, o.y + Math.sin(a) * o.r * 0.5,
+               o.x + Math.cos(a + 0.5) * o.r * 1.6, o.y + Math.sin(a + 0.5) * o.r * 1.6, 12, sd + k + hi * 5, 3);
+    }
+  });
+  ctx.restore();
+}
 function drawTrioUnder(t){
   var beat = reducedMotion ? 0.5 : 0.5 + 0.5 * Math.sin(t / 190);
-  if (trioPlan && phase !== "over" && phase !== "fuse"){
+  var shown = trioCast ? trioCast.plan : trioPlan;
+  if (shown && phase !== "over" && phase !== "fuse"){
     ctx.save(); ctx.setLineDash([22, 14]); ctx.lineWidth = 6;
     ctx.strokeStyle = "rgba(200,35,45,.85)";
     ctx.fillStyle = "rgba(229,72,77," + (0.14 + beat * 0.12) + ")";
-    trioPlan.beams.forEach(function(bm){
+    shown.beams.forEach(function(bm){
       var b = stoneById(bm.who); if (!b || !b.alive) return;
       ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(bm.ang);
       ctx.fillRect(0, -TRIO_BEAM_W, 2100, TRIO_BEAM_W * 2);
       ctx.strokeRect(0, -TRIO_BEAM_W, 2100, TRIO_BEAM_W * 2);
       ctx.restore();
     });
-    var actor = stoneById(trioPlan.who);
+    var actor = stoneById(shown.who);
     if (actor && actor.alive){
-      trioPlan.bombs.forEach(function(bo){
+      shown.bombs.forEach(function(bo){
         ctx.beginPath(); ctx.arc(bo.x, bo.y, TRIO_BOMB_R, 0, 6.29); ctx.fill(); ctx.stroke();
       });
     }
@@ -13185,19 +13323,8 @@ function drawBossGiant(c, x, y, r){
 }
 function drawTrioOver(t){
   drawBossBars();
-  if (trioFx){
-    var q = (t - trioFx.t0) / 480;
-    if (q >= 1) trioFx = null;
-    else trioFx.beams.forEach(function(bm){
-      ctx.save(); ctx.translate(bm.x, bm.y); ctx.rotate(bm.ang);
-      ctx.globalAlpha = 1 - q * q;
-      [["#ff5a4d", 1], ["#ffd23f", .62], ["#ffffff", .3]].forEach(function(l){
-        var hw = TRIO_BEAM_W * l[1] * (1 - q * 0.6);
-        ctx.fillStyle = l[0]; ctx.fillRect(30, -hw, 2100, hw * 2);
-      });
-      ctx.restore();
-    });
-  }
+  drawTrioCast(t);
+  if (trioFx) drawTrioFx(t);
 }
 /* the whole robot for the finishing pose: one limb per teammate, and
    an ohajiki on a pole for a weapon */
@@ -13395,7 +13522,8 @@ function resetStones(){
   for (var e2 = 0; e2 < skillCount("black", "hidden"); e2++)
     stones.push(makeStone("b" + (5 + e2), "black", BOARD_W / 2 + (e2 % 2 ? 130 : -130) * Math.ceil(e2 / 2), BOARD_H - 350, true));
   if (bossMode){
-    bossTurns = 0; bossFx = null; bossStunned = false; bossThrowId = null; bossFollowUp = false;
+    bossTurns = 0; bossFx = null; bossStunned = false; bossThrowId = null;
+    bossQueue = []; bossUncount = false; trioCast = null;
     stones = stones.filter(function(s){ return s.color === "black"; });
     if (bossKind === "trio") trioSetup();
     else {
@@ -22786,7 +22914,8 @@ function finishTurn(){
     phase = "over";
     countWin();
     showResult();
-  } else if (bossMode && bossFollowUp && turn === "white"){
+  } else if (bossMode && bossQueue.length && turn === "white"){
+    if (bossUncount){ shotsTaken.white--; bossUncount = false; }
     phase = "aim"; // the boss is not done: here comes the charge
     updateStatus();
     cpuTimer = setTimeout(cpuShot, 350);
@@ -48826,10 +48955,15 @@ function cpuShot(){
   }
   if (bossMode && cpuSide === "white" && bossStone()){
     trioCharger = null; bossThrowId = null;
-    if (bossFollowUp){
-      bossFollowUp = false;
+    if (bossQueue.length){
+      if (bossQueue.shift() === "bombs"){
+        var rest = trioPlan; trioPlan = null;
+        if (trioBegin(rest, bossQueue)) return;
+      }
+      bossUncount = bossQueue.length > 0;
       if (bossKind === "trio" && bossStage === 1 && stoneById("w0").alive) trioCharger = "w0";
     }
+    else if (bossStone().boss.fury){ bossFury(bossStone()); return; }
     else if (bossStunned){ bossPass(); return; }
     else if (bossKind === "trio"){ if (trioAct()) return; }
     else {
@@ -50889,6 +51023,7 @@ function updateStatus(){
         ? (narrow ? "マッチポイント！" : "ラウンド" + roundNum + "・マッチポイント") :
         (narrow ? "ラウンド" + roundNum : "ラウンド" + roundNum + "・3ラウンド先取");
     if (phase === "fuse") tt = "合体！";
+    else if (phase === "bosscast") tt = "ボスの攻撃！";
     else if (phase === "hanten") tt = "反転！";
     else if (phase === "war") tt = "全面戦争";
     else if (phase === "draft") tt = "スキル選択中";
