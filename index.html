@@ -1972,6 +1972,21 @@
      skill / stamp / trial buttons all start 26px up, leaving
      this strip below them, so it never covers the board or a
      button, and taps pass straight through it. ---- */
+  /* shown only while a finger is pulling: let go on it and nothing
+     is fired. The pointer is captured by the board, so it is a
+     drop target, judged by position, not a button */
+  #aimCancel{position:fixed; z-index:61; pointer-events:none;
+    right:calc(12px + env(safe-area-inset-right,0px));
+    bottom:calc(34px + max(env(safe-area-inset-bottom,0px),
+                           var(--bottom-padding,0px)));
+    padding:.75rem 1.3rem; border-radius:16px; font-weight:900;
+    background:#fff; color:#d9352c; border:3.5px solid #25304a;
+    box-shadow:0 4px 0 #25304a;}
+  #aimCancel.left{right:auto; left:calc(12px + env(safe-area-inset-left,0px));
+    bottom:calc(34px + var(--skillBarH,0px) + max(env(safe-area-inset-bottom,0px),
+                           var(--bottom-padding,0px)));}
+  #aimCancel.over{background:#d9352c; color:#fff; transform:scale(1.12);}
+  #aimCancel[hidden]{display:none;}
   #versionTag{position:fixed; z-index:60; pointer-events:none;
     right:calc(8px + env(safe-area-inset-right,0px));
     bottom:calc(3px + max(env(safe-area-inset-bottom,0px),
@@ -1984,6 +1999,7 @@
 </head>
 <body class="menuMode">
 <div id="versionTag" aria-hidden="true"></div>
+<div id="aimCancel" aria-hidden="true" hidden>やめる</div>
 <div id="app">
   <header id="topBar">
     <div class="playerSide" id="blackSide">
@@ -2800,7 +2816,7 @@
 /* ================= constants ================= */
 /* バージョン表示（画面右下の隅）。更新のたびにここだけ上げる:
    ver.YYYY.MM.DD-その日の何回目か */
-var GAME_VERSION = "ver.2026.12.24-6";
+var GAME_VERSION = "ver.2026.12.24-7";
 document.getElementById("versionTag").textContent = GAME_VERSION;
 var BOARD_W = 1400, BOARD_H = 1400;  // square board, go-board proportions
 var EDGE = 40;             // playable edge (stone center beyond this falls)
@@ -2810,6 +2826,9 @@ var DRAG = 0.00012;        // small quadratic drag
 var REST = 0.58;           // collision restitution: a clean hit transfers, chains still lose energy fast
 var MAX_PULL = 300, MAX_SPEED = 1180, MIN_PULL = 16; // long pull travel: each pixel of finger movement is a finer step of power and angle
 var CANCEL_PULL = 42; // release with less pull than this: no shot, reselect freely
+/* once really pulled, coming back anywhere near the start calls it
+   off: 42 is barely 10px on a phone, less than a fingertip */
+var CANCEL_BACK = 88, CANCEL_ARM = 150;
 var PULL_CURVE = 0.85;     // short pulls already move the stone for fine placement;
                            // the strong end of the pull is where power is metered finely
 var MATCH_TARGET = 3;      // first to 3 rounds wins the match
@@ -10101,7 +10120,7 @@ function updateTelepathyAimSend(t){
         death:!!(sp.flags && sp.flags.death),
         gungnir:!!(sp.flags && sp.flags.gungnir)};
     } else if (aiming && !aiming.cpu &&
-               aiming.stone.color === operatedColor(myColor)){
+               aiming.stone.color === operatedColor(myColor) && !aimCancelled()){
       var dx = aiming.sx - aiming.cx, dy = aiming.sy - aiming.cy;
       var len = Math.hypot(dx, dy);
       if (len >= 4)
@@ -17281,7 +17300,7 @@ function drawWinGlow(t){
    power, and every ally who would be blasted gets a ring plus an
    arrow to where the blast would carry it. No text, only while aiming. */
 function currentAim(){
-  if (!aiming) return null;
+  if (!aiming || aimCancelled()) return null;
   var dx = aiming.sx - aiming.cx, dy = aiming.sy - aiming.cy;
   var len = Math.hypot(dx, dy);
   if (len < 4) return null;
@@ -17432,11 +17451,52 @@ function predictHit(s, ux, uy, maxDist, only){
   return best;
 }
 
+function aimCancelled(){
+  if (!aiming || aiming.cpu || aiming.locked) return false;
+  if (aiming.over) return true;
+  return Math.hypot(aiming.sx - aiming.cx, aiming.sy - aiming.cy) <
+    ((aiming.peak || 0) >= CANCEL_ARM ? CANCEL_BACK : CANCEL_PULL);
+}
+/* after every finger move: how far it has been, and is it on やめる */
+function noteAimPointer(clientX, clientY){
+  aiming.clientX = clientX; aiming.clientY = clientY;
+  aiming.peak = Math.max(aiming.peak || 0,
+    Math.hypot(aiming.sx - aiming.cx, aiming.sy - aiming.cy));
+  var el = $("aimCancel");
+  aiming.over = false;
+  if (el.hidden) return;
+  var b = el.getBoundingClientRect(), m = 10;
+  aiming.over = clientX > b.left - m && clientX < b.right + m &&
+                clientY > b.top - m && clientY < b.bottom + m;
+}
+function updateAimCancel(){
+  var el = $("aimCancel");
+  var show = !!(aiming && !aiming.cpu && !aiming.locked && (aiming.peak || 0) >= CANCEL_PULL);
+  if (show && el.hidden){ // the corner away from the pull
+    var right = (aiming.stone.x - BOARD_W / 2) * viewSign() > 0;
+    el.classList.toggle("left", right);
+  }
+  if (el.hidden === show) el.hidden = !show;
+  el.classList.toggle("over", !!(show && aiming.over));
+}
+function drawAimCancelled(s){
+  ctx.beginPath(); ctx.arc(s.x, s.y, CANCEL_BACK, 0, 6.29);
+  ctx.fillStyle = "rgba(217,53,44,.16)"; ctx.fill();
+  ctx.strokeStyle = "rgba(217,53,44,.9)"; ctx.lineWidth = 5;
+  ctx.setLineDash([14, 10]); ctx.stroke(); ctx.setLineDash([]);
+  drawStoneBadge(s, "キャンセル", "#b32318", 66);
+}
 function drawAim(t){
   if (!aiming) return;
   var s = aiming.stone;
   var dx = aiming.sx - aiming.cx, dy = aiming.sy - aiming.cy;
   var len = Math.hypot(dx, dy);
+  if ((aiming.peak || 0) >= CANCEL_ARM){
+    if (aimCancelled()){ drawAimCancelled(s); return; }
+    ctx.beginPath(); ctx.arc(s.x, s.y, CANCEL_BACK, 0, 6.29); // back inside: off
+    ctx.strokeStyle = "rgba(217,53,44,.4)"; ctx.lineWidth = 3;
+    ctx.setLineDash([10, 12]); ctx.stroke(); ctx.setLineDash([]);
+  }
   if (len < 4) return;
   var cl = Math.min(len, MAX_PULL);
   /* ルーク / ビショップ: guide (and pull band) snap to the
@@ -21023,6 +21083,7 @@ function allStopped(){
 /* Holding the pull against the screen edge charges the shot up to full
    power, so a sideways flick never runs out of finger room. */
 function updateAimCharge(dt){
+  updateAimCancel();
   if (!aiming || aiming.cpu) return;
   var dx = aiming.sx - aiming.cx, dy = aiming.sy - aiming.cy;
   var len = Math.hypot(dx, dy);
@@ -50280,13 +50341,13 @@ canvas.addEventListener("pointermove", function(e){
     if (coalesced.length) ev = coalesced[coalesced.length - 1];
   }
   var p = toBoard(ev);
-  var wasArmed = Math.hypot(aiming.sx - aiming.cx, aiming.sy - aiming.cy) >= CANCEL_PULL;
+  var wasArmed = !aimCancelled();
   aiming.cx = p.x; aiming.cy = p.y;
-  var armed = Math.hypot(aiming.sx - aiming.cx, aiming.sy - aiming.cy) >= CANCEL_PULL;
+  noteAimPointer(ev.clientX, ev.clientY);
+  var armed = !aimCancelled();
   if (armed !== wasArmed){
     try{ if (navigator.vibrate) navigator.vibrate(6); }catch(err){}
   }
-  aiming.clientX = ev.clientX; aiming.clientY = ev.clientY;
   e.preventDefault();
 });
 function endAim(e, fireIt){
@@ -50297,7 +50358,9 @@ function endAim(e, fireIt){
   if (fireIt && e && typeof e.clientX === "number"){
     var rp = toBoard(e);
     aiming.cx = rp.x; aiming.cy = rp.y;
+    noteAimPointer(e.clientX, e.clientY);
   }
+  if (aimCancelled()) fireIt = false;
   var dx = aiming.sx - aiming.cx, dy = aiming.sy - aiming.cy;
   var len = Math.hypot(dx, dy);
   var stone = aiming.stone;
@@ -54120,6 +54183,9 @@ $("pauseOverlay").addEventListener("click", function(e){
   if (e.target === $("pauseOverlay")) closePauseMenu();
 });
 window.addEventListener("keydown", function(e){
+  if (e.key === "Escape" && aiming && !aiming.cpu && !aiming.locked){
+    endAim(null, false); e.stopImmediatePropagation(); return;
+  }
   if (e.key === "Escape" && !$("pauseOverlay").hidden) closePauseMenu();
   if (phase === "donchan" &&
       (e.code === "Space" || e.key === " ")){
