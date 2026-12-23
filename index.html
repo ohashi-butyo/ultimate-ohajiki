@@ -278,15 +278,15 @@
     box-shadow:inset 0 1px 3px rgba(0,0,0,.55);}
   /* last rotation: the danger zone where it flies off by itself */
   #hammerMeter .hmTrack::before{content:""; position:absolute; top:0; bottom:0;
-    right:0; width:16.67%; background:rgba(217,53,44,.34);}
+    right:0; width:12.5%; background:rgba(217,53,44,.34);}
   #hammerMeter .hmFill{position:absolute; inset:0; border-radius:999px;
     transform-origin:left center; transform:scaleX(0);
     background:linear-gradient(90deg,#17b26a 0%,#7fb069 38%,#e8b93c 62%,
       #e8843c 82%,#d9352c 100%);}
   #hammerMeter .hmTicks{position:absolute; inset:0;
     background:repeating-linear-gradient(90deg,
-      transparent 0, transparent calc(16.67% - 2px),
-      rgba(22,16,10,.75) calc(16.67% - 2px), rgba(22,16,10,.75) 16.67%);}
+      transparent 0, transparent calc(12.5% - 2px),
+      rgba(22,16,10,.75) calc(12.5% - 2px), rgba(22,16,10,.75) 12.5%);}
   #hammerMeter.danger{border-color:rgba(217,53,44,.85);}
   #hammerMeter.danger .hmRight{color:#ff8a7a;}
   @media (prefers-reduced-motion:no-preference){
@@ -1347,8 +1347,8 @@
   #hammerMeter .hmFill{border-radius:8px;
     background:linear-gradient(90deg,#35c759 0 50%,#ffd23f 50% 83%,#ef4444 83% 100%);}
   #hammerMeter .hmTicks{background:repeating-linear-gradient(90deg,
-      transparent 0, transparent calc(16.67% - 3px),
-      #25304a calc(16.67% - 3px), #25304a 16.67%);}
+      transparent 0, transparent calc(12.5% - 3px),
+      #25304a calc(12.5% - 3px), #25304a 12.5%);}
   #hammerMeter.danger{border-color:#ef4444; animation:none;}
   #hammerMeter.danger .hmRight{color:#ef4444;}
 
@@ -2800,7 +2800,7 @@
 /* ================= constants ================= */
 /* バージョン表示（画面右下の隅）。更新のたびにここだけ上げる:
    ver.YYYY.MM.DD-その日の何回目か */
-var GAME_VERSION = "ver.2026.12.25-2";
+var GAME_VERSION = "ver.2026.12.26-1";
 document.getElementById("versionTag").textContent = GAME_VERSION;
 var BOARD_W = 1400, BOARD_H = 1400;  // square board, go-board proportions
 var EDGE = 40;             // playable edge (stone center beyond this falls)
@@ -3338,7 +3338,7 @@ var SKILLS = [
    desc:"小さいコマが1個増えて、6個で戦える。隠していました。すいません。"},
   {id:"hammer", name:"ハンマー投げ", rarity:"rare", weight:6,
    tag:"自分の番に発動｜1ラウンド1回",
-   desc:"軸と回すコマを選び、6回転までにタップで離すと接線方向へ飛ぶ。回すほど強い。これで君も金メダルだ。"},
+   desc:"軸と回すコマを選び、8回転までにタップで離すと飛んでいく。回すほど強く、3回転で最大。近くの相手に少し吸いつく。これで君も金メダルだ。"},
   {id:"rensei", name:"人体錬成", rarity:"epic", weight:3.5,
    tag:"自分の番に発動｜1ラウンド1回",
    desc:"味方1個がその番に2回弾ける（2回目はターン数に数えない）。残りの味方1個が生贄になって消える。勘のいいガキは嫌いだよ。"},
@@ -3389,7 +3389,7 @@ var SKILLS = [
    desc:"常時、相手の動こうとしている補助線が見えるようになる。ぴーにゃ、あーなっつ好き"},
   {id:"slowbeam", name:"ノロノロビーム", rarity:"common", weight:10,
    tag:"自分の番に発動｜1ラウンド1回",
-   desc:"弾いた方向へ射程無限の細いビームを撃ち、当たった相手はそのラウンド中スピードが0.5倍になる。使う時は技名を叫んで。"},
+   desc:"弾いた方向へ射程無限の細いビームを撃ち、当たった相手はそのラウンド中、弾くスピードが0.5倍になる。使う時は技名を叫んで。"},
   {id:"boogie", name:"不義遊戯", rarity:"rare", weight:6,
    tag:"自分の番に発動｜1ラウンド1回",
    desc:"自分と相手の駒をひとつずつ選択して場所を入れ替える。その後通常通り発射ターンになる。「どんな女がタイプだ！」"},
@@ -3421,7 +3421,7 @@ var SKILLS = [
    desc:"相手の駒1個に必ず命中する。命中した後は他の駒に当たらず、自分の駒はそのターン落ちない。俺からは逃げられない。"},
   {id:"abekobe", name:"あべこべ", rarity:"rare", weight:6,
    tag:"自分のターンにオンオフ切替",
-   desc:"オンにすると、自分に対する攻撃は強いほど弱く、弱いほど強くなる。やる気を出すほどお前らは俺に勝てねえんだよ。"},
+   desc:"オンにすると、自分に対する攻撃は強いほど弱く、弱いほど強くなる（強くても中くらいまで）。やる気を出すほどお前らは俺に勝てねえんだよ。"},
   {id:"sukuna", name:"宿儺の器", rarity:"epic", weight:3.5,
    tag:"自分の番に発動｜1試合1回",
    desc:"宿儺の指を3本配置する。全て回収すると伏魔御厨子を放つ。がんばれがんばれ。"},
@@ -3520,7 +3520,7 @@ var SKILLS = [
    desc:"自分のコマが中になる。能力は通常のコマと変わらない。"},
   {id:"kagebunshin", name:"影分身の術", rarity:"epic", weight:3.5,
    tag:"自分の番に発動｜1ラウンド1回",
-   desc:"自分の攻撃時にダミーの駒が出現する"},
+   desc:"自分のコマが3つに分身して一緒に動く。分身も相手を弾ける。相手の攻撃が当たった分身だけ消える"},
   {id:"kaze", name:"風", rarity:"epic", weight:3.5,
    tag:"自分の番に発動｜1ラウンド1回",
    desc:"任意の向きに3ターン風を吹かせることができる。相手も自分も影響を受ける。"},
@@ -3540,7 +3540,7 @@ var SKILLS = [
    desc:"刑事裁判を簡易的に再現し、その判決によって対象に罰（ペナルティ）を科す。相手の駒に当ててはいけないや指定した駒に当てなければならないなど（１ターン）、守れなかった場合、スキル封印１ターン、駒の重さや反発力の低下、１ターン凍結、ランダムで一つの駒が場外などランダムで一つの罰をうける"},
   {id:"vacance", name:"バカンス", rarity:"epic", weight:3.5,
    tag:"自分の番に発動｜1ラウンド1回",
-   desc:"盤面外に優雅な島を設置。選ばれた自分の駒は優雅にバカンス。味方が全ていなくなると盤面中央に優雅に自家用ジェットで帰ってくる。"},
+   desc:"盤面外に優雅な島を設置。選ばれた自分の駒は優雅にバカンス。味方が全ていなくなると盤面中央に優雅に自家用ジェットで帰ってくる。休んだぶん威力30%アップ。"},
   {id:"shokuun", name:"食運", rarity:"rare", weight:6,
    tag:"自分の番に発動｜1ラウンド1回",
    desc:"盤の上に食材アイテムを一つ出現させる。拾うと次のターンの自分のパワーが20%上昇 お互い食べられる。"},
@@ -6047,7 +6047,6 @@ function landLong3p(){
     var imp = abekobeImpulse(s, f.color,
                 190 + (LONG3P_MAX - 190) *
                   Math.pow(1 - d / LONG3P_R, 1.1)) *
-              (s.slowed && s.color !== f.color ? 0.5 : 1) *
               busouFactor(s, f.color);
     busouPop(s, f.color, imp);
     if (s.alive) hpHit(stone, s); // a heart cracks as on a direct hit
@@ -6347,6 +6346,9 @@ function chessProtected(s){
 function stoneWeight(s){
   return (s && s.alive) ? (s.fusion != null ? 2 : 1) : 0;
 }
+function slowMul(stone){
+  return stone && stone.slowed && !stone.kaki ? (stone.boss ? 0.7 : 0.5) : 1;
+}
 function powerMul(color, stone){
   var m = 1;
   if (!(stone && stone.kaki)){ // fried: no skill benefits of its own
@@ -6371,6 +6373,8 @@ function powerMul(color, stone){
     /* あきらめたらそこで試合終了ですよ: the revived stone flicks
        30% harder (the aim guide reads it through pullSpeed too) */
     if (stone && stone.anzaiPower) m *= 1.3;
+    /* ノロノロビーム: half speed off the finger (guide included) */
+    m *= slowMul(stone);
     /* 狩りの祭典: the holder's flicks land 45% harder this round
        (guide included, via pullSpeed), unless カキフライ has
        sealed the festival away */
@@ -6587,7 +6591,6 @@ function applyGungnirWind(o, perp, speed){
   var side = gungnirWindSide(perp, o.id, spear.stoneId);
   var imp = abekobeImpulse(o, spear.color,
               gungnirWindImpulse(Math.abs(perp), speed, o.mass)) *
-            (o.slowed && o.color !== spear.color ? 0.5 : 1) *
             busouFactor(o, spear.color);
   busouPop(o, spear.color, imp);
   /* HP: the gust itself cracks no heart, but a stone blown by it
@@ -6882,7 +6885,7 @@ function skewerStone(o){
    at once when the exploding stone's side holds HP, a hearted one
    cracks one, and one brought to zero explodes in turn, so a
    cluster can chain. The blast is judged like the wild car's
-   explosion — あべこべ inverts it, 武装色 and ノロノロ soften it,
+   explosion — あべこべ inverts it, 武装色 softens it,
    and an ATフィールド does not refuse it; only a fried カキフライ
    stone, the driving car, a stone mid-龍の舞 and the gum's
    returning stone are untouched. The stone that was hit cracks,
@@ -6981,7 +6984,7 @@ function hpVanish(s){
    on every terminal). Strength falls off with distance like the
    wild car's blast, a shade gentler: a stone caught close flies
    far enough to fall, one at the rim only hops. あべこべ inverts
-   the blow, 武装色 and ノロノロ soften it, and no ATフィールド
+   the blow, 武装色 softens it, and no ATフィールド
    refuses it; a fried stone, the driving car, a stone mid-龍の舞
    and the gum's returning stone are not touched at all. */
 function hpExplode(src){
@@ -7010,7 +7013,6 @@ function hpExplode(src){
     } else { ux = dx / d; uy = dy / d; }
     var blast = abekobeImpulse(s, src.color,
                   260 + 820 * Math.pow(1 - d / HP_BLAST_R, 1.15)) *
-                (s.slowed && s.color !== src.color ? 0.5 : 1) *
                 busouFactor(s, src.color);
     busouPop(s, src.color, blast);
     hpHit(src, s); // the blast itself is a hit, ally or enemy
@@ -8260,7 +8262,7 @@ function updateOdm(dt){
       var massF = Math.sqrt(Math.max(0.15, Math.min(2, o.mass || 1)));
       var impulse = abekobeImpulse(o, stone.color,
                       (430 + 430 * odm.pull) / massF) *
-                    (o.slowed ? 0.5 : 1) * busouFactor(o, stone.color);
+                    busouFactor(o, stone.color);
       busouPop(o, stone.color, impulse);
       o.vx += odm.ux * impulse;
       o.vy += odm.uy * impulse;
@@ -9019,7 +9021,7 @@ function chainInverseMass(s){
   if (isOdmStone(s) || isRyuOrbiting(s) || isSpearMember(s)) return 0;
   if (hammer && hammer.spinnerId === s.id) return 0;
   if (loveReturn && loveReturn.stoneId === s.id) return 0;
-  var ima = 1 / Math.max(0.08, s.mass || 1) * (s.slowed ? 0.5 : 1);
+  var ima = 1 / Math.max(0.08, s.mass || 1);
   /* the dancer's body is its centre: the sway speed is not
      sliding speed, for the drag discount or the escape test */
   var spd = isChipiDancer(s)
@@ -9941,9 +9943,8 @@ function drawTelepathy(t){
     if (hammer && hammer.color === "white"){
       var spinner = stoneById(hammer.spinnerId);
       if (spinner && spinner.alive){
-        var n = Math.min(5, hammer.total / (Math.PI * 2));
-        drawTelepathyGuide(spinner, -Math.sin(hammer.angle),
-                           Math.cos(hammer.angle),
+        var n = hammer.total / (Math.PI * 2), hway = hammerAim(spinner);
+        drawTelepathyGuide(spinner, hway.x, hway.y,
                            Math.min(1, hammerSpeed(n, hammer.radius) /
                                     (MAX_SPEED * powerMul("white", spinner))),
                            t, {});
@@ -9983,9 +9984,8 @@ function drawTelepathy(t){
     if (hammer && telepathyActive(other(hammer.color))){
       var lspinner = stoneById(hammer.spinnerId);
       if (lspinner && lspinner.alive){
-        var ln = Math.min(5, hammer.total / (Math.PI * 2));
-        drawTelepathyGuide(lspinner, -Math.sin(hammer.angle),
-                           Math.cos(hammer.angle),
+        var ln = hammer.total / (Math.PI * 2), lway = hammerAim(lspinner);
+        drawTelepathyGuide(lspinner, lway.x, lway.y,
                            Math.min(1, hammerSpeed(ln, hammer.radius) /
                              (MAX_SPEED * powerMul(hammer.color, lspinner))),
                            t, {});
@@ -10307,9 +10307,12 @@ function setBungee(color, on){
   updateStatus();
   return true;
 }
+var ABEKOBE_MAX = 600;
 function abekobeInvertSpeed(inSpeed){
   var v = Math.max(30, inSpeed || 0);
-  return Math.max(175, Math.min(1250, 302500 / v));
+  /* a feeble tap comes back as a middling hit, never a knockout:
+     at 1250 anyone could just touch the holder's stone off */
+  return Math.max(175, Math.min(ABEKOBE_MAX, 302500 / v));
 }
 function abekobePop(x, y, text, color){
   abekobeFx.push({x:x, y:y, t0:performance.now(), text:text,
@@ -10540,7 +10543,7 @@ function applyHaouAura(dt){
     if (!ax && !ay) return;
     var massF = Math.sqrt(Math.max(0.15, Math.min(2, o.mass || 1)));
     var resist = busouFactor(o, other(o.color)) *
-                 (o.slowed ? 0.5 : 1) / massF;
+                 1 / massF;
     ax *= resist * fade; ay *= resist * fade;
     var mag = Math.hypot(ax, ay);
     if (mag > 3600){ ax *= 3600 / mag; ay *= 3600 / mag; }
@@ -11496,7 +11499,6 @@ function applyShrineCut(slash, offset){
       return;
     }
     var imp = abekobeImpulse(st, shrineFx.color, slash.power) *
-              (st.slowed && st.color !== shrineFx.color ? 0.5 : 1) *
               busouFactor(st, shrineFx.color);
     busouPop(st, shrineFx.color, imp);
     hpHit(collector, st);
@@ -12301,13 +12303,10 @@ function drawDeathOver(t){
    however many are queued behind each other. Allies are passed
    through, fried enemies are untouched, and an ATフィールド
    enemy spends its barrier to refuse the beam (which still
-   reaches past it). The halving only bites when the opponent
-   blows the slowed stone away — enemy knockback and enemy
-   skill blasts (bat, slash, beam, wind, explosion, chain drag)
-   land at half speed — while everything its owner does with it
-   on their own turn (flick, ハンマー投げ, 立体機動装置,
-   グングニル's automatic launch, the car, the gum's return)
-   stays at full speed, and a second beam never quarters it.
+   reaches past it). A slowed stone leaves its owner's finger
+   (or the hammer) at half speed, and is knocked about exactly
+   like any other stone: being hit must never make it sturdier.
+   A second beam never quarters it.
    Online the shot flag
    travels with the flick velocity, so both terminals compute
    the same victims from the same line, and the host's settled
@@ -13859,7 +13858,6 @@ function applyBurstBlast(stone, bux, buy){
     var side = dx * -buy + dy * bux; // signed offset from the line
     var power = abekobeImpulse(o, stone.color,
                   1080 / Math.pow(Math.max(0.12, o.mass || 1), 0.35)) *
-                (o.slowed && o.color !== stone.color ? 0.5 : 1) *
                 busouFactor(o, stone.color);
     busouPop(o, stone.color, power);
     /* HP: the beam itself is a hit on every stone it catches,
@@ -16333,8 +16331,8 @@ function drawHammerOver(t){
   if (!hammer) return;
   var axis = stoneById(hammer.axisId), spinner = stoneById(hammer.spinnerId);
   if (!axis || !spinner) return;
-  var n = Math.min(5, hammer.total / (Math.PI * 2));
-  var tx = -Math.sin(hammer.angle), ty = Math.cos(hammer.angle); // tangent, clockwise
+  var n = hammer.total / (Math.PI * 2), way = hammerAim(spinner);
+  var tx = way.x, ty = way.y;
   var speed = hammerSpeed(n, hammer.radius);
   var decel = FRICTION_DECEL * frictionMul(spinner.color, spinner);
   var stopDist = speed * speed / (2 * decel);
@@ -20748,19 +20746,6 @@ function stepPhysics(dt){
           b.vx = bVx0 + (b.vx - bVx0) * abBFactor;
           b.vy = bVy0 + (b.vy - bVy0) * abBFactor;
         }
-        /* ノロノロ: knockback received from an enemy stone halves;
-           a slowed stone charging in (or bumped by an ally) keeps
-           the full rebound its own charge earns */
-        if (a.slowed && b.color !== a.color &&
-            bApproach > aApproach && bApproach > 0.5){
-          a.vx = aVx0 + (a.vx - aVx0) * 0.5;
-          a.vy = aVy0 + (a.vy - aVy0) * 0.5;
-        }
-        if (b.slowed && a.color !== b.color &&
-            aApproach > bApproach && aApproach > 0.5){
-          b.vx = bVx0 + (b.vx - bVx0) * 0.5;
-          b.vy = bVy0 + (b.vy - bVy0) * 0.5;
-        }
         /* 魔虚羅の適応: an enemy blow lands softer the more it
            has adapted, and the wheel turns once per enemy turn.
            死亡遊戯 adapted to once barely moves it at all. */
@@ -20853,7 +20838,6 @@ function stepPhysics(dt){
               def.comboDoomed = true;
               cancelLoveFor(atk); // the trade is final: no gum return
               var comboBlast = abekobeImpulse(def, atk.color, 1860) *
-                               (def.slowed ? 0.5 : 1) *
                                busouFactor(def, atk.color);
               def.vx = cnx * comboBlast;
               def.vy = cny * comboBlast;
@@ -21490,9 +21474,6 @@ function fire(stone, vx, vy, fromRemote, opts){
     });
   }
   if (slowFired) skillUses[stone.color].slowbeam++;
-  /* ノロノロ: a slowed stone still leaves at full speed when its
-     owner flicks it (グングニル's automatic launch included);
-     the halving only bites on knockback from the opponent. */
   /* 伸縮自在の愛: record where this attack starts — for a hammer
      release the origin from before the spin travels in opts, for
      龍の舞 it is the spot before the loop, for グングニル the spot
@@ -25762,8 +25743,8 @@ function guidanceTextInner(){
   }
   if (hammer){
     if (hammer.controller === "me"){
-      var rot = Math.min(6, Math.floor(hammer.total / (Math.PI * 2)) + 1);
-      return "タップで離す！ 緑の時に離して " + rot + "/6回転";
+      return "緑の時にタップで離す！" + (hammer.total >= Math.PI * 2 * HAMMER_FULL
+        ? " 威力MAX" : " 回すほど強い");
     }
     return displayName(hammer.color) + "が回しています…";
   }
@@ -27113,10 +27094,29 @@ function handleSkillTap(p){
    by itself, so nobody has to gamble on the final instant.
    Tap the board to let go along the tangent; the guide shows
    exactly where that tangent leads. */
+/* full power after HAMMER_FULL turns, thrown by itself after
+   HAMMER_TURNS: plenty of laps left to pick the moment */
+var HAMMER_FULL = 3, HAMMER_TURNS = 8, HAMMER_ASSIST = 0.2;
 function hammerSpeed(n, radius){
-  var p = Math.max(0, Math.min(1, n / 5));
-  return Math.min(1420, (500 + 780 * Math.pow(p, 1.6)) *
-                        (0.78 + radius / 900));
+  var p = Math.max(0, Math.min(1, n / HAMMER_FULL));
+  return Math.min(1650, (850 + 650 * p) * (0.85 + radius / 900)) *
+         slowMul(hammer && stoneById(hammer.spinnerId));
+}
+/* the way it flies if released now: the tangent (clockwise), pulled
+   onto an enemy that is nearly in line and first in the way */
+function hammerAim(spinner){
+  var tx = -Math.sin(hammer.angle), ty = Math.cos(hammer.angle);
+  var best = null;
+  stones.forEach(function(o){
+    if (!o.alive || o.falling || o.color === spinner.color) return;
+    var dx = o.x - spinner.x, dy = o.y - spinner.y, d = Math.hypot(dx, dy);
+    if (d < 1) return;
+    var off = Math.abs(Math.atan2(tx * dy - ty * dx, tx * dx + ty * dy));
+    if (off > HAMMER_ASSIST || best && off >= best.off) return;
+    var h = predictHit(spinner, dx / d, dy / d, d + 40);
+    if (h && h.stone === o) best = {off:off, x:dx / d, y:dy / d};
+  });
+  return best || {x:tx, y:ty};
 }
 /* the meter over the board: how far through the 6 rotations the
    spin is, i.e. how close the automatic release is */
@@ -27125,9 +27125,9 @@ function updateHammerMeter(){
   if (!meter) return;
   if (!hammer || phase !== "hammer"){ meter.hidden = true; return; }
   meter.hidden = false;
-  var p = Math.max(0, Math.min(1, hammer.total / (Math.PI * 12)));
+  var p = Math.max(0, Math.min(1, hammer.total / (Math.PI * 2 * HAMMER_TURNS)));
   $("hmFill").style.transform = "scaleX(" + p + ")";
-  var left = Math.max(0, 6 - hammer.total / (Math.PI * 2));
+  var left = Math.max(0, HAMMER_TURNS - hammer.total / (Math.PI * 2));
   $("hmLeft").textContent = "勝手に飛ぶまで";
   $("hmRight").textContent = left <= 0.05 ? "勝手に飛ぶ！"
     : "あと" + left.toFixed(1) + "回転で勝手に飛ぶ";
@@ -27195,10 +27195,9 @@ function updateHammer(dt){
     return;
   }
   var n = hammer.total / (Math.PI * 2);
-  /* deliberately unhurried: ~0.57 rev/s at the start, ~0.85 by the
-     third rotation, ~1.43 in the last — a release window measured
-     in tenths of a second, not hundredths */
-  var omega = 3.6 + 5.4 * Math.pow(Math.min(1, n / 6), 1.7);
+  /* deliberately unhurried, and it never gets faster than about
+     half a turn a second: the moment has to be hittable by hand */
+  var omega = 2.7 + 0.7 * Math.min(1, n / HAMMER_FULL);
   hammer.total += omega * dt;
   updateHammerMeter();
   hammer.angle += omega * dt; // clockwise
@@ -27208,9 +27207,9 @@ function updateHammer(dt){
   spinner.angle = (spinner.angle || 0) + omega * dt * 0.8;
   checkPromotion(spinner); // swung into the zone: it flips mid-spin
   var rot = Math.floor(hammer.total / (Math.PI * 2));
-  if (rot !== hammer.lastRot && rot <= 6){
+  if (rot !== hammer.lastRot && rot <= HAMMER_TURNS){
     hammer.lastRot = rot;
-    tick(1.1, 820 + rot * 190); // pitch climbs with the power
+    tick(1.1, 820 + Math.min(rot, HAMMER_FULL) * 320); // pitch climbs with the power
     if (hammer.controller === "me"){
       try{ if (navigator.vibrate) navigator.vibrate(8); }catch(e){}
     }
@@ -27219,9 +27218,9 @@ function updateHammer(dt){
   if (hammer.controller === "cpu" && hammer.cpuTargetTotal &&
       hammer.total >= hammer.cpuTargetTotal){
     releaseHammer(null);
-  } else if (hammer.total >= Math.PI * 12 && hammer.controller !== "remote"){
-    releaseHammer(null); // 6 rotations: it flies off by itself
-  } else if (hammer.total >= Math.PI * 14 && hammer.controller === "remote"){
+  } else if (hammer.total >= Math.PI * 2 * HAMMER_TURNS && hammer.controller !== "remote"){
+    releaseHammer(null); // out of turns: it flies off by itself
+  } else if (hammer.total >= Math.PI * 2 * (HAMMER_TURNS + 1) && hammer.controller === "remote"){
     releaseHammer(null); // release message lost: do not stay stuck
   }
 }
@@ -27234,11 +27233,10 @@ function releaseHammer(remote){
   if (remote && typeof remote.vx === "number" && typeof remote.vy === "number"){
     x = remote.x; y = remote.y; vx = remote.vx; vy = remote.vy;
   } else {
-    var n = Math.min(5, hammer.total / (Math.PI * 2));
-    var speed = hammerSpeed(n, hammer.radius);
+    var speed = hammerSpeed(hammer.total / (Math.PI * 2), hammer.radius);
+    var way = hammerAim(spinner);
     x = spinner.x; y = spinner.y;
-    vx = -Math.sin(hammer.angle) * speed; // tangent, clockwise
-    vy = Math.cos(hammer.angle) * speed;
+    vx = way.x * speed; vy = way.y * speed;
     if (spinner){
       var hDev = suikenDeviate(spinner, vx, vy, remainingTurns());
       vx = hDev.vx; vy = hDev.vy;
@@ -31932,7 +31930,6 @@ function activateHecate(color, stone, ux, uy, send, providedVictims){
     var power = abekobeImpulse(o, color,
                   HECATE_POWER /
                     Math.pow(Math.max(0.12, o.mass || 1), 0.35)) *
-                (o.slowed && o.color !== color ? 0.5 : 1) *
                 busouFactor(o, color);
     busouPop(o, color, power);
     hpHit(stone, o); // the bullet is a hit, ally or enemy
@@ -32274,7 +32271,6 @@ function trySunkeiStrike(){
     var power = abekobeImpulse(o, shot.color,
                   SUNKEI_POWER /
                     Math.pow(Math.max(0.12, o.mass || 1), 0.35)) *
-                (o.slowed ? 0.5 : 1) *
                 busouFactor(o, shot.color);
     busouPop(o, shot.color, power);
     hpHit(stone, o); // the punch is a hit
@@ -32425,12 +32421,10 @@ function cpuSunkei(plan){
    clones ride at a fixed offset from the real stone: flick the
    group (grabbing any of the three) and all three move with
    exactly the same motion, and they stay after the attack.
-   A clone is solid: any stone that meets it — enemy, ally,
-   or another clone — takes the ordinary collision impulse
-   and the clone vanishes in smoke, so an enemy charge into a
-   clone stops like a normal hit and a clone swept into an
-   enemy by the owner's flick pushes that enemy before it
-   bursts. Flicking the real stone itself never bursts a
+   A clone is solid: any stone that meets it takes the ordinary
+   collision impulse. Only an enemy's attack bursts it; an ally
+   bump or the owner's own attack leaves it standing, and then
+   the blow is felt by the whole group (it moves as one body). Flicking the real stone itself never bursts a
    clone. Clones never count as stones, and fall away if
    their spot leaves the board or the real stone is lost. The owner alone
    sees a small 本 mark (never on a shared screen, never for
@@ -32713,7 +32707,7 @@ function updateKageClones(dt){
         if (d >= minD + (o.r || R) - 4 || d === 0) continue;
         var approach = ((o._kvx || 0) - (real._kvx || 0)) * dx / d +
                        ((o._kvy || 0) - (real._kvy || 0)) * dy / d;
-        if (approach > 55){
+        if (approach > 55 && kageBursts(color, o, 0, 1)){
           poofKageClone(color, i);
           break;
         }
@@ -32733,6 +32727,14 @@ function updateKageClones(dt){
    stones. Scripted flights keep their own rules (the spear,
    the slash, the run, the car, the hunter pass or strike by
    their own hit checks, as before). */
+/* does this contact burst the clone? Only an enemy stone on the
+   enemy's own attack does. 同時発射 has no attacker, so there the
+   faster side counts as the one attacking */
+function kageBursts(color, o, cloneIn, stoneIn){
+  if (o.color === color) return false;
+  if (simulMode) return stoneIn >= cloneIn;
+  return turn !== color;
+}
 function collideKageClones(){
   if (!kageGroups.black && !kageGroups.white) return;
   var bodies = [];
@@ -32762,8 +32764,9 @@ function collideKageClones(){
       var closing = -((B.vx - A.vx) * cdx + (B.vy - A.vy) * cdy) / cd;
       if (closing > 40){
         clack(Math.min(1, closing / 700), Math.min(1, closing / 900));
-        poofKageClone(A.color, A.idx);
-        poofKageClone(B.color, B.idx);
+        /* the attacker's own clone stays, as against a stone */
+        if (simulMode || turn !== A.color) poofKageClone(A.color, A.idx);
+        if (simulMode || turn !== B.color) poofKageClone(B.color, B.idx);
       }
     }
   }
@@ -32796,16 +32799,26 @@ function collideKageClones(){
       o.x += nx * overlap;
       o.y += ny * overlap;
       if (vn >= -40) continue; // a gentle touch: solid, but no poof
+      var bursts = kageBursts(body.color, o,
+        body.vx * nx + body.vy * ny, -(o.vx * nx + o.vy * ny));
       /* the ordinary impulse, clone as a body of the real
          stone's mass; an ATフィールド or the returning gum
-         stone refuses to move and the clone bursts on it */
+         stone refuses to move */
       var wall = (o.atfield && !o.kaki && o.color !== body.color) ||
                  isLoveReturning(o);
       if (o.atfield && !o.kaki && o.color !== body.color)
         triggerAtField(o);
+      var ima = 1 / body.mass, imb = wall ? 0 : 1 / (o.mass || 1);
+      var imp = -(1 + REST) * vn / (ima + imb);
+      if (bossMode && !bursts) bossHit(body.real, o, -vn);
+      if (!bursts){ // it lives on: the whole group takes the recoil
+        body.real.vx -= imp * ima * nx;
+        body.real.vy -= imp * ima * ny;
+        bodies.forEach(function(q){
+          if (q.real === body.real){ q.vx = body.real.vx; q.vy = body.real.vy; }
+        });
+      }
       if (!wall){
-        var ima = 1 / body.mass, imb = 1 / (o.mass || 1);
-        var imp = -(1 + REST) * vn / (ima + imb);
         o.vx += imp * imb * nx;
         o.vy += imp * imb * ny;
         var sp = Math.hypot(o.vx, o.vy);
@@ -32814,6 +32827,7 @@ function collideKageClones(){
           ((o.vx * -ny + o.vy * nx) / Math.max(20, o.r || R)) * 0.12;
       }
       clack(Math.min(1, -vn / 700), Math.min(1, -vn / 900));
+      if (!bursts) continue;
       poofKageClone(body.color, body.idx);
       break; // this clone is gone
     }
@@ -34282,7 +34296,7 @@ function updateVacanceStone(s, dt){
 /* the vacationing stone is solid: a guest on the island (or any
    stone that meets it near the board's edge) bumps it with the
    normal impulse (an ATフィールド
-   on either side still refuses, 武装色 / ノロノロ / あべこべ
+   on either side still refuses, 武装色 / あべこべ
    still soften or invert the blow), and it bumps back. Scripted
    flights keep their own rules, as with the clones: the slash
    and the run judge it in their own hit checks, the hunter and
@@ -34375,7 +34389,7 @@ function collideVacanceStones(){
       if (!oWall)
         o.spin = (o.spin || 0) -
           jt * imb / Math.max(20, o.r || R) * 0.55;
-      /* あべこべ / ノロノロ soften or invert the blow the
+      /* あべこべ inverts the blow the
          vacationer takes, exactly as on the board */
       if (!vacWall && vac.color !== o.color && !vac.kaki &&
           oApproach > vacApproach){
@@ -34384,7 +34398,6 @@ function collideVacanceStones(){
             oApproach > vacApproach + 15)
           factor = Math.max(0.08, Math.min(8,
             abekobeInvertSpeed(oApproach) / oApproach));
-        if (vac.slowed) factor *= 0.5;
         if (factor !== 1){
           vac.vx = vacVx0 + (vac.vx - vacVx0) * factor;
           vac.vy = vacVy0 + (vac.vy - vacVy0) * factor;
@@ -34557,6 +34570,7 @@ function vacanceReturn(color){
   stone.x = BOARD_W / 2; stone.y = BOARD_H / 2;
   stone.vx = 0; stone.vy = 0; stone.airT = 0;
   stone.comboDoomed = false; stone.kakiShield = false;
+  stone.anzaiPower = true; // well rested: 威力30%上昇, and it glows
   refreshStoneBody(stone);
   stones.forEach(function(o, i){
     if (o === stone || !o.alive) return;
@@ -37602,7 +37616,6 @@ function riderStrike(){
                   (240 + (RIDER_MAX - 240) *
                     Math.pow(1 - d / RIDER_R, 1.1)) /
                     Math.pow(Math.max(0.12, o.mass || 1), 0.3)) *
-                (o.slowed && o.color !== fx.color ? 0.5 : 1) *
                 busouFactor(o, fx.color);
     busouPop(o, fx.color, power);
     if (o.alive) hpHit({color:fx.color}, o); // the shockwave is a hit
@@ -40806,7 +40819,6 @@ function startSengiriDash(stone, vx, vy){
     var side = perp >= 0 ? 1 : -1;
     var imp = sengiriImpulse(Math.abs(perp), o.mass);
     imp = abekobeImpulse(o, stone.color, imp);
-    if (o.slowed && o.color !== stone.color) imp *= 0.5;
     imp *= busouFactor(o, stone.color);
     victims.push({
       id:o.id, side:side, blocked:!!o.atfield,
@@ -41362,7 +41374,6 @@ function updateRyoko(dt){
       var d = Math.hypot(dx, dy) || 1;
       var imp = 980 / Math.sqrt(Math.max(0.35, o.mass || 1));
       imp = abekobeImpulse(o, s.color, imp);
-      if (o.slowed && o.color !== s.color) imp *= 0.5;
       imp *= busouFactor(o, s.color);
       o.vx += (ryokoShot.ux * 0.72 + dx / d * 0.62) * imp;
       o.vy += (ryokoShot.uy * 0.72 + dy / d * 0.62) * imp;
@@ -42325,7 +42336,7 @@ function drawSenpaiFx(t){
    seal lifts (a Ctrl+Z rewind past the fry) the sway resumes
    from where it stands; a dancer fried itself never sways
    again. An ATフィールド still refuses the blow, あべこべ
-   inverts it, 武装色 and ノロノロ soften it, and an enemy
+   inverts it, 武装色 softens it, and an enemy
    blown away takes the HP hit a direct strike would land.
    Online the chosen stone, centre and amplitude travel with
    the action, every shot carries the dance clock so both
@@ -42855,8 +42866,7 @@ function chipiBlow(dancer, victim, nx, ny){
   var blast = 820 + chipiSwaySpeed() * 0.28;
   if (enemy){
     blast = abekobeImpulse(victim, dancer.color, blast) *
-            busouFactor(victim, dancer.color) *
-            (victim.slowed ? 0.5 : 1);
+            busouFactor(victim, dancer.color);
     busouPop(victim, dancer.color, blast);
     hpHit(dancer, victim); // a direct hit's heart, as usual
     if (!victim.alive) return true; // vanished: no flight
@@ -45530,7 +45540,7 @@ function applyBatHit(sw){
     var swingPower = typeof sw.power === "number" ? sw.power : 0.67;
     var speed = abekobeImpulse(o, batter.color,
                   batLaunchSpeed(o.mass) * (0.35 + 0.75 * swingPower)) *
-                (o.slowed ? 0.5 : 1) * busouFactor(o, batter.color);
+                busouFactor(o, batter.color);
     busouPop(o, batter.color, speed);
     o.vx = dx / d * speed;
     o.vy = dy / d * speed;
@@ -45979,7 +45989,6 @@ function explodeCar(){
     var blast = abekobeImpulse(s, stone ? stone.color : null,
                   (280 + 980 * Math.pow(1 - d / spec.blastR, 1.15)) *
                   spec.blast) *
-                (s.slowed && stone && s.color !== stone.color ? 0.5 : 1) *
                 busouFactor(s, stone ? stone.color : null);
     busouPop(s, stone ? stone.color : null, blast);
     /* HP: the explosion itself is a hit on every stone it catches,
@@ -47069,7 +47078,7 @@ function cpuHammer(){
   if (delta < 0) delta += Math.PI * 2;
   /* power arrives early now: two or three rotations is plenty,
      and the timing error is a couple of degrees, not a suicide */
-  var rotations = Math.random() < 0.5 ? 2 : 3;
+  var rotations = 3; // full power
   var targetTotal = delta + rotations * Math.PI * 2 +
                     (Math.random() - 0.5) * 0.055;
   return startHammer(cpuSide, best.axis, best.spinner, "cpu",
