@@ -2154,6 +2154,7 @@
             <button type="button" data-cpu-level="easy">よわい</button>
             <button type="button" class="primary" data-cpu-level="normal">ふつう</button>
             <button type="button" data-cpu-level="hard">つよい</button>
+            <button type="button" id="btnBoss">ボス戦（仮）</button>
           </div>
         </div>
 
@@ -2786,7 +2787,7 @@
 /* ================= constants ================= */
 /* バージョン表示（画面右下の隅）。更新のたびにここだけ上げる:
    ver.YYYY.MM.DD-その日の何回目か */
-var GAME_VERSION = "ver.2026.12.23-2";
+var GAME_VERSION = "ver.2026.12.23-3";
 document.getElementById("versionTag").textContent = GAME_VERSION;
 var BOARD_W = 1400, BOARD_H = 1400;  // square board, go-board proportions
 var EDGE = 40;             // playable edge (stone center beyond this falls)
@@ -3210,6 +3211,7 @@ var TITLES = [
   {id:"musou", name:"無双", rarity:"epic", cond:"3-0で優勝する"},
   {id:"saigo", name:"最後の一手", rarity:"epic", cond:"負けていたラウンドを、最後の14手目でひっくり返して勝つ"},
   {id:"shukumei", name:"宿命の相手", rarity:"epic", cond:"オンラインで同じ相手と10試合する", stat:"rival", goal:10},
+  {id:"kyojin", name:"巨人殺し", rarity:"epic", cond:"ボス「巨大おはじき」を倒す"},
   {id:"ichigeki", name:"一撃必殺", rarity:"legend", cond:"相手のコマが3個以上ある状態から、1回のはじきで全部落とす"},
   {id:"zengi", name:"全技制覇", rarity:"legend", cond:"スタンダードの18技それぞれを持った試合で1回ずつ勝つ", stat:"stdSkills", goal:18},
   {id:"tenhou", name:"天に選ばれし者", rarity:"myth", cond:"0.001%の「天鳳」を引き当てる", secret:true}
@@ -5454,6 +5456,7 @@ function drawOffers(color){
   var normal = SKILLS.filter(function(s){
     if (s.id === "tenhou") return false;
     if (standardMode && !inStandardPool(s)) return false;
+    if (bossMode && BOSS_BANNED.indexOf(s.id) >= 0) return false;
     if (s.id === "ponkotsu" && roundNum !== 1) return false;
     if (ponkotsuHeld && s.rarity !== "common") return false;
     /* 同時発射: shot-replacing skills do not appear */
@@ -6341,6 +6344,8 @@ function powerMul(color, stone){
     if (stone && stone.fusion != null) m *= FUSION_POWER_MUL;
     /* 魔虚羅 hits far harder than an ordinary stone */
     if (stone && stone.mahoraga) m *= 1.5;
+    /* 巨大おはじき: slow, but six stones heavy */
+    if (stone && stone.boss) m *= BOSS_POWER;
     /* クイーン hits harder still than an ordinary fusion */
     if (stone && stone.chess === "queen" && !kakiSealed[color])
       m *= QUEEN_POWER_MUL;
@@ -12660,6 +12665,7 @@ function refreshStoneBody(s){
     s.r = Math.max(s.r, R * 1.9);
     s.mass = Math.max(s.mass, 3.4);
   }
+  if (s.boss){ s.r = BOSS_R; s.mass = BOSS_MASS; }
 }
 function stoneById(id){
   for (var i = 0; i < stones.length; i++)
@@ -12709,6 +12715,104 @@ function checkPromotion(s){
       inNaruZone(s))
     promoteStone(s);
 }
+/* ================= ボス戦（仮） =================
+   巨大おはじき: one huge heavy stone against the player's five.
+   Every hit on the player's own turn cracks its health; empty it or
+   push it off the board to win. It charges twice, then stomps: the
+   ring that shows where the stomp lands is up for the whole player
+   turn before it, so there is always one move to answer with. */
+var bossMode = false, bossTurns = 0, bossFx = null;
+var BOSS_HP = 10, BOSS_POWER = 0.72, BOSS_R = 88, BOSS_MASS = 6, BOSS_TURN_LIMIT = 20,
+    BOSS_STOMP_R = 350, NORMAL_TURN_LIMIT = TURN_LIMIT;
+/* skills that would settle the fight on their own, or do nothing in it */
+var BOSS_BANNED = ["gungnir", "kin", "hp", "kaki", "burst", "danshari", "mashi"];
+function bossStone(){
+  if (!bossMode) return null;
+  for (var i = 0; i < stones.length; i++)
+    if (stones[i].boss && stones[i].alive) return stones[i];
+  return null;
+}
+function bossStompNext(){ return bossMode && bossTurns % 3 === 2; }
+function startBoss(){
+  startGame("cpu", "black", "black", {boss:true, standard:true, simul:false,
+                                      highRarity:false, doubleSkill:false});
+}
+function bossHit(a, b, power){
+  var bs = a.boss ? a : b.boss ? b : null;
+  if (!bs || !bs.alive || turn !== "black" || power < 90) return;
+  var by = bs === a ? b : a;
+  if (by.color === bs.color) return;
+  var dmg = power > 760 ? 2 : 1;
+  bs.boss.hp = Math.max(0, bs.boss.hp - dmg);
+  bs.hpHurtT = performance.now();
+  bossFx = {kind:"hit", x:bs.x, y:bs.y, text:"-" + dmg, t0:performance.now()};
+  if (bs.boss.hp === 0) hpVanish(bs);
+}
+function bossStomp(){
+  var bs = bossStone(); if (!bs) return false;
+  bossTurns++;
+  shotsTaken.white++; lastShooter = "white";
+  bossFx = {kind:"stomp", x:bs.x, y:bs.y, t0:performance.now()};
+  phase = "moving"; movingT = 0; hpPairs = {};
+  boom();
+  if (!reducedMotion)
+    shakeFx = {t0:performance.now(), mag:1.2, seed:Math.random() * 6.283};
+  stones.forEach(function(o){
+    if (!o.alive || o === bs) return;
+    var dx = o.x - bs.x, dy = o.y - bs.y, d = Math.hypot(dx, dy) || 1;
+    if (d > BOSS_STOMP_R) return;
+    if (o.atfield){ o.atfield = false; return; } // the barrier takes it once
+    var push = 320 + 380 * (1 - d / BOSS_STOMP_R);
+    o.vx += dx / d * push; o.vy += dy / d * push;
+  });
+  updateStatus();
+  return true;
+}
+function drawBossUnder(t){
+  var bs = bossStone();
+  if (bs && bossStompNext() && phase !== "over"){
+    var beat = reducedMotion ? 0.5 : 0.5 + 0.5 * Math.sin(t / 190);
+    ctx.save();
+    ctx.beginPath(); ctx.arc(bs.x, bs.y, BOSS_STOMP_R, 0, 6.29);
+    ctx.fillStyle = "rgba(229,72,77," + (0.13 + beat * 0.1) + ")"; ctx.fill();
+    ctx.setLineDash([22, 14]); ctx.lineWidth = 7;
+    ctx.strokeStyle = "rgba(200,35,45,.9)"; ctx.stroke();
+    ctx.restore();
+  }
+  if (bossFx && bossFx.kind === "stomp"){
+    var q = (t - bossFx.t0) / 520;
+    if (q >= 1) bossFx = null;
+    else {
+      ctx.beginPath();
+      ctx.arc(bossFx.x, bossFx.y, BOSS_R + (BOSS_STOMP_R - BOSS_R) * q, 0, 6.29);
+      ctx.strokeStyle = "rgba(200,35,45," + (1 - q) + ")";
+      ctx.lineWidth = 26 * (1 - q) + 4; ctx.stroke();
+    }
+  }
+}
+function drawBossOver(t){
+  var bs = bossStone();
+  if (bs){
+    var w = 230, h = 26, x = Math.max(24, Math.min(BOARD_W - w - 24, bs.x - w / 2));
+    var y = Math.max(14, bs.y - BOSS_R - 50);
+    ctx.fillStyle = "#25304a"; ctx.fillRect(x - 5, y - 5, w + 10, h + 10);
+    ctx.fillStyle = "#fffdf5"; ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = "#e5484d"; ctx.fillRect(x, y, w * bs.boss.hp / BOSS_HP, h);
+    ctx.fillStyle = "rgba(37,48,74,.55)";
+    for (var i = 1; i < BOSS_HP; i++) ctx.fillRect(x + w * i / BOSS_HP - 1, y, 2, h);
+  }
+  if (bossFx && bossFx.kind === "hit"){
+    var q = (t - bossFx.t0) / 800;
+    if (q >= 1){ bossFx = null; return; }
+    ctx.save(); ctx.globalAlpha = 1 - q * q;
+    ctx.font = "900 84px sans-serif"; ctx.textAlign = "center";
+    ctx.lineWidth = 14; ctx.lineJoin = "round"; ctx.strokeStyle = "#25304a";
+    ctx.strokeText(bossFx.text, bossFx.x, bossFx.y - 30 - q * 70);
+    ctx.fillStyle = "#ffd23f";
+    ctx.fillText(bossFx.text, bossFx.x, bossFx.y - 30 - q * 70);
+    ctx.restore();
+  }
+}
 function resetStones(){
   clearCopiedSkills(); // restores any copied counter before the reset
   long3pFlight = null; long3pFx = [];
@@ -12731,6 +12835,13 @@ function resetStones(){
     stones.push(makeStone("w" + (5 + e), "white", BOARD_W / 2 + (e % 2 ? 130 : -130) * Math.ceil(e / 2), 350, true));
   for (var e2 = 0; e2 < skillCount("black", "hidden"); e2++)
     stones.push(makeStone("b" + (5 + e2), "black", BOARD_W / 2 + (e2 % 2 ? 130 : -130) * Math.ceil(e2 / 2), BOARD_H - 350, true));
+  if (bossMode){
+    bossTurns = 0; bossFx = null;
+    stones = stones.filter(function(s){ return s.color === "black"; });
+    var giant = makeStone("w0", "white", BOARD_W / 2, 360);
+    giant.boss = {hp:BOSS_HP}; giant.r = BOSS_R; giant.mass = BOSS_MASS;
+    stones.push(giant);
+  }
   /* 100均の紐: one rope slot per stack, in a fixed black-then-white
      order so both online terminals agree on rope indices. The stones
      are not tied here: before the round starts, each holder taps
@@ -18787,6 +18898,7 @@ function render(t){
   drawSpearUnder(t);
   drawRyuUnder(t);
   drawNonomuraTrails(t); // 涙の軌跡, a shining puddle under the stones
+  if (bossMode) drawBossUnder(t);
   drawChipiRange(t); // the dancer's three-stone-wide stage
   drawSengiriTrail(t); // 闇の斬撃の軌跡, under the stones
   drawRyokoTrail(t); // speed lines behind the 165km/h run
@@ -18802,6 +18914,7 @@ function render(t){
   kageFakes.forEach(function(f){ drawStone(f, t); });
   if (kageFakes.length)
     stones.push.apply(stones, kageFakes);
+  if (bossMode) drawBossOver(t);
   drawGrassBlocks(t); // the cube stands over the board, solid
   drawTobariBarrier(t);
   drawRopeMarks(t);
@@ -20073,6 +20186,7 @@ function stepPhysics(dt){
             !chipiBlowLanded)
           hpContact(a, b, aApproach, bApproach,
                     aWall || aGod, bWall || bGod);
+        if (bossMode && hpNewContact) bossHit(a, b, -vn);
         if (!a.alive) break; // vanished in the contact: no more pairs
         /* SHOW TIME, batting side: the opponent's flicked stone
            touched a holder stone directly — smash it back */
@@ -22149,6 +22263,8 @@ function finishTurn(){
       winner = (blackFailed && whiteFailed) ? "draw"
         : (blackFailed ? "white" : "black");
       judgeReason = "allmight";
+    } else if (bossMode){
+      winner = "white"; judgeReason = "bosstime"; // it was still standing
     } else if (b !== w){
       winner = b > w ? "black" : "white";
       judgeReason = "count";
@@ -22851,6 +22967,8 @@ function startGame(newMode, color, firstTurn, opts){
   else if (!opts.keepScore && !opts.keepProfiles)
     standardMode = false;
   if (trialSkill) standardMode = false; // the trial lists every skill
+  bossMode = !!opts.boss && newMode === "cpu" && !trialSkill;
+  TURN_LIMIT = bossMode ? BOSS_TURN_LIMIT : NORMAL_TURN_LIMIT;
   if (standardMode){ // 公式戦: the rules are fixed
     simulMode = false; highRarityMode = false; doubleSkillMode = false;
   }
@@ -22876,6 +22994,8 @@ function startGame(newMode, color, firstTurn, opts){
       profiles.white = rivalTouched
         ? cleanProfile(rivalProfile, {name:"CPU", color:"#f4efe2", design:"none"})
         : cleanProfile(CPU_PERSONAS[Math.floor(Math.random() * CPU_PERSONAS.length)]);
+      if (bossMode)
+        profiles.white = cleanProfile({name:"巨大おはじき", color:"#8f2433", face:true});
     }
   }
   scoreCounted = false;
@@ -23326,7 +23446,7 @@ function pickSkill(picker, skill){
     /* the CPU drafts by strength, and never passes up 天鳳; in
        スキル2個モード it draws and picks a second time too */
     var cpuOffers = draft.cpuOffers;
-    while (!picksDone("white")){
+    while (!bossMode && !picksDone("white")){
       var cpuPick = cpuPickSkill(cpuOffers);
       skills.white.push(cpuPick.id);
       newlyPicked.white[picksCount("white")] = cpuPick.id;
@@ -23772,6 +23892,12 @@ function showResult(){
   } else if (winner === "draw"){
     title = "引き分け";
     sub = "両方の石が全部落ちました。このラウンドはノーカウント、スコアはそのまま。";
+  } else if (bossMode){
+    title = iWon ? "ボス撃破！" : winner === "draw" ? "相打ち" : "ボスの勝ち…";
+    sub = iWon ? "巨大おはじきを倒した！"
+      : judgeReason === "bosstime" ? "時間切れ。" + BOSS_TURN_LIMIT / 2 + "回打つ前に倒そう。"
+      : "コマが全部落とされた。赤い円が出たら逃げよう。";
+    if (iWon) fanfare(true); else jingle(false);
   } else if (trialSkill){
     title = iWon ? "お試し勝利！" : "お試し敗北…";
     sub = trialSkills.length > 1
@@ -23827,19 +23953,20 @@ function showResult(){
   $("resultCrown").hidden = !bigWin;
   if (celebrateWin){
     var bannerText = isTenhou ? "天鳳" :
-      bigWin ? "優勝！" : trialSkill ? "勝利！" :
+      bigWin ? "優勝！" : bossMode ? "撃破！" : trialSkill ? "勝利！" :
       iWon ? "ラウンド勝利！" : displayName(ws) + "の勝利！";
     var bannerKicker = isTenhou
       ? (winner === "draw" ? "両者同時" : "0.001%の奇跡")
       : bigWin ? MATCH_TARGET + "ラウンド先取" :
       trialSkill ? (trialSkills.length > 1 ? "組み合わせお試し"
         : "「" + SKILL_MAP[trialSkill].name + "」お試し") :
+      bossMode ? "ボス戦" :
       streak >= 2 ? streak + "連勝中" : "ラウンド獲得";
     var bannerSub = isTenhou
       ? (winner === "draw" ? "両者同時に選んだため引き分け"
          : displayName(winner) + "の即勝利　" + displayName("black") + " " +
            score.black + " - " + score.white + " " + displayName("white"))
-      : trialSkill ? displayName(ws) :
+      : trialSkill || bossMode ? displayName(ws) :
       displayName("black") + " " + score.black + " - " + score.white +
       " " + displayName("white");
     startCelebration(bigWin, bannerKicker, bannerText, bannerSub, isTenhou);
@@ -23864,8 +23991,14 @@ function showResult(){
         pipsHtml("white", celebrateWin && ws === "white") +
         "</span> " +
         esc(displayName("white")) + "</span>";
+  $("resultScore").style.display = bossMode ? "none" : "";
   $("resultSub").textContent = sub;
   achOnResult();
+  if (bossMode && iWon && achUnlock("kyojin")){
+    achNotice = achNotice.filter(function(id){ return id !== "kyojin"; });
+    $("resultAch").textContent = "★ 実績解除：ボスを倒す → 〈巨人殺し〉";
+    $("resultAch").hidden = false;
+  }
   if (room && (isOnline() || mode === "spectator")){
     /* in a room the match ends back at the seats, where the
        players can swap seats and go again */
@@ -23876,7 +24009,7 @@ function showResult(){
       ? "観戦をやめて部屋に戻る" : "メニューへ";
   } else {
     $("btnRematch").disabled = false;
-    $("btnRematch").textContent = trialSkill ? "もう一度お試し"
+    $("btnRematch").textContent = bossMode ? "もう一度いどむ" : trialSkill ? "もう一度お試し"
       : mw ? "新しい対戦をはじめる" : "次のラウンドへ";
     $("btnResultMenu").textContent = trialSkill ? "スキル一覧へ" : "メニューへ";
   }
@@ -24804,6 +24937,8 @@ function availableActiveSkills(color){
 /* one short instruction line over the board, shared with the rope */
 function guidanceText(){
   var base = guidanceTextInner();
+  if (bossStompNext() && phase === "aim" && turn === "black" && !skillSelect)
+    return "ドスンが来る！赤い円から逃げるか、ボスを押し出そう";
   if (swapActive && phase === "aim")
     base = base ? base + "｜反転中：相手のコマとスキルを操作中"
                 : "反転中：相手のコマとスキルを操作中";
@@ -48093,6 +48228,10 @@ function cpuShot(){
     cpuTimer = setTimeout(cpuShot, 600);
     return;
   }
+  if (bossMode && bossStone()){
+    if (bossStompNext()){ bossStomp(); return; }
+    bossTurns++;
+  }
   var mine = stones.filter(function(s){
     /* the Chipi Chapa dancer flicks like any other stone */
     return s.color === cpuSide && s.alive && !s.asleep;
@@ -50106,8 +50245,8 @@ function updateStatus(){
     stoneBgCss(profiles[operatedColor("black")]);
   $("whiteDot").style.background =
     stoneBgCss(profiles[operatedColor("white")]);
-  $("blackPips").innerHTML = trialSkill ? "" : pipsHtml("black");
-  $("whitePips").innerHTML = trialSkill ? "" : pipsHtml("white");
+  $("blackPips").innerHTML = trialSkill || bossMode ? "" : pipsHtml("black");
+  $("whitePips").innerHTML = trialSkill || bossMode ? "" : pipsHtml("white");
   /* shots left, once in the centre: the sides keep their width
      for the players' names */
   $("remainText").textContent = inMenu ? ""
@@ -50136,7 +50275,7 @@ function updateStatus(){
   if (!inMenu){
     var mwNow = matchWinnerColor();
     var narrow = window.innerWidth < 620; // short centre label so the bar never overlaps
-    round = trialSkill ? "スキルのお試し" :
+    round = trialSkill ? "スキルのお試し" : bossMode ? "ボス戦" :
       mwNow ? "優勝決定" :
       (score.black === MATCH_TARGET - 1 && score.white === MATCH_TARGET - 1)
         ? (narrow ? "次で優勝決定！" : "ラウンド" + roundNum + "・次で優勝決定") :
@@ -50189,6 +50328,7 @@ function updateStatus(){
              ? (winner === "draw" ? "天鳳・引き分け" : "天鳳！") :
            winner === "draw" ? "引き分け" :
            mwNow ? displayName(mwNow) + "の優勝！" :
+           bossMode ? (winner === "black" ? "ボス撃破！" : "ボスの勝ち") :
            mine && (winnerSeat || winner) === myColor
              ? score[winnerSeat || winner] + "ラウンド勝利！" :
            mine ? "ラウンド敗北…" :
@@ -50208,7 +50348,7 @@ function updateStatus(){
       (remainingTurns() === 1 ? "（最後の1手）" : "");
   }
   $("roundText").textContent = round;
-  if (!inMenu && !trialSkill && round){
+  if (!inMenu && !trialSkill && !bossMode && round){
     var modeTag = document.createElement("span");
     modeTag.className = "modeTag";
     modeTag.textContent = standardMode
@@ -50242,6 +50382,7 @@ function resetGameView(){
   mode = "menu"; myColor = null; phase = "aim";
   simulMode = false; stopSimulTimers(); simul = null;
   trialSkill = null; trialSkills = [];
+  bossMode = false; TURN_LIMIT = NORMAL_TURN_LIMIT;
   stopDraftSync();
   pendingSkillPicks = {}; pendingRematch = null; pendingState = null;
   specPendingPicks = {black:[], white:[]};
@@ -51626,6 +51767,7 @@ function enterSpectatorSnapshot(snap, setNo){
       !setPlaying(setNo) || !snap || !snap.state) return;
   roundEpoch++;
   trialSkill = null; trialSkills = [];
+  bossMode = false; TURN_LIMIT = NORMAL_TURN_LIMIT;
   simulMode = !!(snap.state && snap.state.simul);
   highRarityMode = !!(snap.state && snap.state.highRarity);
   doubleSkillMode = !!(snap.state && snap.state.doubleSkill);
@@ -52164,6 +52306,7 @@ Array.prototype.forEach.call(document.querySelectorAll("[data-cpu-level]"), func
     startGame("cpu", "black", "black", {simul:menuSimul, highRarity:menuHighRarity, doubleSkill:menuDoubleSkill, standard:menuStandard});
   });
 });
+$("btnBoss").addEventListener("click", function(){ audio(); startBoss(); });
 /* 同時発射モード selection: CPU and online only — the same-device
    2P button greys out while it is chosen */
 function renderMenuMode(){
@@ -52715,7 +52858,7 @@ function achResetMatch(){
 achResetMatch();
 function achActive(){
   if (!myColor) return false;
-  if (mode === "cpu") return !trialSkill;
+  if (mode === "cpu") return !trialSkill && !bossMode;
   return mode === "host" || mode === "guest";
 }
 function achUnlock(id){
@@ -53028,6 +53171,7 @@ $("btnCopyInvite").addEventListener("click", function(){
 });
 $("btnRematch").addEventListener("click", function(){
   if (trialSkill){ startTrial(trialSkills); return; }
+  if (bossMode){ audio(); startBoss(); return; }
   if (room && (isOnline() || mode === "spectator")){
     if (matchWinnerColor()){ audio(); returnToRoom(); }
     else if (mode === "spectator") return; // rounds advance on their own
