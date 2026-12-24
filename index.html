@@ -2324,7 +2324,7 @@
             <button type="button" id="btnDeckClear">空にする</button>
           </div>
           <div class="deckHead">
-            <div class="deckCount"><strong id="deckCount">0 / 20</strong><span id="deckRest"></span>
+            <div class="deckCount"><strong id="deckCount">0 / 20</strong><span id="deckLegend"></span><span id="deckRest"></span>
               <button type="button" id="btnDeckUndo" hidden>元に戻す</button></div>
             <div class="deckInfo" id="deckInfo" aria-live="polite"></div>
           </div>
@@ -2893,7 +2893,7 @@
 /* ================= constants ================= */
 /* バージョン表示（画面右下の隅）。更新のたびにここだけ上げる:
    ver.YYYY.MM.DD-その日の何回目か */
-var GAME_VERSION = "ver.2026.12.24-25";
+var GAME_VERSION = "ver.2026.12.24-26";
 document.getElementById("versionTag").textContent = GAME_VERSION;
 var BOARD_W = 1400, BOARD_H = 1400;  // square board, go-board proportions
 var EDGE = 40;             // playable edge (stone center beyond this falls)
@@ -3239,17 +3239,30 @@ var STANDARD_SKILLS = [
    are kept on this device; whatever a deck leaves open is filled at
    random when the match starts and stays the same until it ends. Online
    everybody draws from their own deck, so only the flag is sent. */
-var DECK_SIZE = 20, DECK_SLOTS = 5;
+var DECK_SIZE = 20, DECK_SLOTS = 5, DECK_LEGENDS = 3; // at most three legends in a deck
 var DECK_KEY = "ultimate-ohajiki-decks-v1";
 var decks = [];                 // {name, ids}
 var deckUse = {me:"r", foe:"r"}; // "r" = all random, or a deck's number
 var menuDeck = false, deckMode = false;
 var matchDecks = {};            // colour -> the twenty of this match
+function deckLegends(ids){
+  return ids.filter(function(id){ return SKILL_MAP[id].rarity === "legend"; }).length;
+}
+/* the first three legends stay, any further ones drop out */
+function deckTrim(ids){
+  var n = 0;
+  return ids.filter(function(id){
+    return SKILL_MAP[id].rarity !== "legend" || ++n <= DECK_LEGENDS;
+  }).slice(0, DECK_SIZE);
+}
 function deckFill(ids){
-  var out = ids.slice(0, DECK_SIZE);
+  var out = deckTrim(ids), legends = deckLegends(out);
   var rest = SKILLS.filter(function(k){ return k.id !== "tenhou" && out.indexOf(k.id) < 0; });
-  while (out.length < DECK_SIZE && rest.length)
-    out.push(rest.splice(Math.floor(Math.random() * rest.length), 1)[0].id);
+  while (out.length < DECK_SIZE && rest.length){
+    var k = rest.splice(Math.floor(Math.random() * rest.length), 1)[0];
+    if (k.rarity === "legend" && ++legends > DECK_LEGENDS) continue;
+    out.push(k.id);
+  }
   return out;
 }
 function deckFor(color){
@@ -54727,9 +54740,9 @@ function saveDecks(){
     var d = saved && Array.isArray(saved.decks) && saved.decks[i] || {};
     decks.push({
       name:typeof d.name === "string" && d.name.trim() ? d.name.slice(0, 10) : "デッキ" + (i + 1),
-      ids:(Array.isArray(d.ids) ? d.ids : []).filter(function(id, k, all){
+      ids:deckTrim((Array.isArray(d.ids) ? d.ids : []).filter(function(id, k, all){
         return SKILL_MAP[id] && id !== "tenhou" && all.indexOf(id) === k;
-      }).slice(0, DECK_SIZE)});
+      }))});
   }
   ["me", "foe"].forEach(function(who){
     var u = saved && saved.use && saved.use[who];
@@ -54776,7 +54789,8 @@ function renderDeck(){
   if (document.activeElement !== $("deckName")) $("deckName").value = d.name;
   $("deckCount").textContent = n + " / " + DECK_SIZE;
   $("deckCount").classList.toggle("full", n === DECK_SIZE);
-  $("deckRest").textContent = n < DECK_SIZE ? "残り" + (DECK_SIZE - n) + "個は対戦ごとにランダム" : "";
+  $("deckLegend").textContent = "レジェンド " + deckLegends(d.ids) + " / " + DECK_LEGENDS;
+  $("deckRest").textContent = n < DECK_SIZE ? "残りはランダム" : "";
   $("btnDeckUndo").hidden = !deckUndo;
   $("btnDeckRest").disabled = n >= DECK_SIZE;
   $("btnDeckClear").disabled = !n;
@@ -54795,17 +54809,20 @@ function renderDeck(){
     b.setAttribute("aria-pressed", on ? "true" : "false");
   });
 }
-function deckTell(id, full){
+function deckTell(id, why){
   var k = SKILL_MAP[id];
-  $("deckInfo").innerHTML = (full ? "<b>20個までだよ</b>　" : "") +
+  $("deckInfo").innerHTML = (why ? "<b>" + why + "</b>　" : "") +
     "<b>" + esc(k.name) + "</b> " + esc(k.desc || "");
   $("deckInfo").scrollTop = 0;
 }
 function toggleDeckSkill(id){
-  var ids = decks[deckNow].ids, at = ids.indexOf(id), full = at < 0 && ids.length >= DECK_SIZE;
+  var ids = decks[deckNow].ids, at = ids.indexOf(id), why = "";
+  if (at < 0 && ids.length >= DECK_SIZE) why = "20個までだよ";
+  else if (at < 0 && SKILL_MAP[id].rarity === "legend" && deckLegends(ids) >= DECK_LEGENDS)
+    why = "レジェンドは3個までだよ";
   audio();
-  deckTell(id, full);
-  if (full){ tick(1, 420); return; }
+  deckTell(id, why);
+  if (why){ tick(1, 420); return; }
   if (at >= 0) ids.splice(at, 1); else ids.push(id);
   deckUndo = null;
   tick(1, at >= 0 ? 700 : 1200);
