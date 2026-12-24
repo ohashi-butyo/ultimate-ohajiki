@@ -2828,7 +2828,7 @@
 /* ================= constants ================= */
 /* バージョン表示（画面右下の隅）。更新のたびにここだけ上げる:
    ver.YYYY.MM.DD-その日の何回目か */
-var GAME_VERSION = "ver.2026.12.24-16";
+var GAME_VERSION = "ver.2026.12.24-17";
 document.getElementById("versionTag").textContent = GAME_VERSION;
 var BOARD_W = 1400, BOARD_H = 1400;  // square board, go-board proportions
 var EDGE = 40;             // playable edge (stone center beyond this falls)
@@ -3396,7 +3396,7 @@ var SKILLS = [
    desc:"弾くたび時計回りに一周回ってから、速くなって飛ぶ。逃げるな卑怯者‼︎"},
   {id:"bat", name:"バット", rarity:"rare", weight:6,
    tag:"常時・自動で発動",
-   desc:"敵に当たった後一定の範囲を振り、範囲内の敵を吹き飛ばす。弾いた強さで威力が変わる。目指せホームラン。"},
+   desc:"弾いたコマが止まった時にバットを振り、近くの敵を吹き飛ばす。弾いた強さで威力が変わる。目指せホームラン。"},
   {id:"suiken", name:"酔拳", rarity:"rare", weight:6,
    tag:"常時・自動で発動",
    desc:"弾く力1.6倍だが、飛ぶ角度がブレる。酔っ払い過ぎには注意。"},
@@ -5207,7 +5207,7 @@ var ryuDrops = [];       // 龍の舞: water droplets {x, y, vx, vy, r, t0, life
 var ryuRipples = [];     // 龍の舞: ripples {x, y, t0, maxR}
 var ryuDropClock = 0;    // last droplet spawn time (visual only)
 var batSwings = [];      // バット: live swings {stoneId, color, age, aim, sign, hitIds}
-var batPending = null;   // バット: shot stone that will swing {stoneId, color, ux, uy, foeId, wait} — foeId set on enemy contact, then it swings after a short knockback delay; otherwise it swings once the shot settles
+var batPending = null;   // バット: shot stone that will swing {stoneId, color, ux, uy, wait, power}; it swings where the stone comes to rest
 var batFx = [];          // バット: {x, y, t0, power} impact pop (カキーン！)
 var homeRunFx = null;    // バットで飛ばした敵が場外に落ちた時だけの大きな演出（複数でも1つにまとめる）
 var suikenFx = [];       // 酔拳: {x, y, ux, uy, dev, t0} wobble launch pop
@@ -18716,6 +18716,10 @@ function drawAim(t){
       var rvx = ux * arrive - imp / ma * nx;
       var rvy = uy * arrive - imp / ma * ny;
       var rspd = Math.hypot(rvx, rvy);
+      if (!comboReady && !gungnirReady && !o.atfield && len >= MIN_PULL){
+        var bk = rspd > 1 ? rspd / (2 * decel) : 0; // how far it still rolls
+        drawBatAim(s, hx + rvx * bk, hy + rvy * bk, o);
+      }
       if (!comboReady && !gungnirReady && rspd > 90){
         var rlen = Math.min(120, rspd * rspd / (2 * decel));
         ctx.beginPath();
@@ -18750,6 +18754,7 @@ function drawAim(t){
     ctx.arc(ox + ux * launchStop, oy + uy * launchStop, s.r || R, 0, 6.29);
     ctx.strokeStyle = "rgba(255,250,235,.5)"; ctx.lineWidth = 2.6;
     ctx.setLineDash([6, 8]); ctx.stroke(); ctx.setLineDash([]);
+    if (!gungnirReady) drawBatAim(s, ox + ux * launchStop, oy + uy * launchStop, null);
   }
   /* 土遁・土流壁 preview for the clean shot, the spear charge and
      the 龍の舞 loop that would leave the board mid-dance */
@@ -19349,6 +19354,29 @@ function drawBatShape(len, wid){
   ctx.beginPath(); ctx.arc(0, 0, wid * 0.42, 0, 6.29);
   ctx.fillStyle = "#6e4514"; ctx.fill();
 }
+/* while aiming: the reach of the bat from where the stone should stop.
+   `skip` is the stone it will have knocked away by then */
+function drawBatAim(s, x, y, skip){
+  if (!hasSkill(s.color, "bat") || s.kaki || fieldOutside(x, y)) return;
+  var reach = batReach(s.color), near = null, nd = Infinity;
+  stones.forEach(function(o){
+    if (o === skip || o === s || tobariHidden(o) || !batTargetOk(s, o)) return;
+    var d = Math.hypot(o.x - x, o.y - y);
+    if (d <= reach + (o.boss ? o.r - R : 0) && d < nd){ near = o; nd = d; }
+  });
+  ctx.save();
+  if (near){
+    var a = Math.atan2(near.y - y, near.x - x);
+    ctx.beginPath(); ctx.moveTo(x, y);
+    ctx.arc(x, y, reach, a - BAT_ARC / 2, a + BAT_ARC / 2); ctx.closePath();
+    ctx.fillStyle = "rgba(240,180,41,.3)"; ctx.fill();
+  }
+  ctx.beginPath(); ctx.arc(x, y, reach, 0, 6.29);
+  ctx.strokeStyle = near ? "rgba(214,140,10,.95)" : "rgba(240,180,41,.6)";
+  ctx.lineWidth = near ? 4 : 3;
+  ctx.setLineDash([13, 11]); ctx.stroke();
+  ctx.restore();
+}
 function drawBatSwing(t){
   var swinging = {};
   batSwings.forEach(function(sw){ swinging[sw.stoneId] = sw; });
@@ -19358,9 +19386,9 @@ function drawBatSwing(t){
     if (!s.alive || s.kaki || s.driving || s.airT > 0) return;
     if (!batPending || batPending.stoneId !== s.id) return;
     var reach = batReach(s.color);
-    /* the sector centres on the foe just knocked back, or on the
-       shot line before any contact */
-    var foe = batPending.foeId != null ? stoneById(batPending.foeId) : null;
+    /* the sector centres on the nearest foe in reach, or on the
+       shot line when there is none */
+    var foe = batNearest(s);
     var aim = foe && foe.alive
       ? Math.atan2(foe.y - s.y, foe.x - s.x)
       : Math.atan2(batPending.uy, batPending.ux);
@@ -19379,7 +19407,7 @@ function drawBatSwing(t){
     ctx.lineWidth = swinging[s.id] ? 3.5 : 2.5;
     ctx.setLineDash([13, 11]); ctx.stroke(); ctx.setLineDash([]);
     if (!swinging[s.id]){
-      /* cocked back to the start of the arc once contact is made;
+      /* cocked back to the start of the arc once somebody is in reach;
          held up toward the opponent's side before that */
       var rest = foe && foe.alive
         ? aim - BAT_ARC / 2
@@ -21367,31 +21395,6 @@ function stepPhysics(dt){
           tryShowtimeReturn(a, b, aApproach, bApproach,
                             aWall || aGod, bWall || bGod,
                             hpNewContact, aVx0, aVy0, bVx0, bVy0);
-        /* バット: the shot stone has just knocked an enemy back —
-           mark the contact so it swings a beat later, while the
-           foe is still inside the 90-degree arc. Only the shot
-           stone's own direct hit counts: being rammed, smacking
-           into an ATフィールド, or riding the spear does not. */
-        /* the bat already had its swing before the gum contracted;
-           a contact on the way home does not start another */
-        if (phase !== "love" && batPending &&
-            batPending.foeId == null &&
-            !a.comboDoomed && !b.comboDoomed){
-          var batAtk = batPending.stoneId === a.id ? a :
-                       batPending.stoneId === b.id ? b : null;
-          if (batAtk && batAtk.alive){
-            var batDef = batAtk === a ? b : a;
-            var batApproach = batAtk === a ? aApproach : bApproach;
-            var batDefWall = batAtk === a ? (bWall || bGod)
-                                          : (aWall || aGod);
-            if (batDef.alive && batDef.color !== batAtk.color &&
-                batApproach > 40 && !batDefWall && !batDef.kaki &&
-                !isSpearMember(batAtk) && !isRyuOrbiting(batAtk)){
-              batPending.foeId = batDef.id;
-              batPending.wait = 0;
-            }
-          }
-        }
         var nowFx = performance.now();
         var fxMag = Math.min(1.25, Math.abs(vn) / 620);
         if (Math.abs(vn) > 85 &&
@@ -22178,7 +22181,7 @@ function fire(stone, vx, vy, fromRemote, opts){
   batPending = (!stone.kaki && spd > 0 &&
                 hasSkill(stone.color, "bat"))
     ? {stoneId:stone.id, color:stone.color, ux:vx / spd, uy:vy / spd,
-       foeId:null, wait:0, power:batPower}
+       wait:0, power:batPower}
     : null;
   /* 土遁・土流壁: this flicked stone, and only it, may raise the
      wall once during this shot. Every flick re-decides it, so the
@@ -26558,7 +26561,7 @@ function guidanceTextInner(){
   if (phase === "aim" && hasSkill(turn, "ryu"))
     return "龍の舞：大きく回ってからまっすぐ飛ぶ";
   if (phase === "aim" && hasSkill(turn, "bat"))
-    return "バット：マックスで約3マス飛ばす（90°振る）場外ならホームラン！";
+    return "バット：止まった所で振る";
   if (phase === "aim" && hasSkill(turn, "suiken"))
     return "酔拳：威力1.6倍・ブレ最大±" +
       Math.round(suikenMaxDevDeg(turn, remainingTurns())) + "°";
@@ -46270,11 +46273,10 @@ function cpuCtrlZPlan(){
 
 /* ---- バット ----
    Always on, no activation, no once-per-round. The stone that
-   was shot swings its bat through a 90-degree arc a beat after
-   it knocks an enemy back — while the foe is still within reach,
-   not after everything has settled and the foe has slid away.
-   If the shot never connects with an enemy, it swings once the
-   shot settles instead, before the turn passes. Every ENEMY
+   was shot swings its bat through a 90-degree arc where it comes
+   to rest, aimed at the nearest enemy in reach, whether or not it
+   hit anything on the way: where to stop is the whole art. Other
+   stones may still be rolling at that moment. Every ENEMY
    stone the bat passes through during the sweep is blown away
    from the batter in a home-run arc; allies are never touched.
    A batter that fell or was fried cannot swing. Online both
@@ -46291,7 +46293,7 @@ var BAT_REACH = 168;      // centre-to-centre hit distance
 var BAT_ARC = Math.PI * 90 / 180; // the sweep: 90 degrees (narrowed from 120)
 var BAT_AIR = 0.5;        // home-run flight time
 var BAT_SWING_TIME = 0.34;
-var BAT_DELAY = 0.08;     // contact -> swing: the foe knocks back a little first
+var BAT_DELAY = 0.12;     // at rest -> swing: a short wind-up
 var BAT_HIT_HALF = 0.255; // angular half-width of the bat itself, radians (scaled with the 90-degree arc)
 function batReach(color){
   /* a second copy (only draftable once everything is owned) reaches
@@ -46330,9 +46332,18 @@ function batAngleAt(sw){
   var e = 1 - (1 - p) * (1 - p); // ease-out
   return sw.aim + sw.sign * (-BAT_ARC / 2 + BAT_ARC * e);
 }
-/* swing now: aimed at the foe just knocked back when there is
-   one, else at the nearest enemy in reach, else along the line
-   the stone was shot on. Returns false when the batter cannot
+/* the nearest enemy the bat could reach from where the batter is */
+function batNearest(batter){
+  var reach = batReach(batter.color), best = null, bestD = Infinity;
+  stones.forEach(function(o){
+    if (!batTargetOk(batter, o)) return;
+    var d = Math.hypot(o.x - batter.x, o.y - batter.y);
+    if (d <= reach + (o.boss ? o.r - R : 0) && d < bestD){ best = o; bestD = d; }
+  });
+  return best;
+}
+/* swing now: aimed at the nearest enemy in reach, else along the
+   line the stone was shot on. Returns false when the batter cannot
    swing (fell, fried), so the turn can pass right away. */
 function startPostShotBatSwing(){
   var pending = batPending;
@@ -46340,21 +46351,10 @@ function startPostShotBatSwing(){
   if (!pending) return false;
   var batter = stoneById(pending.stoneId);
   if (!batter || !batBatterReady(batter)) return false;
-  var foe = pending.foeId != null ? stoneById(pending.foeId) : null;
-  var ux, uy;
-  if (foe && foe.alive && foe.color !== batter.color){
+  var foe = batNearest(batter), ux = pending.ux, uy = pending.uy;
+  if (foe){
     var fd = Math.hypot(foe.x - batter.x, foe.y - batter.y) || 1;
     ux = (foe.x - batter.x) / fd; uy = (foe.y - batter.y) / fd;
-  } else {
-    var reach = batReach(pending.color);
-    var best = null, bestD = Infinity;
-    stones.forEach(function(o){
-      if (!batTargetOk(batter, o)) return;
-      var d = Math.hypot(o.x - batter.x, o.y - batter.y);
-      if (d <= reach + (o.boss ? o.r - R : 0) && d < bestD){ best = o; bestD = d; }
-    });
-    ux = best ? (best.x - batter.x) / (bestD || 1) : pending.ux;
-    uy = best ? (best.y - batter.y) / (bestD || 1) : pending.uy;
   }
   batSwings.push({stoneId:batter.id, color:batter.color,
                   age:0, aim:Math.atan2(uy, ux), sign:1, hitIds:{},
@@ -46426,12 +46426,18 @@ function applyBatHit(sw){
   }
   updateStatus();
 }
-/* run inside stepPhysics: a beat after enemy contact the swing
-   starts; live swings advance and check contact as they sweep */
+/* run inside stepPhysics: a beat after the shot stone has come to
+   rest the swing starts; live swings advance and check contact as
+   they sweep. Special flights steer the stone themselves, so for
+   them the swing waits until everything has settled */
 function updateBats(dt){
-  if (batPending && batPending.foeId != null){
-    batPending.wait += dt;
-    if (batPending.wait >= BAT_DELAY) startPostShotBatSwing();
+  if (batPending && phase === "moving" && !odm && !ryokoShot && !sengiriShot &&
+      !conanNeedle && !pendingBurst && !spear){
+    var bs = stoneById(batPending.stoneId);
+    if (bs && batBatterReady(bs) && Math.hypot(bs.vx, bs.vy) < 8){
+      batPending.wait += dt;
+      if (batPending.wait >= BAT_DELAY) startPostShotBatSwing();
+    } else batPending.wait = 0;
   }
   if (!batSwings.length) return;
   var kept = [];
@@ -49573,7 +49579,7 @@ function cpuSimBase(){
   });
   return {list:list, links:links,
     hpMine:hasSkill(cpuSide, "hp"), hpFoe:hasSkill(cpuFoe(), "hp"),
-    jet:jetLive(cpuSide),
+    jet:jetLive(cpuSide), bat:hasSkill(cpuSide, "bat") ? batReach(cpuSide) : 0,
     safe:bungeeActive(cpuSide), wall:hasSkill(cpuSide, "doton"),
     kinMine:hasSkill(cpuSide, "kin"), kinFoe:hasSkill(cpuFoe(), "kin")};
 }
@@ -49610,6 +49616,28 @@ function cpuSimRun(base, shooterId, ang, speed){
           if (S[z].o.id === base.links[k].axis && S[z].live) return S[z];
     return null;
   }
+  /* the bat, as a jump straight to where the home-run arc comes down */
+  var swung = false;
+  function swing(){
+    var near = null, nd = Infinity;
+    S.forEach(function(q){
+      if (!q.live || !q.o.foe || q.o.kaki) return;
+      var d = Math.hypot(q.x - me.x, q.y - me.y);
+      if (d <= base.bat + (q.o.src.boss ? q.o.r - R : 0) && d < nd){ near = q; nd = d; }
+    });
+    if (!near) return;
+    var aim = Math.atan2(near.y - me.y, near.x - me.x);
+    var hard = 0.35 + 0.75 * Math.min(1, speed / (MAX_SPEED * powerMul(cpuSide, me.o.src)));
+    S.forEach(function(q){
+      if (!q.live || !q.o.foe || q.o.kaki || q.o.src.boss) return;
+      var dx = q.x - me.x, dy = q.y - me.y, d = Math.hypot(dx, dy) || 1;
+      var off = Math.atan2(dy, dx) - aim; off = Math.abs(Math.atan2(Math.sin(off), Math.cos(off)));
+      if (d > base.bat + 14 || off > BAT_ARC / 2 + BAT_HIT_HALF) return;
+      var v = batLaunchSpeed(q.o.m) * hard * q.o.push;
+      q.x += dx / d * v * BAT_AIR; q.y += dy / d * v * BAT_AIR;
+      q.vx = dx / d * v * 0.45; q.vy = dy / d * v * 0.45;
+    });
+  }
   var polite = !!(meishi.black || meishi.white);
   var dt = 1 / 120, square = fieldShape === "square" &&
       !frontierGround.length;
@@ -49639,6 +49667,9 @@ function cpuSimRun(base, shooterId, ang, speed){
           a.x = cc.x; a.y = cc.y; a.vx = a.vy = 0;
         } else drop(a);
       }
+    }
+    if (base.bat && !swung && me.live && me.vx === 0 && me.vy === 0 && !me.o.kaki){
+      swung = true; swing(); moving = true;
     }
     if (!moving) break;
     for (i = 0; i < n; i++){
