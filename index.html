@@ -2828,7 +2828,7 @@
 /* ================= constants ================= */
 /* バージョン表示（画面右下の隅）。更新のたびにここだけ上げる:
    ver.YYYY.MM.DD-その日の何回目か */
-var GAME_VERSION = "ver.2026.12.24-15";
+var GAME_VERSION = "ver.2026.12.24-16";
 document.getElementById("versionTag").textContent = GAME_VERSION;
 var BOARD_W = 1400, BOARD_H = 1400;  // square board, go-board proportions
 var EDGE = 40;             // playable edge (stone center beyond this falls)
@@ -44073,63 +44073,52 @@ function drawGurudiFx(t){
   drawGurudiTable(demeFx.x, demeFx.y);
   ctx.restore();
 }
-/* ボソボソ: small grey bubbles, everybody at once; the talk stops as
-   soon as someone takes aim */
+/* ボソボソ: small grey bubbles for as long as the talk lasts. Everyone
+   at once when they sit down, then in turns with a … in between;
+   fainter while somebody aims, so the board stays readable */
 function drawGurudiTalk(t){
   gurudiSay = gurudiSay.filter(function(q){ return t - q.t0 < 1100; });
-  stones.forEach(function(s){
-    if (!s.gd || !s.alive || tobariHidden(s)) return;
-    var said = gurudiSay.filter(function(q){ return q.id === s.id; })[0];
-    if (!said && gurudiTalk && gurudiTalk.ids.indexOf(s.id) >= 0) return; // its full words show
-    if (aiming && aiming.stone === s) return;
-    /* still at it: a small … until somebody bumps in */
-    var up = viewSign(), y = s.y - ((s.r || R) + (said ? 30 : 16)) * up;
-    ctx.save();
-    ctx.font = "900 " + (said ? 30 : 26) + "px 'M PLUS Rounded 1c',sans-serif";
-    ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    var text = said ? "…今、話し合い中…" : "…", w = said ? ctx.measureText(text).width + 26 : 52;
-    ctx.translate(Math.max(w / 2, Math.min(BOARD_W - w / 2, s.x + (said ? 0 : 22 * up))), y);
-    if (up < 0) ctx.rotate(Math.PI);
-    ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#64748b"; ctx.lineWidth = 3;
-    ctx.beginPath();
-    if (ctx.roundRect) ctx.roundRect(-w / 2, -17, w, said ? 42 : 32, 14); else ctx.rect(-w / 2, -17, w, said ? 42 : 32);
-    ctx.fill(); ctx.stroke();
-    ctx.fillStyle = "#475569";
-    if (said) ctx.fillText(text, 0, 5);
-    else for (var d = 0; d < 3; d++){
-      ctx.globalAlpha = reducedMotion ? 1 : 0.3 + 0.7 * Math.max(0, Math.sin(t / 260 - d * 0.9));
-      ctx.beginPath(); ctx.arc((d - 1) * 13, -1, 4, 0, 6.29); ctx.fill();
-    }
-    ctx.restore();
+  var fresh = gurudiTalk && phase === "deme" ? gurudiTalk.ids : [];
+  var talkers = stones.filter(function(s){
+    return s.alive && (s.gd || fresh.indexOf(s.id) >= 0) && !tobariHidden(s) &&
+           !(aiming && aiming.stone === s);
   });
-  if (!gurudiTalk) return;
-  var e = t - gurudiTalk.t0, up = viewSign();
-  if (e > 3600 || aiming || phase !== "deme" && phase !== "aim"){ gurudiTalk = null; return; }
+  if (!talkers.length){ if (phase !== "deme") gurudiTalk = null; return; }
+  if (!gurudiTalk) // after a reload or an undo they simply carry on
+    gurudiTalk = {ids:[], t0:t - 4000, seed:roundNum, voice:t + 1200};
+  var e = t - gurudiTalk.t0, up = viewSign(), taken = [];
+  if (t > gurudiTalk.voice && phase !== "over"){
+    mutterSound(0.45);
+    gurudiTalk.voice = t + 2900;
+  }
   ctx.save();
-  ctx.font = "700 27px 'M PLUS Rounded 1c',sans-serif";
   ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  var taken = [];
-  gurudiTalk.ids.forEach(function(id, i){
-    var s = stoneById(id);
-    if (!s || !s.alive || tobariHidden(s)) return;
-    var k = (e - i * 170) / 1150, turnNo = Math.floor(k), f = k - turnNo;
-    if (k < 0) return;
-    var text = GURUDI_LINES[(gurudiTalk.seed + i * 2 + turnNo * 5) % GURUDI_LINES.length];
-    var w = ctx.measureText(text).width + 24, x = s.x, y = s.y - ((s.r || R) + 28) * up;
-    /* step up over a neighbour's bubble */
-    for (var g = 0; g < 6 && taken.some(function(q){
+  talkers.forEach(function(s, i){
+    var said = gurudiSay.some(function(q){ return q.id === s.id; });
+    var slot = 1700, at = e - i * 170, turnNo = Math.floor(at / slot), f = at / slot - turnNo;
+    if (at < 0) return;
+    /* the first two lines all together, later about every other one */
+    var words = said || turnNo < 2 || (turnNo + i) % 2 === 0;
+    var text = said ? "…今、話し合い中…"
+      : GURUDI_LINES[(gurudiTalk.seed + i * 2 + turnNo * 5) % GURUDI_LINES.length];
+    ctx.font = "700 27px 'M PLUS Rounded 1c',sans-serif";
+    var w = words ? ctx.measureText(text).width + 24 : 52, h = words ? 42 : 32;
+    var x = s.x + (words ? 0 : 22 * up), y = s.y - ((s.r || R) + (words ? 28 : 16)) * up;
+    if (words) for (var g = 0; g < 6 && taken.some(function(q){
       return Math.abs(q.x - x) < (q.w + w) / 2 && Math.abs(q.y - y) < 46;
-    }); g++) y -= 48 * up;
+    }); g++) y -= 48 * up; // step up over a neighbour's bubble
     taken.push({x:x, y:y, w:w});
     ctx.save();
-    ctx.globalAlpha = 0.9 * Math.min(1, f * 6, (1 - f) * 5, (3600 - e) / 300);
-    ctx.translate(Math.max(w / 2, Math.min(BOARD_W - w / 2, x)) + (reducedMotion ? 0 : Math.sin(t / 45 + i) * 1.6), y);
+    ctx.globalAlpha = (aiming ? 0.4 : 0.92) * (said ? 1 : Math.min(1, f * 7, (1 - f) * 7));
+    ctx.translate(Math.max(w / 2, Math.min(BOARD_W - w / 2, x)) +
+                  (reducedMotion || !words ? 0 : Math.sin(t / 45 + i) * 1.4), y);
     if (up < 0) ctx.rotate(Math.PI);
     ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#64748b"; ctx.lineWidth = 2.5;
     ctx.beginPath();
-    if (ctx.roundRect) ctx.roundRect(-w / 2, -21, w, 42, 14); else ctx.rect(-w / 2, -21, w, 42);
+    if (ctx.roundRect) ctx.roundRect(-w / 2, -h / 2, w, h, 14); else ctx.rect(-w / 2, -h / 2, w, h);
     ctx.fill(); ctx.stroke();
-    ctx.fillStyle = "#475569"; ctx.fillText(text, 0, 1);
+    ctx.fillStyle = "#475569";
+    ctx.fillText(words ? text : "…", 0, 1);
     ctx.restore();
   });
   ctx.restore();
@@ -44140,8 +44129,8 @@ function gurudiHush(s){
   tick(1, 420);
 }
 /* low muffled voices talking over each other, no words to hear */
-function mutterSound(){
-  if (!soundOn) return;
+function mutterSound(vol){
+  if (!soundOn || document.hidden) return;
   var ac = audio(); if (!ac) return;
   var t0 = ac.currentTime + 0.02;
   var low = ac.createBiquadFilter(); low.type = "lowpass"; low.frequency.value = 620;
@@ -44154,7 +44143,7 @@ function mutterSound(){
       o.frequency.setValueAtTime(pitch * (0.92 + Math.random() * 0.2), t0 + t);
       o.frequency.linearRampToValueAtTime(pitch * (0.86 + Math.random() * 0.14), t0 + t + len);
       g.gain.setValueAtTime(0.0001, t0 + t);
-      g.gain.linearRampToValueAtTime(0.045, t0 + t + 0.02);
+      g.gain.linearRampToValueAtTime(0.045 * (vol || 1), t0 + t + 0.02);
       g.gain.linearRampToValueAtTime(0.0001, t0 + t + len);
       o.connect(g); g.connect(low);
       o.start(t0 + t); o.stop(t0 + t + len + 0.02);
@@ -44319,8 +44308,9 @@ function updateDeme(dt){
   if (demeFx.gd && !demeFx.talked && demeFx.t >= suckEnd){
     demeFx.talked = true;
     gurudiTalk = {ids:demeFx.targets.map(function(tg){ return tg.id; }),
-                  t0:performance.now(), seed:roundNum + totalShots()};
-    mutterSound();
+                  t0:performance.now(), seed:roundNum + totalShots(),
+                  voice:performance.now() + 2900};
+    mutterSound(1);
   }
   demeFx.targets.forEach(function(tg, i){
     var s = stoneById(tg.id);
