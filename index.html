@@ -2828,7 +2828,7 @@
 /* ================= constants ================= */
 /* バージョン表示（画面右下の隅）。更新のたびにここだけ上げる:
    ver.YYYY.MM.DD-その日の何回目か */
-var GAME_VERSION = "ver.2026.12.24-19";
+var GAME_VERSION = "ver.2026.12.24-20";
 document.getElementById("versionTag").textContent = GAME_VERSION;
 var BOARD_W = 1400, BOARD_H = 1400;  // square board, go-board proportions
 var EDGE = 40;             // playable edge (stone center beyond this falls)
@@ -3554,7 +3554,7 @@ var SKILLS = [
    desc:"自分のコマが3つに分身して一緒に動く。分身も相手を弾ける。相手の攻撃が当たった分身だけ消える"},
   {id:"oinori", name:"お祈りメール", rarity:"common", weight:10,
    tag:"自分の番に発動｜1ラウンド1回",
-   desc:"相手のコマ1個に不採用通知を送る。そのコマは次の相手の番に弾けない（他に動かせるコマがない時は弾ける）。今後のご活躍をお祈り申し上げます。"},
+   desc:"相手の陣地にいるコマ1個に不採用通知を送る。そのコマはこのラウンド中、中央線からこっちに入れず跳ね返される。今後のご活躍をお祈り申し上げます。"},
   {id:"gurudi", name:"グループディスカッション", rarity:"rare", weight:6,
    tag:"自分の番に発動｜1ラウンド1回",
    desc:"選んだ場所の近くにいるコマを、敵も味方も少しだけ引き寄せる。自分のコマを1個以上入れて発動。集まったコマは話し合い中になり、何かが当たるまで動かせない（他に動かせるコマがない時は動かせる）。"},
@@ -13064,7 +13064,7 @@ function makeStone(id, color, x, y, isChild){
           fusion:null, fusedAway:false, // 融合: monster kind 0..3 (3 = クイーン) / swallowed material
           chess:null, // ルーク / ビショップ / クイーン form, or null
           senpaiTemp:null, // 先輩: {owner, stage:"wait"|"use"} while borrowed
-          mail:false, // お祈りメール: cannot be flicked on its owner's next turn
+          mail:false, // お祈りメール: turned away at the centre line this round
           gd:false, // グループディスカッション: talking, cannot be flicked
           ryokoRest:0, // Ryoko Hirosue: 2 = just ran, 1 = 免許返納 next own turn
           wetLevel:0, wetInside:null, // 野々村竜太郎: tear-soak level 0..5
@@ -14094,7 +14094,7 @@ function resetStones(){
   deathArmed = null; deathShot = null; spearGuard = null; deathFx = [];
   conanArmed = null; conanNeedle = null; hecateArmed = null; cpuHecatePreview = null; conanFx = [];
   hecateArmed = null; hecateFx = []; cpuHecatePreview = null;
-  gurudiTalk = null; oinoriFx = null;
+  gurudiTalk = null; oinoriFx = null; mailBump = null;
   meishi = {black:null, white:null}; meishiDeal = null; meishiFx = [];
   abekobeOn = {black:false, white:false}; // あべこべ starts off every round
   bungeeOn = {black:true, white:true}; // 伸縮自在の愛 starts ON every round
@@ -18326,6 +18326,13 @@ function drawAim(t){
      shot reflects on its own, so the 土流壁 preview stands down. */
   var hitCap = (dotonReady && !chainGuide)
     ? Math.min(launchStop, 1500) : guideDist;
+  /* お祈りメール: nothing is promised beyond the closed gate */
+  if (s.mail && !s.kaki && !gungnirReady && !mailInside({color:s.color, y:oy}) &&
+      uy * (s.color === "white" ? 1 : -1) > 0){
+    var gateDist = Math.max(1, (mailLimit(s.color, s.r || R, oy) - oy) / uy);
+    guideDist = Math.min(guideDist, gateDist);
+    hitCap = Math.min(hitCap, gateDist);
+  }
   var hit = len >= MIN_PULL
     ? predictHit(origin, ux, uy, hitCap, chainGuide
         ? function(o){
@@ -20578,7 +20585,8 @@ function stepPhysics(dt){
     if (isRyokoStone(s)) return; // the run is set by updateRyoko: no falling
     if (isLoveReturning(s)) return; // the gum sets its path and speed:
                                     // no friction, no falling, no rift
-    if (!isRyuOrbiting(s)){ s.x += s.vx * dt; s.y += s.vy * dt; }
+    var gateY = s.y;
+    if (!isRyuOrbiting(s)){ s.x += s.vx * dt; s.y += s.vy * dt; mailGate(s, gateY); }
     if (s.gd && Math.hypot(s.vx, s.vy) > 40) s.gd = false; // blown out of the talk
     portalCheckStone(s); // どこでもドア: in one pink door, out the other, speed and direction kept
     if (s.slowed && s.alive && Math.hypot(s.vx, s.vy) > 60){
@@ -27244,7 +27252,8 @@ function handleSkillTap(p){
     })[0];
     if (!to) return;
     if (!activateOinori(turn, to, true)){
-      skillSelect.hint = to.color === turn ? "相手のコマをタップしてね" : "このコマには送れないよ";
+      skillSelect.hint = to.color === turn ? "相手のコマをタップしてね"
+        : mailInside(to) ? "もうこっちに入ってるコマには送れないよ" : "このコマには送れないよ";
       tick(1, 620);
       updateStatus();
     }
@@ -27473,7 +27482,7 @@ function handleSkillTap(p){
     return;
   }
   if (best.color === turn && gdBusy(best)){
-    skillSelect.hint = best.gd ? "話し合い中のコマは選べないよ" : "お祈りされたコマは選べないよ";
+    skillSelect.hint = "話し合い中のコマは選べないよ";
     tick(1, 620);
     updateStatus();
     return;
@@ -41942,7 +41951,6 @@ function endRyokoRest(color){
      (免許返納 for the next own turn), 1 becomes free again */
   stones.forEach(function(s){
     if (s.color !== color) return;
-    s.mail = false; // the turn it had to sit out is over
     if (s.ryokoRest === 2) s.ryokoRest = 1;
     else if (s.ryokoRest === 1) s.ryokoRest = 0;
   });
@@ -44020,12 +44028,41 @@ function demeFinals(color, x, y, provided){
   });
   return finals;
 }
-/* お祈りメール: one enemy gets a rejection and sits out its owner's next
-   turn (gdBusy). The sender's own flick is still to come. */
+/* お祈りメール: one enemy gets a rejection. For the rest of the round it
+   can be flicked as usual but is turned away at the centre line, so the
+   sender's half is closed to it. Throws through the air and spears
+   carry it over; once inside, it is inside. */
+var MAIL_BOUNCE = 0.6;
+function mailInside(s){ // already across, in the half of the side it plays against
+  return s.color === "white" ? s.y >= BOARD_H / 2 : s.y <= BOARD_H / 2;
+}
+/* where the closed gate stops this stone, coming from height y0 */
+function mailLimit(color, r, y0){
+  return color === "white" ? Math.max(BOARD_H / 2 - r, y0) : Math.min(BOARD_H / 2 + r, y0);
+}
+function mailGate(s, y0){
+  if (!s.mail || s.kaki || !s.alive || s.falling || s.airT > 0 || isSpearMember(s) ||
+      spearGuard && spearGuard.stoneId === s.id) return;
+  var dir = s.color === "white" ? 1 : -1;
+  if ((y0 - BOARD_H / 2) * dir >= 0) return;
+  var lim = mailLimit(s.color, s.r || R, y0);
+  if ((s.y - lim) * dir <= 0) return;
+  s.y = lim;
+  if (s.vy * dir <= 0) return;
+  var hard = Math.abs(s.vy);
+  s.vy *= -MAIL_BOUNCE;
+  if (hard > 90){
+    mailBump = {x:s.x, t0:performance.now()};
+    if (!oinoriFx || performance.now() - oinoriFx.t0 > 900)
+      oinoriFx = {id:s.id, t0:performance.now()};
+    clack(Math.min(1, 0.4 + hard / 1200));
+  }
+}
+var mailBump = null; // the gate flashes where it turned somebody away
 var oinoriFx = null; // the notification on screen: {id, t0}
 function oinoriOk(color, s){
   return !!s && s.alive && s.color === other(color) && !s.kaki && !s.boss &&
-         !s.mahoraga && !s.mail;
+         !s.mahoraga && !s.mail && !mailInside(s);
 }
 function activateOinori(color, s, send){
   if (phase !== "aim" || turn !== color || renseiState || kakiSealed[color] ||
@@ -44057,6 +44094,18 @@ function drawOinori(t){
     ctx.fillStyle = "#d9352c"; ctx.beginPath(); ctx.arc(20, -13, 7, 0, 6.29); ctx.fill();
     ctx.restore();
   });
+  if (mailBump && t - mailBump.t0 > 500) mailBump = null;
+  if (stones.some(function(s){ return s.mail && s.alive && !s.kaki && !tobariHidden(s) && !mailInside(s); })){
+    ctx.save(); // the closed gate
+    ctx.strokeStyle = "rgba(217,53,44,.75)"; ctx.lineWidth = 6; ctx.setLineDash([26, 18]);
+    ctx.beginPath(); ctx.moveTo(44, BOARD_H / 2); ctx.lineTo(BOARD_W - 44, BOARD_H / 2); ctx.stroke();
+    if (mailBump){
+      ctx.setLineDash([]); ctx.lineWidth = 16; ctx.lineCap = "round";
+      ctx.globalAlpha = 1 - (t - mailBump.t0) / 500;
+      ctx.beginPath(); ctx.moveTo(mailBump.x - 130, BOARD_H / 2); ctx.lineTo(mailBump.x + 130, BOARD_H / 2); ctx.stroke();
+    }
+    ctx.restore();
+  }
   if (!oinoriFx) return;
   var e = t - oinoriFx.t0, s = stoneById(oinoriFx.id);
   if (e > 3000 || !s || !s.alive || tobariHidden(s) || phase === "over"){ oinoriFx = null; return; }
@@ -44112,12 +44161,11 @@ var GURUDI_R = 330, GURUDI_PULL = 0.5;
 var GURUDI_LINES = ["…確かに…", "…結論から…", "…時間あと何分…", "…いいと思います…", "…一旦整理…",
                     "…逆に言えば…", "…前提として…", "…書記やります…", "…なるほど…"];
 /* a member of the talk cannot be flicked or picked until something hits
-   it, nor a stone with an お祈りメール for one turn, unless its side has
-   nobody else to move */
+   it, unless its side has nobody else to move */
 function gdBusy(s){
-  return (s.gd || s.mail) && !(renseiState && renseiState.stoneId === s.id) &&
+  return !!s.gd && !(renseiState && renseiState.stoneId === s.id) &&
     stones.some(function(o){
-      return o !== s && o.alive && o.color === s.color && !o.gd && !o.mail && !o.kaki &&
+      return o !== s && o.alive && o.color === s.color && !o.gd && !o.kaki &&
              !o.asleep && o.ryokoRest !== 1 && armedStoneMatches(o);
     });
 }
@@ -49733,7 +49781,7 @@ function cpuSimBase(){
     list.push({id:s.id, src:s, foe:s.color !== cpuSide, color:s.color,
       x:s.x, y:s.y, r:s.r || R, m:s.mass || 1, w:stoneWeight(s) || 1,
       dec:FRICTION_DECEL * frictionMul(s.color, s),
-      hp:s.hp == null ? -1 : s.hp, kaki:!!s.kaki, wall:!!(s.atfield && !s.kaki),
+      mail:!!s.mail && !s.kaki, hp:s.hp == null ? -1 : s.hp, kaki:!!s.kaki, wall:!!(s.atfield && !s.kaki),
       push:busouFactor(s, other(s.color)),
       sticky:!s.kaki && (hasSkill(s.color, "mashi") || !!s.promoted)});
   });
@@ -49810,7 +49858,14 @@ function cpuSimRun(base, shooterId, ang, speed){
     for (i = 0; i < n; i++){
       var a = S[i];
       if (!a.live || (a.vx === 0 && a.vy === 0)) continue;
+      var ay = a.y;
       a.x += a.vx * dt; a.y += a.vy * dt;
+      if (a.o.mail){ // お祈りメール: turned away at the centre line
+        var gd = a.o.color === "white" ? 1 : -1, gl = mailLimit(a.o.color, a.o.r, ay);
+        if ((ay - BOARD_H / 2) * gd < 0 && (a.y - gl) * gd > 0){
+          a.y = gl; if (a.vy * gd > 0) a.vy *= -MAIL_BOUNCE;
+        }
+      }
       var sp = Math.sqrt(a.vx * a.vx + a.vy * a.vy);
       var ns = sp - (a.o.dec + DRAG * sp * sp) * dt;
       if (ns < 6){ a.vx = a.vy = 0; }
@@ -51192,11 +51247,7 @@ canvas.addEventListener("pointerdown", function(e){
       return s.alive && s.color === turn && gdBusy(s) &&
              Math.hypot(s.x - p.x, s.y - p.y) < (s.r || R) + 26;
     })[0];
-    if (talker){
-      if (talker.gd) gurudiHush(talker);
-      else { oinoriFx = {id:talker.id, t0:performance.now()}; tick(1, 420); }
-      e.preventDefault();
-    }
+    if (talker){ gurudiHush(talker); e.preventDefault(); }
     return;
   }
   aiming = {stone:best, sx:p.x, sy:p.y, cx:p.x, cy:p.y,
