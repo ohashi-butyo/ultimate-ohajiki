@@ -1080,6 +1080,35 @@
   /* one wide row per skill, picture left and explanation right,
      so the text stays readable without towering cards */
   .trialList{display:flex; flex-direction:column; gap:10px; margin-top:14px;}
+  /* デッキ */
+  #segStandardOn,#segStandardOff,#segDeck,#roomStandardOn,#roomStandardOff,#roomDeckOn{
+    white-space:nowrap; font-size:.8rem; padding-left:.2rem; padding-right:.2rem;}
+  .deckOpen{width:100%; margin-top:12px;}
+  .deckPick{display:grid; gap:8px; margin:4px 0 10px;}
+  .deckPick[hidden]{display:none;}
+  .deckPick label{display:grid; grid-template-columns:4em 1fr; align-items:center; font-weight:900; font-size:.9rem;}
+  .deckPick select{font:inherit; font-size:16px; font-weight:800; color:var(--ink); background:#fff; min-width:0;
+    border:3px solid var(--ink); border-radius:12px; padding:.5rem .7rem; width:100%;}
+  .deckBtns{display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin:8px 0;}
+  .deckBtns button{padding:.4rem .2rem; font-size:.8rem; min-height:2.5rem;}
+  .deckHead{position:sticky; top:-22px; z-index:4; background:var(--panel); border-bottom:3px solid var(--ink);
+    margin:0 -20px 8px; padding:8px 20px;}
+  .deckCount{display:flex; align-items:center; gap:10px; font-size:.82rem; color:var(--sub);}
+  .deckCount strong{font-size:1.15rem; color:var(--ink);}
+  .deckCount strong.full{color:#17a05f;}
+  .deckCount button{margin-left:auto; min-height:2rem; padding:.1rem .8rem; font-size:.78rem;}
+  .deckInfo{height:4.6em; overflow-y:auto; font-size:.78rem; line-height:1.5; text-align:left; margin-top:4px;}
+  #deckSearch{width:100%; box-sizing:border-box; font-size:16px; margin:4px 0 8px; padding:.4rem .9rem;}
+  .deckGrid{display:grid; grid-template-columns:repeat(auto-fill,minmax(96px,1fr)); gap:7px;}
+  .deckTile{position:relative; display:flex; flex-direction:column; align-items:center; gap:4px; min-width:0; min-height:0;
+    padding:6px 5px 7px; border:3px solid #9aa3b2; border-radius:12px; background:#fff; color:var(--ink); box-shadow:none; opacity:.72;}
+  .deckTile[hidden]{display:none;}
+  .deckTile.rare{border-color:#3b82f6;} .deckTile.epic{border-color:#8b5cf6;} .deckTile.legend{border-color:#e0a800;}
+  .deckTile .skillArt{width:100%;}
+  .deckTile span{font-size:.68rem; font-weight:800; line-height:1.25; overflow-wrap:anywhere;}
+  .deckTile.on{opacity:1; background:#dcfce7;}
+  .deckTile.on::after{content:"✓"; position:absolute; top:-7px; right:-5px; width:24px; height:24px; border-radius:50%;
+    background:#17b26a; color:#fff; font-weight:900; font-size:15px; line-height:24px; text-align:center;}
   #trialSearch{width:100%; box-sizing:border-box; font-size:16px; margin:10px 0 8px; padding:.4rem .9rem;}
   #trialNote{text-align:center; font-size:.85rem; color:var(--sub); margin:12px 0 0;}
   /* みんなの強さランキング */
@@ -2143,6 +2172,12 @@
           <div class="seg modeSeg" role="group" aria-label="スキルの種類">
             <button type="button" id="segStandardOn" class="active" aria-pressed="true">スタンダード</button>
             <button type="button" id="segStandardOff" aria-pressed="false">なんでもあり</button>
+            <button type="button" id="segDeck" aria-pressed="false">デッキ</button>
+          </div>
+          <div class="deckPick" id="deckPick" hidden>
+            <label><span>あなた</span><select id="deckSelMe"></select></label>
+            <label><span>あいて</span><select id="deckSelFoe"></select></label>
+            <button type="button" class="ghost" id="btnDeckFromBattle">デッキ編集</button>
           </div>
           <p class="modeNote" id="standardNote">公式戦。決まった18種の技で戦う</p>
           <div class="seg modeSeg" id="segModeRow" role="group" aria-label="対戦モード">
@@ -2201,6 +2236,7 @@
             <span class="settingsTitle">マイルーム</span>
             <button type="button" class="ghost" data-goto="viewMain">← もどる</button>
           </div>
+          <button type="button" class="deckOpen" id="btnDeckEdit">デッキ編集</button>
           <div class="profileBox">
             <div class="seg" role="group" aria-label="設定するプレイヤー">
               <button id="segMe" class="active" type="button">あなた</button>
@@ -2272,6 +2308,33 @@
           <div class="stickyActions">
             <button class="primary" data-goto="viewMain">決定</button>
           </div>
+        </div>
+
+        <!-- deck editor -->
+        <div class="menuView" id="viewDeck" hidden>
+          <div class="settingsHead">
+            <span class="settingsTitle">デッキ編集</span>
+            <button type="button" class="ghost" id="btnDeckBack">← もどる</button>
+          </div>
+          <div class="seg modeSeg" id="deckTabs" role="group" aria-label="デッキ"></div>
+          <input id="deckName" class="nameInput" maxlength="10" autocomplete="off" aria-label="デッキの名前">
+          <div class="deckBtns">
+            <button type="button" id="btnDeckRest">残りランダム</button>
+            <button type="button" id="btnDeckAll">全部ランダム</button>
+            <button type="button" id="btnDeckClear">空にする</button>
+          </div>
+          <div class="deckHead">
+            <div class="deckCount"><strong id="deckCount">0 / 20</strong><span id="deckRest"></span>
+              <button type="button" id="btnDeckUndo" hidden>元に戻す</button></div>
+            <div class="deckInfo" id="deckInfo" aria-live="polite"></div>
+          </div>
+          <input type="search" id="deckSearch" placeholder="名前でさがす" aria-label="スキルの名前でさがす"
+            autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" maxlength="20">
+          <div class="seg modeSeg" id="deckFilter" role="group" aria-label="表示する技">
+            <button type="button" data-f="all" class="active" aria-pressed="true">全部</button>
+            <button type="button" data-f="in" aria-pressed="false">デッキの中</button>
+          </div>
+          <div class="deckGrid" id="deckGrid"></div>
         </div>
 
         <!-- skill trial -->
@@ -2414,6 +2477,10 @@
           <div class="seg modeSeg" role="group" aria-label="スキルの種類">
             <button type="button" id="roomStandardOn" class="active" aria-pressed="true">スタンダード</button>
             <button type="button" id="roomStandardOff" aria-pressed="false">なんでもあり</button>
+            <button type="button" id="roomDeckOn" aria-pressed="false">デッキ</button>
+          </div>
+          <div class="deckPick" id="roomDeckPick" hidden>
+            <label><span>あなた</span><select id="roomDeckSel"></select></label>
           </div>
           <p id="roomStandardNote"></p>
           <div class="seg modeSeg" id="roomSimulRow" role="group" aria-label="対戦モード">
@@ -2826,7 +2893,7 @@
 /* ================= constants ================= */
 /* バージョン表示（画面右下の隅）。更新のたびにここだけ上げる:
    ver.YYYY.MM.DD-その日の何回目か */
-var GAME_VERSION = "ver.2026.12.24-24";
+var GAME_VERSION = "ver.2026.12.24-25";
 document.getElementById("versionTag").textContent = GAME_VERSION;
 var BOARD_W = 1400, BOARD_H = 1400;  // square board, go-board proportions
 var EDGE = 40;             // playable edge (stone center beyond this falls)
@@ -3168,6 +3235,30 @@ var STANDARD_SKILLS = [
   "hammer", "rensei", "kaki", "wild", "atfield", "naru",
   "burst", "gungnir"
 ];
+/* デッキ: each side drafts from its own twenty skills. Up to five decks
+   are kept on this device; whatever a deck leaves open is filled at
+   random when the match starts and stays the same until it ends. Online
+   everybody draws from their own deck, so only the flag is sent. */
+var DECK_SIZE = 20, DECK_SLOTS = 5;
+var DECK_KEY = "ultimate-ohajiki-decks-v1";
+var decks = [];                 // {name, ids}
+var deckUse = {me:"r", foe:"r"}; // "r" = all random, or a deck's number
+var menuDeck = false, deckMode = false;
+var matchDecks = {};            // colour -> the twenty of this match
+function deckFill(ids){
+  var out = ids.slice(0, DECK_SIZE);
+  var rest = SKILLS.filter(function(k){ return k.id !== "tenhou" && out.indexOf(k.id) < 0; });
+  while (out.length < DECK_SIZE && rest.length)
+    out.push(rest.splice(Math.floor(Math.random() * rest.length), 1)[0].id);
+  return out;
+}
+function deckFor(color){
+  if (!matchDecks[color]){
+    var use = deckUse[color === (myColor || "black") ? "me" : "foe"];
+    matchDecks[color] = deckFill(decks[use] ? decks[use].ids : []);
+  }
+  return matchDecks[color];
+}
 var menuStandard = true;   // battle-menu selection: standard by default
 var standardMode = false;  // the running match uses the standard list
 function inStandardPool(skill){
@@ -5522,7 +5613,7 @@ function skillCount(color, id){
    is the same in both modes. */
 var HIGH_RARITY_WEIGHT = {common:1.75, rare:3.5, epic:6, legend:10};
 function draftWeight(skill){
-  if (standardMode) return 1; // スタンダード: every skill equally likely
+  if (standardMode || deckMode) return 1; // スタンダード: every skill equally likely
   return highRarityMode
     ? (HIGH_RARITY_WEIGHT[skill.rarity] || skill.weight)
     : skill.weight;
@@ -5540,6 +5631,7 @@ function drawOffers(color){
   var normal = SKILLS.filter(function(s){
     if (s.id === "tenhou") return false;
     if (standardMode && !inStandardPool(s)) return false;
+    if (deckMode && color && !ponkotsuHeld && deckFor(color).indexOf(s.id) < 0) return false;
     if (bossMode && BOSS_BANNED.indexOf(s.id) >= 0) return false;
     if (s.id === "ponkotsu" && roundNum !== 1) return false;
     if (ponkotsuHeld && s.rarity !== "common") return false;
@@ -23097,7 +23189,7 @@ function buildStateMsg(extra){
                                  performance.now())) : 0
     } : null,
     skillUses:skillUses, kinFalls:kinFalls, renseiState:renseiState,
-    highRarity:highRarityMode, doubleSkill:doubleSkillMode, standard:standardMode,
+    highRarity:highRarityMode, doubleSkill:doubleSkillMode, standard:standardMode, deck:deckMode,
     /* パーフェクトコピー: whose copy is live (a deferred copied
        グングニル outlives the declaration state), its saved
        counter and onset extras, so guest and spectators expire
@@ -23663,6 +23755,8 @@ function applyState(msg){
     doubleSkillMode = msg.doubleSkill;
   if (typeof msg.standard === "boolean")
     standardMode = msg.standard;
+  if (typeof msg.deck === "boolean")
+    deckMode = msg.deck;
   /* a copied 隠し子 child exists only on terminals that saw the
      copy land; create it here, and prune one the host no longer
      lists (the copy expired on their side) */
@@ -24239,6 +24333,10 @@ function startGame(newMode, color, firstTurn, opts){
   else if (!opts.keepScore && !opts.keepProfiles)
     standardMode = false;
   if (trialSkill) standardMode = false; // the trial lists every skill
+  if (opts.deck !== undefined) deckMode = !!opts.deck;
+  else if (!opts.keepScore && !opts.keepProfiles) deckMode = false;
+  if (trialSkill || standardMode || opts.boss) deckMode = false;
+  if (!opts.keepScore) matchDecks = {}; // a new match: the random part is drawn again
   bossMode = !!opts.boss && newMode === "cpu" && !trialSkill;
   bossKind = bossMode && opts.boss === "trio" ? "trio" : "giant";
   TURN_LIMIT = bossMode ? BOSS_TURN_LIMIT : NORMAL_TURN_LIMIT;
@@ -24422,6 +24520,7 @@ function spinOffers(cards){
       var pool = SKILLS.filter(function(s){
         return s.id !== "tenhou" && taken.indexOf(s) < 0 &&
                (!standardMode || inStandardPool(s)) &&
+               (!deckMode || !draft || !draft.picker || deckFor(draft.picker).indexOf(s.id) >= 0) &&
                (!bossMode || BOSS_BANNED.indexOf(s.id) < 0);
       });
       var shown = pool[Math.floor(Math.random() * pool.length)] || SKILLS[0];
@@ -24507,13 +24606,13 @@ function advanceToOpponentRound(targetRound){
   if (targetRound === 1 && matchWinnerColor()){
     startGame(mode, myColor, next,
               {keepProfiles:true, highRarity:highRarityMode,
-               doubleSkill:doubleSkillMode, standard:standardMode});
+               doubleSkill:doubleSkillMode, standard:standardMode, deck:deckMode});
     return true;
   }
   if (targetRound === roundNum + 1){
     startGame(mode, myColor, next,
               {keepScore:true, highRarity:highRarityMode,
-               doubleSkill:doubleSkillMode, standard:standardMode});
+               doubleSkill:doubleSkillMode, standard:standardMode, deck:deckMode});
     return true;
   }
   return false;
@@ -24530,10 +24629,10 @@ function maybeFollowOpponent(){
               sRematch.newMatch
                 ? {keepProfiles:true,
                    highRarity:!!sRematch.highRarity,
-                   doubleSkill:!!sRematch.doubleSkill, standard:!!sRematch.standard}
+                   doubleSkill:!!sRematch.doubleSkill, standard:!!sRematch.standard, deck:!!sRematch.deck}
                 : {keepScore:true,
                    highRarity:!!sRematch.highRarity,
-                   doubleSkill:!!sRematch.doubleSkill, standard:!!sRematch.standard});
+                   doubleSkill:!!sRematch.doubleSkill, standard:!!sRematch.standard, deck:!!sRematch.deck});
     return;
   }
   if (!isOnline() || phase !== "over") return;
@@ -24543,9 +24642,9 @@ function maybeFollowOpponent(){
     startGame(mode, myColor, rematch.startTurn || other(startTurn),
               rematch.newMatch
                 ? {keepProfiles:true, highRarity:!!rematch.highRarity,
-                   doubleSkill:!!rematch.doubleSkill, standard:!!rematch.standard}
+                   doubleSkill:!!rematch.doubleSkill, standard:!!rematch.standard, deck:!!rematch.deck}
                 : {keepScore:true, highRarity:!!rematch.highRarity,
-                   doubleSkill:!!rematch.doubleSkill, standard:!!rematch.standard});
+                   doubleSkill:!!rematch.doubleSkill, standard:!!rematch.standard, deck:!!rematch.deck});
     return;
   }
   if (pendingSkillPicks[roundNum + 1])
@@ -52284,6 +52383,7 @@ function updateStatus(){
     modeTag.className = "modeTag";
     modeTag.textContent = standardMode
       ? (window.innerWidth < 620 ? "公式" : "スタンダード")
+      : deckMode ? "デッキ"
       : (window.innerWidth < 620 ? "なんでも" : "なんでもあり");
     $("roundText").appendChild(modeTag);
   }
@@ -52318,7 +52418,7 @@ function resetGameView(){
   pendingSkillPicks = {}; pendingRematch = null; pendingState = null;
   specPendingPicks = {black:[], white:[]};
   doubleSkillMode = false;
-  standardMode = false;
+  standardMode = false; deckMode = false;
   clearTimeout(cpuTimer);
   clearTimeout(revealTimer);
   clearSpin();
@@ -52455,7 +52555,7 @@ function cleanRoomInfo(slot, msg){
       : [],
     simul: !!msg.simul,
     highRarity: !!msg.highRarity,
-    doubleSkill: !!msg.doubleSkill, standard:!!msg.standard
+    doubleSkill: !!msg.doubleSkill, standard:!!msg.standard, deck:!!msg.deck
   };
 }
 /* probe every room number: a number with no host answers with
@@ -53063,14 +53163,14 @@ function handleGameMessage(msg, fromSeat, fromName){
                   msg.newMatch
                     ? {keepProfiles:true, simul:!!msg.simul,
                        highRarity:!!msg.highRarity,
-                       doubleSkill:!!msg.doubleSkill, standard:!!msg.standard}
+                       doubleSkill:!!msg.doubleSkill, standard:!!msg.standard, deck:!!msg.deck}
                     : {keepScore:true, simul:!!msg.simul,
                        highRarity:!!msg.highRarity,
-                       doubleSkill:!!msg.doubleSkill, standard:!!msg.standard});
+                       doubleSkill:!!msg.doubleSkill, standard:!!msg.standard, deck:!!msg.deck});
       } else if (phase !== "draft"){
         pendingRematch = {newMatch:!!msg.newMatch, startTurn:msg.startTurn,
                           highRarity:!!msg.highRarity,
-                          doubleSkill:!!msg.doubleSkill, standard:!!msg.standard};
+                          doubleSkill:!!msg.doubleSkill, standard:!!msg.standard, deck:!!msg.deck};
       }
       return;
     }
@@ -53080,12 +53180,12 @@ function handleGameMessage(msg, fromSeat, fromName){
         startGame(mode, myColor, msg.startTurn,
                   {keepProfiles:true, simul:!!msg.simul,
                    highRarity:!!msg.highRarity,
-                   doubleSkill:!!msg.doubleSkill, standard:!!msg.standard});
+                   doubleSkill:!!msg.doubleSkill, standard:!!msg.standard, deck:!!msg.deck});
       } else {
         startGame(mode, myColor, msg.startTurn,
                   {keepScore:true, simul:!!msg.simul,
                    highRarity:!!msg.highRarity,
-                   doubleSkill:!!msg.doubleSkill, standard:!!msg.standard});
+                   doubleSkill:!!msg.doubleSkill, standard:!!msg.standard, deck:!!msg.deck});
       }
     } else if (phase !== "draft" &&
                (fromRound !== null ? fromRound === roundNum
@@ -53095,7 +53195,7 @@ function handleGameMessage(msg, fromSeat, fromName){
          follow as soon as it does, instead of dropping it */
       pendingRematch = {newMatch:!!msg.newMatch, startTurn:msg.startTurn,
                           highRarity:!!msg.highRarity,
-                          doubleSkill:!!msg.doubleSkill, standard:!!msg.standard};
+                          doubleSkill:!!msg.doubleSkill, standard:!!msg.standard, deck:!!msg.deck};
     }
   }
   else if (msg.type === "stamp"){
@@ -53136,13 +53236,13 @@ function advanceSpectatorRound(targetRound){
   if (targetRound === 1 && matchWinnerColor()){
     startGame("spectator", null, next,
               {keepProfiles:true, highRarity:highRarityMode,
-               doubleSkill:doubleSkillMode, standard:standardMode});
+               doubleSkill:doubleSkillMode, standard:standardMode, deck:deckMode});
     return true;
   }
   if (targetRound === roundNum + 1){
     startGame("spectator", null, next,
               {keepScore:true, highRarity:highRarityMode,
-               doubleSkill:doubleSkillMode, standard:standardMode});
+               doubleSkill:doubleSkillMode, standard:standardMode, deck:deckMode});
     return true;
   }
   return false;
@@ -53194,7 +53294,7 @@ function roomStatePayload(){
                    matchBlack:room.sets[2].matchBlack,
                    matchWhite:room.sets[2].matchWhite}},
           simul:!!room.simul,
-          highRarity:!!room.highRarity, doubleSkill:!!room.doubleSkill, standard:!!room.standard,
+          highRarity:!!room.highRarity, doubleSkill:!!room.doubleSkill, standard:!!room.standard, deck:!!room.deck,
           members:room.members.map(function(m){
             return {id:m.id, profile:m.profile, seat:m.seat,
                     ready:!!m.ready, host:!!m.host};
@@ -53229,6 +53329,7 @@ function applyRoomState(state, notice){
   room.highRarity = !!state.highRarity;
   room.doubleSkill = !!state.doubleSkill;
   room.standard = !!state.standard;
+  room.deck = !!state.deck;
   /* one entry per person, one person per battle seat: even if a
      state somehow carried a duplicate, nobody is ever listed in
      a battle seat and the spectator seats at the same time */
@@ -53394,18 +53495,25 @@ function renderRoom(){
   var stdOn = $("roomStandardOn"), stdOff = $("roomStandardOff");
   if (stdOn && stdOff){
     stdOn.classList.toggle("active", !!room.standard);
-    stdOff.classList.toggle("active", !room.standard);
+    stdOff.classList.toggle("active", !room.standard && !room.deck);
+    $("roomDeckOn").classList.toggle("active", !!room.deck);
+    $("roomDeckOn").setAttribute("aria-pressed", room.deck ? "true" : "false");
+    $("roomDeckOn").disabled = !room.isHost || anyPlaying;
+    $("roomDeckPick").hidden = !room.deck;
+    if (room.deck && document.activeElement !== $("roomDeckSel")) fillDeckSelects();
     stdOn.setAttribute("aria-pressed", room.standard ? "true" : "false");
-    stdOff.setAttribute("aria-pressed", room.standard ? "false" : "true");
+    stdOff.setAttribute("aria-pressed", room.standard || room.deck ? "false" : "true");
     var canPickStd = room.isHost && !anyPlaying;
     stdOn.disabled = !canPickStd;
     stdOff.disabled = !canPickStd;
     $("roomStandardNote").textContent = room.standard
       ? "スタンダード：公式戦。決まった18種の技で戦う。両セット共通。"
+      : room.deck ? "デッキ：自分のデッキの20個から技を選ぶ。両セット共通。"
       : "なんでもあり：全部の技が出る。両セット共通。";
     if (!room.isHost)
       $("roomStandardNote").textContent += "ホストが決めるよ。";
-    $("roomRarityRow").hidden = !!room.standard;
+    $("roomRarityRow").hidden = !!(room.standard || room.deck);
+    $("roomRarityNote").hidden = $("roomRarityRow").hidden;
     $("roomSimulRow").hidden = !!room.standard;
     $("roomDoubleRow").hidden = !!room.standard;
   }
@@ -53501,7 +53609,7 @@ function checkStartMatch(){
         try{ c.send({type:"roomStart", set:setNo, profiles:profs,
                      simul:!!room.simul,
                      highRarity:!!room.highRarity,
-                     doubleSkill:!!room.doubleSkill, standard:!!room.standard}); }catch(e){}
+                     doubleSkill:!!room.doubleSkill, standard:!!room.standard, deck:!!room.deck}); }catch(e){}
       }
     });
     broadcastRoomState("セット" + setNo + "の対戦開始！");
@@ -53517,10 +53625,11 @@ function enterMatch(setNo, profs){
   var rarityOpt = !!(room && room.highRarity);
   var doubleOpt = !!(room && room.doubleSkill);
   var standardOpt = !!(room && room.standard);
+  var deckOpt = !!(room && room.deck);
   var color = seatColor(me.seat);
-  if (color === "black") startGame("host", "black", "black", {profiles:profs, simul:simulOpt, highRarity:rarityOpt, doubleSkill:doubleOpt, standard:standardOpt});
-  else if (color === "white") startGame("guest", "white", "black", {profiles:profs, simul:simulOpt, highRarity:rarityOpt, doubleSkill:doubleOpt, standard:standardOpt});
-  else if (isSpecSeat(me.seat)) startGame("spectator", null, "black", {profiles:profs, simul:simulOpt, highRarity:rarityOpt, doubleSkill:doubleOpt, standard:standardOpt});
+  if (color === "black") startGame("host", "black", "black", {profiles:profs, simul:simulOpt, highRarity:rarityOpt, doubleSkill:doubleOpt, standard:standardOpt, deck:deckOpt});
+  else if (color === "white") startGame("guest", "white", "black", {profiles:profs, simul:simulOpt, highRarity:rarityOpt, doubleSkill:doubleOpt, standard:standardOpt, deck:deckOpt});
+  else if (isSpecSeat(me.seat)) startGame("spectator", null, "black", {profiles:profs, simul:simulOpt, highRarity:rarityOpt, doubleSkill:doubleOpt, standard:standardOpt, deck:deckOpt});
   else renderRoom(); // standing: stay in the lobby while they play
   updateRoomBadge();
 }
@@ -53705,6 +53814,7 @@ function enterSpectatorSnapshot(snap, setNo){
   highRarityMode = !!(snap.state && snap.state.highRarity);
   doubleSkillMode = !!(snap.state && snap.state.doubleSkill);
   standardMode = !!(snap.state && snap.state.standard);
+  deckMode = !!(snap.state && snap.state.deck);
   mode = "spectator"; myColor = null;
   profiles.black = cleanProfile(snap.profiles && snap.profiles.black);
   profiles.white = cleanProfile(snap.profiles && snap.profiles.white);
@@ -53800,8 +53910,8 @@ function createRoom(autoRetries, fullSlots){
                     seat:null, ready:false, host:true,
                     lastSeen:Date.now()}],
           simul:menuSimul && !menuStandard,
-          highRarity:menuHighRarity && !menuStandard,
-          doubleSkill:menuDoubleSkill && !menuStandard, standard:menuStandard};
+          highRarity:menuHighRarity && !menuStandard && !menuDeck,
+          doubleSkill:menuDoubleSkill && !menuStandard, standard:menuStandard, deck:menuDeck};
   startRoomHeartbeat(epoch);
   refreshConnShim();
   roomNoticeText = "部屋ができました。席に座って、フレンドを待とう。";
@@ -53936,7 +54046,7 @@ function bindMemberConn(c, epoch){
                   playingSets:[1, 2].filter(setPlaying),
                   simul:!!room.simul,
                   highRarity:!!room.highRarity,
-                  doubleSkill:!!room.doubleSkill, standard:!!room.standard});
+                  doubleSkill:!!room.doubleSkill, standard:!!room.standard, deck:!!room.deck});
         }catch(e){}
         setTimeout(function(){ try{ c.close(); }catch(e){} }, 300);
         return;
@@ -54184,6 +54294,7 @@ function bindHostConn(c, epoch, autoRetries){
       room.highRarity = !!msg.highRarity;
       room.doubleSkill = !!msg.doubleSkill;
       room.standard = !!msg.standard;
+      room.deck = !!msg.deck;
       enterMatch(startSet, msg.profiles);
     }
     else if (msg.type === "roomGame")
@@ -54232,11 +54343,11 @@ function bindHostConn(c, epoch, autoRetries){
 $("btnOnline").addEventListener("click", function(){
   audio(); enterOnline();
 });
-$("btnLocal").addEventListener("click", function(){ audio(); startGame("local", null, "black", {highRarity:menuHighRarity, doubleSkill:menuDoubleSkill, standard:menuStandard}); });
+$("btnLocal").addEventListener("click", function(){ audio(); startGame("local", null, "black", {highRarity:menuHighRarity, doubleSkill:menuDoubleSkill, standard:menuStandard, deck:menuDeck}); });
 Array.prototype.forEach.call(document.querySelectorAll("[data-cpu-level]"), function(b){
   b.addEventListener("click", function(){
     audio(); cpuLevel = b.getAttribute("data-cpu-level");
-    startGame("cpu", "black", "black", {simul:menuSimul, highRarity:menuHighRarity, doubleSkill:menuDoubleSkill, standard:menuStandard});
+    startGame("cpu", "black", "black", {simul:menuSimul, highRarity:menuHighRarity, doubleSkill:menuDoubleSkill, standard:menuStandard, deck:menuDeck});
   });
 });
 document.querySelectorAll("[data-boss]").forEach(function(b){
@@ -54277,17 +54388,21 @@ function renderMenuMode(){
   $("segDoubleOn").setAttribute("aria-pressed",
     menuDoubleSkill ? "true" : "false");
   $("segStandardOn").classList.toggle("active", menuStandard);
-  $("segStandardOff").classList.toggle("active", !menuStandard);
+  $("segStandardOff").classList.toggle("active", !menuStandard && !menuDeck);
+  $("segDeck").classList.toggle("active", menuDeck);
+  $("segDeck").setAttribute("aria-pressed", menuDeck ? "true" : "false");
+  $("deckPick").hidden = !menuDeck;
+  if (menuDeck) fillDeckSelects();
   $("segStandardOn").setAttribute("aria-pressed",
     menuStandard ? "true" : "false");
   $("segStandardOff").setAttribute("aria-pressed",
-    menuStandard ? "false" : "true");
+    menuStandard || menuDeck ? "false" : "true");
   $("standardNote").textContent = menuStandard
     ? "公式戦。決まった18種の技で戦う"
     : "全部の技が出る";
   /* スタンダード draws every skill at the same chance, so the
      rarity flip has nothing to do there: hide it */
-  $("segRarityRow").hidden = menuStandard;
+  $("segRarityRow").hidden = menuStandard || menuDeck; // a deck too is drawn evenly
   $("doubleNote").textContent = menuDoubleSkill
     ? "スキル2個モード：ラウンド前にルーレットが2回回って、1人2個ずつスキルを選べる。CPU戦・同じ端末の2人対戦・オンライン戦（部屋ではホストが決める）で遊べる。"
     : "ラウンド前にスキルを1個選ぶいつものドラフト。";
@@ -54305,10 +54420,13 @@ $("segRarityHigh").addEventListener("click", function(){
   audio(); menuHighRarity = true; renderMenuMode();
 });
 $("segStandardOn").addEventListener("click", function(){
-  audio(); menuStandard = true; renderMenuMode();
+  audio(); menuStandard = true; menuDeck = false; renderMenuMode();
 });
 $("segStandardOff").addEventListener("click", function(){
-  audio(); menuStandard = false; renderMenuMode();
+  audio(); menuStandard = false; menuDeck = false; renderMenuMode();
+});
+$("segDeck").addEventListener("click", function(){
+  audio(); menuStandard = false; menuDeck = true; renderMenuMode();
 });
 $("segDoubleNormal").addEventListener("click", function(){
   audio(); menuDoubleSkill = false; renderMenuMode();
@@ -54368,15 +54486,18 @@ function pickRoomDouble(doublePick){
     : "スキル1個（通常）になりました。");
 }
 /* room lobby: only the host picks スタンダード / なんでもあり */
-function pickRoomStandard(stdPick){
+function pickRoomStandard(stdPick, deckPick){
   audio();
   if (!room || !room.isHost || anySetPlaying()) return;
   room.standard = !!stdPick;
+  room.deck = !!deckPick;
+  if (deckPick) room.highRarity = false;
   if (stdPick){ // 公式戦: the other rules go back to normal
     room.simul = false; room.highRarity = false; room.doubleSkill = false;
   }
   broadcastRoomState(stdPick
     ? "スタンダードになりました。"
+    : deckPick ? "デッキ戦になりました。"
     : "なんでもありになりました。");
 }
 $("roomStandardOn").addEventListener("click", function(){
@@ -54384,6 +54505,9 @@ $("roomStandardOn").addEventListener("click", function(){
 });
 $("roomStandardOff").addEventListener("click", function(){
   pickRoomStandard(false);
+});
+$("roomDeckOn").addEventListener("click", function(){
+  pickRoomStandard(false, true);
 });
 $("roomDoubleNormal").addEventListener("click", function(){
   pickRoomDouble(false);
@@ -54591,6 +54715,160 @@ $("trialSort").querySelectorAll("button").forEach(function(b){
     if (trialSort === "strong") fetchRanking(false);
     orderTrialList();
   });
+});
+/* ================= デッキ ================= */
+function saveDecks(){
+  try{ localStorage.setItem(DECK_KEY, JSON.stringify({decks:decks, use:deckUse})); }catch(e){}
+}
+(function loadDecks(){
+  var saved = null;
+  try{ saved = JSON.parse(localStorage.getItem(DECK_KEY) || "null"); }catch(e){}
+  for (var i = 0; i < DECK_SLOTS; i++){
+    var d = saved && Array.isArray(saved.decks) && saved.decks[i] || {};
+    decks.push({
+      name:typeof d.name === "string" && d.name.trim() ? d.name.slice(0, 10) : "デッキ" + (i + 1),
+      ids:(Array.isArray(d.ids) ? d.ids : []).filter(function(id, k, all){
+        return SKILL_MAP[id] && id !== "tenhou" && all.indexOf(id) === k;
+      }).slice(0, DECK_SIZE)});
+  }
+  ["me", "foe"].forEach(function(who){
+    var u = saved && saved.use && saved.use[who];
+    if (decks[u]) deckUse[who] = String(u);
+  });
+})();
+function fillDeckSelects(){
+  [["deckSelMe", "me"], ["deckSelFoe", "foe"], ["roomDeckSel", "me"]].forEach(function(p){
+    var sel = $(p[0]);
+    sel.innerHTML = "";
+    function add(value, text){
+      var o = document.createElement("option");
+      o.value = value; o.textContent = text; sel.appendChild(o);
+    }
+    add("r", "おまかせ（全部ランダム）");
+    decks.forEach(function(d, i){
+      if (d.ids.length) add(String(i), d.name + "（" + d.ids.length + "/" + DECK_SIZE + "）");
+    });
+    if (deckUse[p[1]] !== "r" && !decks[deckUse[p[1]]].ids.length) deckUse[p[1]] = "r";
+    sel.value = deckUse[p[1]];
+  });
+}
+[["deckSelMe", "me"], ["deckSelFoe", "foe"], ["roomDeckSel", "me"]].forEach(function(p){
+  $(p[0]).addEventListener("change", function(){
+    deckUse[p[1]] = this.value; saveDecks();
+  });
+});
+var deckNow = 0, deckFilter = "all", deckBack = "viewSettings", deckUndo = null;
+var deckTiles = {};
+function renderDeck(){
+  var d = decks[deckNow], q = trialNorm($("deckSearch").value), n = d.ids.length;
+  $("deckTabs").innerHTML = "";
+  decks.forEach(function(k, i){
+    var b = document.createElement("button");
+    b.type = "button"; b.textContent = i + 1;
+    b.className = i === deckNow ? "active" : "";
+    b.setAttribute("aria-label", k.name);
+    b.setAttribute("aria-pressed", i === deckNow ? "true" : "false");
+    b.addEventListener("click", function(){
+      audio(); tick(1, 900); deckNow = i; deckUndo = null; renderDeck();
+    });
+    $("deckTabs").appendChild(b);
+  });
+  if (document.activeElement !== $("deckName")) $("deckName").value = d.name;
+  $("deckCount").textContent = n + " / " + DECK_SIZE;
+  $("deckCount").classList.toggle("full", n === DECK_SIZE);
+  $("deckRest").textContent = n < DECK_SIZE ? "残り" + (DECK_SIZE - n) + "個は対戦ごとにランダム" : "";
+  $("btnDeckUndo").hidden = !deckUndo;
+  $("btnDeckRest").disabled = n >= DECK_SIZE;
+  $("btnDeckClear").disabled = !n;
+  Object.keys(deckTiles).forEach(function(id){
+    var on = d.ids.indexOf(id) >= 0, t = deckTiles[id];
+    t.classList.toggle("on", on);
+    t.setAttribute("aria-pressed", on ? "true" : "false");
+    t.hidden = deckFilter === "in" && !on ||
+      !!q && ![SKILL_MAP[id].name].concat(TRIAL_YOMI[id] || []).some(function(w){
+        return trialNorm(w).indexOf(q) >= 0;
+      });
+  });
+  $("deckFilter").querySelectorAll("button").forEach(function(b){
+    var on = b.getAttribute("data-f") === deckFilter;
+    b.classList.toggle("active", on);
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+}
+function deckTell(id, full){
+  var k = SKILL_MAP[id];
+  $("deckInfo").innerHTML = (full ? "<b>20個までだよ</b>　" : "") +
+    "<b>" + esc(k.name) + "</b> " + esc(k.desc || "");
+  $("deckInfo").scrollTop = 0;
+}
+function toggleDeckSkill(id){
+  var ids = decks[deckNow].ids, at = ids.indexOf(id), full = at < 0 && ids.length >= DECK_SIZE;
+  audio();
+  deckTell(id, full);
+  if (full){ tick(1, 420); return; }
+  if (at >= 0) ids.splice(at, 1); else ids.push(id);
+  deckUndo = null;
+  tick(1, at >= 0 ? 700 : 1200);
+  saveDecks(); renderDeck();
+}
+function setDeckIds(ids){
+  audio(); tick(1, 1000);
+  deckUndo = decks[deckNow].ids;
+  decks[deckNow].ids = ids;
+  saveDecks(); renderDeck();
+}
+function openDeckEditor(from){
+  audio();
+  deckBack = from; deckUndo = null;
+  $("deckSearch").value = ""; deckFilter = "all"; $("deckInfo").innerHTML = "";
+  if (from === "viewBattle" && decks[deckUse.me]) deckNow = +deckUse.me;
+  renderDeck();
+  showMenuView("viewDeck");
+  $("menuOverlay").scrollTop = 0;
+  $("menuOverlay").querySelector(".card").scrollTop = 0;
+}
+(function buildDeckGrid(){
+  var rank = {legend:0, epic:1, rare:2, common:3};
+  SKILLS.filter(function(k){ return k.id !== "tenhou"; })
+  .map(function(k, i){ return {k:k, i:i}; })
+  .sort(function(a, b){ return rank[a.k.rarity] - rank[b.k.rarity] || a.i - b.i; })
+  .forEach(function(e){
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "deckTile " + e.k.rarity;
+    b.innerHTML = skillArt(e.k.id) + "<span>" + esc(e.k.name) + "</span>";
+    b.addEventListener("click", function(){ toggleDeckSkill(e.k.id); });
+    deckTiles[e.k.id] = b;
+    $("deckGrid").appendChild(b);
+  });
+})();
+$("btnDeckEdit").addEventListener("click", function(){ openDeckEditor("viewSettings"); });
+$("btnDeckFromBattle").addEventListener("click", function(){ openDeckEditor("viewBattle"); });
+$("btnDeckBack").addEventListener("click", function(){
+  audio(); renderMenuMode(); showMenuView(deckBack);
+});
+$("deckName").addEventListener("input", function(){
+  decks[deckNow].name = this.value.trim() || "デッキ" + (deckNow + 1);
+  saveDecks();
+});
+$("deckName").addEventListener("blur", renderDeck);
+$("deckSearch").addEventListener("input", renderDeck);
+[$("deckName"), $("deckSearch")].forEach(function(box){
+  box.addEventListener("keydown", function(e){
+    if (e.key === "Enter" && !e.isComposing) this.blur();
+  });
+});
+$("deckFilter").querySelectorAll("button").forEach(function(b){
+  b.addEventListener("click", function(){
+    audio(); tick(1, 900); deckFilter = b.getAttribute("data-f"); renderDeck();
+  });
+});
+$("btnDeckRest").addEventListener("click", function(){ setDeckIds(deckFill(decks[deckNow].ids)); });
+$("btnDeckAll").addEventListener("click", function(){ setDeckIds(deckFill([])); });
+$("btnDeckClear").addEventListener("click", function(){ setDeckIds([]); });
+$("btnDeckUndo").addEventListener("click", function(){
+  if (!deckUndo) return;
+  audio(); decks[deckNow].ids = deckUndo; deckUndo = null;
+  saveDecks(); renderDeck();
 });
 /* ================= みんなの強さランキング =================
    Everyone rates each skill 強い / 普通 / 弱い. The votes live in a
@@ -55174,11 +55452,11 @@ $("btnRematch").addEventListener("click", function(){
         conn.send({type:"rematch", startTurn:nextRound, newMatch:false,
                    fromRound:roundNum, simul:simulMode,
                    highRarity:highRarityMode,
-                   doubleSkill:doubleSkillMode, standard:standardMode});
+                   doubleSkill:doubleSkillMode, standard:standardMode, deck:deckMode});
       startGame(mode, myColor, nextRound,
                 {keepScore:true, simul:simulMode,
                  highRarity:highRarityMode,
-                 doubleSkill:doubleSkillMode, standard:standardMode});
+                 doubleSkill:doubleSkillMode, standard:standardMode, deck:deckMode});
     }
     return;
   }
@@ -55188,15 +55466,15 @@ $("btnRematch").addEventListener("click", function(){
     conn.send({type:"rematch", startTurn:next, newMatch:newMatch,
                fromRound:roundNum, simul:simulMode,
                highRarity:highRarityMode,
-               doubleSkill:doubleSkillMode, standard:standardMode});
+               doubleSkill:doubleSkillMode, standard:standardMode, deck:deckMode});
   if (newMatch) startGame(mode, myColor, next,
                           {keepProfiles:true, simul:simulMode,
                            highRarity:highRarityMode,
-                           doubleSkill:doubleSkillMode, standard:standardMode});
+                           doubleSkill:doubleSkillMode, standard:standardMode, deck:deckMode});
   else startGame(mode, myColor, next,
                  {keepScore:true, simul:simulMode,
                   highRarity:highRarityMode,
-                  doubleSkill:doubleSkillMode, standard:standardMode});
+                  doubleSkill:doubleSkillMode, standard:standardMode, deck:deckMode});
 });
 /* in-game menu: opening and closing it never touches the connection.
    Only the confirmed quit (quitMatch) sends "bye" and disconnects. */
