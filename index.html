@@ -2826,7 +2826,7 @@
 /* ================= constants ================= */
 /* バージョン表示（画面右下の隅）。更新のたびにここだけ上げる:
    ver.YYYY.MM.DD-その日の何回目か */
-var GAME_VERSION = "ver.2026.12.24-23";
+var GAME_VERSION = "ver.2026.12.24-24";
 document.getElementById("versionTag").textContent = GAME_VERSION;
 var BOARD_W = 1400, BOARD_H = 1400;  // square board, go-board proportions
 var EDGE = 40;             // playable edge (stone center beyond this falls)
@@ -54608,6 +54608,8 @@ var rankVoters = 0;
 var rankSort = "strong", rankScope = "std";
 var rankState = "idle"; // idle | loading | ok | error | offline
 var rankLastFetch = 0;
+var rankFrozenOrder = null; // display order, frozen while voting
+var rankOrderStale = true;  // reorder on (re-)entering the screen
 try{
   var rankSaved = JSON.parse(localStorage.getItem(RANKING_KEY) || "null");
   if (rankSaved && typeof rankSaved === "object"){
@@ -54718,13 +54720,26 @@ function renderRanking(){
     var c = rankCounts(skill.id);
     return {skill:skill, index:index, c:c, total:c.s + c.n + c.w, score:rankScore(c)};
   });
-  rows.sort(function(a, b){
+  if (!rankOrderStale && rankFrozenOrder){
+    var frozenAt = {};
+    rankFrozenOrder.forEach(function(id, i){ frozenAt[id] = i; });
+    rows.sort(function(a, b){
+      var fa = frozenAt[a.skill.id], fb = frozenAt[b.skill.id];
+      if (fa === undefined) fa = 1e9 + a.index;
+      if (fb === undefined) fb = 1e9 + b.index;
+      return fa - fb;
+    });
+  } else rows.sort(function(a, b){
     if (rankSort === "votes")
       return (b.total - a.total) || (b.score - a.score) || (a.index - b.index);
     if (!a.total !== !b.total) return a.total ? -1 : 1; // unrated skills go last
     var d = rankSort === "weak" ? a.score - b.score : b.score - a.score;
     return d || (b.total - a.total) || (a.index - b.index);
   });
+  if (rankOrderStale){
+    rankFrozenOrder = rows.map(function(row){ return row.skill.id; });
+    rankOrderStale = false;
+  }
   list.innerHTML = "";
   rows.forEach(function(row, i){
     var skill = row.skill, c = row.c, total = row.total;
@@ -54786,10 +54801,15 @@ function renderRanking(){
   $(p[0]).addEventListener("click", function(){
     audio();
     if (p[1] === "sort") rankSort = p[2]; else rankScope = p[2];
+    rankOrderStale = true;
     renderRanking();
   });
 });
-$("btnRanking").addEventListener("click", function(){ fetchRanking(false); });
+$("btnRanking").addEventListener("click", function(){
+  rankOrderStale = true; // leaving and coming back reorders
+  fetchRanking(false);
+  renderRanking();
+});
 renderRanking();
 
 /* ================= 実績と二つ名 =================
