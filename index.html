@@ -2816,7 +2816,7 @@
 /* ================= constants ================= */
 /* バージョン表示（画面右下の隅）。更新のたびにここだけ上げる:
    ver.YYYY.MM.DD-その日の何回目か */
-var GAME_VERSION = "ver.2026.12.24-7";
+var GAME_VERSION = "ver.2026.12.24-8";
 document.getElementById("versionTag").textContent = GAME_VERSION;
 var BOARD_W = 1400, BOARD_H = 1400;  // square board, go-board proportions
 var EDGE = 40;             // playable edge (stone center beyond this falls)
@@ -6643,6 +6643,9 @@ function applyGungnirWind(o, perp, speed){
    at launch. */
 var RYU_ARC = Math.PI * 1.5; // flick side -> tangent point, clockwise
 function ryuLaunchSpeed(spd){
+  /* stacked on ジェットエンジン and the like the flick is already
+     past 1500: the dance must still add speed, never brake it */
+  if (spd > 1180) return Math.max(spd, 1500 + (spd - 1180) * 0.75);
   return Math.min(1500, spd * 1.3 + 80);
 }
 /* the loop geometry: axis (cx, cy) is the stone's starting spot,
