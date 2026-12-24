@@ -2324,7 +2324,7 @@
             <button type="button" id="btnDeckClear">空にする</button>
           </div>
           <div class="deckHead">
-            <div class="deckCount"><strong id="deckCount">0 / 20</strong><span id="deckLegend"></span><span id="deckRest"></span>
+            <div class="deckCount"><strong id="deckCount">0 / 20</strong><span id="deckRest"></span>
               <button type="button" id="btnDeckUndo" hidden>元に戻す</button></div>
             <div class="deckInfo" id="deckInfo" aria-live="polite"></div>
           </div>
@@ -2893,7 +2893,7 @@
 /* ================= constants ================= */
 /* バージョン表示（画面右下の隅）。更新のたびにここだけ上げる:
    ver.YYYY.MM.DD-その日の何回目か */
-var GAME_VERSION = "ver.2026.12.24-26";
+var GAME_VERSION = "ver.2026.12.24-27";
 document.getElementById("versionTag").textContent = GAME_VERSION;
 var BOARD_W = 1400, BOARD_H = 1400;  // square board, go-board proportions
 var EDGE = 40;             // playable edge (stone center beyond this falls)
@@ -3239,30 +3239,17 @@ var STANDARD_SKILLS = [
    are kept on this device; whatever a deck leaves open is filled at
    random when the match starts and stays the same until it ends. Online
    everybody draws from their own deck, so only the flag is sent. */
-var DECK_SIZE = 20, DECK_SLOTS = 5, DECK_LEGENDS = 3; // at most three legends in a deck
+var DECK_SIZE = 20, DECK_SLOTS = 5;
 var DECK_KEY = "ultimate-ohajiki-decks-v1";
 var decks = [];                 // {name, ids}
 var deckUse = {me:"r", foe:"r"}; // "r" = all random, or a deck's number
 var menuDeck = false, deckMode = false;
 var matchDecks = {};            // colour -> the twenty of this match
-function deckLegends(ids){
-  return ids.filter(function(id){ return SKILL_MAP[id].rarity === "legend"; }).length;
-}
-/* the first three legends stay, any further ones drop out */
-function deckTrim(ids){
-  var n = 0;
-  return ids.filter(function(id){
-    return SKILL_MAP[id].rarity !== "legend" || ++n <= DECK_LEGENDS;
-  }).slice(0, DECK_SIZE);
-}
 function deckFill(ids){
-  var out = deckTrim(ids), legends = deckLegends(out);
+  var out = ids.slice(0, DECK_SIZE);
   var rest = SKILLS.filter(function(k){ return k.id !== "tenhou" && out.indexOf(k.id) < 0; });
-  while (out.length < DECK_SIZE && rest.length){
-    var k = rest.splice(Math.floor(Math.random() * rest.length), 1)[0];
-    if (k.rarity === "legend" && ++legends > DECK_LEGENDS) continue;
-    out.push(k.id);
-  }
+  while (out.length < DECK_SIZE && rest.length)
+    out.push(rest.splice(Math.floor(Math.random() * rest.length), 1)[0].id);
   return out;
 }
 function deckFor(color){
@@ -3608,8 +3595,8 @@ var SKILLS = [
    tag:"自分の番に発動｜1ラウンド1回",
    desc:"伝説の野球選手になる。自身の駒の弾くスピードは165kmになり、相手の駒が弾かれ自身に触れた際200kmのスピードで打ち返す。二刀流。愛犬の名はデコピン。"},
   {id:"senpai", name:"先輩", rarity:"legend", weight:1.75,
-   tag:"常時｜1ターン1回",
-   desc:"あたったコマを1ターンの間こっちのコマにする。やりますねぇ。"},
+   tag:"常時｜1ラウンド1回",
+   desc:"あたったコマをずっとこっちのコマにする。やりますねぇ。"},
   {id:"anzai", name:"あきらめたらそこで試合終了ですよ", rarity:"legend", weight:1.75,
    tag:"常時｜1試合1回",
    desc:"自身のコマがなくなった瞬間、監督の助言により１つだけ駒を復活させる。復活した駒は威力が30%上昇"},
@@ -3629,8 +3616,8 @@ var SKILLS = [
    tag:"常時",
    desc:"相手から攻撃を受ける時自身の駒が重く動きにくくなる。"},
   {id:"haoshoku", name:"覇王色の覇気", rarity:"legend", weight:1.75,
-   tag:"常時",
-   desc:"そのコマを中心に周りにはきをだして徐々に吹っ飛ばす。"},
+   tag:"自分の番に発動｜1ラウンド1回",
+   desc:"その場で自分の全てのコマからはきをだして、周りのコマを吹っ飛ばす。"},
   {id:"kenbunshoku", name:"見聞色の覇気", rarity:"common", weight:10,
    tag:"常時｜1ラウンド1回",
    desc:"相手よりコマ数が少ない時相手の攻撃を一度だけ回避する。"},
@@ -11032,7 +11019,9 @@ var HAOU_PEAK = 4200;  // outward accel. at point blank (raised so the
                        // press up close feels as before at the shorter reach)
 var HAOU_SWIRL = 0.38; // sideways vortex press, as a share of the outward press
 var haouClock = 0;     // seconds of press in this shot resolution
+var haouBurstUntil = 0; // 覇王色 burst window (performance.now ms)
 function haouSourceOk(s){
+  if (performance.now() > haouBurstUntil) return false;
   return s.alive && !s.kaki && !s.driving && !(s.airT > 0) &&
     !isOdmStone(s) && !isRyuOrbiting(s) && !isSpearMember(s) &&
     !(hammer && hammer.spinnerId === s.id) &&
@@ -22504,7 +22493,6 @@ function startSimulAim(){
   turn = simulLocalColor();
   phase = "aim";
   aiming = null; skillSelect = null;
-  senpaiConverted = {black:false, white:false}; // 先輩: once per launch
   /* 先輩: a stone borrowed last launch is usable this launch */
   senpaiBeginOwnTurn("black"); senpaiBeginOwnTurn("white");
   /* 食運: meals eaten last launch power this launch, both sides */
@@ -23607,7 +23595,6 @@ function finishTurn(){
     /* 先輩: the turn just ended returns its borrowed stone;
        the extra turn is the next own turn for a fresh borrowing */
     senpaiEndOwnTurn(turn);
-    senpaiConverted = {black:false, white:false}; // a new turn
     senpaiBeginOwnTurn(turn);
     phase = "aim";
     recordUndoSnapshot(turn); // the extra turn begins here
@@ -23682,7 +23669,6 @@ function finishTurn(){
       senpaiEndOwnTurn(turn);
       turn = other(turn);
     }
-    senpaiConverted = {black:false, white:false}; // a new turn
     /* 先輩: stones borrowed before this turn are usable now */
     senpaiBeginOwnTurn(turn);
     shokuBeginTurn(turn); // 食運: queued meals power this turn
@@ -25420,7 +25406,7 @@ function showResult(){
    armed flag on the shot) is sent to the opponent and both
    terminals apply the same thing; the host's settled state then
    confirms skill uses, fried stones and the double action. */
-var ACTIVE_SKILLS = ["hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "odm", "chain", "slowbeam", "boogie", "boogiekai", "eclipse", "deme", "gurudi", "oinori", "kaguya", "ben", "tobari", "deathgame", "sukuna", "godhand", "grass", "goemon", "conan", "hecate", "riderkick", "fusion", "rook", "bishop", "donchan", "daiske", "reborn", "sengiri", "ryoko", "showtime", "chipi", "nonomura", "sunkei", "perfectcopy", "long3p", "ctrlz", "yayakoma", "zenmensenso", "kagebunshin", "kaze", "chobuku", "hanten", "chubukushishi", "hungryspace", "vacance", "shokuun", "dokodemo", "frontier", "isagi"]; // 白 / 發 / 中 are 常時 passives, never buttons // 狩りの祭典 is a one-round passive, never a button // あべこべ is a switch, not a once-per-round activation // バット / 龍の舞 / 酔拳 / HP / 土遁・土流壁 / 先輩 / あきらめたら… are passive; 伸縮自在の愛 is a switch like あべこべ
+var ACTIVE_SKILLS = ["hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "odm", "chain", "slowbeam", "boogie", "boogiekai", "eclipse", "deme", "gurudi", "oinori", "kaguya", "ben", "tobari", "deathgame", "sukuna", "godhand", "grass", "goemon", "conan", "hecate", "riderkick", "fusion", "rook", "bishop", "donchan", "daiske", "reborn", "sengiri", "ryoko", "showtime", "chipi", "nonomura", "sunkei", "perfectcopy", "long3p", "ctrlz", "yayakoma", "zenmensenso", "kagebunshin", "kaze", "chobuku", "hanten", "chubukushishi", "hungryspace", "vacance", "shokuun", "dokodemo", "frontier", "isagi", "haoshoku"]; // 白 / 發 / 中 are 常時 passives, never buttons // 狩りの祭典 is a one-round passive, never a button // あべこべ is a switch, not a once-per-round activation // バット / 龍の舞 / 酔拳 / HP / 土遁・土流壁 / 先輩 / あきらめたら… are passive; 伸縮自在の愛 is a switch like あべこべ
 var skillBarSig = "";
 /* ---- 重ねがけ (stacking activations) ----
    Every flick-riding skill arms independently: pressing one
@@ -25920,7 +25906,6 @@ function declareGungnirNotice(color, send, charge){
      home and the next side's borrowings become usable */
   senpaiEndOwnTurn(color);
   turn = other(color);
-  senpaiConverted = {black:false, white:false}; // a new turn
   senpaiBeginOwnTurn(turn);
   phase = "aim";
   recordUndoSnapshot(turn); // Ctrl+Z: this turn begins here
@@ -26079,6 +26064,10 @@ function availableActiveSkills(color){
       /* reshape the whole field at random; while カキフライ has
          sealed this side's skill benefits the world will not turn */
       return !kakiSealed[color];
+    if (id === "haoshoku")
+      /* burst from every own stone at once; not in 同時発射 */
+      return !kakiSealed[color] && !simulMode &&
+             ownSelectable(color).length >= 1;
     if (id === "oinori")
       return !kakiSealed[color] && stones.some(function(s){ return oinoriOk(color, s); });
     if (id === "gurudi")
@@ -27245,6 +27234,9 @@ function updateSkillBar(){
         return;
       } else if (id === "ben"){
         activateBen(turn, true);
+        return;
+      } else if (id === "haoshoku"){
+        activateHaoshoku(turn, true);
         return;
       } else if (id === "tobari"){
         activateTobari(turn, true);
@@ -42936,11 +42928,10 @@ function senpaiConvertStone(victim, newColor){
   if (oldColor === newColor) return false;
   senpaiConverted[newColor] = true; // this turn's one conversion
   victim.color = newColor;
-  /* borrowed for one turn: usable on the new owner's next
-     turn, home again when that turn ends. Converted straight
-     back to its home colour, it is simply home. */
-  victim.senpaiTemp = newColor === senpaiHomeColor(victim)
-    ? null : {owner:newColor, stage:"wait"};
+  /* ずっと仲間: the stone changes sides for good (this round),
+     home colour and all, so counts and elimination follow it */
+  victim.homeColor = newColor;
+  victim.senpaiTemp = null;
   /* plain again: everything it carried for its old owner goes */
   victim.kakiPower = false; victim.kakiShield = false;
   victim.atfield = false;
@@ -45114,6 +45105,56 @@ function benTargets(){
   return stones.filter(function(st){
     return (st.alive || st.onVacation) && !st.kaki;
   }).sort(function(a, b){ return a.id < b.id ? -1 : 1; });
+}
+function activateHaoshoku(color, send){
+  if (phase !== "aim" || turn !== color || renseiState) return false;
+  if (kakiSealed[color] || simulMode) return false;
+  if (skillUsesLeft(color, "haoshoku") <= 0) return false;
+  skillUses[color].haoshoku++;
+  shotsTaken[color]++; // the burst is the whole turn
+  lastShooter = color;
+  skillSelect = null; aiming = null;
+  /* every own stone radiates at once: foes inside HAOU_R of any
+     of them are blown outward, harder the closer they stand */
+  haouBurstUntil = performance.now() + 900;
+  haouClock = 0;
+  var sources = stones.filter(function(st){
+    return st.alive && st.color === color && !st.kaki;
+  });
+  stones.forEach(function(o){
+    if (o.color === color || (!o.alive && !o.onVacation) ||
+        o.kaki || o.driving || o.airT > 0) return;
+    var ax = 0, ay = 0;
+    sources.forEach(function(src){
+      var dx = o.x - src.x, dy = o.y - src.y;
+      var d = Math.hypot(dx, dy);
+      if (d < 1 || d >= HAOU_R) return;
+      var closeness = 1 - d / HAOU_R;
+      var power = 1500 * Math.pow(closeness, 0.7);
+      ax += dx / d * power; ay += dy / d * power;
+    });
+    if (!ax && !ay) return;
+    if (o.atfield){ triggerAtField(o); return; }
+    var mag = Math.hypot(ax, ay);
+    if (mag > 1900){ ax *= 1900 / mag; ay *= 1900 / mag; }
+    var resist = busouFactor(o, color) /
+      Math.sqrt(Math.max(0.15, Math.min(2, o.mass || 1)));
+    o.vx += ax * resist; o.vy += ay * resist;
+    o.spin = (o.spin || 0) + 3;
+  });
+  hakiFx.push({x:BOARD / 2, y:BOARD / 2, x2:BOARD / 2, y2:BOARD / 2,
+               t0:performance.now(), text:"覇王色！", kind:"haou"});
+  if (hakiFx.length > 5) hakiFx.shift();
+  phase = "moving"; movingT = 0;
+  if (send && isOnline() && conn && conn.open)
+    conn.send({type:"haoshoku", round:roundNum,
+               shots:shotsTaken[color] - 1});
+  clack(1, 0.7);
+  if (mode === "local" || color === myColor){
+    try{ if (navigator.vibrate) navigator.vibrate([40, 30, 60]); }catch(e){}
+  }
+  updateStatus();
+  return true;
 }
 function activateBen(color, send, provided){
   if (phase !== "aim" || turn !== color || renseiState) return false;
@@ -47425,6 +47466,11 @@ function applyRemoteSkillAction(msg, sender){
   if (msg.type === "ben"){
     if (phase !== "aim" || turn !== sender) return false;
     activateBen(sender, false, msg.finals);
+    return true;
+  }
+  if (msg.type === "haoshoku"){
+    if (phase !== "aim" || turn !== sender) return false;
+    activateHaoshoku(sender, false);
     return true;
   }
   if (msg.type === "tobari"){
@@ -50397,6 +50443,18 @@ function cpuShot(){
            (remainingTurns() <= 3 && ctrlzPlan.mineLost >= 1 &&
             ctrlzPlan.score >= 1)) &&
           Math.random() < 0.92 && activateCtrlZ(cpuSide, cpuSendFlag()))
+        return;
+    }
+    if (avail.indexOf("haoshoku") >= 0){
+      var haouCrowd = stones.filter(function(o){
+        return o.alive && o.color !== cpuSide && !o.kaki &&
+          stones.some(function(st){
+            return st.alive && st.color === cpuSide && !st.kaki &&
+              Math.hypot(o.x - st.x, o.y - st.y) < 220;
+          });
+      }).length;
+      if (haouCrowd >= 2 && Math.random() < 0.92 &&
+          activateHaoshoku(cpuSide, cpuSendFlag()))
         return;
     }
     if (avail.indexOf("sukuna") >= 0 &&
@@ -54740,9 +54798,9 @@ function saveDecks(){
     var d = saved && Array.isArray(saved.decks) && saved.decks[i] || {};
     decks.push({
       name:typeof d.name === "string" && d.name.trim() ? d.name.slice(0, 10) : "デッキ" + (i + 1),
-      ids:deckTrim((Array.isArray(d.ids) ? d.ids : []).filter(function(id, k, all){
+      ids:(Array.isArray(d.ids) ? d.ids : []).filter(function(id, k, all){
         return SKILL_MAP[id] && id !== "tenhou" && all.indexOf(id) === k;
-      }))});
+      }).slice(0, DECK_SIZE)});
   }
   ["me", "foe"].forEach(function(who){
     var u = saved && saved.use && saved.use[who];
@@ -54789,8 +54847,7 @@ function renderDeck(){
   if (document.activeElement !== $("deckName")) $("deckName").value = d.name;
   $("deckCount").textContent = n + " / " + DECK_SIZE;
   $("deckCount").classList.toggle("full", n === DECK_SIZE);
-  $("deckLegend").textContent = "レジェンド " + deckLegends(d.ids) + " / " + DECK_LEGENDS;
-  $("deckRest").textContent = n < DECK_SIZE ? "残りはランダム" : "";
+  $("deckRest").textContent = n < DECK_SIZE ? "残り" + (DECK_SIZE - n) + "個は対戦ごとにランダム" : "";
   $("btnDeckUndo").hidden = !deckUndo;
   $("btnDeckRest").disabled = n >= DECK_SIZE;
   $("btnDeckClear").disabled = !n;
@@ -54809,20 +54866,17 @@ function renderDeck(){
     b.setAttribute("aria-pressed", on ? "true" : "false");
   });
 }
-function deckTell(id, why){
+function deckTell(id, full){
   var k = SKILL_MAP[id];
-  $("deckInfo").innerHTML = (why ? "<b>" + why + "</b>　" : "") +
+  $("deckInfo").innerHTML = (full ? "<b>20個までだよ</b>　" : "") +
     "<b>" + esc(k.name) + "</b> " + esc(k.desc || "");
   $("deckInfo").scrollTop = 0;
 }
 function toggleDeckSkill(id){
-  var ids = decks[deckNow].ids, at = ids.indexOf(id), why = "";
-  if (at < 0 && ids.length >= DECK_SIZE) why = "20個までだよ";
-  else if (at < 0 && SKILL_MAP[id].rarity === "legend" && deckLegends(ids) >= DECK_LEGENDS)
-    why = "レジェンドは3個までだよ";
+  var ids = decks[deckNow].ids, at = ids.indexOf(id), full = at < 0 && ids.length >= DECK_SIZE;
   audio();
-  deckTell(id, why);
-  if (why){ tick(1, 420); return; }
+  deckTell(id, full);
+  if (full){ tick(1, 420); return; }
   if (at >= 0) ids.splice(at, 1); else ids.push(id);
   deckUndo = null;
   tick(1, at >= 0 ? 700 : 1200);
