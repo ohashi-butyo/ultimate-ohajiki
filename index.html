@@ -2828,7 +2828,7 @@
 /* ================= constants ================= */
 /* バージョン表示（画面右下の隅）。更新のたびにここだけ上げる:
    ver.YYYY.MM.DD-その日の何回目か */
-var GAME_VERSION = "ver.2026.12.24-17";
+var GAME_VERSION = "ver.2026.12.24-18";
 document.getElementById("versionTag").textContent = GAME_VERSION;
 var BOARD_W = 1400, BOARD_H = 1400;  // square board, go-board proportions
 var EDGE = 40;             // playable edge (stone center beyond this falls)
@@ -3349,7 +3349,7 @@ var SKILLS = [
   {id:"jet", name:"ジェットエンジン", rarity:"rare", weight:6,
    tag:"自分の番にオン｜1ラウンド2回",
    desc:"オンにして弾くと力が1.4倍になる。燃料は2回分で、弾くとオフに戻る。真後ろのコマは敵も味方も噴射で吹き飛ぶ。龍の舞と重ねるともっと速い。Let’s Fly"},
-  {id:"mashi", name:"オールマイト", rarity:"rare", weight:6,
+  {id:"mashi", name:"オールマイト", rarity:"epic", weight:3.5,
    tag:"常時",
    desc:"コマが約1.5倍大きく1.6倍重くなり、弾く力も1.3倍。近くの味方同士が引っ付く。14ターン終了時に敵が残ると、判定なしで敗北。"},
   {id:"brake", name:"ツルツル", rarity:"common", weight:10,
@@ -3552,6 +3552,9 @@ var SKILLS = [
   {id:"kagebunshin", name:"影分身の術", rarity:"epic", weight:3.5,
    tag:"自分の番に発動｜1ラウンド1回",
    desc:"自分のコマが3つに分身して一緒に動く。分身も相手を弾ける。相手の攻撃が当たった分身だけ消える"},
+  {id:"oinori", name:"お祈りメール", rarity:"common", weight:10,
+   tag:"自分の番に発動｜1ラウンド1回",
+   desc:"相手のコマ1個に不採用通知を送る。そのコマは次の相手の番に弾けない（他に動かせるコマがない時は弾ける）。今後のご活躍をお祈り申し上げます。"},
   {id:"gurudi", name:"グループディスカッション", rarity:"rare", weight:6,
    tag:"自分の番に発動｜1ラウンド1回",
    desc:"選んだ場所の近くにいるコマを、敵も味方も少しだけ引き寄せる。自分のコマを1個以上入れて発動。集まったコマは話し合い中になり、何かが当たるまで動かせない（他に動かせるコマがない時は動かせる）。"},
@@ -3590,7 +3593,7 @@ var SKILLS = [
   {id:"isagi", name:"潔世一", rarity:"epic", weight:3.5,
    tag:"自分の番に発動｜1ラウンド1回",
    desc:"自分のコマをイサギにして、それに当たった味方を相手にダイレクトシュートする。"},
-  {id:"ponkotsu", name:"ポンコツの意地", rarity:"epic", weight:3.5,
+  {id:"ponkotsu", name:"ポンコツの意地", rarity:"common", weight:10,
    tag:"常時",
    desc:"今後いっさいコモンしか出なくなる。最初のターンのみ出現する可能性あり。"},
   {id:"tenhou", name:"天鳳", rarity:"legend", weight:0,
@@ -4756,6 +4759,15 @@ function skillArt(id){
       '<circle cx="88" cy="86" r="7"/></g>',
     /* 風: three gusting swirls carry leaves across the board and
        shove the foe stone along; the grass bends with it */
+    /* お祈りメール: the notification every job hunter knows, and its reader */
+    oinori:
+      foe(104, 62, 17) +
+      '<path d="M97 60q2.500 3 5 0M106 60q2.500 3 5 0M99 71q5 -5 10 0" fill="none" stroke="' + ink + '" stroke-width="2.6" stroke-linecap="round"/>' +
+      '<path d="M121 50q5 7 0 9q-5 -2 0 -9z" fill="#7cc7f2" stroke="' + ink + '" stroke-width="1.8"/>' +
+      '<rect x="8" y="12" width="78" height="46" rx="5" fill="#ffffff" stroke="' + ink + '" stroke-width="3.4"/>' +
+      '<path d="M9 15 L47 42 L85 15" fill="none" stroke="' + ink + '" stroke-width="3.4" stroke-linejoin="round"/>' +
+      '<circle cx="85" cy="13" r="9" fill="#d9352c" stroke="' + ink + '" stroke-width="2.8"/><path d="M85 8.500v5M85 16.800v.4" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>' +
+      '<path d="M20 70h34M20 79h22" stroke="#94a3b8" stroke-width="3.4" stroke-linecap="round"/>',
     /* グループディスカッション: both sides around one table, all talking */
     gurudi:
       '<ellipse cx="66" cy="56" rx="30" ry="15" fill="#e8b877" stroke="' + ink + '" stroke-width="3.4"/>' +
@@ -5447,8 +5459,8 @@ var revealTimer = null;
 var pendingShot = null;
 
 function freshSkillUses(){
-  return {black:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, boogiekai:0, eclipse:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, grass:0, goemon:0, kenbunshoku:0, conan:0, hecate:0, riderkick:0, ctrlz:0, fusion:0, donchan:0, daiske:0, reborn:0, sengiri:0, ryoko:0, showtime:0, chipi:0, nonomura:0, sunkei:0, anzai:0, perfectcopy:0, long3p:0, rook:0, bishop:0, yayakoma:0, zenmensenso:0, haku:0, hatsu:0, chun:0, kagebunshin:0, kaze:0, chobuku:0, hanten:0, chubukushishi:0, gurudi:0, meishi:0, hungryspace:0, vacance:0, shokuun:0, dokodemo:0, frontier:0, isagi:0},
-          white:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, boogiekai:0, eclipse:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, grass:0, goemon:0, kenbunshoku:0, conan:0, hecate:0, riderkick:0, ctrlz:0, fusion:0, donchan:0, daiske:0, reborn:0, sengiri:0, ryoko:0, showtime:0, chipi:0, nonomura:0, sunkei:0, anzai:0, perfectcopy:0, long3p:0, rook:0, bishop:0, yayakoma:0, zenmensenso:0, haku:0, hatsu:0, chun:0, kagebunshin:0, kaze:0, chobuku:0, hanten:0, chubukushishi:0, gurudi:0, meishi:0, hungryspace:0, vacance:0, shokuun:0, dokodemo:0, frontier:0, isagi:0}};
+  return {black:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, boogiekai:0, eclipse:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, grass:0, goemon:0, kenbunshoku:0, conan:0, hecate:0, riderkick:0, ctrlz:0, fusion:0, donchan:0, daiske:0, reborn:0, sengiri:0, ryoko:0, showtime:0, chipi:0, nonomura:0, sunkei:0, anzai:0, perfectcopy:0, long3p:0, rook:0, bishop:0, yayakoma:0, zenmensenso:0, haku:0, hatsu:0, chun:0, kagebunshin:0, kaze:0, chobuku:0, hanten:0, chubukushishi:0, oinori:0, gurudi:0, meishi:0, hungryspace:0, vacance:0, shokuun:0, dokodemo:0, frontier:0, isagi:0},
+          white:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, boogiekai:0, eclipse:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, grass:0, goemon:0, kenbunshoku:0, conan:0, hecate:0, riderkick:0, ctrlz:0, fusion:0, donchan:0, daiske:0, reborn:0, sengiri:0, ryoko:0, showtime:0, chipi:0, nonomura:0, sunkei:0, anzai:0, perfectcopy:0, long3p:0, rook:0, bishop:0, yayakoma:0, zenmensenso:0, haku:0, hatsu:0, chun:0, kagebunshin:0, kaze:0, chobuku:0, hanten:0, chubukushishi:0, oinori:0, gurudi:0, meishi:0, hungryspace:0, vacance:0, shokuun:0, dokodemo:0, frontier:0, isagi:0}};
 }
 function skillUsesLeft(color, id){
   /* once per round, however many stacks are held — except the
@@ -13049,6 +13061,7 @@ function makeStone(id, color, x, y, isChild){
           fusion:null, fusedAway:false, // 融合: monster kind 0..3 (3 = クイーン) / swallowed material
           chess:null, // ルーク / ビショップ / クイーン form, or null
           senpaiTemp:null, // 先輩: {owner, stage:"wait"|"use"} while borrowed
+          mail:false, // お祈りメール: cannot be flicked on its owner's next turn
           gd:false, // グループディスカッション: talking, cannot be flicked
           ryokoRest:0, // Ryoko Hirosue: 2 = just ran, 1 = 免許返納 next own turn
           wetLevel:0, wetInside:null, // 野々村竜太郎: tear-soak level 0..5
@@ -14078,7 +14091,7 @@ function resetStones(){
   deathArmed = null; deathShot = null; spearGuard = null; deathFx = [];
   conanArmed = null; conanNeedle = null; hecateArmed = null; cpuHecatePreview = null; conanFx = [];
   hecateArmed = null; hecateFx = []; cpuHecatePreview = null;
-  gurudiTalk = null;
+  gurudiTalk = null; oinoriFx = null;
   meishi = {black:null, white:null}; meishiDeal = null; meishiFx = [];
   abekobeOn = {black:false, white:false}; // あべこべ starts off every round
   bungeeOn = {black:true, white:true}; // 伸縮自在の愛 starts ON every round
@@ -16067,6 +16080,7 @@ function drawStone(s, t){
      skillSelect.skillId === "boogiekai" ? true :
      (skillSelect.skillId === "boogie" && skillSelect.stage) ||
      skillSelect.skillId === "yayakoma" ||
+     skillSelect.skillId === "oinori" ||
      skillSelect.skillId === "deme"
        ? s.color !== turn : s.color === turn) &&
     !s.kaki && s.id !== skillSelect.firstId &&
@@ -20166,6 +20180,7 @@ function render(t){
   drawDemeSelect(t);
   drawGurudiSelect(t);
   drawGurudiTalk(t);
+  drawOinori(t);
   drawEclipseFx(t);
   drawEclipseSelect(t);
   drawWar(t);
@@ -23132,7 +23147,7 @@ function buildStateMsg(extra){
         ? {owner:s.senpaiTemp.owner, stage:s.senpaiTemp.stage}
         : null,
       ryokoRest:s.ryokoRest || 0,
-      gd:!!s.gd,
+      gd:!!s.gd, mail:!!s.mail,
       wetLevel:s.wetLevel || 0,
       anzaiPower:!!s.anzaiPower,
       onVacation:!!s.onVacation,
@@ -23685,8 +23700,9 @@ function applyState(msg){
     s.chess = cleanChess(ms.chess);
     if (s.fusion === 3) s.chess = "queen";
     if (typeof ms.gd === "boolean") s.gd = ms.gd;
+    if (typeof ms.mail === "boolean") s.mail = ms.mail;
     if (typeof ms.ryokoRest === "number" && isFinite(ms.ryokoRest))
-      s.gd = !!ms.gd;
+      s.gd = !!ms.gd; s.mail = !!ms.mail;
     s.ryokoRest = Math.max(0, Math.min(2, ms.ryokoRest | 0));
     s.anzaiPower = !!ms.anzaiPower;
     s.onVacation = !!ms.onVacation;
@@ -23813,7 +23829,7 @@ function applyState(msg){
     ["black", "white"].forEach(function(c){
       var mu = msg.skillUses[c];
       if (!mu || typeof mu !== "object") return;
-      ["gurudi", "meishi", "jet", "jetOn", "hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "kin", "odm", "chain", "slowbeam", "boogie", "boogiekai", "eclipse", "deme", "kaguya", "ben", "tobari", "deathgame", "sukuna", "godhand", "grass", "goemon", "kenbunshoku",  "conan", "hecate", "riderkick", "ctrlz", "fusion", "donchan", "daiske", "reborn", "sengiri", "ryoko", "showtime", "chipi", "nonomura", "sunkei", "anzai", "perfectcopy", "long3p", "rook", "bishop", "yayakoma", "zenmensenso", "haku", "hatsu", "chun", "kagebunshin", "kaze", "chobuku", "hanten", "chubukushishi", "hungryspace", "vacance", "shokuun", "dokodemo", "frontier", "isagi"].forEach(function(id){
+      ["oinori", "gurudi", "meishi", "jet", "jetOn", "hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "kin", "odm", "chain", "slowbeam", "boogie", "boogiekai", "eclipse", "deme", "kaguya", "ben", "tobari", "deathgame", "sukuna", "godhand", "grass", "goemon", "kenbunshoku",  "conan", "hecate", "riderkick", "ctrlz", "fusion", "donchan", "daiske", "reborn", "sengiri", "ryoko", "showtime", "chipi", "nonomura", "sunkei", "anzai", "perfectcopy", "long3p", "rook", "bishop", "yayakoma", "zenmensenso", "haku", "hatsu", "chun", "kagebunshin", "kaze", "chobuku", "hanten", "chubukushishi", "hungryspace", "vacance", "shokuun", "dokodemo", "frontier", "isagi"].forEach(function(id){
         if (typeof mu[id] === "number" && isFinite(mu[id]))
           skillUses[c][id] = Math.max(0, Math.min(9, mu[id] | 0));
       });
@@ -25241,7 +25257,7 @@ function showResult(){
    armed flag on the shot) is sent to the opponent and both
    terminals apply the same thing; the host's settled state then
    confirms skill uses, fried stones and the double action. */
-var ACTIVE_SKILLS = ["hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "odm", "chain", "slowbeam", "boogie", "boogiekai", "eclipse", "deme", "gurudi", "kaguya", "ben", "tobari", "deathgame", "sukuna", "godhand", "grass", "goemon", "conan", "hecate", "riderkick", "fusion", "rook", "bishop", "donchan", "daiske", "reborn", "sengiri", "ryoko", "showtime", "chipi", "nonomura", "sunkei", "perfectcopy", "long3p", "ctrlz", "yayakoma", "zenmensenso", "kagebunshin", "kaze", "chobuku", "hanten", "chubukushishi", "hungryspace", "vacance", "shokuun", "dokodemo", "frontier", "isagi"]; // 白 / 發 / 中 are 常時 passives, never buttons // 狩りの祭典 is a one-round passive, never a button // あべこべ is a switch, not a once-per-round activation // バット / 龍の舞 / 酔拳 / HP / 土遁・土流壁 / 先輩 / あきらめたら… are passive; 伸縮自在の愛 is a switch like あべこべ
+var ACTIVE_SKILLS = ["hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "odm", "chain", "slowbeam", "boogie", "boogiekai", "eclipse", "deme", "gurudi", "oinori", "kaguya", "ben", "tobari", "deathgame", "sukuna", "godhand", "grass", "goemon", "conan", "hecate", "riderkick", "fusion", "rook", "bishop", "donchan", "daiske", "reborn", "sengiri", "ryoko", "showtime", "chipi", "nonomura", "sunkei", "perfectcopy", "long3p", "ctrlz", "yayakoma", "zenmensenso", "kagebunshin", "kaze", "chobuku", "hanten", "chubukushishi", "hungryspace", "vacance", "shokuun", "dokodemo", "frontier", "isagi"]; // 白 / 發 / 中 are 常時 passives, never buttons // 狩りの祭典 is a one-round passive, never a button // あべこべ is a switch, not a once-per-round activation // バット / 龍の舞 / 酔拳 / HP / 土遁・土流壁 / 先輩 / あきらめたら… are passive; 伸縮自在の愛 is a switch like あべこべ
 var skillBarSig = "";
 /* ---- 重ねがけ (stacking activations) ----
    Every flick-riding skill arms independently: pressing one
@@ -25900,6 +25916,8 @@ function availableActiveSkills(color){
       /* reshape the whole field at random; while カキフライ has
          sealed this side's skill benefits the world will not turn */
       return !kakiSealed[color];
+    if (id === "oinori")
+      return !kakiSealed[color] && stones.some(function(s){ return oinoriOk(color, s); });
     if (id === "gurudi")
       return !kakiSealed[color] && gurudiReady(color, stones.filter(gurudiJoins));
     if (id === "deme")
@@ -26469,6 +26487,8 @@ function guidanceTextInner(){
           ? "2つ目のドアを置く場所をタップ（ドラッグで調整・離すと仮置き）"
           : "1つ目のドアを置く場所をタップ（ドラッグで調整・離すと仮置き）");
     }
+    if (skillSelect.skillId === "oinori")
+      return who + "メールを送る相手のコマをタップ";
     if (skillSelect.skillId === "gurudi")
       return who + "集まる場所をタップ（ドラッグで調整）";
     if (skillSelect.skillId === "deme")
@@ -27177,6 +27197,20 @@ function handleSkillTap(p){
     }
     return;
   }
+  if (skillSelect.skillId === "oinori"){
+    var to = stones.filter(function(s){
+      return s.alive && Math.hypot(s.x - p.x, s.y - p.y) <= grabRadius(s) && !tobariHidden(s);
+    }).sort(function(a, b){
+      return Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y);
+    })[0];
+    if (!to) return;
+    if (!activateOinori(turn, to, true)){
+      skillSelect.hint = to.color === turn ? "相手のコマをタップしてね" : "このコマには送れないよ";
+      tick(1, 620);
+      updateStatus();
+    }
+    return;
+  }
   if (skillSelect.skillId === "yayakoma"){
     var yClone = kageCloneAt(p, other(turn));
     if (yClone){
@@ -27400,7 +27434,7 @@ function handleSkillTap(p){
     return;
   }
   if (best.color === turn && gdBusy(best)){
-    skillSelect.hint = "話し合い中のコマは選べないよ";
+    skillSelect.hint = best.gd ? "話し合い中のコマは選べないよ" : "お祈りされたコマは選べないよ";
     tick(1, 620);
     updateStatus();
     return;
@@ -41164,7 +41198,7 @@ function doRebornRevive(fx){
   s.asleep = false; s.sleepTurns = 0;
   s.carStyle = null; s.driving = false; s.comboDoomed = false;
   s.batLaunch = null; s.airT = 0; s.chainDrag = null;
-  s.fusion = null; s.fusedAway = false; s.chess = null; s.ryokoRest = 0; s.gd = false;
+  s.fusion = null; s.fusedAway = false; s.chess = null; s.ryokoRest = 0; s.gd = false; s.mail = false;
   refreshStoneBody(s);
   resolveGrassOverlaps();
   checkSangen(); // the revived dragon may complete the set
@@ -41869,6 +41903,7 @@ function endRyokoRest(color){
      (免許返納 for the next own turn), 1 becomes free again */
   stones.forEach(function(s){
     if (s.color !== color) return;
+    s.mail = false; // the turn it had to sit out is over
     if (s.ryokoRest === 2) s.ryokoRest = 1;
     else if (s.ryokoRest === 1) s.ryokoRest = 0;
   });
@@ -42443,7 +42478,7 @@ function anzaiTryRevive(color){
   stone.slowed = false; stone.slowTrail = [];
   stone.asleep = false; stone.sleepTurns = 0;
   stone.batPower = 0; stone.fusion = null; stone.fusedAway = false; stone.chess = null;
-  stone.gd = false; stone.ryokoRest = 0; stone.wetLevel = 0; stone.wetInside = null;
+  stone.gd = false; stone.mail = false; stone.ryokoRest = 0; stone.wetLevel = 0; stone.wetInside = null;
   stone.comboDoomed = false; stone.kenbunGhost = false;
   stone.chainDrag = null; stone.chainAnchorStep = 0;
   stone.carStyle = null; stone.driving = false;
@@ -42751,7 +42786,7 @@ function senpaiConvertStone(victim, newColor){
   victim.asleep = false; victim.sleepTurns = 0;
   victim.batPower = 0; victim.batLaunch = null;
   victim.fusion = null; victim.fusedAway = false; victim.chess = null;
-  victim.ryokoRest = 0; victim.gd = false;
+  victim.ryokoRest = 0; victim.gd = false; victim.mail = false;
   victim.wetLevel = 0; victim.wetInside = null;
   victim.anzaiPower = false; // the +30% belonged to its old owner
   if (chipi && chipi.stoneId === victim.id) chipi = null;
@@ -43946,6 +43981,90 @@ function demeFinals(color, x, y, provided){
   });
   return finals;
 }
+/* お祈りメール: one enemy gets a rejection and sits out its owner's next
+   turn (gdBusy). The sender's own flick is still to come. */
+var oinoriFx = null; // the notification on screen: {id, t0}
+function oinoriOk(color, s){
+  return !!s && s.alive && s.color === other(color) && !s.kaki && !s.boss &&
+         !s.mahoraga && !s.mail;
+}
+function activateOinori(color, s, send){
+  if (phase !== "aim" || turn !== color || renseiState || kakiSealed[color] ||
+      skillUsesLeft(color, "oinori") <= 0 || !oinoriOk(color, s)) return false;
+  skillUses[color].oinori++;
+  s.mail = true;
+  skillSelect = null;
+  oinoriFx = {id:s.id, t0:performance.now()};
+  if (send && isOnline() && conn && conn.open)
+    conn.send({type:"oinori", round:roundNum, shots:shotsTaken[color], id:s.id});
+  tick(2, 1320);
+  setTimeout(function(){ tick(2, 1760); }, 130);
+  if (mode === "local" || s.color === myColor){
+    try{ if (navigator.vibrate) navigator.vibrate([30, 60, 30]); }catch(e){}
+  }
+  updateStatus();
+  return true;
+}
+function drawOinori(t){
+  var up = viewSign();
+  stones.forEach(function(s){
+    if (!s.mail || !s.alive || tobariHidden(s)) return;
+    ctx.save(); // an unread envelope on its shoulder
+    ctx.translate(s.x + (s.r || R) * 0.8 * up, s.y - (s.r || R) * 0.85 * up);
+    if (up < 0) ctx.rotate(Math.PI);
+    ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#25304a"; ctx.lineWidth = 3; ctx.lineJoin = "round";
+    ctx.fillRect(-21, -14, 42, 28); ctx.strokeRect(-21, -14, 42, 28);
+    ctx.beginPath(); ctx.moveTo(-20, -12); ctx.lineTo(0, 4); ctx.lineTo(20, -12); ctx.stroke();
+    ctx.fillStyle = "#d9352c"; ctx.beginPath(); ctx.arc(20, -13, 7, 0, 6.29); ctx.fill();
+    ctx.restore();
+  });
+  if (!oinoriFx) return;
+  var e = t - oinoriFx.t0, s = stoneById(oinoriFx.id);
+  if (e > 3000 || !s || !s.alive || tobariHidden(s) || phase === "over"){ oinoriFx = null; return; }
+  /* the phone notification itself */
+  var w = 640, h = 132, slide = reducedMotion ? 1 : Math.min(1, Math.max(0, e) / 220);
+  var x = Math.max(w / 2 + 12, Math.min(BOARD_W - w / 2 - 12, s.x));
+  var side = s.y - 150 * up < 90 || s.y - 150 * up > BOARD_H - 90 ? -1 : 1; // no room above: below
+  ctx.save();
+  ctx.globalAlpha = (aiming ? 0.25 : 1) * slide * Math.min(1, (3000 - e) / 350);
+  ctx.translate(x, s.y - (150 + (1 - slide) * 50) * up * side);
+  if (up < 0) ctx.rotate(Math.PI);
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(-w / 2, -h / 2, w, h, 24); else ctx.rect(-w / 2, -h / 2, w, h);
+  ctx.fillStyle = "rgba(255,255,255,.97)"; ctx.fill();
+  ctx.strokeStyle = "#25304a"; ctx.lineWidth = 4; ctx.stroke();
+  ctx.fillStyle = "#2f7fe0"; ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(-w / 2 + 20, -36, 72, 72, 16); else ctx.rect(-w / 2 + 20, -36, 72, 72);
+  ctx.fill();
+  ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 5; ctx.lineJoin = "round";
+  ctx.strokeRect(-w / 2 + 34, -18, 44, 32);
+  ctx.beginPath(); ctx.moveTo(-w / 2 + 34, -18); ctx.lineTo(-w / 2 + 56, 2); ctx.lineTo(-w / 2 + 78, -18); ctx.stroke();
+  ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillStyle = "#25304a";
+  ctx.font = "900 34px 'M PLUS Rounded 1c',sans-serif";
+  ctx.fillText("選考結果のご連絡", -w / 2 + 112, -26);
+  ctx.font = "700 29px 'M PLUS Rounded 1c',sans-serif"; ctx.fillStyle = "#475569";
+  ctx.fillText("今後のご活躍をお祈り申し上げます", -w / 2 + 112, 24, w - 130);
+  ctx.restore();
+}
+/* the CPU writes to whoever threatens it most: close to a CPU stone,
+   on a line with little board left behind it. Not to a stone it is
+   about to shoot at anyway */
+function cpuOinori(mine, foes, plan){
+  var best = null, score = 0;
+  foes.forEach(function(f){
+    if (!oinoriOk(cpuSide, f) || f.id === undefined || plan && plan.f && plan.f.id === f.id && foes.length > 1) return;
+    var v = 0;
+    mine.forEach(function(m){
+      var dx = m.x - f.x, dy = m.y - f.y, d = Math.hypot(dx, dy) || 1;
+      v = Math.max(v, (1 - Math.min(1, d / 1300)) + (1 - Math.min(1, rayFieldExit(m.x, m.y, dx / d, dy / d) / 700)));
+    });
+    if (v > score){ score = v; best = f; }
+  });
+  if (!best || !activateOinori(cpuSide, stoneById(best.id), cpuSendFlag())) return false;
+  clearTimeout(cpuTimer);
+  cpuTimer = setTimeout(cpuShot, 1300); // let it be read, then flick
+  return true;
+}
 /* グループディスカッション: デメちゃん's little cousin. Only stones
    inside the ring come, friends and enemies alike, and only half of
    the way, so they end near each other, never packed. The flick turn
@@ -43953,12 +44072,13 @@ function demeFinals(color, x, y, provided){
 var GURUDI_R = 330, GURUDI_PULL = 0.5;
 var GURUDI_LINES = ["…確かに…", "…結論から…", "…時間あと何分…", "…いいと思います…", "…一旦整理…",
                     "…逆に言えば…", "…前提として…", "…書記やります…", "…なるほど…"];
-/* a member cannot be flicked or picked until something hits it, unless
-   its side has nobody else to move */
+/* a member of the talk cannot be flicked or picked until something hits
+   it, nor a stone with an お祈りメール for one turn, unless its side has
+   nobody else to move */
 function gdBusy(s){
-  return !!s.gd && !(renseiState && renseiState.stoneId === s.id) &&
+  return (s.gd || s.mail) && !(renseiState && renseiState.stoneId === s.id) &&
     stones.some(function(o){
-      return o !== s && o.alive && o.color === s.color && !o.gd && !o.kaki &&
+      return o !== s && o.alive && o.color === s.color && !o.gd && !o.mail && !o.kaki &&
              !o.asleep && o.ryokoRest !== 1 && armedStoneMatches(o);
     });
 }
@@ -45247,7 +45367,7 @@ function captureUndoState(){
               senpaiTemp:senpaiTempOf(s)
                 ? {owner:s.senpaiTemp.owner,
                    stage:s.senpaiTemp.stage} : null,
-              ryokoRest:s.ryokoRest || 0, gd:!!s.gd,
+              ryokoRest:s.ryokoRest || 0, gd:!!s.gd, mail:!!s.mail,
               wetLevel:s.wetLevel || 0,
               anzaiPower:!!s.anzaiPower,
               onVacation:!!s.onVacation,
@@ -45424,7 +45544,7 @@ function cleanUndoSnap(raw){
               (ms.color === "black" || ms.color === "white")
                 ? ms.color : senpaiHomeColor(stoneById(ms.id))),
             ryokoRest:Math.max(0, Math.min(2, ms.ryokoRest | 0)),
-            gd:!!ms.gd,
+            gd:!!ms.gd, mail:!!ms.mail,
             wetLevel:Math.max(0, Math.min(NONOMURA_MAX_LEVEL,
                                           ms.wetLevel | 0)),
             anzaiPower:!!ms.anzaiPower,
@@ -45842,7 +45962,7 @@ function applyUndoSnapshot(snap, color){
     s.fusedAway = !!ms.fusedAway;
     s.chess = cleanChess(ms.chess);
     if (s.fusion === 3) s.chess = "queen";
-    s.gd = !!ms.gd;
+    s.gd = !!ms.gd; s.mail = !!ms.mail;
     s.ryokoRest = Math.max(0, Math.min(2, ms.ryokoRest | 0));
     s.anzaiPower = !!ms.anzaiPower;
     s.onVacation = !!ms.onVacation;
@@ -47065,6 +47185,11 @@ function applyRemoteSkillAction(msg, sender){
     grantTile(sender, msg.kind, false, msg.stoneId);
     return true;
   }
+  if (msg.type === "oinori"){
+    if (phase !== "aim" || turn !== sender) return false;
+    activateOinori(sender, stoneById(msg.id), false);
+    return true;
+  }
   if (msg.type === "gurudi"){
     if (phase !== "aim" || turn !== sender) return false;
     activateGurudi(sender, msg.x, msg.y, false, msg.finals);
@@ -47823,7 +47948,7 @@ var CPU_SKILL_VALUE = {
   fusion:87, matsuri:91, donchan:86, daiske:84, reborn:88,
   sengiri:92, ryoko:90, showtime:94, senpai:96, chipi:78, nonomura:85, sunkei:72, anzai:94,
   perfectcopy:93, long3p:86, rook:74, bishop:74, yayakoma:58,
-  zenmensenso:95, haku:52, hatsu:52, chun:52, kagebunshin:68, meishi:76, gurudi:62, kaze:78, chobuku:96, hanten:92, chubukushishi:82, hungryspace:80, vacance:84, shokuun:64, dokodemo:72, frontier:82, isagi:84, ponkotsu:34
+  zenmensenso:95, haku:52, hatsu:52, chun:52, kagebunshin:68, meishi:76, gurudi:62, oinori:58, kaze:78, chobuku:96, hanten:92, chubukushishi:82, hungryspace:80, vacance:84, shokuun:64, dokodemo:72, frontier:82, isagi:84, ponkotsu:34
 };
 function cpuSkillValue(id){
   var v = CPU_SKILL_VALUE[id] || 50;
@@ -49375,7 +49500,7 @@ function cpuCopyChoice(veilUp){
         id === "kenbunshoku" || id === "busoshoku") v *= 0.35;
     if (id === "lifeline" || id === "hidden") v *= 0.85;
     if (veilUp && ["hammer", "wild", "burst", "odm", "chain",
-                   "slowbeam", "boogie", "deme", "gurudi", "deathgame",
+                   "slowbeam", "boogie", "deme", "gurudi", "oinori", "deathgame",
                    "sukuna", "grass", "goemon", "conan",
                    "sengiri", "ryoko", "showtime", "chipi",
                    "nonomura"].indexOf(id) >= 0) v *= 0.35;
@@ -50174,6 +50299,7 @@ function cpuShot(){
            (remainingTurns() <= 3 && hecatePlan.score >= 1.45)) &&
           Math.random() < 0.92 && cpuHecate(hecatePlan)) return;
     }
+    if (avail.indexOf("oinori") >= 0 && cpuOinori(mine, foes, searchPlan)) return;
     if (avail.indexOf("gurudi") >= 0 && cpuGurudi(mine, foes, searchPlan)) return;
     if (avail.indexOf("deme") >= 0){
       var demePlan = cpuDemePlan();
@@ -51027,7 +51153,11 @@ canvas.addEventListener("pointerdown", function(e){
       return s.alive && s.color === turn && gdBusy(s) &&
              Math.hypot(s.x - p.x, s.y - p.y) < (s.r || R) + 26;
     })[0];
-    if (talker){ gurudiHush(talker); e.preventDefault(); }
+    if (talker){
+      if (talker.gd) gurudiHush(talker);
+      else { oinoriFx = {id:talker.id, t0:performance.now()}; tick(1, 420); }
+      e.preventDefault();
+    }
     return;
   }
   aiming = {stone:best, sx:p.x, sy:p.y, cx:p.x, cy:p.y,
@@ -52579,7 +52709,7 @@ function handleGameMessage(msg, fromSeat, fromName){
            msg.type === "godhand" ||
            msg.type === "boogie" || msg.type === "boogiekai" || msg.type === "yayakoma" || msg.type === "eclipse" || msg.type === "hecate" || msg.type === "riderkick" ||
            msg.type === "warStart" || msg.type === "tile" ||
-           msg.type === "deme" || msg.type === "gurudi" ||
+           msg.type === "deme" || msg.type === "gurudi" || msg.type === "oinori" ||
            msg.type === "kaguya" || msg.type === "ben" ||
            msg.type === "tobari" || msg.type === "abekobe" ||
            msg.type === "jetSwitch" || msg.type === "meishiArm" ||
@@ -54306,7 +54436,7 @@ $("btnTrialPickClear").addEventListener("click", function(){
    is its place in あいうえお順; every reading can be searched, so
    りゅうのまい finds 龍の舞. Unvoted skills go last in 強い順. */
 var TRIAL_YOMI = {};
-("jet じぇっとえんじん|mashi おーるまいと|brake つるつる|danshari だんしゃり|lifeline ひゃっきんのひも|kin ひゃっきんのじゅつ|hidden かくしご|hammer はんまーなげ|rensei じんたいれんせい|kaki かきふらい|wild わいるどすぴーど|burst ほろびのばーすとすとりーむ|gungnir ぐんぐにる|atfield えーてぃーふぃーるど|naru なる|ryu りゅうのまい|bat ばっと|suiken すいけん|hp えいちぴー|doton どとんどりゅうへき|bungee ばんじーがむ しんしゅくじざいのあい|odm りったいきどうそうち|chain じゃっじめんとちぇーん りっするこゆびのくさり|telepathy てれぱしー|slowbeam のろのろびーむ|boogie ぶぎうぎ|boogiekai ぶぎうぎかい|eclipse じいくりぷす|zenmensenso ぜんめんせんそう|deme でめちゃん|kaguya おおつつきかぐや かぐや|ben べんっ|tobari とばり|deathgame しぼうゆうぎ|abekobe あべこべ|sukuna すくなのうつわ|godhand ごっとはんど|grass くさぶろっく|goemon いしかわごえもん|conan めいたんていこなん|hecate へかーと|riderkick らいだーきっく|ctrlz こんとろーるぜっと|fusion ゆうごう|rook るーく|bishop びしょっぷ|matsuri かりのさいてん|donchan どんちゃんさわぎ|daiske だいすけほり だいすけほーり|reborn ししゃそせい|sengiri かみちぎり|showtime しょーたいむ|senpai せんぱい|anzai あきらめたらそこでしあいしゅうりょうですよ|chipi ちぴちゃぱ|nonomura ののむらりゅうたろう|sunkei すんけい|ryoko りょうこひろすえ|busoshoku ぶそうしょくのはき|haoshoku はおうしょくのはき|kenbunshoku けんぶんしょくのはき|perfectcopy ぱーふぇくとこぴー|long3p ちょうちょうきょりすりーぽいんとしゅーと|yayakoma ややこまのつつく|haku はく|hatsu はつ|chun ちゅん|kagebunshin かげぶんしんのじゅつ|gurudi ぐるーぷでぃすかっしょん ぐるでぃす しゅうかつ|meishi めいしこうかん えいぎょう|kaze かぜ|chobuku ちょうぶくのぎ|hanten はんてん|hungryspace はんぐりーすぺーす|chubukushishi ちゅうぶくしし|vacance ばかんす|shokuun しょくうん|dokodemo どこでもどあ|frontier ふろんてぃあすぴりっと|isagi いさぎよいち|ponkotsu ぽんこつのいじ").split("|").forEach(function(row){
+("jet じぇっとえんじん|mashi おーるまいと|brake つるつる|danshari だんしゃり|lifeline ひゃっきんのひも|kin ひゃっきんのじゅつ|hidden かくしご|hammer はんまーなげ|rensei じんたいれんせい|kaki かきふらい|wild わいるどすぴーど|burst ほろびのばーすとすとりーむ|gungnir ぐんぐにる|atfield えーてぃーふぃーるど|naru なる|ryu りゅうのまい|bat ばっと|suiken すいけん|hp えいちぴー|doton どとんどりゅうへき|bungee ばんじーがむ しんしゅくじざいのあい|odm りったいきどうそうち|chain じゃっじめんとちぇーん りっするこゆびのくさり|telepathy てれぱしー|slowbeam のろのろびーむ|boogie ぶぎうぎ|boogiekai ぶぎうぎかい|eclipse じいくりぷす|zenmensenso ぜんめんせんそう|deme でめちゃん|kaguya おおつつきかぐや かぐや|ben べんっ|tobari とばり|deathgame しぼうゆうぎ|abekobe あべこべ|sukuna すくなのうつわ|godhand ごっとはんど|grass くさぶろっく|goemon いしかわごえもん|conan めいたんていこなん|hecate へかーと|riderkick らいだーきっく|ctrlz こんとろーるぜっと|fusion ゆうごう|rook るーく|bishop びしょっぷ|matsuri かりのさいてん|donchan どんちゃんさわぎ|daiske だいすけほり だいすけほーり|reborn ししゃそせい|sengiri かみちぎり|showtime しょーたいむ|senpai せんぱい|anzai あきらめたらそこでしあいしゅうりょうですよ|chipi ちぴちゃぱ|nonomura ののむらりゅうたろう|sunkei すんけい|ryoko りょうこひろすえ|busoshoku ぶそうしょくのはき|haoshoku はおうしょくのはき|kenbunshoku けんぶんしょくのはき|perfectcopy ぱーふぇくとこぴー|long3p ちょうちょうきょりすりーぽいんとしゅーと|yayakoma ややこまのつつく|haku はく|hatsu はつ|chun ちゅん|kagebunshin かげぶんしんのじゅつ|oinori おいのりめーる しゅうかつ|gurudi ぐるーぷでぃすかっしょん ぐるでぃす しゅうかつ|meishi めいしこうかん えいぎょう|kaze かぜ|chobuku ちょうぶくのぎ|hanten はんてん|hungryspace はんぐりーすぺーす|chubukushishi ちゅうぶくしし|vacance ばかんす|shokuun しょくうん|dokodemo どこでもどあ|frontier ふろんてぃあすぴりっと|isagi いさぎよいち|ponkotsu ぽんこつのいじ").split("|").forEach(function(row){
   var p = row.split(" "); TRIAL_YOMI[p[0]] = p.slice(1);
 });
 var trialSort = "rarity";
