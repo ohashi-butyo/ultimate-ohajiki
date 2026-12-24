@@ -2828,7 +2828,7 @@
 /* ================= constants ================= */
 /* バージョン表示（画面右下の隅）。更新のたびにここだけ上げる:
    ver.YYYY.MM.DD-その日の何回目か */
-var GAME_VERSION = "ver.2026.12.24-14";
+var GAME_VERSION = "ver.2026.12.24-15";
 document.getElementById("versionTag").textContent = GAME_VERSION;
 var BOARD_W = 1400, BOARD_H = 1400;  // square board, go-board proportions
 var EDGE = 40;             // playable edge (stone center beyond this falls)
@@ -3554,7 +3554,7 @@ var SKILLS = [
    desc:"自分のコマが3つに分身して一緒に動く。分身も相手を弾ける。相手の攻撃が当たった分身だけ消える"},
   {id:"gurudi", name:"グループディスカッション", rarity:"rare", weight:6,
    tag:"自分の番に発動｜1ラウンド1回",
-   desc:"選んだ場所の近くにいるコマを、敵も味方も少しだけ引き寄せる。そのあと普通に弾ける。では、時間を計りますね。"},
+   desc:"選んだ場所の近くにいるコマを、敵も味方も少しだけ引き寄せる。自分のコマを1個以上入れて発動。集まったコマは話し合い中になり、何かが当たるまで動かせない（他に動かせるコマがない時は動かせる）。"},
   {id:"meishi", name:"名刺交換", rarity:"epic", weight:3.5,
    tag:"自分の番に発動｜1ラウンド1回",
    desc:"オンにして弾いたコマが担当者になり、敵をすり抜けて名刺を渡す。次の自分の番から「商談」で、名刺を持つ敵をまとめて吹き飛ばす。配った数が多いほど強い。名刺を持つ敵は担当者をすり抜ける。担当者が落ちると名刺は無効。"},
@@ -13049,6 +13049,7 @@ function makeStone(id, color, x, y, isChild){
           fusion:null, fusedAway:false, // 融合: monster kind 0..3 (3 = クイーン) / swallowed material
           chess:null, // ルーク / ビショップ / クイーン form, or null
           senpaiTemp:null, // 先輩: {owner, stage:"wait"|"use"} while borrowed
+          gd:false, // グループディスカッション: talking, cannot be flicked
           ryokoRest:0, // Ryoko Hirosue: 2 = just ran, 1 = 免許返納 next own turn
           wetLevel:0, wetInside:null, // 野々村竜太郎: tear-soak level 0..5
           anzaiPower:false, // あきらめたら…: revived stone, flicks 30% harder
@@ -16058,6 +16059,7 @@ function drawStone(s, t){
     s.color === ropeSetup.queue[ropeSetup.idx].color &&
     s.alive && s.id !== ropeSetup.axisId;
   var skillSelectable = !!skillSelect && phase === "aim" && s.alive &&
+    !(s.color === turn && gdBusy(s)) &&
     (skillSelect.skillId === "eclipse" ||
      skillSelect.skillId === "kaze" ||
      skillSelect.skillId === "gurudi" ||
@@ -16083,7 +16085,7 @@ function drawStone(s, t){
   if ((phase === "aim" && myTurn() && s.color === turn && s.alive && !aiming &&
        !skillSelect && !(isArmed("burst", turn) && s.kaki) &&
        !(isArmed("gungnir", turn) && s.kaki) &&
-       armedStoneMatches(s) && !s.asleep &&
+       armedStoneMatches(s) && !s.asleep && !gdBusy(s) &&
        (!renseiState || renseiState.stoneId === s.id)) ||
       ropeSelectable || skillSelectable){
     var pr = (s.r || R) + 9 + Math.sin(t / 340) * 3.5;
@@ -20495,6 +20497,7 @@ function stepPhysics(dt){
     if (isLoveReturning(s)) return; // the gum sets its path and speed:
                                     // no friction, no falling, no rift
     if (!isRyuOrbiting(s)){ s.x += s.vx * dt; s.y += s.vy * dt; }
+    if (s.gd && Math.hypot(s.vx, s.vy) > 40) s.gd = false; // blown out of the talk
     portalCheckStone(s); // どこでもドア: in one pink door, out the other, speed and direction kept
     if (s.slowed && s.alive && Math.hypot(s.vx, s.vy) > 60){
       var trailNow = performance.now();
@@ -20920,6 +20923,7 @@ function stepPhysics(dt){
       var vn = rvx * nx + rvy * ny;
       var aApproach = a.vx * nx + a.vy * ny;   // before the impulse:
       var bApproach = -(b.vx * nx + b.vy * ny); // who was moving into whom
+      if (vn < -5) a.gd = b.gd = false; // グループディスカッション: a bump ends the talk
       if (vn < 0) chubukuNoteContact(a, b, -vn); // 誅伏賜死の判決判定
       /* グングニル: the first stone struck by the spear (carrier or
          rider) is skewered instead of bouncing — enemy or ally.
@@ -23125,6 +23129,7 @@ function buildStateMsg(extra){
         ? {owner:s.senpaiTemp.owner, stage:s.senpaiTemp.stage}
         : null,
       ryokoRest:s.ryokoRest || 0,
+      gd:!!s.gd,
       wetLevel:s.wetLevel || 0,
       anzaiPower:!!s.anzaiPower,
       onVacation:!!s.onVacation,
@@ -23676,8 +23681,10 @@ function applyState(msg){
        authoritative, so every terminal snaps the same lines */
     s.chess = cleanChess(ms.chess);
     if (s.fusion === 3) s.chess = "queen";
+    if (typeof ms.gd === "boolean") s.gd = ms.gd;
     if (typeof ms.ryokoRest === "number" && isFinite(ms.ryokoRest))
-      s.ryokoRest = Math.max(0, Math.min(2, ms.ryokoRest | 0));
+      s.gd = !!ms.gd;
+    s.ryokoRest = Math.max(0, Math.min(2, ms.ryokoRest | 0));
     s.anzaiPower = !!ms.anzaiPower;
     s.onVacation = !!ms.onVacation;
     s.vacanceGuest = !!ms.vacanceGuest;
@@ -25560,7 +25567,7 @@ function ownSelectable(color){
      owner's next turn — unless it is the only stone left */
   if (physicalCount(color) > 1)
     mine = mine.filter(function(s){ return s.ryokoRest !== 1; });
-  return mine;
+  return mine.filter(function(s){ return !gdBusy(s); });
 }
 function hammerPairExists(color){
   var mine = ownSelectable(color);
@@ -25891,7 +25898,7 @@ function availableActiveSkills(color){
          sealed this side's skill benefits the world will not turn */
       return !kakiSealed[color];
     if (id === "gurudi")
-      return !kakiSealed[color] && stones.filter(gurudiJoins).length >= 2;
+      return !kakiSealed[color] && gurudiReady(color, stones.filter(gurudiJoins));
     if (id === "deme")
       /* gather every non-fried enemy at one chosen spot; while
          カキフライ has sealed this side's skill benefits the
@@ -27385,6 +27392,12 @@ function handleSkillTap(p){
   if (!best || bd > grabRadius(best)) return;
   if (best.kaki){
     skillSelect.hint = "カキフライは選べないよ";
+    tick(1, 620);
+    updateStatus();
+    return;
+  }
+  if (best.color === turn && gdBusy(best)){
+    skillSelect.hint = "話し合い中のコマは選べないよ";
     tick(1, 620);
     updateStatus();
     return;
@@ -41148,7 +41161,7 @@ function doRebornRevive(fx){
   s.asleep = false; s.sleepTurns = 0;
   s.carStyle = null; s.driving = false; s.comboDoomed = false;
   s.batLaunch = null; s.airT = 0; s.chainDrag = null;
-  s.fusion = null; s.fusedAway = false; s.chess = null; s.ryokoRest = 0;
+  s.fusion = null; s.fusedAway = false; s.chess = null; s.ryokoRest = 0; s.gd = false;
   refreshStoneBody(s);
   resolveGrassOverlaps();
   checkSangen(); // the revived dragon may complete the set
@@ -42427,7 +42440,7 @@ function anzaiTryRevive(color){
   stone.slowed = false; stone.slowTrail = [];
   stone.asleep = false; stone.sleepTurns = 0;
   stone.batPower = 0; stone.fusion = null; stone.fusedAway = false; stone.chess = null;
-  stone.ryokoRest = 0; stone.wetLevel = 0; stone.wetInside = null;
+  stone.gd = false; stone.ryokoRest = 0; stone.wetLevel = 0; stone.wetInside = null;
   stone.comboDoomed = false; stone.kenbunGhost = false;
   stone.chainDrag = null; stone.chainAnchorStep = 0;
   stone.carStyle = null; stone.driving = false;
@@ -42735,7 +42748,7 @@ function senpaiConvertStone(victim, newColor){
   victim.asleep = false; victim.sleepTurns = 0;
   victim.batPower = 0; victim.batLaunch = null;
   victim.fusion = null; victim.fusedAway = false; victim.chess = null;
-  victim.ryokoRest = 0;
+  victim.ryokoRest = 0; victim.gd = false;
   victim.wetLevel = 0; victim.wetInside = null;
   victim.anzaiPower = false; // the +30% belonged to its old owner
   if (chipi && chipi.stoneId === victim.id) chipi = null;
@@ -43937,6 +43950,15 @@ function demeFinals(color, x, y, provided){
 var GURUDI_R = 330, GURUDI_PULL = 0.5;
 var GURUDI_LINES = ["…確かに…", "…結論から…", "…時間あと何分…", "…いいと思います…", "…一旦整理…",
                     "…逆に言えば…", "…前提として…", "…書記やります…", "…なるほど…"];
+/* a member cannot be flicked or picked until something hits it, unless
+   its side has nobody else to move */
+function gdBusy(s){
+  return !!s.gd && !(renseiState && renseiState.stoneId === s.id) &&
+    stones.some(function(o){
+      return o !== s && o.alive && o.color === s.color && !o.gd && !o.kaki &&
+             !o.asleep && o.ryokoRest !== 1 && armedStoneMatches(o);
+    });
+}
 var gurudiTalk = null; // the muttering once gathered: {ids, t0, seed}; goes on into the aiming
 function gatherPicking(){
   return !!skillSelect && (skillSelect.skillId === "deme" || skillSelect.skillId === "gurudi");
@@ -43951,6 +43973,10 @@ function gurudiMembers(x, y){
   return stones.filter(function(s){
     return gurudiJoins(s) && Math.hypot(s.x - x, s.y - y) <= GURUDI_R;
   }).sort(function(a, b){ return a.id < b.id ? -1 : 1; });
+}
+/* the caller has to sit at the table too */
+function gurudiReady(color, list){
+  return list.length >= 2 && list.some(function(s){ return s.color === color; });
 }
 function gurudiFinals(list, x, y){
   var out = list.map(function(s){
@@ -43980,7 +44006,7 @@ function activateGurudi(color, x, y, send, provided){
   if (typeof x !== "number" || typeof y !== "number" || !isFinite(x) || !isFinite(y)) return false;
   var pt = gatherClamp("gurudi", x, y);
   var list = gurudiMembers(pt.x, pt.y);
-  if (list.length < 2) return false;
+  if (!gurudiReady(color, list)) return false;
   var fin = gurudiFinals(list, pt.x, pt.y);
   if (Array.isArray(provided)) provided.slice(0, 16).forEach(function(f){
     if (!f || typeof f.x !== "number" || typeof f.y !== "number" || !isFinite(f.x) || !isFinite(f.y)) return;
@@ -44007,10 +44033,11 @@ function activateGurudi(color, x, y, send, provided){
   return true;
 }
 function drawGurudiPoint(x, y, t){
+  var ok = gurudiReady(turn, gurudiMembers(x, y));
   ctx.save();
   ctx.beginPath(); ctx.arc(x, y, GURUDI_R, 0, 6.29);
-  ctx.fillStyle = "rgba(23,178,106,.1)"; ctx.fill();
-  ctx.strokeStyle = "rgba(23,140,86,.85)"; ctx.lineWidth = 5;
+  ctx.fillStyle = ok ? "rgba(23,178,106,.1)" : "rgba(217,53,44,.1)"; ctx.fill();
+  ctx.strokeStyle = ok ? "rgba(23,140,86,.85)" : "rgba(217,53,44,.85)"; ctx.lineWidth = 5;
   ctx.setLineDash([18, 12]); ctx.lineDashOffset = reducedMotion ? 0 : -t / 26;
   ctx.stroke(); ctx.setLineDash([]);
   ctx.restore();
@@ -44030,6 +44057,7 @@ function drawGurudiSelect(t){
   if (!skillSelect || skillSelect.skillId !== "gurudi" || !skillSelect.point || phase !== "aim") return;
   var pt = skillSelect.point, list = gurudiMembers(pt.x, pt.y);
   drawGurudiPoint(pt.x, pt.y, t);
+  if (!gurudiReady(turn, list)) return;
   ctx.save(); ctx.strokeStyle = "rgba(23,140,86,.9)"; ctx.lineWidth = 4;
   gurudiFinals(list, pt.x, pt.y).forEach(function(f, i){
     ctx.beginPath(); ctx.moveTo(list[i].x, list[i].y); ctx.lineTo(f.x, f.y); ctx.stroke();
@@ -44048,6 +44076,32 @@ function drawGurudiFx(t){
 /* ボソボソ: small grey bubbles, everybody at once; the talk stops as
    soon as someone takes aim */
 function drawGurudiTalk(t){
+  gurudiSay = gurudiSay.filter(function(q){ return t - q.t0 < 1100; });
+  stones.forEach(function(s){
+    if (!s.gd || !s.alive || tobariHidden(s)) return;
+    var said = gurudiSay.filter(function(q){ return q.id === s.id; })[0];
+    if (!said && gurudiTalk && gurudiTalk.ids.indexOf(s.id) >= 0) return; // its full words show
+    if (aiming && aiming.stone === s) return;
+    /* still at it: a small … until somebody bumps in */
+    var up = viewSign(), y = s.y - ((s.r || R) + (said ? 30 : 16)) * up;
+    ctx.save();
+    ctx.font = "900 " + (said ? 30 : 26) + "px 'M PLUS Rounded 1c',sans-serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    var text = said ? "…今、話し合い中…" : "…", w = said ? ctx.measureText(text).width + 26 : 52;
+    ctx.translate(Math.max(w / 2, Math.min(BOARD_W - w / 2, s.x + (said ? 0 : 22 * up))), y);
+    if (up < 0) ctx.rotate(Math.PI);
+    ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#64748b"; ctx.lineWidth = 3;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(-w / 2, -17, w, said ? 42 : 32, 14); else ctx.rect(-w / 2, -17, w, said ? 42 : 32);
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#475569";
+    if (said) ctx.fillText(text, 0, 5);
+    else for (var d = 0; d < 3; d++){
+      ctx.globalAlpha = reducedMotion ? 1 : 0.3 + 0.7 * Math.max(0, Math.sin(t / 260 - d * 0.9));
+      ctx.beginPath(); ctx.arc((d - 1) * 13, -1, 4, 0, 6.29); ctx.fill();
+    }
+    ctx.restore();
+  });
   if (!gurudiTalk) return;
   var e = t - gurudiTalk.t0, up = viewSign();
   if (e > 3600 || aiming || phase !== "deme" && phase !== "aim"){ gurudiTalk = null; return; }
@@ -44080,6 +44134,11 @@ function drawGurudiTalk(t){
   });
   ctx.restore();
 }
+var gurudiSay = []; // {id, t0}: a member that was tapped answers
+function gurudiHush(s){
+  gurudiSay = [{id:s.id, t0:performance.now()}];
+  tick(1, 420);
+}
 /* low muffled voices talking over each other, no words to hear */
 function mutterSound(){
   if (!soundOn) return;
@@ -44106,24 +44165,29 @@ function mutterSound(){
 function cpuGurudi(mine, foes, now){
   if (!now) return false;
   var spots = [], best = null, t0 = performance.now();
+  function look(x, y){
+    var p = gatherClamp("gurudi", x, y), list = gurudiMembers(p.x, p.y);
+    if (gurudiReady(cpuSide, list) && list.some(function(s){ return s.color !== cpuSide; }))
+      spots.push(p);
+  }
   foes.forEach(function(a, i){
-    foes.slice(i + 1).forEach(function(b){
+    mine.concat(foes.slice(i + 1)).forEach(function(b){
       var mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, out = fieldNormalAt(mx, my);
-      [170, 0].forEach(function(k){ // toward the edge is where it pays
-        var p = gatherClamp("gurudi", mx + out.x * k, my + out.y * k);
-        if (gurudiMembers(p.x, p.y).filter(function(s){ return s.color !== cpuSide; }).length >= 2)
-          spots.push(p);
-      });
+      look(mx + out.x * 170, my + out.y * 170); // toward the edge is where it pays
+      look(mx, my);
     });
   });
+  spots.sort(function(){ return Math.random() - 0.5; }); // the clock may cut the list short
   for (var i = 0; i < spots.length && performance.now() - t0 < 200; i++){
     var list = gurudiMembers(spots[i].x, spots[i].y);
     var was = list.map(function(s){ return [s.x, s.y]; });
     gurudiFinals(list, spots[i].x, spots[i].y).forEach(function(f, k){ list[k].x = f.x; list[k].y = f.y; });
-    var plan = cpuSearchPlan(mine, foes);
+    var free = mine.filter(function(s){ return list.indexOf(s) < 0; });
+    var plan = cpuSearchPlan(free.length ? free : mine, foes);
+    var held = list.reduce(function(n, s){ return n + (s.color === cpuSide ? -1 : 1); }, 0) * 0.05;
     list.forEach(function(s, k){ s.x = was[k][0]; s.y = was[k][1]; });
-    if (plan && (!best || plan.kills + plan.wins > best.gain))
-      best = {x:spots[i].x, y:spots[i].y, gain:plan.kills + plan.wins};
+    if (plan && (!best || plan.kills + plan.wins + held > best.gain))
+      best = {x:spots[i].x, y:spots[i].y, gain:plan.kills + plan.wins + held};
   }
   if (!best || best.gain < now.kills + now.wins + 0.15) return false;
   cpuDemePreview = {x:best.x, y:best.y, gd:true};
@@ -44284,6 +44348,7 @@ function updateDeme(dt){
       s.x = tg.toX; s.y = tg.toY; s.vx = 0; s.vy = 0;
       vacanceLanding(s); // gathered onto the island: guests there
       checkPromotion(s); // gathered into the zone: it flips
+      s.gd = !!demeFx.gd;
     });
     demeFx = null;
     resolveGrassOverlaps(); // gathered onto the cube: step off it
@@ -45189,7 +45254,7 @@ function captureUndoState(){
               senpaiTemp:senpaiTempOf(s)
                 ? {owner:s.senpaiTemp.owner,
                    stage:s.senpaiTemp.stage} : null,
-              ryokoRest:s.ryokoRest || 0,
+              ryokoRest:s.ryokoRest || 0, gd:!!s.gd,
               wetLevel:s.wetLevel || 0,
               anzaiPower:!!s.anzaiPower,
               onVacation:!!s.onVacation,
@@ -45366,6 +45431,7 @@ function cleanUndoSnap(raw){
               (ms.color === "black" || ms.color === "white")
                 ? ms.color : senpaiHomeColor(stoneById(ms.id))),
             ryokoRest:Math.max(0, Math.min(2, ms.ryokoRest | 0)),
+            gd:!!ms.gd,
             wetLevel:Math.max(0, Math.min(NONOMURA_MAX_LEVEL,
                                           ms.wetLevel | 0)),
             anzaiPower:!!ms.anzaiPower,
@@ -45783,6 +45849,7 @@ function applyUndoSnapshot(snap, color){
     s.fusedAway = !!ms.fusedAway;
     s.chess = cleanChess(ms.chess);
     if (s.fusion === 3) s.chess = "queen";
+    s.gd = !!ms.gd;
     s.ryokoRest = Math.max(0, Math.min(2, ms.ryokoRest | 0));
     s.anzaiPower = !!ms.anzaiPower;
     s.onVacation = !!ms.onVacation;
@@ -49807,7 +49874,7 @@ function cpuShot(){
   }
   var mine = stones.filter(function(s){
     /* the Chipi Chapa dancer flicks like any other stone */
-    return s.color === cpuSide && s.alive && !s.asleep &&
+    return s.color === cpuSide && s.alive && !s.asleep && !gdBusy(s) &&
            (!bossMode || cpuSide !== "white" || !trioCharger || s.id === trioCharger);
   });
   if (renseiState && renseiState.color === cpuSide)
@@ -50921,7 +50988,7 @@ canvas.addEventListener("pointerdown", function(e){
       (!renseiState || s.id === renseiState.stoneId) &&
       armedStoneMatches(s) &&
       !s.asleep &&
-      !(s.ryokoRest === 1 && physicalCount(turn) > 1);
+      !(s.ryokoRest === 1 && physicalCount(turn) > 1) && !gdBusy(s);
   });
   var best = null, bd = 1e9;
   cands.forEach(function(s){
@@ -50935,6 +51002,11 @@ canvas.addEventListener("pointerdown", function(e){
   }
   if (!best || bd > grabRadius(best)){
     if (relock) aiming = relock;
+    var talker = stones.filter(function(s){ // it tells you why it will not come
+      return s.alive && s.color === turn && gdBusy(s) &&
+             Math.hypot(s.x - p.x, s.y - p.y) < (s.r || R) + 26;
+    })[0];
+    if (talker){ gurudiHush(talker); e.preventDefault(); }
     return;
   }
   aiming = {stone:best, sx:p.x, sy:p.y, cx:p.x, cy:p.y,
@@ -51322,7 +51394,7 @@ function finishDemePoint(e, fireIt){
   var gd = skillSelect.skillId === "gurudi";
   if (!(gd ? activateGurudi : activateDeme)(turn, pt.x, pt.y, true)){
     skillSelect.point = null;
-    skillSelect.hint = gd ? "2人以上いる場所を選んでね" : "今は使えないよ";
+    skillSelect.hint = gd ? "自分のコマを入れて2個以上にしてね" : "今は使えないよ";
     tick(1, 620);
     updateStatus();
   }
