@@ -401,6 +401,7 @@
   body.trial #warBar{bottom:calc(80px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));}
   /* battle-menu / room mode selector */
   .modeSeg{margin:0 0 4px;}
+  #viewBattle .modeNote{display:none;}
   .modeNote{font-size:.8rem; line-height:1.5; margin:.1rem 0 .3rem;}
   #roomModeRow{margin-top:10px;}
   .seg[hidden]{display:none !important;}
@@ -1079,6 +1080,8 @@
   /* one wide row per skill, picture left and explanation right,
      so the text stays readable without towering cards */
   .trialList{display:flex; flex-direction:column; gap:10px; margin-top:14px;}
+  #trialSearch{width:100%; box-sizing:border-box; font-size:16px; margin:10px 0 8px; padding:.4rem .9rem;}
+  #trialNote{text-align:center; font-size:.85rem; color:var(--sub); margin:12px 0 0;}
   /* みんなの強さランキング */
   #rankStatus{font-size:.8rem; line-height:1.5; margin:.2rem 0 .4rem; color:var(--sub); text-align:center;}
   .rankList{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px;}
@@ -1662,6 +1665,7 @@
      five skills (duplicates allowed); the pick bar sticks to the
      top of the scrolling menu card so the chosen skills and the
      start button stay in reach while browsing the list ---- */
+  #trialPickBar[hidden]{display:none;}
   #trialPickBar{position:sticky; top:-22px; z-index:5;
     margin:12px -20px 0; padding:10px 20px 12px;
     background:var(--panel); border-bottom:3px solid var(--ink);
@@ -1686,6 +1690,7 @@
   .tpbBtns button:disabled{opacity:.45; filter:grayscale(.6);
     box-shadow:0 2px 0 var(--ink);}
   .trialWrap{position:relative; display:flex;}
+  .trialWrap[hidden]{display:none;}
   .trialWrap .trialOpt{flex:1; min-width:0; padding-right:62px;}
   /* the trigger tag wraps instead of sliding under the ＋ */
   .trialList .sTag{white-space:normal; max-width:100%;}
@@ -2076,7 +2081,6 @@
     <div class="overlay" id="menuOverlay">
       <div class="card">
         <h1>アルティメットおはじき</h1>
-        <p>自分の石を引っ張って離すと弾く。相手の石を全部落とすか、二人で合計14ターン打ち終わった時の判定でラウンド勝利。3ラウンド先取で優勝。</p>
 
         <!-- main menu: name entry, battle / settings squares, rules wide below -->
         <div class="menuView" id="viewMain">
@@ -2247,7 +2251,6 @@
               <button type="button" data-brush="15">ふとい</button>
               <button type="button" id="btnArtClear" class="clearBtn">全消し</button>
             </div>
-            <p class="profileNote">丸の中に指やマウスで描けるよ。描いた絵はコマに表示されて、オンラインでも相手に見える。全消しすると模様に戻るよ。形の足りない部分は透明なレジンみたいになるよ。「あいて」は同じ端末・CPU対戦用。オンラインでは相手の名前とコマがそのまま表示されます。</p>
           </div>
           <div class="soundBox">
             <div class="fieldLabel" style="margin-top:0;">効果音の音量</div>
@@ -2260,7 +2263,6 @@
               <span class="muteLabel">ミュート</span>
               <button type="button" id="btnMute" aria-pressed="false">オフ</button>
             </div>
-            <p class="profileNote">音量・ミュート・名前・コマ・描いた絵はこの端末に保存されて、次回も残るよ。</p>
           </div>
           <div class="stickyActions">
             <button class="primary" data-goto="viewMain">決定</button>
@@ -2279,7 +2281,6 @@
           </div>
           <div id="recTitles">
             <p class="titleSummary" id="titleSummary"></p>
-            <p class="titleHint">CPU戦とオンライン対戦で集まるよ。手に入れた二つ名をタップすると装備。VS画面と部屋で相手に見えるよ。</p>
             <ol class="titleList" id="titleList"></ol>
           </div>
           <div id="recRank" hidden>
@@ -2302,11 +2303,17 @@
             <span class="settingsTitle">スキルのお試し</span>
             <button class="ghost" data-goto="viewBattle">← もどる</button>
           </div>
-          <p>効果を読んで、気になるスキルをタップしてね。そのスキルだけを装備してCPUと1ラウンド遊べるよ。カード右上の＋で最大5つまで選ぶと、選んだ全部を保有した組み合わせお試しもできるよ（同じスキルを重ねてもOK）。CPUにスキルは付かない（パーフェクトコピーのお試しだけ、コピー相手としてCPUにスキルが付く）。</p>
           <div class="rarityLegend" aria-label="枠の色とレアリティ">
             <span class="legend">レジェンド</span><span class="epic">エピック</span><span class="rare">レア</span><span class="common">コモン</span>
           </div>
-          <div id="trialPickBar">
+          <input type="search" id="trialSearch" placeholder="名前でさがす" aria-label="スキルの名前でさがす"
+            autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" maxlength="20">
+          <div class="seg modeSeg" id="trialSort" role="group" aria-label="並び替え">
+            <button type="button" data-sort="rarity" class="active" aria-pressed="true">レア順</button>
+            <button type="button" data-sort="kana" aria-pressed="false">五十音順</button>
+            <button type="button" data-sort="strong" aria-pressed="false">強い順</button>
+          </div>
+          <div id="trialPickBar" hidden>
             <div class="tpbInner">
               <div class="tpbHead">
                 <span class="tpbTitle">組み合わせお試し</span>
@@ -2319,6 +2326,7 @@
               </div>
             </div>
           </div>
+          <p id="trialNote" role="status" hidden></p>
           <div class="trialList" id="trialList"></div>
           <div class="col">
             <button class="ghost" data-goto="viewBattle">← もどる</button>
@@ -2820,7 +2828,7 @@
 /* ================= constants ================= */
 /* バージョン表示（画面右下の隅）。更新のたびにここだけ上げる:
    ver.YYYY.MM.DD-その日の何回目か */
-var GAME_VERSION = "ver.2026.12.24-11";
+var GAME_VERSION = "ver.2026.12.24-12";
 document.getElementById("versionTag").textContent = GAME_VERSION;
 var BOARD_W = 1400, BOARD_H = 1400;  // square board, go-board proportions
 var EDGE = 40;             // playable edge (stone center beyond this falls)
@@ -3544,6 +3552,9 @@ var SKILLS = [
   {id:"kagebunshin", name:"影分身の術", rarity:"epic", weight:3.5,
    tag:"自分の番に発動｜1ラウンド1回",
    desc:"自分のコマが3つに分身して一緒に動く。分身も相手を弾ける。相手の攻撃が当たった分身だけ消える"},
+  {id:"meishi", name:"名刺交換", rarity:"epic", weight:3.5,
+   tag:"自分の番に発動｜1ラウンド1回",
+   desc:"オンにして弾いたコマが担当者になり、敵をすり抜けて名刺を渡す。次の自分の番から「商談」で、名刺を持つ敵をまとめて吹き飛ばす。配った数が多いほど強い。名刺を持つ敵は担当者をすり抜ける。担当者が落ちると名刺は無効。"},
   {id:"kaze", name:"風", rarity:"epic", weight:3.5,
    tag:"自分の番に発動｜1ラウンド1回",
    desc:"任意の向きに3ターン風を吹かせることができる。相手も自分も影響を受ける。"},
@@ -4742,6 +4753,16 @@ function skillArt(id){
       '<circle cx="88" cy="86" r="7"/></g>',
     /* 風: three gusting swirls carry leaves across the board and
        shove the foe stone along; the grass bends with it */
+    /* 名刺交換: a stone in a tie bows and holds out its card */
+    meishi:
+      '<path d="M44 74 q26 8 50 0" stroke="#94a3b8" stroke-width="3" fill="none" stroke-linecap="round"/>' +
+      '<g transform="rotate(22 38 46)">' + me(38, 44, 23) +
+      '<path d="M34 46 h9 l-2 6 4 13 -6.5 7 -6.5 -7 4 -13z" fill="#d9352c" stroke="' + ink + '" stroke-width="2.4" stroke-linejoin="round"/></g>' +
+      '<g transform="rotate(-8 78 44)"><rect x="62" y="34" width="32" height="20" rx="2.5" fill="#ffffff" stroke="' + ink + '" stroke-width="3"/>' +
+      '<path d="M67 41h13M67 47h20" stroke="' + ink + '" stroke-width="2.4" stroke-linecap="round"/>' +
+      '<circle cx="87" cy="41" r="2.6" fill="#d9352c"/></g>' +
+      foe(112, 44, 15) +
+      '<path d="M18 16 l-7 -7 M30 11 l-3 -9 M8 28 l-8 -3" stroke="#e8843c" stroke-width="3.2" stroke-linecap="round"/>',
     kaze:
       '<g fill="none" stroke-linecap="round">' +
       '<path d="M8 22 H56 q16 0 16 -11 q0 -10 -10 -10 q-9 0 -9 8" stroke="#38bdf8" stroke-width="5"/>' +
@@ -5414,8 +5435,8 @@ var revealTimer = null;
 var pendingShot = null;
 
 function freshSkillUses(){
-  return {black:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, boogiekai:0, eclipse:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, grass:0, goemon:0, kenbunshoku:0, conan:0, hecate:0, riderkick:0, ctrlz:0, fusion:0, donchan:0, daiske:0, reborn:0, sengiri:0, ryoko:0, showtime:0, chipi:0, nonomura:0, sunkei:0, anzai:0, perfectcopy:0, long3p:0, rook:0, bishop:0, yayakoma:0, zenmensenso:0, haku:0, hatsu:0, chun:0, kagebunshin:0, kaze:0, chobuku:0, hanten:0, chubukushishi:0, hungryspace:0, vacance:0, shokuun:0, dokodemo:0, frontier:0, isagi:0},
-          white:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, boogiekai:0, eclipse:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, grass:0, goemon:0, kenbunshoku:0, conan:0, hecate:0, riderkick:0, ctrlz:0, fusion:0, donchan:0, daiske:0, reborn:0, sengiri:0, ryoko:0, showtime:0, chipi:0, nonomura:0, sunkei:0, anzai:0, perfectcopy:0, long3p:0, rook:0, bishop:0, yayakoma:0, zenmensenso:0, haku:0, hatsu:0, chun:0, kagebunshin:0, kaze:0, chobuku:0, hanten:0, chubukushishi:0, hungryspace:0, vacance:0, shokuun:0, dokodemo:0, frontier:0, isagi:0}};
+  return {black:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, boogiekai:0, eclipse:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, grass:0, goemon:0, kenbunshoku:0, conan:0, hecate:0, riderkick:0, ctrlz:0, fusion:0, donchan:0, daiske:0, reborn:0, sengiri:0, ryoko:0, showtime:0, chipi:0, nonomura:0, sunkei:0, anzai:0, perfectcopy:0, long3p:0, rook:0, bishop:0, yayakoma:0, zenmensenso:0, haku:0, hatsu:0, chun:0, kagebunshin:0, kaze:0, chobuku:0, hanten:0, chubukushishi:0, meishi:0, hungryspace:0, vacance:0, shokuun:0, dokodemo:0, frontier:0, isagi:0},
+          white:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, boogiekai:0, eclipse:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, grass:0, goemon:0, kenbunshoku:0, conan:0, hecate:0, riderkick:0, ctrlz:0, fusion:0, donchan:0, daiske:0, reborn:0, sengiri:0, ryoko:0, showtime:0, chipi:0, nonomura:0, sunkei:0, anzai:0, perfectcopy:0, long3p:0, rook:0, bishop:0, yayakoma:0, zenmensenso:0, haku:0, hatsu:0, chun:0, kagebunshin:0, kaze:0, chobuku:0, hanten:0, chubukushishi:0, meishi:0, hungryspace:0, vacance:0, shokuun:0, dokodemo:0, frontier:0, isagi:0}};
 }
 function skillUsesLeft(color, id){
   /* once per round, however many stacks are held — except the
@@ -5443,7 +5464,7 @@ function ponkotsuMorphFor(color){
   if (roundNum < 2 && !trialSkill) return null;
   var pool = SKILLS.filter(function(sk){
     if (sk.rarity !== "common" || sk.id === "ponkotsu") return false;
-    if (simulMode && (sk.id === "hammer" || sk.id === "wild" ||
+    if (simulMode && (sk.id === "meishi" || sk.id === "hammer" || sk.id === "wild" ||
                       sk.id === "rensei")) return false;
     return true;
   });
@@ -5497,7 +5518,7 @@ function drawOffers(color){
     if (s.id === "ponkotsu" && roundNum !== 1) return false;
     if (ponkotsuHeld && s.rarity !== "common") return false;
     /* 同時発射: shot-replacing skills do not appear */
-    if (simulMode && (s.id === "hammer" || s.id === "wild" ||
+    if (simulMode && (s.id === "meishi" || s.id === "hammer" || s.id === "wild" ||
                       s.id === "rensei")) return false;
     return true;
   });
@@ -5581,6 +5602,7 @@ function copyableSkills(color){
     /* 白 / 發 / 中 are round-start passives: a mid-round copy
        would transform nothing */
     if (id === "haku" || id === "hatsu" || id === "chun") return;
+    if (id === "meishi") return; // takes two turns, a copy lasts one
     seen[id] = 1;
     out.push(id);
   });
@@ -6368,6 +6390,329 @@ function chessProtected(s){
 }
 function stoneWeight(s){
   return (s && s.alive) ? (s.fusion != null ? 2 : 1) : 0;
+}
+/* 名刺交換. Two moves on two turns. First the switch is on and a flick
+   sends out the 担当者: it slips through enemies, leaving a card with
+   each and moving none of them. From the holder's next turn 商談 spends
+   the turn: every enemy still holding a card, wherever it stands, is
+   blown straight away from the 担当者, harder the more cards are out.
+   Whoever took a card is too polite to touch the 担当者: the two slide
+   through each other until the deal. An enemy without a card can still
+   knock the 担当者 off, and then the cards are waste paper.
+   Per colour: null, {stage:"armed"} or {stage:"out", id, cards, no, walk} */
+var meishi = {black:null, white:null};
+var meishiFx = [];     // {x, y, text, big, t0} pops
+var meishiDeal = null; // the bow before the blast: {color, t, struck}
+var MEISHI_POWER = [0, 480, 930, 1180, 1300]; // 2 cards: like an ordinary full hit
+function meishiArmed(color){
+  return !!(meishi[color] && meishi[color].stage === "armed") && !kakiSealed[color];
+}
+function meishiAgent(color){
+  var m = meishi[color], s = m && m.stage === "out" ? stoneById(m.id) : null;
+  return s && s.alive && s.color === color ? s : null;
+}
+function meishiHolders(color){
+  var m = meishi[color];
+  return m && m.stage === "out" ? stones.filter(function(o){
+    return o.alive && o.color !== color && m.cards.indexOf(o.id) >= 0;
+  }) : [];
+}
+function meishiCanArm(color){
+  return hasSkill(color, "meishi") && !skillUses[color].meishi &&
+         !kakiSealed[color] && !(chubukuSeal[color] > 0) && !simulMode;
+}
+function meishiCanDeal(color){
+  return !kakiSealed[color] && !(chubukuSeal[color] > 0) && !renseiState &&
+         !!meishiAgent(color) && meishiHolders(color).length > 0;
+}
+function meishiPop(x, y, text, big){
+  meishiFx.push({x:x, y:y, text:text, big:!!big, t0:performance.now()});
+  if (meishiFx.length > 6) meishiFx.shift();
+}
+function setMeishi(color, on, send){
+  if (phase !== "aim" || turn !== color || !meishiCanArm(color)) return false;
+  meishi[color] = on ? {stage:"armed"} : null;
+  if (send && isOnline() && conn && conn.open)
+    conn.send({type:"meishiArm", round:roundNum, shots:shotsTaken[color], on:!!on});
+  updateStatus();
+  return true;
+}
+/* the flick that carries the cards */
+function meishiSetOut(stone){
+  meishi[stone.color] = {stage:"out", id:stone.id, cards:[], no:[], walk:true};
+  skillUses[stone.color].meishi = 1;
+}
+/* called for a touching pair: true when they pass through each other.
+   Nearly stopped, it is an ordinary stone again and gets eased aside */
+function meishiMeets(a, b){
+  if (a.color === b.color) return false;
+  return [[a, b], [b, a]].some(function(p){
+    var m = meishi[p[0].color], o = p[1];
+    if (!m || m.stage !== "out" || m.id !== p[0].id ||
+        Math.hypot(p[0].vx, p[0].vy) + Math.hypot(o.vx, o.vy) < 90) return false;
+    if (!m.walk) return meishiPolite(p[0], o);
+    if (m.cards.indexOf(o.id) < 0 && m.no.indexOf(o.id) < 0){
+      if (o.atfield){ m.no.push(o.id); triggerAtField(o); } // not taking any
+      else {
+        m.cards.push(o.id);
+        meishiPop(o.x, o.y, m.cards.length === 1 ? "頂戴します" : m.cards.length + "枚目！");
+        tick(2, 900 + m.cards.length * 260);
+      }
+    }
+    return true;
+  });
+}
+function meishiPolite(a, b){
+  return [[a, b], [b, a]].some(function(p){
+    var m = meishi[p[0].color];
+    return !!m && m.stage === "out" && m.id === p[0].id &&
+           p[1].color !== p[0].color && m.cards.indexOf(p[1].id) >= 0;
+  });
+}
+/* at the end of every turn */
+function meishiSettle(){
+  ["black", "white"].forEach(function(c){
+    var m = meishi[c];
+    if (!m || m.stage !== "out") return;
+    if (m.walk){
+      m.walk = false;
+      if (!m.cards.length){
+        var s = stoneById(m.id);
+        if (s && s.alive) meishiPop(s.x, s.y, "渡せなかった…");
+        meishi[c] = null; return;
+      }
+    }
+    if (!meishiAgent(c)){
+      var h = meishiHolders(c);
+      if (h.length) meishiPop(BOARD_W / 2, BOARD_H / 2, "担当者不在…名刺は無効");
+      meishi[c] = null;
+    } else if (!meishiHolders(c).length) meishi[c] = null;
+  });
+}
+function activateMeishiDeal(color, send){
+  if (phase !== "aim" || turn !== color || !meishiCanDeal(color)) return false;
+  shotsTaken[color]++; // the meeting is the whole turn
+  lastShooter = color; skillSelect = null; aiming = null;
+  meishiDeal = {color:color, t:0};
+  phase = "meishi"; movingT = 0; hpPairs = {};
+  var ag = meishiAgent(color);
+  meishiPop(ag.x, ag.y, "お世話になっております！", true);
+  if (send && isOnline() && conn && conn.open)
+    conn.send({type:"meishiDeal", round:roundNum, shots:shotsTaken[color] - 1});
+  clack(0.7);
+  updateStatus();
+  return true;
+}
+function updateMeishiDeal(dt){
+  if (!meishiDeal){ phase = "aim"; updateStatus(); return; }
+  if (!$("pauseOverlay").hidden && mode === "cpu") return;
+  meishiDeal.t += dt;
+  if (meishiDeal.t < 0.85) return;
+  var c = meishiDeal.color, ag = meishiAgent(c), hold = meishiHolders(c);
+  meishiDeal = null; meishi[c] = null;
+  phase = "moving"; movingT = 0;
+  if (ag) hold.forEach(function(o){
+    var dx = o.x - ag.x, dy = o.y - ag.y, d = Math.hypot(dx, dy) || 1;
+    var ux = dx / d, uy = dy / d;
+    meishiFx.push({kind:"gust", x:ag.x, y:ag.y, x1:o.x, y1:o.y, t0:performance.now()});
+    if (o.atfield){ triggerAtField(o); return; }
+    if (godHandBlocksDir(o, c, ux, uy)){ godHandBlockFx(o); return; }
+    var v = abekobeImpulse(o, c, MEISHI_POWER[Math.min(4, hold.length)] /
+              Math.pow(Math.max(0.35, o.mass || 1), 0.35)) * busouFactor(o, c);
+    busouPop(o, c, v);
+    if (o.boss) bossSkillHit(ag, o, hold.length + 1, hold.length >= 3);
+    else hpHit(ag, o);
+    if (!o.alive) return;
+    o.vx += ux * v; o.vy += uy * v;
+  });
+  if (ag) meishiPop(ag.x, ag.y, hold.length >= 3 ? "大型契約！！" : hold.length === 2 ? "契約成立！" : "ご検討ください", hold.length >= 2);
+  boom();
+  if (!reducedMotion)
+    shakeFx = {t0:performance.now(), mag:0.35 * hold.length, seed:Math.random() * 6.283};
+  updateStatus();
+}
+function meishiStateMsg(){ return undoDeep(meishi); }
+function applyMeishiState(raw){
+  ["black", "white"].forEach(function(c){
+    var m = raw && raw[c];
+    function ids(a){ return (Array.isArray(a) ? a : []).filter(function(id){ return !!stoneById(id); }); }
+    meishi[c] = !m || typeof m !== "object" ? null
+      : m.stage === "armed" ? {stage:"armed"}
+      : m.stage === "out" && stoneById(m.id)
+        ? {stage:"out", id:m.id, cards:ids(m.cards), no:ids(m.no), walk:!!m.walk} : null;
+  });
+}
+/* enemies the flick would pass within `dist` */
+function meishiOnPath(s, ux, uy, dist){
+  var out = [], stop = dist;
+  stones.forEach(function(o){
+    if (o === s || !o.alive || tobariHidden(o)) return;
+    var dx = o.x - s.x, dy = o.y - s.y, al = dx * ux + dy * uy;
+    var side = Math.abs(dx * uy - dy * ux), min = (s.r || R) + (o.r || R);
+    if (al <= 0 || side >= min) return;
+    var at = al - Math.sqrt(min * min - side * side); // where they touch
+    if (o.color === s.color) stop = Math.min(stop, at); // bumps into a friend
+    else out.push({o:o, at:at});
+  });
+  return out.filter(function(p){ return p.at < stop; })
+            .map(function(p){ return p.o; });
+}
+function drawMeishiCard(x, y, k, ang){
+  ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.scale(k, k);
+  ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#25304a"; ctx.lineWidth = 3;
+  ctx.fillRect(-22, -14, 44, 28); ctx.strokeRect(-22, -14, 44, 28);
+  ctx.beginPath(); ctx.moveTo(-15, -4); ctx.lineTo(4, -4);
+  ctx.moveTo(-15, 5); ctx.lineTo(14, 5); ctx.stroke();
+  ctx.fillStyle = "#d9352c"; ctx.beginPath(); ctx.arc(13, -5, 4, 0, 6.29); ctx.fill();
+  ctx.restore();
+}
+function drawMeishi(t){
+  var up = viewSign();
+  ["black", "white"].forEach(function(c){
+    var ag = meishiAgent(c);
+    if (ag && !tobariHidden(ag)){ // the tie marks the 担当者
+      var r = ag.r || R, bow = meishiDeal && meishiDeal.color === c
+        ? Math.sin(Math.min(1, meishiDeal.t / 0.85) * Math.PI) : 0;
+      ctx.save(); ctx.translate(ag.x, ag.y);
+      if (up < 0) ctx.rotate(Math.PI);
+      ctx.translate(0, bow * 16); ctx.scale(1 + bow * 0.25, 1 - bow * 0.3);
+      ctx.beginPath();
+      ctx.moveTo(-r * .2, -r * .5); ctx.lineTo(r * .2, -r * .5); ctx.lineTo(r * .1, -r * .22);
+      ctx.lineTo(r * .27, r * .5); ctx.lineTo(0, r * .8); ctx.lineTo(-r * .27, r * .5);
+      ctx.lineTo(-r * .1, -r * .22); ctx.closePath();
+      ctx.fillStyle = "#d9352c"; ctx.fill();
+      ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2.5; ctx.lineJoin = "round"; ctx.stroke();
+      ctx.restore();
+    }
+    if (ag) meishiHolders(c).forEach(function(o){
+      if (tobariHidden(o)) return;
+      drawMeishiCard(o.x + (o.r || R) * 0.75 * up, o.y - (o.r || R) * 0.8 * up,
+                     0.95, (up < 0 ? Math.PI : 0) + 0.18);
+    });
+  });
+  meishiFx = meishiFx.filter(function(f){ return t - f.t0 < (f.big ? 1300 : 900); });
+  meishiFx.forEach(drawMeishiPop);
+}
+/* over the aim line: who would get a card */
+function drawMeishiAim(){
+  var up = viewSign();
+  var a = currentAim();
+  if (a && !aiming.charge && meishiArmed(a.stone.color)){
+    var v = pullSpeed(a.eff, a.stone.color, a.stone);
+    var hit = meishiOnPath(a.stone, a.ux, a.uy,
+      v * v / (2 * FRICTION_DECEL * frictionMul(a.stone.color, a.stone)) * 0.94);
+    hit.forEach(function(o){ drawMeishiCard(o.x, o.y, 1.15, (up < 0 ? Math.PI : 0) - 0.12); });
+    drawStoneBadge(a.stone, "名刺 " + hit.length + "人", "#25304a", 60);
+  }
+}
+function drawMeishiPop(f){
+    var up = viewSign(), t = performance.now();
+    var q = Math.max(0, (t - f.t0) / (f.big ? 1300 : 900));
+    ctx.save(); ctx.globalAlpha = 1 - q * q;
+    if (f.kind === "gust"){
+      var k = Math.min(1, q * 3), dx = f.x1 - f.x, dy = f.y1 - f.y, L = Math.hypot(dx, dy) || 1;
+      ctx.strokeStyle = "rgba(255,255,255,.95)"; ctx.lineWidth = 9; ctx.lineCap = "round";
+      [-22, 0, 22].forEach(function(off){
+        var ox = -dy / L * off, oy = dx / L * off;
+        ctx.beginPath();
+        ctx.moveTo(f.x + dx * Math.max(0, k - 0.45) + ox, f.y + dy * Math.max(0, k - 0.45) + oy);
+        ctx.lineTo(f.x + dx * k + ox, f.y + dy * k + oy); ctx.stroke();
+      });
+    } else {
+      var size = f.big ? 62 : 40;
+      ctx.font = "900 " + size + "px 'M PLUS Rounded 1c',sans-serif";
+      var half = ctx.measureText(f.text).width / 2 + 16;
+      ctx.translate(Math.max(half, Math.min(BOARD_W - half, f.x)),
+        Math.max(60, Math.min(BOARD_H - 60, f.y - (70 + q * 46) * up)));
+      if (up < 0) ctx.rotate(Math.PI);
+      ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+      ctx.lineWidth = 12; ctx.strokeStyle = "#25304a"; ctx.strokeText(f.text, 0, 0);
+      ctx.fillStyle = f.big ? "#ffd23f" : "#ffffff"; ctx.fillText(f.text, 0, 0);
+    }
+    ctx.restore();
+}
+/* how many of `hold` a deal struck from (x, y) would drop */
+function meishiFalls(x, y, hold){
+  return hold.filter(function(o){
+    var d = Math.hypot(o.x - x, o.y - y) || 1;
+    var v = MEISHI_POWER[Math.min(4, hold.length)] / Math.pow(Math.max(0.35, o.mass || 1), 0.35);
+    return v * v / (2 * FRICTION_DECEL * frictionMul(o.color, o)) * 0.92 >
+           rayFieldExit(o.x, o.y, (o.x - x) / d, (o.y - y) / d);
+  }).length;
+}
+/* the CPU: close a deal that drops someone, else hand out cards when
+   one stroll reaches at least two and ends where a deal would hurt */
+function cpuMeishi(mine){
+  var c = cpuSide;
+  if (meishiCanDeal(c)){
+    var ag = meishiAgent(c), hold = meishiHolders(c);
+    var falls = meishiFalls(ag.x, ag.y, hold);
+    if (falls >= 1 || remainingTurns() <= 2)
+      return activateMeishiDeal(c, cpuSendFlag());
+  }
+  if (!meishiCanArm(c) || remainingTurns() < 4) return false;
+  var best = null;
+  mine.forEach(function(m){
+    var dec = 2 * FRICTION_DECEL * frictionMul(c, m);
+    for (var i = 0; i < 72; i++){
+      var a = i * Math.PI / 36, ux = Math.cos(a), uy = Math.sin(a);
+      var far = meishiOnPath(m, ux, uy, 1300);
+      if (far.length < 2) continue;
+      far.map(function(o){ // walk on past this one and stop
+        return (o.x - m.x) * ux + (o.y - m.y) * uy + 90;
+      }).concat(rayFieldExit(m.x, m.y, ux, uy) - 80).forEach(function(go){
+        var v = Math.sqrt(dec * go) * 1.06;
+        if (!(go > 0) || v > MAX_SPEED * powerMul(c, m) ||
+            rayFieldExit(m.x, m.y, ux, uy) < go + 70) return;
+        var got = meishiOnPath(m, ux, uy, go);
+        if (got.length < 2 || stones.some(function(o){ // a friend in the way
+          var al = (o.x - m.x) * ux + (o.y - m.y) * uy;
+          return o !== m && o.alive && o.color === c && al > 0 && al < go + 40 &&
+            Math.abs((o.x - m.x) * uy - (o.y - m.y) * ux) < (m.r || R) + (o.r || R);
+        })) return;
+        var worth = meishiFalls(m.x + ux * go, m.y + uy * go, got) * 2 + got.length;
+        if (worth >= 3 && (!best || worth > best.n)) best = {m:m, ux:ux, uy:uy, v:v, n:worth};
+      });
+    }
+  });
+  if (!best || !setMeishi(c, true, cpuSendFlag())) return false;
+  var pull = MAX_PULL * Math.pow(Math.min(1, best.v / (MAX_SPEED * powerMul(c, best.m))), 1 / PULL_CURVE);
+  aiming = {stone:best.m, sx:best.m.x, sy:best.m.y,
+            cx:best.m.x - best.ux * pull, cy:best.m.y - best.uy * pull, cpu:true};
+  updateStatus();
+  var epoch = roundEpoch;
+  setTimeout(function(){
+    if (epoch !== roundEpoch) return;
+    aiming = null;
+    if (turn !== cpuSide || phase !== "aim") return;
+    if (!fire(best.m, best.ux * best.v, best.uy * best.v, false))
+      cpuTimer = setTimeout(cpuShot, 700);
+  }, cpuAimDelay());
+  return true;
+}
+function appendMeishiButton(bar){
+  var deal = meishiCanDeal(turn);
+  if (!deal && !meishiCanArm(turn)) return;
+  var b = document.createElement("button"), on = meishiArmed(turn);
+  b.type = "button";
+  if (deal){
+    b.className = "epic";
+    b.textContent = "商談 " + meishiHolders(turn).length + "人";
+    b.setAttribute("aria-label", "商談。名刺を持つ敵を吹き飛ばして番を終える");
+  } else {
+    b.className = "epic abekobeSwitch jetSwitch" + (on ? " on" : "");
+    b.setAttribute("role", "switch");
+    b.setAttribute("aria-checked", on ? "true" : "false");
+    b.innerHTML = '<span>名刺を配る</span><span class="swTrack" aria-hidden="true"><span class="swKnob"></span></span>';
+  }
+  b.addEventListener("click", function(){
+    audio();
+    if (phase !== "aim" || !myTurn()) return;
+    var ok = deal ? activateMeishiDeal(turn, true) : setMeishi(turn, !meishiArmed(turn), true);
+    if (!deal) tick(1, ok ? 980 : 420);
+    updateStatus();
+  });
+  bar.appendChild(b);
 }
 var JET_POWER_MUL = 1.4;
 /* ジェットエンジン runs on fuel: JET_FUEL flicks a round, and only a
@@ -8738,6 +9083,7 @@ function markKakiSealed(color){
   if (color === "black" || color === "white"){
     var wasSealed = kakiSealed[color];
     kakiSealed[color] = true;
+    meishi[color] = null;
     abekobeOn[color] = false; // sealed: the switch dies with the benefits
     /* SHOW TIME: sealing kills the arming and the waiting bat */
     if (showtimeArmed && showtimeArmed.color === color)
@@ -13720,6 +14066,7 @@ function resetStones(){
   deathArmed = null; deathShot = null; spearGuard = null; deathFx = [];
   conanArmed = null; conanNeedle = null; hecateArmed = null; cpuHecatePreview = null; conanFx = [];
   hecateArmed = null; hecateFx = []; cpuHecatePreview = null;
+  meishi = {black:null, white:null}; meishiDeal = null; meishiFx = [];
   abekobeOn = {black:false, white:false}; // あべこべ starts off every round
   bungeeOn = {black:true, white:true}; // 伸縮自在の愛 starts ON every round
   cpuBungeeKey = "";
@@ -17473,7 +17820,9 @@ function drawJetVictims(a, t){
    get; it stops at the first contact, chains are still up to physics. */
 function predictHit(s, ux, uy, maxDist, only){
   var best = null;
+  var pass = aiming && aiming.stone === s && meishiArmed(s.color);
   stones.forEach(function(o){
+    if (pass && o.color !== s.color || meishiPolite(s, o)) return; // 名刺交換
     if (o === s || o.id === s.id ||
         (!o.alive && !o.onVacation) || tobariHidden(o))
       return;
@@ -19738,6 +20087,7 @@ function render(t){
   drawMagicFx(t);
   drawWildPathPreview(t);
   drawSkillMarks(t);
+  drawMeishi(t);
   drawGodHandFx(t);
   drawIsagiFx(t);
   drawChessFx(t);
@@ -19885,6 +20235,7 @@ function render(t){
     });
   drawKageOwnerMarks(t);
   drawAim(t);
+  drawMeishiAim();
   if (aiming) kageAimOffsets(aiming.stone).forEach(function(off){
     ctx.save(); ctx.translate(off.dx, off.dy);
     drawAim(t);
@@ -20545,6 +20896,7 @@ function stepPhysics(dt){
         }
       }
       var hpNewContact = !hpPairs[pairKey];
+      if (hpNewContact && meishiMeets(a, b)) continue; // 名刺交換: walks through
       hpPairs[pairKey] = true;
       var d = Math.sqrt(d2), nx = dx / d, ny = dy / d;
       var ma = a.mass || 1, mb = b.mass || 1;
@@ -21276,6 +21628,7 @@ function loop(t){
        phase === "moving" || phase === "sync"))
     updateBurstCharge(dt);
   if (phase === "boogie") updateBoogie(dt);
+  if (phase === "meishi") updateMeishiDeal(dt);
   if (phase === "mahoraga") updateMahoragaSummon(dt);
   if (phase === "yayakoma"){
     if (yayakomaFx && yayakomaFx.pecked){
@@ -21678,6 +22031,7 @@ function fire(stone, vx, vy, fromRemote, opts){
   if (Math.hypot(vx, vy) > 0) startChipiFlight(stone, vx, vy);
   thock();
   var spd = Math.hypot(vx, vy);
+  if (meishiArmed(stone.color) && !stone.kaki && spd > 0) meishiSetOut(stone);
   if (!stone.kaki && jetLive(stone.color) && spd > 0){
     var ux = vx / spd, uy = vy / spd;
     var frac = Math.min(1, spd / (MAX_SPEED * powerMul(stone.color, stone)));
@@ -22673,6 +23027,7 @@ function buildStateMsg(extra){
         })};
     }),
     kakiSealed:kakiSealed, fieldShape:fieldShape,
+    meishi:meishiStateMsg(),
     abekobeOn:{black:!!abekobeOn.black, white:!!abekobeOn.white},
     sukuna:{collected:{black:sukunaCollected.black,
                        white:sukunaCollected.white},
@@ -22897,6 +23252,7 @@ function resolveDoubleTenhou(){
 function finishTurn(){
   achSettleShot();
   if (phase === "over") return; // decided mid-slide
+  meishiSettle();
   if (simulMode && simul){ finishSimulLaunch(); return; }
   /* 誅伏賜死: the sentenced side's turn is ending — judge it,
      unless an extra action is still owed (the sentence covers
@@ -23432,7 +23788,7 @@ function applyState(msg){
     ["black", "white"].forEach(function(c){
       var mu = msg.skillUses[c];
       if (!mu || typeof mu !== "object") return;
-      ["jet", "jetOn", "hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "kin", "odm", "chain", "slowbeam", "boogie", "boogiekai", "eclipse", "deme", "kaguya", "ben", "tobari", "deathgame", "sukuna", "godhand", "grass", "goemon", "kenbunshoku",  "conan", "hecate", "riderkick", "ctrlz", "fusion", "donchan", "daiske", "reborn", "sengiri", "ryoko", "showtime", "chipi", "nonomura", "sunkei", "anzai", "perfectcopy", "long3p", "rook", "bishop", "yayakoma", "zenmensenso", "haku", "hatsu", "chun", "kagebunshin", "kaze", "chobuku", "hanten", "chubukushishi", "hungryspace", "vacance", "shokuun", "dokodemo", "frontier", "isagi"].forEach(function(id){
+      ["meishi", "jet", "jetOn", "hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "kin", "odm", "chain", "slowbeam", "boogie", "boogiekai", "eclipse", "deme", "kaguya", "ben", "tobari", "deathgame", "sukuna", "godhand", "grass", "goemon", "kenbunshoku",  "conan", "hecate", "riderkick", "ctrlz", "fusion", "donchan", "daiske", "reborn", "sengiri", "ryoko", "showtime", "chipi", "nonomura", "sunkei", "anzai", "perfectcopy", "long3p", "rook", "bishop", "yayakoma", "zenmensenso", "haku", "hatsu", "chun", "kagebunshin", "kaze", "chobuku", "hanten", "chubukushishi", "hungryspace", "vacance", "shokuun", "dokodemo", "frontier", "isagi"].forEach(function(id){
         if (typeof mu[id] === "number" && isFinite(mu[id]))
           skillUses[c][id] = Math.max(0, Math.min(9, mu[id] | 0));
       });
@@ -23577,6 +23933,7 @@ function applyState(msg){
                  msg.judgeReason === "tenhou") ? msg.judgeReason : null;
   stones.forEach(function(st){ if (st.kaki) markKakiSealed(st.color); });
   if (chipiSuspended()) parkChipi(); // centre is where it stands
+  if (msg.meishi !== undefined){ applyMeishiState(msg.meishi); meishiDeal = null; }
   if (msg.abekobeOn && typeof msg.abekobeOn === "object"){
     ["black", "white"].forEach(function(c){
       abekobeOn[c] = !!msg.abekobeOn[c] && hasSkill(c, "abekobe") &&
@@ -26279,6 +26636,7 @@ function appendJetSwitch(bar){
 }
 function appendSwitches(bar){
   appendJetSwitch(bar);
+  appendMeishiButton(bar);
   appendAbekobeSwitch(bar);
   appendBungeeSwitch(bar);
 }
@@ -26314,7 +26672,8 @@ function updateSkillBar(){
   var armed = armedIds(turn);
   var selectingId = skillSelect ? skillSelect.skillId : "";
   var showSwitch = show && (hasSkill(turn, "abekobe") ||
-                            hasSkill(turn, "bungee") || jetFuel(turn) > 0);
+                            hasSkill(turn, "bungee") || jetFuel(turn) > 0 ||
+                            meishiCanArm(turn) || meishiCanDeal(turn));
   /* グングニル's slot holds the 予告 button (press it, then secretly
      charge a stone); バースト's slot stays visible but dim while
      its holder is not behind. Both keep the bar up even when
@@ -26353,7 +26712,7 @@ function updateSkillBar(){
                return id + "@" + (a && a.stoneId || "");
              }).join(","),
              showDimReborn, physicalCount(turn),
-             showSwitch ? "jet:" + jetFuel(turn) + jetLive(turn) + "abekobe:" + (abekobeOn[turn] ? "on" : "off") +
+             showSwitch ? "meishi:" + meishiArmed(turn) + (meishiCanDeal(turn) ? meishiHolders(turn).length : "") + "jet:" + jetFuel(turn) + jetLive(turn) + "abekobe:" + (abekobeOn[turn] ? "on" : "off") +
                           ":bungee:" + (bungeeOn[turn] ? "on" : "off") +
                           (kakiSealed[turn] ? ":sealed" : "") : "",
              gungnirCharging || "", gungnirAutoPending || "",
@@ -44647,6 +45006,7 @@ function captureUndoState(){
     frontier:frontierStateMsg(),
     swap:!!swapActive,
     sangen:{black:!!sangenUsed.black, white:!!sangenUsed.white},
+    meishi:meishiStateMsg(),
     abekobeOn:{black:!!abekobeOn.black, white:!!abekobeOn.white},
     bungeeOn:{black:!!bungeeOn.black, white:!!bungeeOn.white},
     senpaiConverted:{black:!!senpaiConverted.black,
@@ -44798,6 +45158,7 @@ function cleanUndoSnap(raw){
     snap.kinFalls[c] = raw.kinFalls
       ? Math.max(0, Math.min(99, raw.kinFalls[c] | 0)) : 0;
     snap.kakiSealed[c] = !!(raw.kakiSealed && raw.kakiSealed[c]);
+    snap.meishi = undoDeep(raw.meishi || {}); // checked again when it is applied
     snap.abekobeOn[c] = !!(raw.abekobeOn && raw.abekobeOn[c]);
     snap.bungeeOn[c] = raw.bungeeOn
       ? !!raw.bungeeOn[c] : true; // older snapshots: round-start ON
@@ -45117,6 +45478,7 @@ function restoreUndoBoard(snap){
                           turnsLeft:snap.tobari.turnsLeft,
                           memory:undoDeep(snap.tobari.memory || {})}
                        : null;
+  applyMeishiState(snap.meishi); meishiDeal = null;
   abekobeOn = {black:!!snap.abekobeOn.black &&
                       hasSkill("black", "abekobe"),
                white:!!snap.abekobeOn.white &&
@@ -46533,6 +46895,16 @@ function applyRemoteSkillAction(msg, sender){
     activateCtrlZ(sender, false);
     return true;
   }
+  if (msg.type === "meishiArm"){
+    if (phase !== "aim" || turn !== sender) return false;
+    setMeishi(sender, !!msg.on, false);
+    return true;
+  }
+  if (msg.type === "meishiDeal"){
+    if (phase !== "aim" || turn !== sender) return false;
+    activateMeishiDeal(sender, false);
+    return true;
+  }
   if (msg.type === "jetSwitch"){
     if (phase !== "aim" || turn !== sender) return false;
     setJet(sender, !!msg.on, false);
@@ -47148,7 +47520,7 @@ var CPU_SKILL_VALUE = {
   fusion:87, matsuri:91, donchan:86, daiske:84, reborn:88,
   sengiri:92, ryoko:90, showtime:94, senpai:96, chipi:78, nonomura:85, sunkei:72, anzai:94,
   perfectcopy:93, long3p:86, rook:74, bishop:74, yayakoma:58,
-  zenmensenso:95, haku:52, hatsu:52, chun:52, kagebunshin:68, kaze:78, chobuku:96, hanten:92, chubukushishi:82, hungryspace:80, vacance:84, shokuun:64, dokodemo:72, frontier:82, isagi:84, ponkotsu:34
+  zenmensenso:95, haku:52, hatsu:52, chun:52, kagebunshin:68, meishi:76, kaze:78, chobuku:96, hanten:92, chubukushishi:82, hungryspace:80, vacance:84, shokuun:64, dokodemo:72, frontier:82, isagi:84, ponkotsu:34
 };
 function cpuSkillValue(id){
   var v = CPU_SKILL_VALUE[id] || 50;
@@ -48941,6 +49313,7 @@ function cpuSimRun(base, shooterId, ang, speed){
           if (S[z].o.id === base.links[k].axis && S[z].live) return S[z];
     return null;
   }
+  var polite = !!(meishi.black || meishi.white);
   var dt = 1 / 120, square = fieldShape === "square" &&
       !frontierGround.length;
   for (var step = 0; step < 720; step++){
@@ -48978,7 +49351,7 @@ function cpuSimRun(base, shooterId, ang, speed){
         if (p.vx === 0 && p.vy === 0 && q.vx === 0 && q.vy === 0) continue;
         var dx = q.x - p.x, dy = q.y - p.y, min = p.o.r + q.o.r;
         var d2 = dx * dx + dy * dy;
-        if (d2 >= min * min || d2 === 0){
+        if (d2 >= min * min || d2 === 0 || polite && meishiPolite(p.o, q.o)){
           if (p.o.color === q.o.color && (p.o.sticky || q.o.sticky)){
             var rg = min * 2.1;
             if (d2 > 0 && d2 < rg * rg){
@@ -49287,6 +49660,7 @@ function cpuShot(){
   }
   /* active skills, when the situation calls for them */
   var searchPlan = null;
+  if (!veilUp && !renseiState && cpuMeishi(mine)) return;
   var canSearch = cpuCanSearch(veilUp);
   if (canSearch) searchPlan = cpuSearchPlan(mine, foes);
   /* ジェットエンジン: plan the turn both ways, and burn fuel only
@@ -50937,6 +51311,7 @@ function renderHeldSkills(seat){
        超長距離3Pシュート dims only when all three are spent */
     if (id === "long3p") return (skillUses[color][id] || 0) >= 3;
     if (id === "jet") return !jetFuel(color);
+    if (id === "meishi") return !!skillUses[color].meishi && !meishi[color];
     return (ACTIVE_SKILLS.indexOf(id) >= 0 || id === "kin" ||
             id === "kenbunshoku" || id === "anzai") &&
            (skillUses[color][id] || 0) > 0;
@@ -51267,6 +51642,7 @@ function updateStatus(){
         ? (narrow ? "マッチポイント！" : "ラウンド" + roundNum + "・マッチポイント") :
         (narrow ? "ラウンド" + roundNum : "ラウンド" + roundNum + "・3ラウンド先取");
     if (phase === "fuse") tt = "合体！";
+    else if (phase === "meishi") tt = "商談中";
     else if (phase === "bosscast") tt = "ボスの攻撃！";
     else if (phase === "hanten") tt = "反転！";
     else if (phase === "war") tt = "全面戦争";
@@ -51872,7 +52248,8 @@ function handleGameMessage(msg, fromSeat, fromName){
            msg.type === "deme" ||
            msg.type === "kaguya" || msg.type === "ben" ||
            msg.type === "tobari" || msg.type === "abekobe" ||
-           msg.type === "jetSwitch" ||
+           msg.type === "jetSwitch" || msg.type === "meishiArm" ||
+           msg.type === "meishiDeal" ||
            msg.type === "ctrlz" ||
            msg.type === "sukuna" || msg.type === "goemon" ||
            msg.type === "grass" ||
@@ -53478,13 +53855,8 @@ function renderTrialPick(){
   $("btnTrialPickStart").disabled = !trialPick.length;
   $("btnTrialPickClear").disabled = !trialPick.length;
   chips.innerHTML = "";
-  if (!trialPick.length){
-    var hint = document.createElement("span");
-    hint.className = "tpbHint";
-    hint.textContent =
-      "カード右上の＋で最大5つまで選べるよ。同じスキルを重ねてもOK。";
-    chips.appendChild(hint);
-  } else {
+  $("trialPickBar").hidden = !trialPick.length; // nothing picked, no bar
+  if (trialPick.length){
     var order = [], counts = {};
     trialPick.forEach(function(id){
       if (!counts[id]){ counts[id] = 0; order.push(id); }
@@ -53592,10 +53964,65 @@ $("btnTrialPickClear").addEventListener("click", function(){
     wrap.appendChild(add);
     list.appendChild(wrap);
     trialCardEls[skill.id] = {
-      card:b, add:add, count:add.querySelector(".trialCount")};
+      wrap:wrap, index:entry.index, card:b, add:add, count:add.querySelector(".trialCount")};
   });
   renderTrialPick();
 })();
+/* search and order of the trial list. The first reading of each skill
+   is its place in あいうえお順; every reading can be searched, so
+   りゅうのまい finds 龍の舞. Unvoted skills go last in 強い順. */
+var TRIAL_YOMI = {};
+("jet じぇっとえんじん|mashi おーるまいと|brake つるつる|danshari だんしゃり|lifeline ひゃっきんのひも|kin ひゃっきんのじゅつ|hidden かくしご|hammer はんまーなげ|rensei じんたいれんせい|kaki かきふらい|wild わいるどすぴーど|burst ほろびのばーすとすとりーむ|gungnir ぐんぐにる|atfield えーてぃーふぃーるど|naru なる|ryu りゅうのまい|bat ばっと|suiken すいけん|hp えいちぴー|doton どとんどりゅうへき|bungee ばんじーがむ しんしゅくじざいのあい|odm りったいきどうそうち|chain じゃっじめんとちぇーん りっするこゆびのくさり|telepathy てれぱしー|slowbeam のろのろびーむ|boogie ぶぎうぎ|boogiekai ぶぎうぎかい|eclipse じいくりぷす|zenmensenso ぜんめんせんそう|deme でめちゃん|kaguya おおつつきかぐや かぐや|ben べんっ|tobari とばり|deathgame しぼうゆうぎ|abekobe あべこべ|sukuna すくなのうつわ|godhand ごっとはんど|grass くさぶろっく|goemon いしかわごえもん|conan めいたんていこなん|hecate へかーと|riderkick らいだーきっく|ctrlz こんとろーるぜっと|fusion ゆうごう|rook るーく|bishop びしょっぷ|matsuri かりのさいてん|donchan どんちゃんさわぎ|daiske だいすけほり だいすけほーり|reborn ししゃそせい|sengiri かみちぎり かみせんぎり しんせんぎり|showtime しょーたいむ|senpai せんぱい|anzai あきらめたらそこでしあいしゅうりょうですよ|chipi ちぴちゃぱ|nonomura ののむらりゅうたろう|sunkei すんけい|ryoko りょうこひろすえ|busoshoku ぶそうしょくのはき|haoshoku はおうしょくのはき|kenbunshoku けんぶんしょくのはき|perfectcopy ぱーふぇくとこぴー|long3p ちょうちょうきょりすりーぽいんとしゅーと|yayakoma ややこまのつつく|haku はく|hatsu はつ|chun ちゅん|kagebunshin かげぶんしんのじゅつ|meishi めいしこうかん えいぎょう|kaze かぜ|chobuku ちょうぶくのぎ|hanten はんてん|hungryspace はんぐりーすぺーす|chubukushishi ちゅうぶくしし|vacance ばかんす|shokuun しょくうん|dokodemo どこでもどあ|frontier ふろんてぃあすぴりっと|isagi いさぎよいち|ponkotsu ぽんこつのいじ").split("|").forEach(function(row){
+  var p = row.split(" "); TRIAL_YOMI[p[0]] = p.slice(1);
+});
+var trialSort = "rarity";
+function trialNorm(s){
+  return String(s).normalize("NFKC").toLowerCase()
+    .replace(/[\u30a1-\u30f6]/g, function(ch){ return String.fromCharCode(ch.charCodeAt(0) - 96); })
+    .replace(/[\s・、。「」+\-]/g, "");
+}
+function orderTrialList(){
+  var q = trialNorm($("trialSearch").value), shown = 0;
+  var rank = {legend:0, epic:1, rare:2, common:3};
+  function votes(id){ var c = rankCounts(id); return c.s + c.n + c.w; }
+  Object.keys(trialCardEls).sort(function(a, b){
+    var d = 0;
+    if (trialSort === "kana") d = TRIAL_YOMI[a][0].localeCompare(TRIAL_YOMI[b][0], "ja");
+    else if (trialSort === "strong")
+      d = (votes(b) > 0) - (votes(a) > 0) ||
+          rankScore(rankCounts(b)) - rankScore(rankCounts(a)) || votes(b) - votes(a);
+    return d || rank[SKILL_MAP[a].rarity] - rank[SKILL_MAP[b].rarity] ||
+           trialCardEls[a].index - trialCardEls[b].index;
+  }).forEach(function(id){
+    var hit = !q || [SKILL_MAP[id].name].concat(TRIAL_YOMI[id]).some(function(n){
+      return trialNorm(n).indexOf(q) >= 0;
+    });
+    trialCardEls[id].wrap.hidden = !hit;
+    if (hit) shown++;
+    $("trialList").appendChild(trialCardEls[id].wrap);
+  });
+  var note = !shown ? "見つからなかった" : trialSort !== "strong" || rankState === "ok" ? ""
+    : rankState === "loading" ? "みんなの評価を読み込み中…" : "みんなの評価を読み込めなかった";
+  $("trialNote").textContent = note;
+  $("trialNote").hidden = !note;
+  $("trialSort").querySelectorAll("button").forEach(function(b){
+    var on = b.getAttribute("data-sort") === trialSort;
+    b.classList.toggle("active", on);
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+}
+$("trialSearch").addEventListener("input", orderTrialList);
+$("trialSearch").addEventListener("keydown", function(e){
+  if (e.key === "Enter" && !e.isComposing) this.blur(); // puts the phone keyboard away
+});
+$("trialSort").querySelectorAll("button").forEach(function(b){
+  b.addEventListener("click", function(){
+    audio(); tick(1, 900);
+    trialSort = b.getAttribute("data-sort");
+    if (trialSort === "strong") fetchRanking(false);
+    orderTrialList();
+  });
+});
 /* ================= みんなの強さランキング =================
    Everyone rates each skill 強い / 普通 / 弱い. The votes live in a
    small Google Apps Script web app (RANKING_URL) that only stores
@@ -53702,6 +54129,7 @@ function renderRankSegs(){
 function renderRanking(){
   var list = $("rankList");
   if (!list) return;
+  if (trialSort === "strong") orderTrialList();
   renderRankSegs();
   var status = $("rankStatus");
   if (!RANKING_URL)
