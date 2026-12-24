@@ -3259,6 +3259,7 @@ var TITLES = [
   {id:"gattai", name:"合体破り", rarity:"legend", cond:"ボス「オハジロイド三人衆」を合体後まで倒す"},
   {id:"ichigeki", name:"一撃必殺", rarity:"legend", cond:"相手のコマが3個以上ある状態から、1回のはじきで全部落とす"},
   {id:"zengi", name:"全技制覇", rarity:"legend", cond:"スタンダードの18技それぞれを持った試合で1回ずつ勝つ", stat:"stdSkills", goal:18},
+  {id:"sangen", name:"大三元", rarity:"legend", cond:"白・發・中を揃えて大三元を発動する"},
   {id:"tenhou", name:"天に選ばれし者", rarity:"myth", cond:"0.001%の「天鳳」を引き当てる", secret:true}
 ];
 /* 製作者専用: never listed, never earned in play. It is unlocked on
@@ -3396,7 +3397,7 @@ var SKILLS = [
    desc:"弾くたび時計回りに一周回ってから、速くなって飛ぶ。逃げるな卑怯者‼︎"},
   {id:"bat", name:"バット", rarity:"rare", weight:6,
    tag:"常時・自動で発動",
-   desc:"弾いたコマが止まった時にバットを振り、近くの敵を吹き飛ばす。敵の近くで止まるほど強い。目指せホームラン。"},
+   desc:"弾いたコマが止まった時にバットを振り、近くの敵を吹き飛ばす。弾いた強さで威力が変わる。目指せホームラン。"},
   {id:"suiken", name:"酔拳", rarity:"rare", weight:6,
    tag:"常時・自動で発動",
    desc:"弾く力1.6倍だが、飛ぶ角度がブレる。酔っ払い過ぎには注意。"},
@@ -19435,10 +19436,6 @@ function drawBatAim(s, x, y, skip){
   ctx.strokeStyle = near ? "rgba(214,140,10,.95)" : "rgba(240,180,41,.6)";
   ctx.lineWidth = near ? 4 : 3;
   ctx.setLineDash([13, 11]); ctx.stroke();
-  /* 真芯: a foe whose middle is inside this ring is met squarely */
-  var bare = (s.r || R) + R;
-  ctx.beginPath(); ctx.arc(x, y, bare + (reach - bare) * (1 - BAT_CORE), 0, 6.29);
-  ctx.strokeStyle = "rgba(217,53,44,.7)"; ctx.setLineDash([]); ctx.stroke();
   ctx.restore();
 }
 function drawBatSwing(t){
@@ -19526,17 +19523,16 @@ function drawBatSwing(t){
     var pop = (reducedMotion ? 1 : 0.6 + Math.min(1, prog * 3) * 0.55) *
               (0.8 + 0.45 * fxPower);
     var ty = fx.y - viewSign() * (96 + prog * 34);
-    ctx.translate(Math.max(270, Math.min(BOARD_W - 270, fx.x)),
+    ctx.translate(Math.max(170, Math.min(BOARD_W - 170, fx.x)),
                   Math.max(50, Math.min(BOARD_H - 50, ty)));
     if (viewFlipped()) ctx.rotate(Math.PI);
     ctx.scale(pop, pop);
     ctx.font = "900 46px 'M PLUS Rounded 1c',sans-serif";
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.lineWidth = 10; ctx.strokeStyle = "rgba(255,244,214,.95)";
-    var crack = fxPower >= BAT_CORE ? "真芯！カキーン！" : "カキーン！";
-    ctx.strokeText(crack, 0, 0);
-    ctx.fillStyle = fxPower >= BAT_CORE ? "#d9352c" : "#b3541e";
-    ctx.fillText(crack, 0, 0);
+    ctx.strokeText("カキーン！", 0, 0);
+    ctx.fillStyle = "#b3541e";
+    ctx.fillText("カキーン！", 0, 0);
     ctx.restore();
   });
 }
@@ -32235,6 +32231,9 @@ function checkSangen(){
             survivor:sangenSurvivor(color, pool)};
   });
   triggers.forEach(function(color){ sangenUsed[color] = true; });
+  if (achActive() && triggers.some(function(color){
+        return controllerOf(color) === myColor; }))
+    achUnlock("sangen");
   var ghosts = [], survivorIds = [];
   plans.forEach(function(plan){
     if (plan.survivor) survivorIds.push(plan.survivor.id);
@@ -46501,18 +46500,12 @@ function cpuCtrlZPlan(){
    stone the bat launched falls off the board, the big ホームラン！
    show fires (maybeHomeRun) — plain collisions and other skills
    never trigger it. */
-var BAT_REACH = 240;      // centre-to-centre hit distance
+var BAT_REACH = 168;      // centre-to-centre hit distance
 var BAT_ARC = Math.PI * 90 / 180; // the sweep: 90 degrees (narrowed from 120)
 var BAT_AIR = 0.5;        // home-run flight time
 var BAT_SWING_TIME = 0.34;
 var BAT_DELAY = 0.12;     // at rest -> swing: a short wind-up
 var BAT_HIT_HALF = 0.255; // angular half-width of the bat itself, radians (scaled with the 90-degree arc)
-/* how squarely the bat meets a foe: 1 when the batter stopped right
-   beside it, 0 at the very end of the reach. BAT_CORE and up is 真芯 */
-var BAT_CORE = 0.72;
-function batSquare(reach, dist, r1, r2){
-  return 1 - Math.max(0, Math.min(1, (dist - r1 - r2) / Math.max(1, reach - r1 - r2)));
-}
 function batReach(color){
   /* a second copy (only draftable once everything is owned) reaches
      a little further */
@@ -46576,8 +46569,8 @@ function startPostShotBatSwing(){
   }
   batSwings.push({stoneId:batter.id, color:batter.color,
                   age:0, aim:Math.atan2(uy, ux), sign:1, hitIds:{},
-                  power:foe ? batSquare(batReach(batter.color), fd,
-                                        batter.r || R, foe.r || R) : 0.3});
+                  power:typeof pending.power === "number"
+                    ? pending.power : 0.67});
   batSwingSound();
   updateStatus();
   return true;
@@ -46614,12 +46607,11 @@ function applyBatHit(sw){
     if (o.boss) return; // damaged, but far too heavy for a home run
     var dx = o.x - batter.x, dy = o.y - batter.y;
     var d = Math.hypot(dx, dy) || 1;
-    /* the closer the batter came to rest, the harder the hit: 1.10x
-       the base home-run speed when touching, 0.60x at full stretch.
-       How hard it was flicked no longer matters */
-    var swingPower = batSquare(batReach(sw.color), d, batter.r || R, o.r || R);
+    /* a gentle flick swings weakly (0.35x), a full-power flick
+       launches at 1.10x the base home-run speed */
+    var swingPower = typeof sw.power === "number" ? sw.power : 0.67;
     var speed = abekobeImpulse(o, batter.color,
-                  batLaunchSpeed(o.mass) * (0.6 + 0.5 * swingPower)) *
+                  batLaunchSpeed(o.mass) * (0.35 + 0.75 * swingPower)) *
                 busouFactor(o, batter.color);
     busouPop(o, batter.color, speed);
     o.vx = dx / d * speed;
@@ -46639,11 +46631,9 @@ function applyBatHit(sw){
               power:typeof sw.power === "number" ? sw.power : 0.67});
   if (batFx.length > 3) batFx.shift();
   batHitSound();
-  var core = sw.power >= BAT_CORE;
-  if (core) setTimeout(batHitSound, 70);
-  shakeFx = {t0:performance.now(), mag:core ? 1.5 : 0.9, seed:Math.random() * 6.283};
+  shakeFx = {t0:performance.now(), mag:0.9, seed:Math.random() * 6.283};
   if (mode === "local" || lastShooter === myColor){
-    try{ if (navigator.vibrate) navigator.vibrate(core ? 110 : 50); }catch(e){}
+    try{ if (navigator.vibrate) navigator.vibrate(50); }catch(e){}
   }
   updateStatus();
 }
@@ -49853,12 +49843,13 @@ function cpuSimRun(base, shooterId, ang, speed){
     });
     if (!near) return;
     var aim = Math.atan2(near.y - me.y, near.x - me.x);
+    var hard = 0.35 + 0.75 * Math.min(1, speed / (MAX_SPEED * powerMul(cpuSide, me.o.src)));
     S.forEach(function(q){
       if (!q.live || !q.o.foe || q.o.kaki || q.o.src.boss) return;
       var dx = q.x - me.x, dy = q.y - me.y, d = Math.hypot(dx, dy) || 1;
       var off = Math.atan2(dy, dx) - aim; off = Math.abs(Math.atan2(Math.sin(off), Math.cos(off)));
       if (d > base.bat + 14 || off > BAT_ARC / 2 + BAT_HIT_HALF) return;
-      var v = batLaunchSpeed(q.o.m) * (0.6 + 0.5 * batSquare(base.bat, d, me.o.r, q.o.r)) * q.o.push;
+      var v = batLaunchSpeed(q.o.m) * hard * q.o.push;
       q.x += dx / d * v * BAT_AIR; q.y += dy / d * v * BAT_AIR;
       q.vx = dx / d * v * 0.45; q.vy = dy / d * v * 0.45;
     });
