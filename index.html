@@ -2227,6 +2227,7 @@
           <div class="col">
             <button type="button" data-boss="giant">巨大おはじき</button>
             <button type="button" data-boss="trio">オハジロイド三人衆</button>
+            <button type="button" data-boss="ifrit">イフリート</button>
           </div>
         </div>
 
@@ -2893,7 +2894,7 @@
 /* ================= constants ================= */
 /* バージョン表示（画面右下の隅）。更新のたびにここだけ上げる:
    ver.YYYY.MM.DD-その日の何回目か */
-var GAME_VERSION = "ver.2026.12.24-27";
+var GAME_VERSION = "ver.2026.12.24-28";
 document.getElementById("versionTag").textContent = GAME_VERSION;
 var BOARD_W = 1400, BOARD_H = 1400;  // square board, go-board proportions
 var EDGE = 40;             // playable edge (stone center beyond this falls)
@@ -3346,6 +3347,7 @@ var TITLES = [
   {id:"shukumei", name:"宿命の相手", rarity:"epic", cond:"オンラインで同じ相手と10試合する", stat:"rival", goal:10},
   {id:"kyojin", name:"巨人殺し", rarity:"epic", cond:"ボス「巨大おはじき」を倒す"},
   {id:"gattai", name:"合体破り", rarity:"legend", cond:"ボス「オハジロイド三人衆」を合体後まで倒す"},
+  {id:"ifrit", name:"炎の魔神", rarity:"legend", cond:"ボス「イフリート」を暴走まで倒す"},
   {id:"ichigeki", name:"一撃必殺", rarity:"legend", cond:"相手のコマが3個以上ある状態から、1回のはじきで全部落とす"},
   {id:"zengi", name:"全技制覇", rarity:"legend", cond:"スタンダードの18技それぞれを持った試合で1回ずつ勝つ", stat:"stdSkills", goal:18},
   {id:"sangen", name:"大三元", rarity:"legend", cond:"白・發・中を揃えて大三元を発動する"},
@@ -13298,7 +13300,13 @@ var BOSS_STAGES = {
   trio:[
     {name:"三人衆", color:"#d63a3a", hp:4, armor:0, r:48, mass:2.1, power:0.8},
     {name:"超オハジロイド", color:"#6a4bc4", hp:12, armor:3, r:92, mass:10, power:0.68, fan:3, bombs:3},
-    {name:"真オハジロイド", color:"#c9302c", hp:14, armor:5, r:98, mass:11, power:0.75, fan:5, bombs:3}]
+    {name:"真オハジロイド", color:"#c9302c", hp:14, armor:5, r:98, mass:11, power:0.75, fan:5, bombs:3}],
+  /* ダンボール戦機のラスボスLBX: ワープで間合いを消し、尻尾と
+     炎で薙ぎ払う。追い詰められるとインフェルノモードで暴走する */
+  ifrit:[
+    {name:"イフリート", color:"#7a1f1f", hp:12, armor:2, r:90, mass:9, power:0.78, every:2, reach:400},
+    {name:"イフリート・インフェルノ", color:"#a8321e", hp:13, armor:4, r:94, mass:10, power:0.86, every:2, reach:430},
+    {name:"暴走イフリート", color:"#4a0f14", hp:15, armor:5, r:100, mass:11, power:0.94, every:1, reach:460}]
 };
 /* what the big moves do to a boss, shown on their cards. Everything
    else is worth what it does on the board: there are no damage bonuses */
@@ -13320,7 +13328,7 @@ function bossStone(){
     if (stones[i].boss && stones[i].alive) return stones[i];
   return null;
 }
-function bossStompNext(){ return bossMode && bossKind === "giant" && !bossStunned &&
+function bossStompNext(){ return bossMode && bossKind !== "trio" && !bossStunned &&
   bossTurns % bossSpec().every === bossSpec().every - 1; }
 function startBoss(kind){
   startGame("cpu", "black", "black", {boss:kind || "giant", standard:true, simul:false,
@@ -13369,7 +13377,8 @@ function bossRage(bs){
   refreshStoneBody(bs);
   trioPlan = null; // it picks a fresh target
   bs.boss.fury = 1; bossStunned = false; // its very next turn: three moves
-  bossFx = {kind:"hit", x:bs.x, y:bs.y, text:"本気モード！", big:true,
+  bossFx = {kind:"hit", x:bs.x, y:bs.y,
+            text:bossKind === "ifrit" ? "インフェルノモード！" : "本気モード！", big:true,
             t0:performance.now()};
   boom();
   if (!reducedMotion)
@@ -13436,6 +13445,32 @@ function bossPass(){
   phase = "moving"; movingT = 0;
   updateStatus();
 }
+/* イフリート: ワープで一気に間合いを消してから突進する */
+function ifritWarp(bs){
+  if (!bs || !bs.alive) return;
+  var foes = stones.filter(function(o){ return o.color === "black" && o.alive; });
+  if (!foes.length) return;
+  var near = foes.sort(function(a, b){
+    return Math.hypot(a.x - bs.x, a.y - bs.y) -
+           Math.hypot(b.x - bs.x, b.y - bs.y);
+  })[0];
+  var dx = near.x - BOARD_W / 2, dy = near.y - BOARD_H / 2;
+  var d = Math.hypot(dx, dy) || 1;
+  var tx = near.x - dx / d * 300, ty = near.y - dy / d * 300;
+  tx = Math.max(160, Math.min(BOARD_W - 160, tx));
+  ty = Math.max(160, Math.min(BOARD_H - 160, ty));
+  if (Math.hypot(tx - bs.x, ty - bs.y) < 180) return; // already close
+  bs.x = tx; bs.y = ty; bs.vx = 0; bs.vy = 0;
+  stones.forEach(function(o){
+    if (!o.alive || o === bs) return;
+    var ox = o.x - bs.x, oy = o.y - bs.y;
+    var od = Math.hypot(ox, oy) || 1, need = bs.r + o.r + 8;
+    if (od < need){ o.x = bs.x + ox / od * need; o.y = bs.y + oy / od * need; }
+  });
+  bossFx = {kind:"hit", x:bs.x, y:bs.y, text:"ワープ！", big:false,
+            t0:performance.now()};
+  zapSound();
+}
 function bossStomp(){
   bossQueue = ["charge"];
   var bs = bossStone(); if (!bs) return false;
@@ -13443,6 +13478,9 @@ function bossStomp(){
   bossTurns++;
   lastShooter = "white";
   bossFx = {kind:"stomp", x:bs.x, y:bs.y, r:bs.r, reach:reach, t0:performance.now()};
+  if (bossKind === "ifrit")
+    bossFx = {kind:"hit", x:bs.x, y:bs.y, text:"プロミネンスレイド！",
+              big:true, t0:performance.now()};
   phase = "moving"; movingT = 0; hpPairs = {};
   boom();
   if (!reducedMotion)
@@ -13643,7 +13681,12 @@ function trioTick(dt){
 function bossGuide(){
   if (!bossMode || phase !== "aim" || turn !== "black" || skillSelect) return "";
   if (bossStunned) return "ひるんでいる！今のうちに攻めよう";
-  return bossKind === "trio" ? trioGuide() : "";
+  if (bossKind === "trio") return trioGuide();
+  if (bossKind === "ifrit")
+    return bossStompNext()
+      ? "プロミネンスレイドが来る！赤い範囲から逃げて"
+      : "ワープして突進してくる。尻尾の範囲に注意";
+  return bossStompNext() ? "踏みつけが来る！赤い範囲から逃げて" : "";
 }
 function trioGuide(){
   if (!trioPlan || phase !== "aim" || turn !== "black" || skillSelect) return "";
@@ -13664,6 +13707,29 @@ function drawBossMecha(c, x, y, r, unit){
     poly([[44, 6], [60, -14], [56, 26], [34, 36]], TRIO_COLORS[2]);
     poly([[0, -20], [-46, -56], [-20, -14]], "#ffe08a");
     poly([[0, -20], [46, -56], [20, -14]], "#ffe08a");
+  }
+  if (unit === 9){
+    /* イフリート: 黒と深紅、角と巨大な尻尾、炎の目 */
+    c.strokeStyle = "#2a0d10"; c.lineWidth = 13; c.lineCap = "round";
+    c.beginPath(); c.moveTo(28, 30);
+    c.quadraticCurveTo(72, 44, 78, -6); c.stroke();
+    c.fillStyle = "#c9302c";
+    c.beginPath(); c.moveTo(78, -26); c.lineTo(90, 2); c.lineTo(64, 0);
+    c.closePath(); c.fill();
+    poly([[-34, -14], [-52, -52], [-16, -32]], "#2a0d10");
+    poly([[34, -14], [52, -52], [16, -32]], "#2a0d10");
+    poly([[-32, -20], [-18, -38], [18, -38], [32, -20], [28, 24], [12, 40], [-12, 40], [-28, 24]], "#3a1518");
+    poly([[0, -58], [-10, -30], [10, -30]], "#c9302c");
+    poly([[-27, -12], [0, -4], [27, -12], [24, 8], [0, 14], [-24, 8]], "#14060a");
+    c.fillStyle = "#ffb03a";
+    c.beginPath(); c.moveTo(-21, -5); c.lineTo(-5, 1); c.lineTo(-7, 7); c.lineTo(-19, 5); c.fill();
+    c.beginPath(); c.moveTo(21, -5); c.lineTo(5, 1); c.lineTo(7, 7); c.lineTo(19, 5); c.fill();
+    c.fillStyle = "#f4efe2";
+    [[-14, 22], [-5, 28], [5, 28], [14, 22]].forEach(function(p){
+      c.beginPath(); c.moveTo(p[0] - 4, p[1]); c.lineTo(p[0] + 4, p[1]);
+      c.lineTo(p[0], p[1] + 10); c.closePath(); c.fill();
+    });
+    c.restore(); return;
   }
   poly([[-30, -18], [-16, -34], [16, -34], [30, -18], [27, 20], [12, 34], [-12, 34], [-27, 20]], "#e9edf5");
   var main = TRIO_COLORS[unit % 3];
@@ -14051,7 +14117,8 @@ function resetStones(){
     if (bossKind === "trio") trioSetup();
     else {
     var giant = makeStone("w0", "white", BOARD_W / 2, 360);
-    bossSetForm(giant, bossSpec());
+    bossSetForm(giant, bossSpec(),
+      bossKind === "ifrit" ? {unit:9} : null);
     stones.push(giant);
     }
   }
@@ -24337,7 +24404,7 @@ function startGame(newMode, color, firstTurn, opts){
   if (trialSkill || standardMode || opts.boss) deckMode = false;
   if (!opts.keepScore) matchDecks = {}; // a new match: the random part is drawn again
   bossMode = !!opts.boss && newMode === "cpu" && !trialSkill;
-  bossKind = bossMode && opts.boss === "trio" ? "trio" : "giant";
+  bossKind = bossMode && (opts.boss === "trio" || opts.boss === "ifrit") ? opts.boss : "giant";
   TURN_LIMIT = bossMode ? BOSS_TURN_LIMIT : NORMAL_TURN_LIMIT;
   if (standardMode){ // 公式戦: the rules are fixed
     simulMode = false; highRarityMode = false; doubleSkillMode = false;
@@ -25371,7 +25438,7 @@ function showResult(){
   $("resultScore").style.display = bossMode ? "none" : "";
   $("resultSub").textContent = sub;
   achOnResult();
-  var bossTitle = bossKind === "trio" ? "gattai" : "kyojin";
+  var bossTitle = bossKind === "trio" ? "gattai" : bossKind === "ifrit" ? "ifrit" : "kyojin";
   if (bossMode && iWon && mw && achUnlock(bossTitle)){
     achNotice = achNotice.filter(function(id){ return id !== bossTitle; });
     $("resultAch").textContent = "★ 実績解除：ボスを倒す → 〈" + TITLE_MAP[bossTitle].name + "〉";
@@ -50283,6 +50350,7 @@ function cpuShot(){
     else {
       if (bossStompNext()){ bossStomp(); return; }
       bossTurns++;
+      if (bossKind === "ifrit") ifritWarp(bossStone());
     }
   }
   var mine = stones.filter(function(s){
