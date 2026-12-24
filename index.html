@@ -143,6 +143,8 @@
     font-size:8px; font-weight:900; line-height:1.35; letter-spacing:.14em;}
   .heldSkill.bungeeOn::after{background:#be185d; color:#fdf2f8;}
   .heldSkill.abekobeOff::after,.heldSkill.bungeeOff::after{content:"OFF"; background:#475569;}
+  .heldSkill.jetOn{border-color:#ea580c;
+    box-shadow:0 0 0 1.5px #fdba74, 0 0 10px rgba(234,88,12,.9);}
   /* 宿儺の器: fingers collected so far, pinned to the icon */
   .heldSkill .sukunaCount{position:absolute; right:1px; bottom:1px; z-index:2;
     padding:0 4px; border-radius:999px; background:#7f1d1d; color:#fecaca;
@@ -334,6 +336,8 @@
   #skillBar button.bungeeSwitch.on{border-color:#be185d; color:#831843; background:#fce7f3;}
   #skillBar button.bungeeSwitch.on .swTrack{background:#db2777; border-color:#f9a8d4;}
   #skillBar button.bungeeSwitch.on .swKnob{left:calc(100% - .95rem - 2px); background:#fdf2f8;}
+  #skillBar button.jetSwitch.on{border-color:#c2410c; color:#7c2d12; background:#ffedd5;}
+  #skillBar button.jetSwitch.on .swTrack{background:#ea580c; border-color:#fdba74;}
   #skillBar button.abekobeSwitch:disabled{opacity:.4; filter:grayscale(.7);}
   /* a skill whose condition is not met yet (バースト while not
      behind, グングニル already noticed): shown dim, not tappable */
@@ -2816,7 +2820,7 @@
 /* ================= constants ================= */
 /* バージョン表示（画面右下の隅）。更新のたびにここだけ上げる:
    ver.YYYY.MM.DD-その日の何回目か */
-var GAME_VERSION = "ver.2026.12.24-10";
+var GAME_VERSION = "ver.2026.12.24-11";
 document.getElementById("versionTag").textContent = GAME_VERSION;
 var BOARD_W = 1400, BOARD_H = 1400;  // square board, go-board proportions
 var EDGE = 40;             // playable edge (stone center beyond this falls)
@@ -3335,8 +3339,8 @@ var score = {black:0, white:0}, streak = 0, lastWinner = null, scoreCounted = fa
    surprise waiting in the match. */
 var SKILLS = [
   {id:"jet", name:"ジェットエンジン", rarity:"rare", weight:6,
-   tag:"常時｜1ラウンド3回分",
-   desc:"燃料が3回分あり、弾くたび1回分使う。燃料がある間、弾く力が1.4倍になる。真後ろのコマは敵も味方も噴射で吹き飛ぶ。龍の舞と重ねるともっと速い。Let’s Fly"},
+   tag:"自分の番にオン｜1ラウンド2回",
+   desc:"オンにして弾くと力が1.4倍になる。燃料は2回分で、弾くとオフに戻る。真後ろのコマは敵も味方も噴射で吹き飛ぶ。龍の舞と重ねるともっと速い。Let’s Fly"},
   {id:"mashi", name:"オールマイト", rarity:"rare", weight:6,
    tag:"常時",
    desc:"コマが約1.5倍大きく1.6倍重くなり、弾く力も1.3倍。近くの味方同士が引っ付く。14ターン終了時に敵が残ると、判定なしで敗北。"},
@@ -6366,13 +6370,33 @@ function stoneWeight(s){
   return (s && s.alive) ? (s.fusion != null ? 2 : 1) : 0;
 }
 var JET_POWER_MUL = 1.4;
-/* ジェットエンジン runs on fuel: JET_FUEL flicks a round, then it is an
-   ordinary stone. Spent flicks sit in skillUses, so they reset with the
+/* ジェットエンジン runs on fuel: JET_FUEL flicks a round, and only a
+   flick made with the switch on burns any. The switch drops back to
+   off after each one, so the next is always a choice. Spent flicks sit in skillUses, so they reset with the
    round and travel online with everything else */
-var JET_FUEL = 3;
+var JET_FUEL = 2;
 function jetFuel(color){
   return hasSkill(color, "jet")
     ? Math.max(0, JET_FUEL - (skillUses[color].jet || 0)) : 0;
+}
+function jetLive(color){ return !!skillUses[color].jetOn && jetFuel(color) > 0; }
+function setJet(color, on, send){
+  if (phase !== "aim" || on && !jetFuel(color)) return false;
+  /* 同時発射: a decided aim already holds its speed */
+  if (simulMode && simul && (simul.locked || simul.ready[color])) return false;
+  if (jetLive(color) === !!on) return true;
+  skillUses[color].jetOn = on ? 1 : 0;
+  if (on){
+    var mine = stones.filter(function(st){ return st.alive && st.color === color; });
+    if (mine.length) abekobePop(
+      mine.reduce(function(a, st){ return a + st.x; }, 0) / mine.length,
+      mine.reduce(function(a, st){ return a + st.y; }, 0) / mine.length,
+      "ジェット ON", color);
+  }
+  if (send && isOnline() && conn && conn.open)
+    conn.send({type:"jetSwitch", round:roundNum, shots:shotsTaken[color], on:!!on});
+  updateStatus();
+  return true;
 }
 function slowMul(stone){
   return stone && stone.slowed && !stone.kaki ? (stone.boss ? 0.7 : 0.5) : 1;
@@ -6380,7 +6404,7 @@ function slowMul(stone){
 function powerMul(color, stone){
   var m = 1;
   if (!(stone && stone.kaki)){ // fried: no skill benefits of its own
-    m = Math.pow(JET_POWER_MUL, jetFuel(color) ? skillCount(color, "jet") : 0) *
+    m = Math.pow(JET_POWER_MUL, jetLive(color) ? skillCount(color, "jet") : 0) *
         Math.pow(1.6, skillCount(color, "suiken")) *
         Math.pow(MASHI_POWER_MUL, skillCount(color, "mashi")) *
         Math.pow(1.12, skillCount(color, "danshari"));
@@ -6498,7 +6522,7 @@ function pullSpeed(pull, color, stone){
    shooter (35 degrees either side of straight back) get blasted */
 var JET_HALF_COS = Math.cos(35 * Math.PI / 180);
 function jetVictims(stone, ux, uy){
-  if (stone.kaki || !jetFuel(stone.color)) return [];
+  if (stone.kaki || !jetLive(stone.color)) return [];
   return stones.filter(function(o){
     if (o === stone || !o.alive || o.kaki) return false;
     var dx = o.x - stone.x, dy = o.y - stone.y;
@@ -17371,7 +17395,7 @@ function drawJetPlume(x, y, r, ux, uy, power, t, alpha){
 }
 function drawJetZone(a, t){
   var s = a.stone;
-  if (s.kaki || !jetFuel(s.color) || a.len < MIN_PULL) return;
+  if (s.kaki || !jetLive(s.color) || a.len < MIN_PULL) return;
   var power = a.eff / MAX_PULL;
   var L = 1600;
   // danger wash: the 70-degree sector behind the shooter, nothing else
@@ -17400,7 +17424,7 @@ function drawJetZone(a, t){
 }
 function drawJetVictims(a, t){
   var s = a.stone;
-  if (s.kaki || !jetFuel(s.color) || a.len < MIN_PULL) return;
+  if (s.kaki || !jetLive(s.color) || a.len < MIN_PULL) return;
   var spd = pullSpeed(a.eff, s.color, s);
   var frac = Math.min(1, spd / (MAX_SPEED * powerMul(s.color, s)));
   jetVictims(s, a.ux, a.uy).forEach(function(o){
@@ -21654,7 +21678,7 @@ function fire(stone, vx, vy, fromRemote, opts){
   if (Math.hypot(vx, vy) > 0) startChipiFlight(stone, vx, vy);
   thock();
   var spd = Math.hypot(vx, vy);
-  if (!stone.kaki && jetFuel(stone.color) && spd > 0){
+  if (!stone.kaki && jetLive(stone.color) && spd > 0){
     var ux = vx / spd, uy = vy / spd;
     var frac = Math.min(1, spd / (MAX_SPEED * powerMul(stone.color, stone)));
     var victims = jetVictims(stone, ux, uy);
@@ -21680,6 +21704,7 @@ function fire(stone, vx, vy, fromRemote, opts){
                 power:frac, t0:performance.now()});
     if (jetFx.length > 4) jetFx.shift();
     skillUses[stone.color].jet = (skillUses[stone.color].jet || 0) + 1; // after the blast: this flick still had it
+    skillUses[stone.color].jetOn = 0;
     boom();
   }
   /* 滅びのバーストストリーム: armed before the flick, the dragon
@@ -23407,7 +23432,7 @@ function applyState(msg){
     ["black", "white"].forEach(function(c){
       var mu = msg.skillUses[c];
       if (!mu || typeof mu !== "object") return;
-      ["jet", "hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "kin", "odm", "chain", "slowbeam", "boogie", "boogiekai", "eclipse", "deme", "kaguya", "ben", "tobari", "deathgame", "sukuna", "godhand", "grass", "goemon", "kenbunshoku",  "conan", "hecate", "riderkick", "ctrlz", "fusion", "donchan", "daiske", "reborn", "sengiri", "ryoko", "showtime", "chipi", "nonomura", "sunkei", "anzai", "perfectcopy", "long3p", "rook", "bishop", "yayakoma", "zenmensenso", "haku", "hatsu", "chun", "kagebunshin", "kaze", "chobuku", "hanten", "chubukushishi", "hungryspace", "vacance", "shokuun", "dokodemo", "frontier", "isagi"].forEach(function(id){
+      ["jet", "jetOn", "hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "kin", "odm", "chain", "slowbeam", "boogie", "boogiekai", "eclipse", "deme", "kaguya", "ben", "tobari", "deathgame", "sukuna", "godhand", "grass", "goemon", "kenbunshoku",  "conan", "hecate", "riderkick", "ctrlz", "fusion", "donchan", "daiske", "reborn", "sengiri", "ryoko", "showtime", "chipi", "nonomura", "sunkei", "anzai", "perfectcopy", "long3p", "rook", "bishop", "yayakoma", "zenmensenso", "haku", "hatsu", "chun", "kagebunshin", "kaze", "chobuku", "hanten", "chubukushishi", "hungryspace", "vacance", "shokuun", "dokodemo", "frontier", "isagi"].forEach(function(id){
         if (typeof mu[id] === "number" && isFinite(mu[id]))
           skillUses[c][id] = Math.max(0, Math.min(9, mu[id] | 0));
       });
@@ -26232,7 +26257,28 @@ function appendBungeeSwitch(bar){
   });
   bar.appendChild(b);
 }
+/* ジェットエンジン: on for the next flick only, free to change until then */
+function appendJetSwitch(bar){
+  if (!jetFuel(turn)) return;
+  var on = jetLive(turn), b = document.createElement("button");
+  b.type = "button";
+  b.className = "rare abekobeSwitch jetSwitch" + (on ? " on" : "");
+  b.setAttribute("role", "switch");
+  b.setAttribute("aria-checked", on ? "true" : "false");
+  b.setAttribute("aria-label", "ジェットエンジンは" + (on ? "オン" : "オフ") +
+    "。燃料は残り" + jetFuel(turn) + "回。タップで切り替え");
+  b.innerHTML = "<span>ジェット 残り" + jetFuel(turn) + "</span>" +
+    '<span class="swTrack" aria-hidden="true"><span class="swKnob"></span></span>';
+  b.addEventListener("click", function(){
+    audio();
+    if (phase !== "aim" || !myTurn()) return;
+    tick(1, setJet(turn, !jetLive(turn), true) ? (on ? 620 : 980) : 420);
+    updateStatus();
+  });
+  bar.appendChild(b);
+}
 function appendSwitches(bar){
+  appendJetSwitch(bar);
   appendAbekobeSwitch(bar);
   appendBungeeSwitch(bar);
 }
@@ -26268,7 +26314,7 @@ function updateSkillBar(){
   var armed = armedIds(turn);
   var selectingId = skillSelect ? skillSelect.skillId : "";
   var showSwitch = show && (hasSkill(turn, "abekobe") ||
-                            hasSkill(turn, "bungee"));
+                            hasSkill(turn, "bungee") || jetFuel(turn) > 0);
   /* グングニル's slot holds the 予告 button (press it, then secretly
      charge a stone); バースト's slot stays visible but dim while
      its holder is not behind. Both keep the bar up even when
@@ -26307,7 +26353,7 @@ function updateSkillBar(){
                return id + "@" + (a && a.stoneId || "");
              }).join(","),
              showDimReborn, physicalCount(turn),
-             showSwitch ? "abekobe:" + (abekobeOn[turn] ? "on" : "off") +
+             showSwitch ? "jet:" + jetFuel(turn) + jetLive(turn) + "abekobe:" + (abekobeOn[turn] ? "on" : "off") +
                           ":bungee:" + (bungeeOn[turn] ? "on" : "off") +
                           (kakiSealed[turn] ? ":sealed" : "") : "",
              gungnirCharging || "", gungnirAutoPending || "",
@@ -35346,7 +35392,8 @@ function chubukuRuleAgainst(color){
 }
 function chubukuUsesTotal(color){
   var n = 0;
-  for (var id in skillUses[color]) n += skillUses[color][id] || 0;
+  for (var id in skillUses[color])
+    if (id !== "jet" && id !== "jetOn") n += skillUses[color][id] || 0;
   return n;
 }
 function chubukuSnapshot(rule){
@@ -46486,6 +46533,11 @@ function applyRemoteSkillAction(msg, sender){
     activateCtrlZ(sender, false);
     return true;
   }
+  if (msg.type === "jetSwitch"){
+    if (phase !== "aim" || turn !== sender) return false;
+    setJet(sender, !!msg.on, false);
+    return true;
+  }
   if (msg.type === "abekobe"){
     if (phase !== "aim" || turn !== sender) return false;
     setAbekobe(sender, !!msg.on, false);
@@ -48852,7 +48904,7 @@ function cpuSimBase(){
   });
   return {list:list, links:links,
     hpMine:hasSkill(cpuSide, "hp"), hpFoe:hasSkill(cpuFoe(), "hp"),
-    jet:jetFuel(cpuSide) > 0,
+    jet:jetLive(cpuSide),
     safe:bungeeActive(cpuSide), wall:hasSkill(cpuSide, "doton"),
     kinMine:hasSkill(cpuSide, "kin"), kinFoe:hasSkill(cpuFoe(), "kin")};
 }
@@ -49235,7 +49287,20 @@ function cpuShot(){
   }
   /* active skills, when the situation calls for them */
   var searchPlan = null;
-  if (cpuCanSearch(veilUp)) searchPlan = cpuSearchPlan(mine, foes);
+  var canSearch = cpuCanSearch(veilUp);
+  if (canSearch) searchPlan = cpuSearchPlan(mine, foes);
+  /* ジェットエンジン: plan the turn both ways, and burn fuel only
+     when it really takes more stones */
+  if (jetFuel(cpuSide) && !jetLive(cpuSide)){
+    skillUses[cpuSide].jetOn = 1;
+    var jetPlan = canSearch ? cpuSearchPlan(mine, foes) : null;
+    skillUses[cpuSide].jetOn = 0;
+    if (jetPlan && searchPlan
+        ? jetPlan.kills > searchPlan.kills + 0.12 || jetPlan.wins > searchPlan.wins + 0.1
+        : Math.random() < 0.4){
+      if (setJet(cpuSide, true, cpuSendFlag()) && jetPlan) searchPlan = jetPlan;
+    }
+  }
   var flickIsGreat = !!searchPlan &&
     cpuLv().great < 9 &&
     (searchPlan.wins >= 0.7 || searchPlan.kills >= cpuLv().great);
@@ -50915,7 +50980,7 @@ function renderHeldSkills(seat){
       return id + "x" + counts[id] + (spent(id) ? ":used" : "") +
              (noticed(id) ? ":notice" : "") +
              abekobeState(id) + bungeeState(id) + sukunaState(id) +
-             (id === "jet" ? ":" + jetFuel(color) : "");
+             (id === "jet" ? ":" + jetFuel(color) + jetLive(color) : "");
     }).join(",");
   if (sig === heldSkillsSig[seat]) return;
   heldSkillsSig[seat] = sig;
@@ -50945,6 +51010,7 @@ function renderHeldSkills(seat){
       (noticed(id) ? " noticePulse" : "") +
       (id === "abekobe" && abekobeStateVisible(color)
         ? (abekobeActive(color) ? " abekobeOn" : " abekobeOff") : "") +
+      (id === "jet" && jetLive(color) ? " jetOn" : "") +
       (id === "bungee" && bungeeStateVisible(color)
         ? (bungeeOn[color] ? " bungeeOn" : " bungeeOff") : "") +
       (combo && (id === "danshari" || id === "brake" || id === "kin")
@@ -51806,6 +51872,7 @@ function handleGameMessage(msg, fromSeat, fromName){
            msg.type === "deme" ||
            msg.type === "kaguya" || msg.type === "ben" ||
            msg.type === "tobari" || msg.type === "abekobe" ||
+           msg.type === "jetSwitch" ||
            msg.type === "ctrlz" ||
            msg.type === "sukuna" || msg.type === "goemon" ||
            msg.type === "grass" ||
