@@ -2911,14 +2911,15 @@
 /* ================= constants ================= */
 /* バージョン表示（画面右下の隅）。更新のたびにここだけ上げる:
    ver.YYYY.MM.DD-その日の何回目か */
-var GAME_VERSION = "ver.2026.12.26-5";
+var GAME_VERSION = "ver.2026.12.26-6";
 /* 更新情報: ホームの小さいボタンで見せる一覧。新しい日が上。
    バージョンを上げたら、その日の行に1行足す（なければ日付ごと足す）。
    遊ぶ人に関係あることだけ、短く。隠し要素は書かない */
 var UPDATES = [
   ["12/26", [
+    "新スキル：ガードレール、運命の出会い",
     "覇王色の覇気：威力をアップ",
-    "覇王色の覇気：飛ぶ距離は半分、武装色や重いコマにもしっかり効くように",
+    "覇王色の覇気：一瞬で吹き飛ばすように、武装色や重いコマにもしっかり効く",
     "マイルームの文字を小さく",
     "更新情報に過去の分も追加",
     "更新情報を追加"]],
@@ -3735,6 +3736,12 @@ var SKILLS = [
   {id:"oinori", name:"お祈りメール", rarity:"common", weight:10,
    tag:"自分の番に発動｜1ラウンド1回",
    desc:"相手の陣地にいる敵1個を、このラウンド中こっちの陣地に入れなくする。今後のご活躍をお祈り申し上げます。"},
+  {id:"guardrail", name:"ガードレール", rarity:"common", weight:10,
+   tag:"自分の番に発動｜1ラウンド1回",
+   desc:"盤の端に柵を1本置く。落ちそうなコマを敵も味方も1回だけ止めて、壊れる。"},
+  {id:"unmei", name:"運命の出会い", rarity:"rare", weight:6,
+   tag:"自分の番に発動｜1ラウンド1回",
+   desc:"弾いたコマが止まった時、近くの敵と赤い糸で結ばれる。どちらかが落ちると、もう片方も落ちる。"},
   {id:"gurudi", name:"グループディスカッション", rarity:"rare", weight:6,
    tag:"自分の番に発動｜1ラウンド1回",
    desc:"選んだ場所の近くのコマを、敵も味方も少し引き寄せる。集まったコマは話し合い中になり、何かが当たるまで動かせない。"},
@@ -4951,6 +4958,22 @@ function skillArt(id){
       '<path d="M9 15 L47 42 L85 15" fill="none" stroke="' + ink + '" stroke-width="3.4" stroke-linejoin="round"/>' +
       '<circle cx="85" cy="13" r="9" fill="#d9352c" stroke="' + ink + '" stroke-width="2.8"/><path d="M85 8.500v5M85 16.800v.4" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>' +
       '<path d="M20 70h34M20 79h22" stroke="#94a3b8" stroke-width="3.4" stroke-linecap="round"/>',
+    /* ガードレール: the rail on the board's edge turns a stone back */
+    guardrail:
+      '<path d="M100 6 V86" stroke="#d9702f" stroke-width="10"/>' +
+      '<path d="M84 14 V78" stroke="' + ink + '" stroke-width="17" stroke-linecap="round"/>' +
+      '<path d="M84 14 V78" stroke="#f4f6f8" stroke-width="10.500" stroke-linecap="round"/>' +
+      '<path d="M84 22 V70" stroke="#9aa7b8" stroke-width="2.600"/>' +
+      '<g fill="#f59e0b" stroke="' + ink + '" stroke-width="2.200"><circle cx="84" cy="18" r="4"/><circle cx="84" cy="46" r="4"/><circle cx="84" cy="74" r="4"/></g>' +
+      me(52, 50, 18) +
+      '<path d="M8 24 H34 M4 38 H26" stroke="#94a3b8" stroke-width="4" stroke-linecap="round"/>' +
+      '<path d="M62 74 q-14 12 -34 6 M28 80 l9 -7 M28 80 l9 6" fill="none" stroke="#2f7fe0" stroke-width="4.200" stroke-linecap="round" stroke-linejoin="round"/>',
+    /* 運命の出会い: two stones, one red thread tied in a bow */
+    unmei:
+      '<path d="M34 56 C48 30 56 66 66 48 C76 30 84 66 98 40" fill="none" stroke="#d9352c" stroke-width="4.600" stroke-linecap="round"/>' +
+      me(26, 60, 18) + foe(106, 36, 18) +
+      '<path d="M66 48 q-14 -15 -17 -3 q0 9 17 3 q14 -15 17 -3 q0 9 -17 3 M66 48 l-7 13 M66 48 l7 13" fill="#f7a8a3" stroke="#d9352c" stroke-width="3.200" stroke-linejoin="round" stroke-linecap="round"/>' +
+      '<path d="M66 26 q-9 -12 -13 -3 q-1 6 13 13 q14 -7 13 -13 q-4 -9 -13 3Z" fill="#f2637e" stroke="' + ink + '" stroke-width="2.600" stroke-linejoin="round"/>',
     /* グループディスカッション: both sides around one table, all talking */
     gurudi:
       '<ellipse cx="66" cy="56" rx="30" ry="15" fill="#e8b877" stroke="' + ink + '" stroke-width="3.4"/>' +
@@ -5477,6 +5500,11 @@ var hecateSettleColor = null; // whose sniper shot is settling (同時発射)
 var cpuHecatePreview = null;  // テレパシー telegraph {stoneId, ux, uy}
 var sunkeiArmed = null;  // 寸勁 {color} armed, next flick must stop touching
 var sunkeiShot = null;   // 寸勁 in flight {stoneId, color}
+var unmeiArmed = null;   // 運命の出会い {color} armed, tied where the flick stops
+var unmeiShot = null;    // 運命の出会い in flight {stoneId, color}
+var unmeiFx = [];        // the moment two stones are tied {a, b, t0}
+var rails = {black:null, white:null}; // ガードレール {i, shape}: one slot of railSlots
+var railFx = [];         // rails breaking {x, y, nx, ny, half, t0}
 var frontierArmed = null; // フロンティアスピリット {color} armed, rides the flick
 var frontierShots = [];   // pioneers in flight {stoneId, color, lx, ly, laid} (both sides in 同時発射)
 var frontierGround = [];  // the pioneered road {x1,y1,x2,y2,by}, stands all round
@@ -5642,8 +5670,8 @@ var revealTimer = null;
 var pendingShot = null;
 
 function freshSkillUses(){
-  return {black:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, boogiekai:0, eclipse:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, grass:0, goemon:0, kenbunshoku:0, conan:0, hecate:0, riderkick:0, ctrlz:0, fusion:0, donchan:0, daiske:0, reborn:0, sengiri:0, ryoko:0, showtime:0, chipi:0, nonomura:0, sunkei:0, anzai:0, perfectcopy:0, long3p:0, rook:0, bishop:0, yayakoma:0, zenmensenso:0, haku:0, hatsu:0, chun:0, kagebunshin:0, kaze:0, chobuku:0, hanten:0, chubukushishi:0, haoshoku:0, oinori:0, gurudi:0, meishi:0, hungryspace:0, vacance:0, shokuun:0, dokodemo:0, frontier:0, isagi:0},
-          white:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, boogiekai:0, eclipse:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, grass:0, goemon:0, kenbunshoku:0, conan:0, hecate:0, riderkick:0, ctrlz:0, fusion:0, donchan:0, daiske:0, reborn:0, sengiri:0, ryoko:0, showtime:0, chipi:0, nonomura:0, sunkei:0, anzai:0, perfectcopy:0, long3p:0, rook:0, bishop:0, yayakoma:0, zenmensenso:0, haku:0, hatsu:0, chun:0, kagebunshin:0, kaze:0, chobuku:0, hanten:0, chubukushishi:0, haoshoku:0, oinori:0, gurudi:0, meishi:0, hungryspace:0, vacance:0, shokuun:0, dokodemo:0, frontier:0, isagi:0}};
+  return {black:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, boogiekai:0, eclipse:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, grass:0, goemon:0, kenbunshoku:0, conan:0, hecate:0, riderkick:0, ctrlz:0, fusion:0, donchan:0, daiske:0, reborn:0, sengiri:0, ryoko:0, showtime:0, chipi:0, nonomura:0, sunkei:0, anzai:0, perfectcopy:0, long3p:0, rook:0, bishop:0, yayakoma:0, zenmensenso:0, haku:0, hatsu:0, chun:0, kagebunshin:0, kaze:0, chobuku:0, hanten:0, chubukushishi:0, haoshoku:0, guardrail:0, unmei:0, oinori:0, gurudi:0, meishi:0, hungryspace:0, vacance:0, shokuun:0, dokodemo:0, frontier:0, isagi:0},
+          white:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, boogiekai:0, eclipse:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, grass:0, goemon:0, kenbunshoku:0, conan:0, hecate:0, riderkick:0, ctrlz:0, fusion:0, donchan:0, daiske:0, reborn:0, sengiri:0, ryoko:0, showtime:0, chipi:0, nonomura:0, sunkei:0, anzai:0, perfectcopy:0, long3p:0, rook:0, bishop:0, yayakoma:0, zenmensenso:0, haku:0, hatsu:0, chun:0, kagebunshin:0, kaze:0, chobuku:0, hanten:0, chubukushishi:0, haoshoku:0, guardrail:0, unmei:0, oinori:0, gurudi:0, meishi:0, hungryspace:0, vacance:0, shokuun:0, dokodemo:0, frontier:0, isagi:0}};
 }
 function skillUsesLeft(color, id){
   /* once per round, however many stacks are held — except the
@@ -13192,6 +13220,7 @@ function makeStone(id, color, x, y, isChild){
           fusion:null, fusedAway:false, // 融合: monster kind 0..3 (3 = クイーン) / swallowed material
           chess:null, // ルーク / ビショップ / クイーン form, or null
           senpaiTemp:null, // 先輩: {owner, stage:"wait"|"use"} while borrowed
+          fate:null, // 運命の出会い: id of the stone on the other end of the thread
           mail:false, // お祈りメール: turned away at the centre line this round
           gd:false, // グループディスカッション: talking, cannot be flicked
           ryokoRest:0, // Ryoko Hirosue: 2 = just ran, 1 = 免許返納 next own turn
@@ -13347,7 +13376,7 @@ var BOSS_THROW_DMG = 4;
 var BOSS_CHIP = {bat:"追撃 2", hammer:"大技 4", wild:"大技 5", burst:"大技 5",
   gungnir:"大技 6", kaki:"ボスの技を封じる"};
 /* swaps the whole boss off the board in one roll: not in this mode */
-var BOSS_BANNED = ["kin"];
+var BOSS_BANNED = ["kin", "unmei"];
 function bossSpec(){ return BOSS_STAGES[bossKind][bossStage - 1]; }
 function bossSetForm(st, spec, extra){
   st.boss = {hp:spec.hp, max:spec.hp, armor:spec.armor, amax:spec.armor,
@@ -14264,10 +14293,12 @@ function resetStones(){
   chipi = null; chipiFx = [];
   nonomuraArmed = null; nonomuraShot = null; kakiArmed = null;
   sunkeiArmed = null; sunkeiShot = null;
+  unmeiArmed = null; unmeiShot = null;
   kageGroups = {black:null, white:null}; kageFx = [];
   clearChubuku();
   windState = null; windFx = [];
   hungryHoles = {black:null, white:null}; hungryFx = [];
+  rails = {black:null, white:null}; railFx = [];
   portalPairs = []; portalFx = []; cpuPortalPreview = null;
   vacance = {black:null, white:null}; vacanceFx = [];
   shokuItems = []; shokuPending = {black:0, white:0};
@@ -16306,6 +16337,7 @@ function drawStone(s, t){
   var skillSelectable = !!skillSelect && phase === "aim" && s.alive &&
     !(s.color === turn && gdBusy(s)) &&
     (skillSelect.skillId === "eclipse" ||
+     skillSelect.skillId === "guardrail" ||
      skillSelect.skillId === "kaze" ||
      skillSelect.skillId === "gurudi" ||
      skillSelect.skillId === "riderkick" ? false :
@@ -18583,6 +18615,12 @@ function drawAim(t){
     if (dotonCross)
       dotEnd = Math.max(dotEnd, Math.min(dotonCross.dist, 1500));
   }
+  /* 運命の出会い: who is near enough where the flick would stop */
+  if (unmeiArmed && unmeiArmed.color === s.color && len >= MIN_PULL &&
+      !gungnirReady && !chainGuide){
+    var fateD = hit ? hit.dist : Math.min(launchStop, rayEdgeDist(ox, oy, ux, uy));
+    drawFateRing(ox + ux * fateD, oy + uy * fateD, s);
+  }
   /* 酔拳: the deviation cone — the stone may leave anywhere inside
      this fan, wider the fewer turns remain */
   if (!s.kaki && hasSkill(s.color, "suiken") && len >= MIN_PULL){
@@ -20425,6 +20463,8 @@ function render(t){
   drawGurudiSelect(t);
   drawGurudiTalk(t);
   drawOinori(t);
+  drawRails(t);
+  drawFates(t);
   drawEclipseFx(t);
   drawEclipseSelect(t);
   drawWar(t);
@@ -21018,6 +21058,8 @@ function stepPhysics(dt){
          edge — no fall, and no 100禁の術 draw for it either.
          Over a rift the gum cannot hold it up. */
       if (outsideField && tryLoveHold(s)) return;
+      /* ガードレール: the rail turns one stone back, then breaks */
+      if (outsideField && tryRail(s)) return;
       /* 律する小指の鎖: the fall line is crossed — everyone
          still connected falls together, dragged off after this
          stone. No rope haul-back, no 100禁 draw. */
@@ -21718,6 +21760,7 @@ function stepPhysics(dt){
   // バット: swing a beat after enemy contact; advance live swings
   updateBats(dt);
   solveChains();
+  pullFates(); // 運命の出会い: whoever is tied to a lost stone goes too
   /* あきらめたらそこで試合終了ですよ: the instant a side hits
      zero stones, mid-slide included, one stone revives before
      the round can be lost */
@@ -21937,7 +21980,7 @@ function loop(t){
   updateKageClones(dt);
   updateAimCharge(dt);
   updateTelepathyAimSend(t);
-  render(t);
+  render(Math.max(t, performance.now())); // an effect born this frame is never younger than zero
 }
 requestAnimationFrame(loop);
 
@@ -22158,6 +22201,18 @@ function fire(stone, vx, vy, fromRemote, opts){
   if (sunkeiFired){
     skillUses[stone.color].sunkei++;
     sunkeiShot = {stoneId:stone.id, color:stone.color};
+  }
+  /* 運命の出会い: armed, then tied to the nearest foe where it stops */
+  var unmeiFired = !!((opts.unmei ||
+      (unmeiArmed && unmeiArmed.color === stone.color)) &&
+    !stone.kaki && !kakiSealed[stone.color] &&
+    hasSkill(stone.color, "unmei") &&
+    skillUsesLeft(stone.color, "unmei") > 0 &&
+    Math.hypot(vx, vy) > 0);
+  if (unmeiArmed && unmeiArmed.color === stone.color) unmeiArmed = null;
+  if (unmeiFired){
+    skillUses[stone.color].unmei++;
+    unmeiShot = {stoneId:stone.id, color:stone.color};
   }
   /* フロンティアスピリット: armed before the flick, spent by
      it — the stone wears the green / yellow-green striped flag
@@ -22445,7 +22500,7 @@ function fire(stone, vx, vy, fromRemote, opts){
                sengiri:sengiriFired, ryoko:ryokoFired,
                showtime:showtimeFired,
                nonomura:nonomuraFired, kaki:kakiFired,
-               sunkei:sunkeiFired, frontier:frontierFired,
+               sunkei:sunkeiFired, unmei:unmeiFired, frontier:frontierFired,
                chipiT:chipi ? chipi.t : null,
                death:deathShot ? deathShot.targetId : null,
                love:loveOriginFor(stone)});
@@ -22544,7 +22599,7 @@ function cleanSimulPlan(raw, color){
   var flags = {};
   if (raw.flags && typeof raw.flags === "object")
     ["burst","odm","chain","slow","conan","sengiri","ryoko",
-     "showtime","nonomura","kaki","sunkei","kagebunshin",
+     "showtime","nonomura","kaki","sunkei","unmei","kagebunshin",
      "frontier","gungnir"].forEach(function(k){
       if (raw.flags[k]) flags[k] = true;
     });
@@ -22811,6 +22866,7 @@ function simulLaunchBoth(){
           showtime:!!(plan.flags && plan.flags.showtime),
           nonomura:!!(plan.flags && plan.flags.nonomura),
           sunkei:!!(plan.flags && plan.flags.sunkei),
+          unmei:!!(plan.flags && plan.flags.unmei),
           frontier:!!(plan.flags && plan.flags.frontier),
           kaki:!!(plan.flags && plan.flags.kaki),
           death:!!(plan.flags && plan.flags.death),
@@ -22848,6 +22904,7 @@ function finishSimulLaunch(){
   else { clearArmedStack("black"); clearArmedStack("white"); }
   nonomuraShot = null; sengiriShot = null; sengiriBanner = null;
   sunkeiShot = null; frontierShots = []; frontierShots = [];
+  unmeiShot = null;
   shotStone = null; odm = null; chainShots = [];
   deathShot = null; spearGuard = null; abekobePairs = {};
   chessGuard = {};
@@ -23205,6 +23262,8 @@ function updateSimulBar(){
 }
 
 function onSettled(){
+  pullFates();
+  tieFate();
   warResolving = false;
   if (phase === "over") return; // decided mid-slide
   /* 伏魔御厨子: the third finger was taken this turn, so the
@@ -23308,6 +23367,7 @@ function buildStateMsg(extra){
     kage:kageStateMsg(),
     chubuku:chubukuStateMsg(),
     hungry:hungryStateMsg(),
+    rails:cleanRails(rails),
     vacance:vacanceStateMsg(), // island + away flag, public
     shoku:shokuStateMsg(), // 食運 dishes + meal power, public
     frontier:frontierStateMsg(), // the pioneered road, public
@@ -23377,7 +23437,7 @@ function buildStateMsg(extra){
         ? {owner:s.senpaiTemp.owner, stage:s.senpaiTemp.stage}
         : null,
       ryokoRest:s.ryokoRest || 0,
-      gd:!!s.gd, mail:!!s.mail,
+      gd:!!s.gd, mail:!!s.mail, fate:s.fate || null,
       wetLevel:s.wetLevel || 0,
       anzaiPower:!!s.anzaiPower,
       onVacation:!!s.onVacation,
@@ -23447,10 +23507,12 @@ function resolveTenhou(color){
   conanArmed = null; conanNeedle = null; hecateArmed = null; cpuHecatePreview = null;
   chipi = null; nonomuraArmed = null; nonomuraShot = null; kakiArmed = null;
   sunkeiArmed = null; sunkeiShot = null;
+  unmeiArmed = null; unmeiShot = null;
   kageGroups = {black:null, white:null}; kageFx = [];
   clearChubuku();
   windState = null; windFx = [];
   hungryHoles = {black:null, white:null}; hungryFx = [];
+  rails = {black:null, white:null}; railFx = [];
   portalPairs = []; portalFx = []; cpuPortalPreview = null;
   vacance = {black:null, white:null}; vacanceFx = [];
   shokuItems = []; shokuPending = {black:0, white:0};
@@ -23489,10 +23551,12 @@ function resolveDoubleTenhou(){
   conanArmed = null; conanNeedle = null; hecateArmed = null; cpuHecatePreview = null;
   chipi = null; nonomuraArmed = null; nonomuraShot = null; kakiArmed = null;
   sunkeiArmed = null; sunkeiShot = null;
+  unmeiArmed = null; unmeiShot = null;
   kageGroups = {black:null, white:null}; kageFx = [];
   clearChubuku();
   windState = null; windFx = [];
   hungryHoles = {black:null, white:null}; hungryFx = [];
+  rails = {black:null, white:null}; railFx = [];
   portalPairs = []; portalFx = []; cpuPortalPreview = null;
   vacance = {black:null, white:null}; vacanceFx = [];
   shokuItems = []; shokuPending = {black:0, white:0};
@@ -23519,6 +23583,7 @@ function resolveDoubleTenhou(){
 }
 function finishTurn(){
   achSettleShot();
+  pullFates();
   if (phase === "over") return; // decided mid-slide
   meishiSettle();
   if (simulMode && simul){ finishSimulLaunch(); return; }
@@ -23931,6 +23996,7 @@ function applyState(msg){
     if (s.fusion === 3) s.chess = "queen";
     if (typeof ms.gd === "boolean") s.gd = ms.gd;
     if (typeof ms.mail === "boolean") s.mail = ms.mail;
+    s.fate = cleanFate(ms.fate);
     if (typeof ms.ryokoRest === "number" && isFinite(ms.ryokoRest))
       s.gd = !!ms.gd; s.mail = !!ms.mail;
     s.ryokoRest = Math.max(0, Math.min(2, ms.ryokoRest | 0));
@@ -24059,7 +24125,7 @@ function applyState(msg){
     ["black", "white"].forEach(function(c){
       var mu = msg.skillUses[c];
       if (!mu || typeof mu !== "object") return;
-      ["haoshoku", "oinori", "gurudi", "meishi", "jet", "jetOn", "hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "kin", "odm", "chain", "slowbeam", "boogie", "boogiekai", "eclipse", "deme", "kaguya", "ben", "tobari", "deathgame", "sukuna", "godhand", "grass", "goemon", "kenbunshoku",  "conan", "hecate", "riderkick", "ctrlz", "fusion", "donchan", "daiske", "reborn", "sengiri", "ryoko", "showtime", "chipi", "nonomura", "sunkei", "anzai", "perfectcopy", "long3p", "rook", "bishop", "yayakoma", "zenmensenso", "haku", "hatsu", "chun", "kagebunshin", "kaze", "chobuku", "hanten", "chubukushishi", "hungryspace", "vacance", "shokuun", "dokodemo", "frontier", "isagi"].forEach(function(id){
+      ["haoshoku", "guardrail", "unmei", "oinori", "gurudi", "meishi", "jet", "jetOn", "hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "kin", "odm", "chain", "slowbeam", "boogie", "boogiekai", "eclipse", "deme", "kaguya", "ben", "tobari", "deathgame", "sukuna", "godhand", "grass", "goemon", "kenbunshoku",  "conan", "hecate", "riderkick", "ctrlz", "fusion", "donchan", "daiske", "reborn", "sengiri", "ryoko", "showtime", "chipi", "nonomura", "sunkei", "anzai", "perfectcopy", "long3p", "rook", "bishop", "yayakoma", "zenmensenso", "haku", "hatsu", "chun", "kagebunshin", "kaze", "chobuku", "hanten", "chubukushishi", "hungryspace", "vacance", "shokuun", "dokodemo", "frontier", "isagi"].forEach(function(id){
         if (typeof mu[id] === "number" && isFinite(mu[id]))
           skillUses[c][id] = Math.max(0, Math.min(9, mu[id] | 0));
       });
@@ -24150,10 +24216,12 @@ function applyState(msg){
   });
   nonomuraArmed = null; nonomuraShot = null; kakiArmed = null;
   sunkeiArmed = null; sunkeiShot = null;
+  unmeiArmed = null; unmeiShot = null;
   applyKageState(msg.kage); // the host's clones are authoritative
   applyChubukuState(msg.chubuku); // sentence + penalties agree
   windState = cleanWind(msg.wind); // the host's wind is authoritative
   applyHungryState(msg.hungry); // holes: revealed spots only, never a secret one
+  rails = cleanRails(msg.rails);
   applyVacanceState(msg.vacance); // the island and who is away on it
   applyShokuState(msg.shoku); // 食運: dishes and meal power agree
   applyFrontierState(msg.frontier); // the road stands as the host laid it
@@ -25492,7 +25560,7 @@ function showResult(){
    armed flag on the shot) is sent to the opponent and both
    terminals apply the same thing; the host's settled state then
    confirms skill uses, fried stones and the double action. */
-var ACTIVE_SKILLS = ["hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "odm", "chain", "slowbeam", "boogie", "boogiekai", "eclipse", "deme", "gurudi", "oinori", "kaguya", "ben", "tobari", "deathgame", "sukuna", "godhand", "grass", "goemon", "conan", "hecate", "riderkick", "fusion", "rook", "bishop", "donchan", "daiske", "reborn", "sengiri", "ryoko", "showtime", "chipi", "nonomura", "sunkei", "perfectcopy", "long3p", "ctrlz", "yayakoma", "zenmensenso", "kagebunshin", "kaze", "chobuku", "hanten", "chubukushishi", "hungryspace", "vacance", "shokuun", "dokodemo", "frontier", "isagi", "haoshoku"]; // 白 / 發 / 中 are 常時 passives, never buttons // 狩りの祭典 is a one-round passive, never a button // あべこべ is a switch, not a once-per-round activation // バット / 龍の舞 / 酔拳 / HP / 土遁・土流壁 / 先輩 / あきらめたら… are passive; 伸縮自在の愛 is a switch like あべこべ
+var ACTIVE_SKILLS = ["hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "odm", "chain", "slowbeam", "boogie", "boogiekai", "eclipse", "deme", "gurudi", "oinori", "guardrail", "unmei", "kaguya", "ben", "tobari", "deathgame", "sukuna", "godhand", "grass", "goemon", "conan", "hecate", "riderkick", "fusion", "rook", "bishop", "donchan", "daiske", "reborn", "sengiri", "ryoko", "showtime", "chipi", "nonomura", "sunkei", "perfectcopy", "long3p", "ctrlz", "yayakoma", "zenmensenso", "kagebunshin", "kaze", "chobuku", "hanten", "chubukushishi", "hungryspace", "vacance", "shokuun", "dokodemo", "frontier", "isagi", "haoshoku"]; // 白 / 發 / 中 are 常時 passives, never buttons // 狩りの祭典 is a one-round passive, never a button // あべこべ is a switch, not a once-per-round activation // バット / 龍の舞 / 酔拳 / HP / 土遁・土流壁 / 先輩 / あきらめたら… are passive; 伸縮自在の愛 is a switch like あべこべ
 var skillBarSig = "";
 /* ---- 重ねがけ (stacking activations) ----
    Every flick-riding skill arms independently: pressing one
@@ -25508,7 +25576,7 @@ var skillBarSig = "";
    one again disarms only that skill. */
 var ARMED_SKILL_IDS = ["burst", "odm", "chain", "slowbeam",
   "deathgame", "conan", "sengiri", "ryoko", "showtime",
-  "nonomura", "kaki", "sunkei", "frontier"];
+  "nonomura", "kaki", "sunkei", "unmei", "frontier"];
 function getArmed(id){
   if (id === "burst") return burstArmed;
   if (id === "odm") return odmArmed;
@@ -25522,6 +25590,7 @@ function getArmed(id){
   if (id === "showtime") return showtimeArmed;
   if (id === "nonomura") return nonomuraArmed;
   if (id === "sunkei") return sunkeiArmed;
+  if (id === "unmei") return unmeiArmed;
   if (id === "frontier") return frontierArmed;
   if (id === "kaki") return kakiArmed;
   if (id === "gungnir") return gungnirArmed;
@@ -25539,6 +25608,7 @@ function setArmed(id, val){
   else if (id === "showtime") showtimeArmed = val;
   else if (id === "nonomura") nonomuraArmed = val;
   else if (id === "sunkei") sunkeiArmed = val;
+  else if (id === "unmei") unmeiArmed = val;
   else if (id === "frontier") frontierArmed = val;
   else if (id === "kaki") kakiArmed = val;
   else if (id === "gungnir") gungnirArmed = val;
@@ -25639,6 +25709,7 @@ function applyStackFlags(flags, color, stoneId){
   if (flags.showtime) showtimeArmed = {color:color};
   if (flags.nonomura) nonomuraArmed = {color:color};
   if (flags.sunkei) sunkeiArmed = {color:color};
+  if (flags.unmei) unmeiArmed = {color:color};
   if (flags.frontier) frontierArmed = {color:color};
   if (flags.kaki) kakiArmed = {color:color};
   if (flags.gungnir) gungnirArmed = {color:color};
@@ -25739,6 +25810,11 @@ function consumeArmedStack(stone, ux, uy, speed, opts){
     skillUses[color].sunkei++;
     sunkeiShot = {stoneId:stone.id, color:color};
     flags.sunkei = true;
+  }
+  if (take("unmei", true)){
+    skillUses[color].unmei++;
+    unmeiShot = {stoneId:stone.id, color:color};
+    flags.unmei = true;
   }
   if (take("frontier", true)){
     skillUses[color].frontier++;
@@ -26260,6 +26336,12 @@ function availableActiveSkills(color){
          stone is enough; a sealed side hears no chant */
       return !kakiSealed[color] && !chipi &&
              ownSelectable(color).length >= 1;
+    if (id === "unmei")
+      return !kakiSealed[color] && ownSelectable(color).length >= 1 &&
+             stones.some(function(s){ return s.color !== color && fateOk(s); });
+    if (id === "guardrail")
+      return !kakiSealed[color] && !railOf(color) &&
+             !(simulMode && simul && simul.ready[color]);
     if (id === "sunkei")
       /* arm it, then flick softly: stop touching a foe and the
          one-inch punch blows it away; a sealed side cannot */
@@ -26543,6 +26625,9 @@ function guidanceTextInner(){
     var frWho = mode === "local" ? displayName(frontierArmed.color) + "：" : "";
     return frWho + "フロンティアスピリット：旗を纏って進む。盤面外では2コマ分の地面が追加されて落ちない";
   }
+  if (unmeiArmed && unmeiArmed.color === turn && !skillSelect)
+    return (mode === "local" ? displayName(turn) + "：" : "") +
+      "運命の出会い：止まった所の円の中で、一番近い敵と結ばれる";
   if (sunkeiArmed && sunkeiArmed.color === turn && !skillSelect){
     var skWho = mode === "local" ? displayName(sunkeiArmed.color) + "：" : "";
     return skWho + "寸勁：弱く弾いて相手にくっつくように止めると大きく吹っ飛ばす";
@@ -26725,6 +26810,8 @@ function guidanceTextInner(){
           ? "2つ目のドアを置く場所をタップ（ドラッグで調整・離すと仮置き）"
           : "1つ目のドアを置く場所をタップ（ドラッグで調整・離すと仮置き）");
     }
+    if (skillSelect.skillId === "guardrail")
+      return who + "柵を置く端をタップ（点線の所に置ける）";
     if (skillSelect.skillId === "oinori")
       return who + "メールを送る相手のコマをタップ";
     if (skillSelect.skillId === "gurudi")
@@ -27309,7 +27396,7 @@ function updateSkillBar(){
          progress, so 立体機動装置を選んでいる最中に
          野々村竜太郎も構えられる */
       if (["burst", "chain", "sengiri", "ryoko", "showtime",
-           "nonomura", "kaki", "sunkei", "frontier"].indexOf(id) < 0)
+           "nonomura", "kaki", "sunkei", "unmei", "frontier"].indexOf(id) < 0)
         cancelSkillSelect();
       if (id === "burst"){
         /* no stone to choose: arm it, then the next flick beams */
@@ -27357,6 +27444,8 @@ function updateSkillBar(){
         nonomuraArmed = {color:turn};
       } else if (id === "sunkei"){
         sunkeiArmed = {color:turn};
+      } else if (id === "unmei"){
+        unmeiArmed = {color:turn};
       } else if (id === "frontier"){
         /* no stone to choose: whichever ally is flicked wears
            the flag and pioneers the road */
@@ -41443,7 +41532,7 @@ function doRebornRevive(fx){
   s.asleep = false; s.sleepTurns = 0;
   s.carStyle = null; s.driving = false; s.comboDoomed = false;
   s.batLaunch = null; s.airT = 0; s.chainDrag = null;
-  s.fusion = null; s.fusedAway = false; s.chess = null; s.ryokoRest = 0; s.gd = false; s.mail = false;
+  s.fusion = null; s.fusedAway = false; s.chess = null; s.ryokoRest = 0; s.gd = false; s.mail = false; s.fate = null;
   refreshStoneBody(s);
   resolveGrassOverlaps();
   checkSangen(); // the revived dragon may complete the set
@@ -42722,7 +42811,7 @@ function anzaiTryRevive(color){
   stone.slowed = false; stone.slowTrail = [];
   stone.asleep = false; stone.sleepTurns = 0;
   stone.batPower = 0; stone.fusion = null; stone.fusedAway = false; stone.chess = null;
-  stone.gd = false; stone.mail = false; stone.ryokoRest = 0; stone.wetLevel = 0; stone.wetInside = null;
+  stone.gd = false; stone.mail = false; stone.fate = null; stone.ryokoRest = 0; stone.wetLevel = 0; stone.wetInside = null;
   stone.comboDoomed = false; stone.kenbunGhost = false;
   stone.chainDrag = null; stone.chainAnchorStep = 0;
   stone.carStyle = null; stone.driving = false;
@@ -43029,7 +43118,7 @@ function senpaiConvertStone(victim, newColor){
   victim.asleep = false; victim.sleepTurns = 0;
   victim.batPower = 0; victim.batLaunch = null;
   victim.fusion = null; victim.fusedAway = false; victim.chess = null;
-  victim.ryokoRest = 0; victim.gd = false; victim.mail = false;
+  victim.ryokoRest = 0; victim.gd = false; victim.mail = false; victim.fate = null;
   victim.wetLevel = 0; victim.wetInside = null;
   victim.anzaiPower = false; // the +30% belonged to its old owner
   if (chipi && chipi.stoneId === victim.id) chipi = null;
@@ -44330,6 +44419,304 @@ function drawOinori(t){
   ctx.fillText("今後のご活躍をお祈り申し上げます", -w / 2 + 112, 24, w - 130);
   ctx.restore();
 }
+/* ---- ガードレール ----
+   Common, once per round, on the holder's own turn; it spends no
+   turn. The fall line is cut into slots (railSlots) and a rail
+   stands on one of them. The first stone, of either side, about to
+   fall there is turned back in and the rail breaks. A rail belongs
+   to the world it was put up in: when 大筒木カグヤ turns the board it
+   is gone. Only the slot number travels. */
+var RAIL_LEN = 330;
+var railSlotCache = {};
+function railSlots(shape){
+  if (railSlotCache[shape]) return railSlotCache[shape];
+  var out = [], cx = BOARD_W / 2, cy = BOARD_H / 2;
+  var pts = fieldPolygon(shape, false, 0);
+  if (pts) pts.forEach(function(a, k){
+    var b = pts[(k + 1) % pts.length];
+    var dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy);
+    var n = Math.max(1, Math.round(len / RAIL_LEN));
+    var nx = dy / len, ny = -dx / len, mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+    if (fieldContains(mx + nx * 6, my + ny * 6, 0, shape)){ nx = -nx; ny = -ny; }
+    for (var i = 0; i < n; i++){
+      var q = (i + 0.5) / n;
+      out.push({x:a.x + dx * q, y:a.y + dy * q, nx:nx, ny:ny, half:len / n / 2});
+    }
+  });
+  else { // round worlds: the outer rim in twelve chords
+    var r = (shape === "circle" ? 640 : 635) * Math.cos(Math.PI / 12);
+    for (var i = 0; i < 12; i++){
+      var g = (i + 0.5) * Math.PI / 6;
+      out.push({x:cx + Math.cos(g) * r, y:cy + Math.sin(g) * r,
+                nx:Math.cos(g), ny:Math.sin(g), half:r * Math.tan(Math.PI / 12)});
+    }
+  }
+  railSlotCache[shape] = out;
+  return out;
+}
+function cleanRails(raw){
+  var out = {black:null, white:null};
+  ["black", "white"].forEach(function(c){
+    var g = raw && raw[c];
+    if (!g || typeof g !== "object" || 
+        (g.shape !== "square" && FIELD_SHAPES.indexOf(g.shape) < 0)) return;
+    if (railSlots(g.shape)[g.i]) out[c] = {i:g.i, shape:g.shape};
+  });
+  return out;
+}
+function railOf(color){
+  var g = rails[color];
+  return g && g.shape === fieldShape ? railSlots(fieldShape)[g.i] : null;
+}
+function liveRails(){
+  return ["black", "white"].map(railOf).filter(Boolean);
+}
+function railNear(p){ // the free slot closest to a tap, or -1
+  var best = -1, bd = 210;
+  if (p) railSlots(fieldShape).forEach(function(g, i){
+    if (liveRails().indexOf(g) >= 0) return;
+    var d = segDist(p.x, p.y, {x:g.x - g.ny * g.half, y:g.y + g.nx * g.half},
+                    {x:g.x + g.ny * g.half, y:g.y - g.nx * g.half}).d;
+    if (d < bd){ bd = d; best = i; }
+  });
+  return best;
+}
+function activateRail(color, i, send){
+  if (phase !== "aim" || renseiState || kakiSealed[color] ||
+      chubukuSeal[color] > 0) return false;
+  if (simulMode && simul){
+    if (simul.state !== "aim") return false;
+  } else if (turn !== color) return false;
+  if (skillUsesLeft(color, "guardrail") <= 0 || railOf(color)) return false;
+  var g = railSlots(fieldShape)[i];
+  if (!g || liveRails().indexOf(g) >= 0) return false;
+  skillUses[color].guardrail++;
+  rails[color] = {i:i, shape:fieldShape};
+  skillSelect = null;
+  if (send && isOnline() && conn && conn.open)
+    conn.send({type:"rail", round:roundNum, shots:shotsTaken[color], i:i});
+  clack(0.9);
+  tick(1, 520);
+  updateStatus();
+  return true;
+}
+function railCatches(g, x, y){
+  var dx = x - g.x, dy = y - g.y, out = dx * g.nx + dy * g.ny;
+  return out > -40 && out < 110 && Math.abs(dy * g.nx - dx * g.ny) <= g.half + 6;
+}
+function railBounce(s, g){
+  var c = clampToField(s.x, s.y, 4), vn = s.vx * g.nx + s.vy * g.ny;
+  s.x = c.x; s.y = c.y;
+  if (vn > 0){
+    s.vx -= (vn * 1.4 + 40) * g.nx;
+    s.vy -= (vn * 1.4 + 40) * g.ny;
+  }
+}
+function tryRail(s){
+  if (isSpearMember(s)) return false; // nothing stops the spear
+  return ["black", "white"].some(function(c){
+    var g = railOf(c);
+    if (!g || !railCatches(g, s.x, s.y)) return false;
+    rails[c] = null;
+    s.batLaunch = null;
+    railBounce(s, g);
+    if (isRyuOrbiting(s)) ryuOrbit = null; // caught: the dance ends
+    railFx.push({x:g.x, y:g.y, nx:g.nx, ny:g.ny, half:g.half, t0:performance.now()});
+    clack(1);
+    updateStatus();
+    return true;
+  });
+}
+/* the slot behind the CPU stones, seen from where the foes stand */
+function cpuRailSlot(mine, foes){
+  var slots = railSlots(fieldShape), score = slots.map(function(){ return 0; });
+  mine.forEach(function(m){
+    foes.forEach(function(f){
+      var dx = m.x - f.x, dy = m.y - f.y, d = Math.hypot(dx, dy) || 1;
+      var run = rayFieldExit(m.x, m.y, dx / d, dy / d);
+      var i = railNear({x:m.x + dx / d * run, y:m.y + dy / d * run});
+      if (i >= 0) score[i] += 1 / (120 + run) / (400 + d);
+    });
+  });
+  var top = Math.max.apply(null, score);
+  return top > 0 ? score.indexOf(top) : -1;
+}
+function drawRailShape(g, alpha, spread){
+  /* drawn a stone's radius out, where the stone's rim meets it */
+  ctx.save();
+  ctx.globalAlpha *= alpha;
+  ctx.translate(g.x + g.nx * 24, g.y + g.ny * 24);
+  ctx.rotate(Math.atan2(g.nx, -g.ny));
+  var h = g.half - 8;
+  ctx.lineCap = "round";
+  (spread ? [-1, 1] : [0]).forEach(function(side){
+    ctx.save();
+    ctx.translate(side * spread * 0.5, spread * -0.6);
+    ctx.rotate(side * spread * 0.004);
+    ctx.beginPath(); ctx.moveTo(side ? side * h : -h, 0); ctx.lineTo(side ? 0 : h, 0);
+    ctx.strokeStyle = "#25304a"; ctx.lineWidth = 30; ctx.stroke();
+    ctx.strokeStyle = "#f4f6f8"; ctx.lineWidth = 21; ctx.stroke();
+    ctx.strokeStyle = "#9aa7b8"; ctx.lineWidth = 4; ctx.stroke();
+    ctx.fillStyle = "#f59e0b"; ctx.strokeStyle = "#25304a"; ctx.lineWidth = 3;
+    (side ? [side] : [-1, 1]).forEach(function(end){
+      ctx.beginPath(); ctx.arc(end * (h - 6), 0, 8, 0, 6.29); ctx.fill(); ctx.stroke();
+    });
+    ctx.restore();
+  });
+  ctx.restore();
+}
+function drawRails(t){
+  liveRails().forEach(function(g){ drawRailShape(g, 1, 0); });
+  railFx = railFx.filter(function(fx){ return t - fx.t0 < 520; });
+  railFx.forEach(function(fx){
+    var q = Math.max(0, t - fx.t0) / 520;
+    drawRailShape(fx, 1 - q, q * 90);
+  });
+  if (!skillSelect || skillSelect.skillId !== "guardrail" || phase !== "aim") return;
+  /* where a rail can go: thin guides, the one under the finger solid */
+  var pick = railNear(skillSelect.point), live = liveRails();
+  railSlots(fieldShape).forEach(function(g, i){
+    if (live.indexOf(g) >= 0) return;
+    if (i === pick){ drawRailShape(g, 0.75, 0); return; }
+    var h = g.half - 14, ox = g.x + g.nx * 24, oy = g.y + g.ny * 24;
+    ctx.save();
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(ox - g.ny * h, oy + g.nx * h);
+    ctx.lineTo(ox + g.ny * h, oy - g.nx * h);
+    ctx.strokeStyle = "rgba(255,255,255,.4)"; ctx.lineWidth = 24; ctx.stroke();
+    ctx.setLineDash([18, 20]);
+    ctx.strokeStyle = "rgba(255,255,255,.95)"; ctx.lineWidth = 9; ctx.stroke();
+    ctx.restore();
+  });
+}
+/* ---- 運命の出会い ----
+   Rare, once per round, armed before the flick like 寸勁. Where the
+   flicked stone stops, the nearest foe inside FATE_R is tied to it
+   with a red thread for the rest of the round; nobody near, nothing
+   happens and the use is spent. When either end is lost the other
+   falls with it, once. s.fate holds the other end's id on both
+   stones, so a thread is live only while both agree. */
+var FATE_R = 300;
+function cleanFate(v){
+  return typeof v === "string" && stoneById(v) ? v : null;
+}
+function fateOk(s){ // can be tied
+  return s.alive && !s.kaki && !s.boss && !s.mahoraga && !s.onVacation && !s.fate;
+}
+function fateNear(x, y, me){
+  var best = null, bd = FATE_R;
+  stones.forEach(function(o){
+    if (o.color === me.color || !fateOk(o)) return;
+    var d = Math.hypot(o.x - x, o.y - y);
+    if (d < bd){ bd = d; best = o; }
+  });
+  return best;
+}
+function tieFate(){
+  if (!unmeiShot) return;
+  var s = stoneById(unmeiShot.stoneId);
+  unmeiShot = null;
+  if (!s || !fateOk(s) || kakiSealed[s.color]) return;
+  var o = fateNear(s.x, s.y, s);
+  if (!o) return;
+  s.fate = o.id; o.fate = s.id;
+  unmeiFx.push({a:s.id, b:o.id, t0:performance.now()});
+  tick(1, 784);
+  setTimeout(function(){ tick(1, 988); }, 120);
+  setTimeout(function(){ tick(1, 1318); }, 240);
+  updateStatus();
+}
+function pullFates(){
+  var again = true;
+  while (again){
+    again = false;
+    stones.forEach(function(s){
+      if (!s.fate) return;
+      var p = stoneById(s.fate);
+      if (!p || p.fate !== s.id || s.onVacation || p.onVacation || s.fusedAway){
+        s.fate = null; return; // cut
+      }
+      if (s.alive) return;
+      s.fate = null; p.fate = null;
+      if (!p.alive || p.kaki || p.boss || p.mahoraga || deathProtected(p) ||
+          spearProtected(p) || isLoveReturning(p)) return;
+      again = true;
+      cancelLoveFor(p);
+      detachFromSpear(p);
+      if (isRyuOrbiting(p)) ryuOrbit = null;
+      var dx = s.x - p.x, dy = s.y - p.y, d = Math.hypot(dx, dy) || 1;
+      p.vx = dx / d * 620; p.vy = dy / d * 620;
+      if (!chainGroupFall(p)){
+        severChainsFor(p);
+        p.alive = false; p.falling = true; p.fallT = 0; p.fallDur = 0.42;
+        p.chainDrag = null;
+        dragRopePartners(p);
+      }
+      clack(0.7);
+      updateStatus();
+    });
+  }
+}
+function fatePath(a, b, t){
+  var dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1;
+  var ux = dx / d, uy = dy / d, ra = (a.r || R) * 0.8, rb = (b.r || R) * 0.8;
+  var sway = Math.min(34, d * 0.12) * (reducedMotion ? 1 : 0.8 + 0.2 * Math.sin(t / 500));
+  ctx.beginPath();
+  ctx.moveTo(a.x + ux * ra, a.y + uy * ra);
+  ctx.bezierCurveTo(a.x + dx * 0.35 - uy * sway * 2, a.y + dy * 0.35 + ux * sway * 2,
+                    a.x + dx * 0.65 + uy * sway * 2, a.y + dy * 0.65 - ux * sway * 2,
+                    b.x - ux * rb, b.y - uy * rb);
+}
+function drawFates(t){
+  unmeiFx = unmeiFx.filter(function(fx){ return t - fx.t0 < 1500; });
+  stones.forEach(function(s){
+    var p = s.fate && s.id < s.fate ? stoneById(s.fate) : null;
+    if (!p || p.fate !== s.id || !s.alive || !p.alive ||
+        tobariHidden(s) || tobariHidden(p)) return;
+    ctx.save();
+    ctx.lineCap = "round"; ctx.lineJoin = "round";
+    fatePath(s, p, t);
+    ctx.strokeStyle = "rgba(255,244,240,.9)"; ctx.lineWidth = 13; ctx.stroke();
+    ctx.strokeStyle = "#d9352c"; ctx.lineWidth = 6.5; ctx.stroke();
+    ctx.translate((s.x + p.x) / 2, (s.y + p.y) / 2); // the bow
+    if (viewFlipped()) ctx.rotate(Math.PI);
+    ctx.beginPath();
+    ctx.moveTo(0, 0); ctx.quadraticCurveTo(-30, -26, -32, -4); ctx.quadraticCurveTo(-28, 14, 0, 0);
+    ctx.quadraticCurveTo(30, -26, 32, -4); ctx.quadraticCurveTo(28, 14, 0, 0);
+    ctx.moveTo(0, 0); ctx.lineTo(-13, 24); ctx.moveTo(0, 0); ctx.lineTo(13, 24);
+    ctx.fillStyle = "#f7a8a3"; ctx.fill();
+    ctx.strokeStyle = "#d9352c"; ctx.lineWidth = 5.5; ctx.stroke();
+    ctx.restore();
+  });
+  unmeiFx.forEach(function(fx){
+    var a = stoneById(fx.a), b = stoneById(fx.b);
+    if (!a || !b || tobariHidden(a) || tobariHidden(b)) return;
+    var q = Math.max(0, t - fx.t0) / 1500, up = viewSign();
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, (1 - q) * 3);
+    ctx.translate(Math.max(260, Math.min(BOARD_W - 260, (a.x + b.x) / 2)),
+      Math.max(90, Math.min(BOARD_H - 90, (a.y + b.y) / 2 - up * (110 + (reducedMotion ? 0 : q * 26)))));
+    if (up < 0) ctx.rotate(Math.PI);
+    ctx.font = "900 58px 'M PLUS Rounded 1c',sans-serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+    ctx.lineWidth = 12; ctx.strokeStyle = "#fffaf5"; ctx.strokeText("運命の出会い", 0, 0);
+    ctx.fillStyle = "#d9352c"; ctx.fillText("運命の出会い", 0, 0);
+    ctx.restore();
+  });
+}
+function drawFateRing(x, y, s){
+  var o = fateNear(x, y, s);
+  ctx.save();
+  ctx.beginPath(); ctx.arc(x, y, FATE_R, 0, 6.29);
+  ctx.fillStyle = "rgba(217,53,44,.07)"; ctx.fill();
+  ctx.setLineDash([14, 12]);
+  ctx.strokeStyle = "rgba(217,53,44,.6)"; ctx.lineWidth = 4; ctx.stroke();
+  if (o && !tobariHidden(o)){
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(o.x, o.y); ctx.stroke();
+  }
+  ctx.restore();
+}
 /* the CPU writes to whoever threatens it most: close to a CPU stone,
    on a line with little board left behind it. Not to a stone it is
    about to shoot at anyway */
@@ -44683,6 +45070,7 @@ function firePendingShot(){
   if (ps.gungnir) gungnirArmed = {color:turn};
   if (ps.nonomura) nonomuraArmed = {color:turn};
   if (ps.sunkei) sunkeiArmed = {color:turn};
+  if (ps.unmei) unmeiArmed = {color:turn};
   if (ps.conan){
     var cnSpdP = Math.hypot(ps.vx || 0, ps.vy || 0);
     if (cnSpdP > 10){
@@ -44699,7 +45087,7 @@ function firePendingShot(){
         sengiri:!!ps.sengiri, ryoko:!!ps.ryoko,
         showtime:!!ps.showtime,
         nonomura:!!ps.nonomura, kaki:!!ps.kaki,
-        sunkei:!!ps.sunkei, frontier:!!ps.frontier,
+        sunkei:!!ps.sunkei, unmei:!!ps.unmei, frontier:!!ps.frontier,
         chipiT:ps.chipiT,
         death:!!ps.death, deathTargetId:ps.death});
   return true;
@@ -45683,7 +46071,7 @@ function captureUndoState(){
               senpaiTemp:senpaiTempOf(s)
                 ? {owner:s.senpaiTemp.owner,
                    stage:s.senpaiTemp.stage} : null,
-              ryokoRest:s.ryokoRest || 0, gd:!!s.gd, mail:!!s.mail,
+              ryokoRest:s.ryokoRest || 0, gd:!!s.gd, mail:!!s.mail, fate:s.fate || null,
               wetLevel:s.wetLevel || 0,
               anzaiPower:!!s.anzaiPower,
               onVacation:!!s.onVacation,
@@ -45730,6 +46118,7 @@ function captureUndoState(){
     chubuku:chubukuStateMsg(),
     mahoraga:mahoragaStateMsg(),
     hungry:undoDeep(hungryHoles),
+    rails:cleanRails(rails),
     vacance:undoDeep(vacance),
     shoku:shokuStateMsg(),
     frontier:frontierStateMsg(),
@@ -45860,7 +46249,7 @@ function cleanUndoSnap(raw){
               (ms.color === "black" || ms.color === "white")
                 ? ms.color : senpaiHomeColor(stoneById(ms.id))),
             ryokoRest:Math.max(0, Math.min(2, ms.ryokoRest | 0)),
-            gd:!!ms.gd, mail:!!ms.mail,
+            gd:!!ms.gd, mail:!!ms.mail, fate:cleanFate(ms.fate),
             wetLevel:Math.max(0, Math.min(NONOMURA_MAX_LEVEL,
                                           ms.wetLevel | 0)),
             anzaiPower:!!ms.anzaiPower,
@@ -45991,6 +46380,7 @@ function cleanUndoSnap(raw){
   snap.sukunaPendingShrine = null;
   snap.wind = cleanWind(raw.wind);
   snap.hungry = cleanHungry(raw.hungry);
+  snap.rails = cleanRails(raw.rails);
   snap.vacance = cleanVacance(raw.vacance);
   snap.shoku = cleanShoku(raw.shoku);
   snap.frontier = cleanFrontier(raw.frontier);
@@ -46221,6 +46611,7 @@ function restoreUndoBoard(snap){
   kakiSealed = {black:!!snap.kakiSealed.black,
                 white:!!snap.kakiSealed.white};
   hungryHoles = cleanHungry(snap.hungry);
+  rails = cleanRails(snap.rails); railFx = [];
   hungryFx = [];
   vacance = cleanVacance(snap.vacance);
   vacanceFx = [];
@@ -46278,7 +46669,7 @@ function applyUndoSnapshot(snap, color){
     s.fusedAway = !!ms.fusedAway;
     s.chess = cleanChess(ms.chess);
     if (s.fusion === 3) s.chess = "queen";
-    s.gd = !!ms.gd; s.mail = !!ms.mail;
+    s.gd = !!ms.gd; s.mail = !!ms.mail; s.fate = cleanFate(ms.fate);
     s.ryokoRest = Math.max(0, Math.min(2, ms.ryokoRest | 0));
     s.anzaiPower = !!ms.anzaiPower;
     s.onVacation = !!ms.onVacation;
@@ -46349,6 +46740,7 @@ function applyUndoSnapshot(snap, color){
   chipiFx = []; nonomuraFx = [];
   nonomuraArmed = null; nonomuraShot = null; kakiArmed = null;
   sunkeiArmed = null; sunkeiShot = null;
+  unmeiArmed = null; unmeiShot = null;
   kageFx = [];
   applyKageState(snap.kage); // the clones rewind with the board
   applyChubukuState(snap.chubuku);
@@ -47510,6 +47902,10 @@ function applyRemoteSkillAction(msg, sender){
     grantTile(sender, msg.kind, false, msg.stoneId);
     return true;
   }
+  if (msg.type === "rail"){
+    if (phase !== "aim" || (!simulMode && turn !== sender)) return false;
+    return activateRail(sender, msg.i, false);
+  }
   if (msg.type === "oinori"){
     if (phase !== "aim" || turn !== sender) return false;
     activateOinori(sender, stoneById(msg.id), false);
@@ -48278,7 +48674,7 @@ var CPU_SKILL_VALUE = {
   fusion:87, matsuri:91, donchan:86, daiske:84, reborn:88,
   sengiri:92, ryoko:90, showtime:94, senpai:96, chipi:78, nonomura:85, sunkei:72, anzai:94,
   perfectcopy:93, long3p:86, rook:74, bishop:74, yayakoma:58,
-  zenmensenso:95, haku:52, hatsu:52, chun:52, kagebunshin:68, meishi:76, gurudi:62, oinori:58, kaze:78, chobuku:96, hanten:92, chubukushishi:82, hungryspace:80, vacance:84, shokuun:64, dokodemo:72, frontier:82, isagi:84, ponkotsu:34
+  zenmensenso:95, haku:52, hatsu:52, chun:52, kagebunshin:68, meishi:76, gurudi:62, oinori:58, guardrail:60, unmei:74, kaze:78, chobuku:96, hanten:92, chubukushishi:82, hungryspace:80, vacance:84, shokuun:64, dokodemo:72, frontier:82, isagi:84, ponkotsu:34
 };
 function cpuSkillValue(id){
   var v = CPU_SKILL_VALUE[id] || 50;
@@ -49952,6 +50348,11 @@ function cpuArmStack(avail, veilUp){
       (left <= 6 || aliveCount(cpuSide) <= aliveCount(cpuFoe()) ||
        Math.random() < 0.45) && Math.random() < 0.75)
     frontierArmed = {color:cpuSide};
+  /* a one-for-one trade: worth it unless already short of stones */
+  if (can("unmei") && aliveCount(cpuSide) >= 2 &&
+      (aliveCount(cpuSide) >= aliveCount(cpuFoe()) || left <= 5) &&
+      Math.random() < 0.8)
+    unmeiArmed = {color:cpuSide};
   if (can("slowbeam")){
     var sl = cpuSlowPlan();
     if (sl && (sl.victims >= 2 || left <= 5) &&
@@ -50011,7 +50412,8 @@ function cpuCanSearch(veilUp){
   if (abekobeActive(cpuFoe()) || abekobeActive(cpuSide)) return false;
   if (chubukuRuleAgainst(cpuSide)) return false;
   if (hasSkill(cpuSide, "senpai") || hasSkill(cpuFoe(), "senpai")) return false;
-  if (armedIds(cpuSide).length || gungnirArmed) return false;
+  /* 運命の出会い leaves the flick itself as it is */
+  if (gungnirArmed || armedIds(cpuSide).some(function(id){ return id !== "unmei"; })) return false;
   return !stones.some(function(s){
     return s.alive && (chessActive(s) || s.isagi || s.mahoraga ||
                        s.senpaiTemp || s.airT > 0);
@@ -50025,14 +50427,14 @@ function cpuSimBase(){
       x:s.x, y:s.y, r:s.r || R, m:s.mass || 1, w:stoneWeight(s) || 1,
       dec:FRICTION_DECEL * frictionMul(s.color, s),
       mail:!!s.mail && !s.kaki, hp:s.hp == null ? -1 : s.hp, kaki:!!s.kaki, wall:!!(s.atfield && !s.kaki),
-      push:busouFactor(s, other(s.color)),
+      push:busouFactor(s, other(s.color)), fate:s.kaki ? null : s.fate,
       sticky:!s.kaki && !!s.promoted});
   });
   var links = [];
   ropes.forEach(function(rp){
     if (rp.active) links.push({axis:rp.axisId, partner:rp.partnerId});
   });
-  return {list:list, links:links,
+  return {list:list, links:links, rails:liveRails(),
     hpMine:hasSkill(cpuSide, "hp"), hpFoe:hasSkill(cpuFoe(), "hp"),
     jet:jetLive(cpuSide), bat:hasSkill(cpuSide, "bat") ? batReach(cpuSide) : 0,
     safe:bungeeActive(cpuSide), wall:hasSkill(cpuSide, "doton"),
@@ -50058,6 +50460,9 @@ function cpuSimRun(base, shooterId, ang, speed){
   function drop(q){
     if (!q.live) return;
     q.live = false; q.vx = q.vy = 0;
+    if (q.o.fate) S.forEach(function(p){ // the red thread
+      if (p.o.id === q.o.fate && p.o.fate === q.o.id) drop(p);
+    });
     base.links.forEach(function(l){ // the axis takes its partner down
       if (l.axis === q.o.id) S.forEach(function(p){
         if (p.o.id === l.partner) drop(p);
@@ -50092,7 +50497,7 @@ function cpuSimRun(base, shooterId, ang, speed){
       q.vx = dx / d * v * 0.45; q.vy = dy / d * v * 0.45;
     });
   }
-  var polite = !!(meishi.black || meishi.white);
+  var polite = !!(meishi.black || meishi.white), rail = base.rails.slice();
   var dt = 1 / 120, square = fieldShape === "square" &&
       !frontierGround.length;
   for (var step = 0; step < 720; step++){
@@ -50126,7 +50531,13 @@ function cpuSimRun(base, shooterId, ang, speed){
         } else if (a === me && (base.safe || base.wall) && !a.o.kaki){
           var cc = clampToField(a.x, a.y, 4);
           a.x = cc.x; a.y = cc.y; a.vx = a.vy = 0;
-        } else drop(a);
+        } else {
+          var rh = rail.filter(function(g){ return railCatches(g, a.x, a.y); })[0];
+          if (rh){
+            rail.splice(rail.indexOf(rh), 1);
+            railBounce(a, rh); moving = true;
+          } else drop(a);
+        }
       }
     }
     if (base.bat && !swung && me.live && me.vx === 0 && me.vy === 0 && !me.o.kaki){
@@ -50647,6 +51058,10 @@ function cpuShot(){
            hecatePlan.score >= 2.2 ||
            (remainingTurns() <= 3 && hecatePlan.score >= 1.45)) &&
           Math.random() < 0.92 && cpuHecate(hecatePlan)) return;
+    }
+    if (avail.indexOf("guardrail") >= 0 && !veilUp && Math.random() < 0.85){
+      var railSpot = cpuRailSlot(mine, foes);
+      if (railSpot >= 0) activateRail(cpuSide, railSpot, cpuSendFlag());
     }
     if (avail.indexOf("oinori") >= 0 && cpuOinori(mine, foes, searchPlan)) return;
     if (avail.indexOf("gurudi") >= 0 && cpuGurudi(mine, foes, searchPlan)) return;
@@ -51368,6 +51783,14 @@ canvas.addEventListener("pointerdown", function(e){
       tick(1, 980);
       updateStatus();
       try{ canvas.setPointerCapture(e.pointerId); }catch(err){}
+    } else if (skillSelect.skillId === "guardrail"){
+      skillSelect.point = toBoard(e);
+      skillSelect.dragging = true;
+      skillSelect.pointerId = e.pointerId;
+      skillSelect.hint = "";
+      tick(1, 980);
+      updateStatus();
+      try{ canvas.setPointerCapture(e.pointerId); }catch(err){}
     } else if (skillSelect.skillId === "hungryspace"){
       /* tap sets the hole, drag adjusts it, release lays it;
          clamped inside the board like the gather spot */
@@ -51553,6 +51976,12 @@ canvas.addEventListener("pointermove", function(e){
     return;
   }
   if (skillSelect && skillSelect.skillId === "kaze" &&
+      skillSelect.dragging && e.pointerId === skillSelect.pointerId){
+    skillSelect.point = toBoard(e);
+    e.preventDefault();
+    return;
+  }
+  if (skillSelect && skillSelect.skillId === "guardrail" &&
       skillSelect.dragging && e.pointerId === skillSelect.pointerId){
     skillSelect.point = toBoard(e);
     e.preventDefault();
@@ -51896,6 +52325,22 @@ function finishDemePoint(e, fireIt){
   }
   return true;
 }
+function finishRailPoint(e, fireIt){
+  if (!skillSelect || skillSelect.skillId !== "guardrail" ||
+      !skillSelect.dragging) return false;
+  if (e && e.pointerId !== undefined &&
+      e.pointerId !== skillSelect.pointerId) return true;
+  var i = fireIt ? railNear(skillSelect.point) : -1;
+  skillSelect.dragging = false;
+  skillSelect.pointerId = null;
+  skillSelect.point = null;
+  if (fireIt && (i < 0 || !activateRail(turn, i, true))){
+    skillSelect.hint = "盤の端の点線をタップしてね";
+    tick(1, 620);
+  }
+  updateStatus();
+  return true;
+}
 function finishHungryPoint(e, fireIt){
   if (!skillSelect || skillSelect.skillId !== "hungryspace" ||
       !skillSelect.dragging) return false;
@@ -52010,6 +52455,7 @@ canvas.addEventListener("pointerup", function(e){
   if (finishWindDrag(e, true)) return;
   if (finishDemePoint(e, true)) return;
   if (finishHungryPoint(e, true)) return;
+  if (finishRailPoint(e, true)) return;
   if (finishEclipsePoint(e, true)) return;
   if (finishRiderPoint(e, true)) return;
   if (finishGoemonCut(e, true)) return;
@@ -52027,6 +52473,7 @@ canvas.addEventListener("pointercancel", function(e){
   if (finishWindDrag(e, false)) return;
   if (finishDemePoint(e, false)) return;
   if (finishHungryPoint(e, false)) return;
+  if (finishRailPoint(e, false)) return;
   if (finishEclipsePoint(e, false)) return;
   if (finishRiderPoint(e, false)) return;
   if (finishGoemonCut(e, false)) return;
@@ -52044,6 +52491,7 @@ window.addEventListener("pointerup", function(e){
   if (finishWindDrag(e, true)) return;
   if (finishDemePoint(e, true)) return;
   if (finishHungryPoint(e, true)) return;
+  if (finishRailPoint(e, true)) return;
   if (finishEclipsePoint(e, true)) return;
   if (finishRiderPoint(e, true)) return;
   if (finishGoemonCut(e, true)) return;
@@ -52061,6 +52509,7 @@ window.addEventListener("pointercancel", function(e){
   if (finishWindDrag(e, false)) return;
   if (finishDemePoint(e, false)) return;
   if (finishHungryPoint(e, false)) return;
+  if (finishRailPoint(e, false)) return;
   if (finishEclipsePoint(e, false)) return;
   if (finishRiderPoint(e, false)) return;
   if (finishGoemonCut(e, false)) return;
@@ -53076,7 +53525,7 @@ function handleGameMessage(msg, fromSeat, fromName){
            msg.type === "godhand" ||
            msg.type === "boogie" || msg.type === "boogiekai" || msg.type === "yayakoma" || msg.type === "eclipse" || msg.type === "hecate" || msg.type === "riderkick" ||
            msg.type === "warStart" || msg.type === "tile" ||
-           msg.type === "deme" || msg.type === "gurudi" || msg.type === "oinori" || msg.type === "haoshoku" ||
+           msg.type === "deme" || msg.type === "gurudi" || msg.type === "oinori" || msg.type === "haoshoku" || msg.type === "rail" ||
            msg.type === "kaguya" || msg.type === "ben" ||
            msg.type === "tobari" || msg.type === "abekobe" ||
            msg.type === "jetSwitch" || msg.type === "meishiArm" ||
@@ -53227,7 +53676,7 @@ function handleGameMessage(msg, fromSeat, fromName){
             sengiri:!!msg.sengiri, ryoko:!!msg.ryoko,
             showtime:!!msg.showtime,
             nonomura:!!msg.nonomura, kaki:!!msg.kaki,
-            sunkei:!!msg.sunkei, frontier:!!msg.frontier,
+            sunkei:!!msg.sunkei, unmei:!!msg.unmei, frontier:!!msg.frontier,
             chipiT:msg.chipiT,
             death:!!msg.death, deathTargetId:msg.death});
     }
@@ -54827,7 +55276,7 @@ $("btnTrialPickClear").addEventListener("click", function(){
    is its place in あいうえお順; every reading can be searched, so
    りゅうのまい finds 龍の舞. Unvoted skills go last in 強い順. */
 var TRIAL_YOMI = {};
-("jet じぇっとえんじん|mashi おーるまいと|brake つるつる|danshari だんしゃり|lifeline ひゃっきんのひも|kin ひゃっきんのじゅつ|hidden かくしご|hammer はんまーなげ|rensei じんたいれんせい|kaki かきふらい|wild わいるどすぴーど|burst ほろびのばーすとすとりーむ|gungnir ぐんぐにる|atfield えーてぃーふぃーるど|naru なる|ryu りゅうのまい|bat ばっと|suiken すいけん|hp えいちぴー|doton どとんどりゅうへき|bungee ばんじーがむ しんしゅくじざいのあい|odm りったいきどうそうち|chain じゃっじめんとちぇーん りっするこゆびのくさり|telepathy てれぱしー|slowbeam のろのろびーむ|boogie ぶぎうぎ|boogiekai ぶぎうぎかい|eclipse じいくりぷす|zenmensenso ぜんめんせんそう|deme でめちゃん|kaguya おおつつきかぐや かぐや|ben べんっ|tobari とばり|deathgame しぼうゆうぎ|abekobe あべこべ|sukuna すくなのうつわ|godhand ごっとはんど|grass くさぶろっく|goemon いしかわごえもん|conan めいたんていこなん|hecate へかーと|riderkick らいだーきっく|ctrlz こんとろーるぜっと|fusion ゆうごう|rook るーく|bishop びしょっぷ|matsuri かりのさいてん|donchan どんちゃんさわぎ|daiske だいすけほり だいすけほーり|reborn ししゃそせい|sengiri かみちぎり|showtime しょーたいむ|senpai せんぱい|anzai あきらめたらそこでしあいしゅうりょうですよ|chipi ちぴちゃぱ|nonomura ののむらりゅうたろう|sunkei すんけい|ryoko りょうこひろすえ|busoshoku ぶそうしょくのはき|haoshoku はおうしょくのはき|kenbunshoku けんぶんしょくのはき|perfectcopy ぱーふぇくとこぴー|long3p ちょうちょうきょりすりーぽいんとしゅーと|yayakoma ややこまのつつく|haku はく|hatsu はつ|chun ちゅん|kagebunshin かげぶんしんのじゅつ|oinori おいのりめーる しゅうかつ|gurudi ぐるーぷでぃすかっしょん ぐるでぃす しゅうかつ|meishi めいしこうかん えいぎょう|kaze かぜ|chobuku ちょうぶくのぎ|hanten はんてん|hungryspace はんぐりーすぺーす|chubukushishi ちゅうぶくしし|vacance ばかんす|shokuun しょくうん|dokodemo どこでもどあ|frontier ふろんてぃあすぴりっと|isagi いさぎよいち|ponkotsu ぽんこつのいじ").split("|").forEach(function(row){
+("jet じぇっとえんじん|mashi おーるまいと|brake つるつる|danshari だんしゃり|lifeline ひゃっきんのひも|kin ひゃっきんのじゅつ|hidden かくしご|hammer はんまーなげ|rensei じんたいれんせい|kaki かきふらい|wild わいるどすぴーど|burst ほろびのばーすとすとりーむ|gungnir ぐんぐにる|atfield えーてぃーふぃーるど|naru なる|ryu りゅうのまい|bat ばっと|suiken すいけん|hp えいちぴー|doton どとんどりゅうへき|bungee ばんじーがむ しんしゅくじざいのあい|odm りったいきどうそうち|chain じゃっじめんとちぇーん りっするこゆびのくさり|telepathy てれぱしー|slowbeam のろのろびーむ|boogie ぶぎうぎ|boogiekai ぶぎうぎかい|eclipse じいくりぷす|zenmensenso ぜんめんせんそう|deme でめちゃん|kaguya おおつつきかぐや かぐや|ben べんっ|tobari とばり|deathgame しぼうゆうぎ|abekobe あべこべ|sukuna すくなのうつわ|godhand ごっとはんど|grass くさぶろっく|goemon いしかわごえもん|conan めいたんていこなん|hecate へかーと|riderkick らいだーきっく|ctrlz こんとろーるぜっと|fusion ゆうごう|rook るーく|bishop びしょっぷ|matsuri かりのさいてん|donchan どんちゃんさわぎ|daiske だいすけほり だいすけほーり|reborn ししゃそせい|sengiri かみちぎり|showtime しょーたいむ|senpai せんぱい|anzai あきらめたらそこでしあいしゅうりょうですよ|chipi ちぴちゃぱ|nonomura ののむらりゅうたろう|sunkei すんけい|ryoko りょうこひろすえ|busoshoku ぶそうしょくのはき|haoshoku はおうしょくのはき|kenbunshoku けんぶんしょくのはき|perfectcopy ぱーふぇくとこぴー|long3p ちょうちょうきょりすりーぽいんとしゅーと|yayakoma ややこまのつつく|haku はく|hatsu はつ|chun ちゅん|kagebunshin かげぶんしんのじゅつ|oinori おいのりめーる しゅうかつ|guardrail がーどれーる|unmei うんめいのであい あかいいと|gurudi ぐるーぷでぃすかっしょん ぐるでぃす しゅうかつ|meishi めいしこうかん えいぎょう|kaze かぜ|chobuku ちょうぶくのぎ|hanten はんてん|hungryspace はんぐりーすぺーす|chubukushishi ちゅうぶくしし|vacance ばかんす|shokuun しょくうん|dokodemo どこでもどあ|frontier ふろんてぃあすぴりっと|isagi いさぎよいち|ponkotsu ぽんこつのいじ").split("|").forEach(function(row){
   var p = row.split(" "); TRIAL_YOMI[p[0]] = p.slice(1);
 });
 var trialSort = "rarity";
