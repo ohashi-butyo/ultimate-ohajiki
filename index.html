@@ -2911,12 +2911,14 @@
 /* ================= constants ================= */
 /* バージョン表示（画面右下の隅）。更新のたびにここだけ上げる:
    ver.YYYY.MM.DD-その日の何回目か */
-var GAME_VERSION = "ver.2026.12.26-6";
+var GAME_VERSION = "ver.2026.12.26-7";
 /* 更新情報: ホームの小さいボタンで見せる一覧。新しい日が上。
    バージョンを上げたら、その日の行に1行足す（なければ日付ごと足す）。
    遊ぶ人に関係あることだけ、短く。隠し要素は書かない */
 var UPDATES = [
   ["12/26", [
+    "運命の出会い：範囲を狭く、敵2人までと結ばれる、糸は伸びない",
+    "ガードレール：下の端がボタンに隠れて押せないのを修正",
     "新スキル：ガードレール、運命の出会い",
     "覇王色の覇気：威力をアップ",
     "覇王色の覇気：一瞬で吹き飛ばすように、武装色や重いコマにもしっかり効く",
@@ -3741,7 +3743,7 @@ var SKILLS = [
    desc:"盤の端に柵を1本置く。落ちそうなコマを敵も味方も1回だけ止めて、壊れる。"},
   {id:"unmei", name:"運命の出会い", rarity:"rare", weight:6,
    tag:"自分の番に発動｜1ラウンド1回",
-   desc:"弾いたコマが止まった時、近くの敵と赤い糸で結ばれる。どちらかが落ちると、もう片方も落ちる。"},
+   desc:"弾いたコマが止まった時、近くの敵2人までと赤い糸で結ばれる。糸は伸びず、誰かが落ちると全員落ちる。"},
   {id:"gurudi", name:"グループディスカッション", rarity:"rare", weight:6,
    tag:"自分の番に発動｜1ラウンド1回",
    desc:"選んだ場所の近くのコマを、敵も味方も少し引き寄せる。集まったコマは話し合い中になり、何かが当たるまで動かせない。"},
@@ -9758,7 +9760,7 @@ function chainComponent(s){
    home-run flight and the ODM flight are anchors already, and
    the hammer spin / love return / boogie drag are not falls. */
 function chainEscaping(s){
-  if (!s || !s.alive || s.kaki || !chains.length) return false;
+  if (!s || !s.alive || s.kaki || (!chains.length && !s.fate)) return false;
   if (phase !== "moving" && phase !== "sync" && phase !== "drive" &&
       phase !== "love")
     return false;
@@ -13220,6 +13222,7 @@ function makeStone(id, color, x, y, isChild){
           fusion:null, fusedAway:false, // 融合: monster kind 0..3 (3 = クイーン) / swallowed material
           chess:null, // ルーク / ビショップ / クイーン form, or null
           senpaiTemp:null, // 先輩: {owner, stage:"wait"|"use"} while borrowed
+          fateLen:0, // its length, set when tied: the thread never stretches
           fate:null, // 運命の出会い: id of the stone on the other end of the thread
           mail:false, // お祈りメール: turned away at the centre line this round
           gd:false, // グループディスカッション: talking, cannot be flicked
@@ -15105,7 +15108,29 @@ function viewTarget(){
   var scale = Math.min(baseViewScale(),
     Math.max(0.04, (cssW - 16) / (maxX - minX)),
     Math.max(0.04, (cssH - 16) / (maxY - minY)));
-  return {scale:scale, cx:(minX + maxX) / 2, cy:(minY + maxY) / 2};
+  var vt = {scale:scale, cx:(minX + maxX) / 2, cy:(minY + maxY) / 2};
+  if (typeof skillSelect !== "undefined" && skillSelect &&
+      skillSelect.skillId === "guardrail" && phase === "aim")
+    railView(vt, maxX - minX, maxY - minY);
+  return vt;
+}
+/* ガードレール: every edge must be free to press, so while a rail is
+   being placed the board sits between the banner and the skill
+   buttons, with a finger's width to spare */
+function railView(vt, w, h){
+  var cv = canvas.getBoundingClientRect(), top = 8, bottom = cssH - 8;
+  var half = w * vt.scale / 2, mid = cv.left + cssW / 2;
+  [$("ropeHint")].concat([].slice.call($("skillBar").children)).forEach(function(el, i){
+    var r = el && el.getBoundingClientRect();
+    if (!r || !r.height || r.right < mid - half || r.left > mid + half) return;
+    if (!i) top = Math.max(top, r.bottom - cv.top + 6);
+    else bottom = Math.min(bottom, r.top - cv.top - 20);
+  });
+  var free = Math.max(bottom - top, h * vt.scale * 0.6);
+  vt.scale = Math.min(vt.scale, free / h);
+  var need = h * vt.scale / 2;
+  var y = Math.min(bottom - need, Math.max(top + need, cssH / 2));
+  vt.cy -= (viewFlipped() ? -1 : 1) * (y - cssH / 2) / vt.scale;
 }
 function resize(){
   var r = wrap.getBoundingClientRect();
@@ -21752,6 +21777,7 @@ function stepPhysics(dt){
     }
   }
   solveChains(); // collision impulses cannot stretch the chain
+  solveFates();  // nor the red thread
   recordNonomuraTrail(); // the tears land where the stone has been
   updateNonomuraWet();   // entering the puddle stacks one level
   // 成る: entering the opponent's three ranks flips the candidate,
@@ -23437,7 +23463,7 @@ function buildStateMsg(extra){
         ? {owner:s.senpaiTemp.owner, stage:s.senpaiTemp.stage}
         : null,
       ryokoRest:s.ryokoRest || 0,
-      gd:!!s.gd, mail:!!s.mail, fate:s.fate || null,
+      gd:!!s.gd, mail:!!s.mail, fate:s.fate || null, fateLen:s.fateLen || 0,
       wetLevel:s.wetLevel || 0,
       anzaiPower:!!s.anzaiPower,
       onVacation:!!s.onVacation,
@@ -23996,7 +24022,7 @@ function applyState(msg){
     if (s.fusion === 3) s.chess = "queen";
     if (typeof ms.gd === "boolean") s.gd = ms.gd;
     if (typeof ms.mail === "boolean") s.mail = ms.mail;
-    s.fate = cleanFate(ms.fate);
+    s.fate = cleanFate(ms.fate); s.fateLen = cleanFateLen(ms.fateLen);
     if (typeof ms.ryokoRest === "number" && isFinite(ms.ryokoRest))
       s.gd = !!ms.gd; s.mail = !!ms.mail;
     s.ryokoRest = Math.max(0, Math.min(2, ms.ryokoRest | 0));
@@ -26627,7 +26653,7 @@ function guidanceTextInner(){
   }
   if (unmeiArmed && unmeiArmed.color === turn && !skillSelect)
     return (mode === "local" ? displayName(turn) + "：" : "") +
-      "運命の出会い：止まった所の円の中で、一番近い敵と結ばれる";
+      "運命の出会い：止まった所の円の中の敵、2人までと結ばれる";
   if (sunkeiArmed && sunkeiArmed.color === turn && !skillSelect){
     var skWho = mode === "local" ? displayName(sunkeiArmed.color) + "：" : "";
     return skWho + "寸勁：弱く弾いて相手にくっつくように止めると大きく吹っ飛ばす";
@@ -44592,60 +44618,94 @@ function drawRails(t){
 }
 /* ---- 運命の出会い ----
    Rare, once per round, armed before the flick like 寸勁. Where the
-   flicked stone stops, the nearest foe inside FATE_R is tied to it
-   with a red thread for the rest of the round; nobody near, nothing
-   happens and the use is spent. When either end is lost the other
-   falls with it, once. s.fate holds the other end's id on both
-   stones, so a thread is live only while both agree. */
-var FATE_R = 300;
+   flicked stone stops, the nearest foes inside FATE_R (FATE_MAX at
+   most) are tied to it with a red thread for the rest of the round;
+   nobody near, nothing happens and the use is spent. When one of
+   them is lost all of them fall. s.fate holds the id of the flicked
+   stone on every member, itself included. */
+var FATE_R = 200, FATE_MAX = 2;
 function cleanFate(v){
   return typeof v === "string" && stoneById(v) ? v : null;
 }
 function fateOk(s){ // can be tied
   return s.alive && !s.kaki && !s.boss && !s.mahoraga && !s.onVacation && !s.fate;
 }
-function fateNear(x, y, me){
-  var best = null, bd = FATE_R;
-  stones.forEach(function(o){
-    if (o.color === me.color || !fateOk(o)) return;
-    var d = Math.hypot(o.x - x, o.y - y);
-    if (d < bd){ bd = d; best = o; }
-  });
-  return best;
+function fateNear(x, y, me){ // the foes in reach, nearest first
+  return stones.filter(function(o){
+    return o.color !== me.color && fateOk(o) &&
+           Math.hypot(o.x - x, o.y - y) < FATE_R;
+  }).sort(function(a, b){
+    return Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y);
+  }).slice(0, FATE_MAX);
 }
 function tieFate(){
   if (!unmeiShot) return;
   var s = stoneById(unmeiShot.stoneId);
   unmeiShot = null;
   if (!s || !fateOk(s) || kakiSealed[s.color]) return;
-  var o = fateNear(s.x, s.y, s);
-  if (!o) return;
-  s.fate = o.id; o.fate = s.id;
-  unmeiFx.push({a:s.id, b:o.id, t0:performance.now()});
+  var near = fateNear(s.x, s.y, s);
+  if (!near.length) return;
+  s.fate = s.id;
+  near.forEach(function(o){
+    o.fate = s.id;
+    o.fateLen = Math.max(Math.hypot(o.x - s.x, o.y - s.y), (o.r || R) + (s.r || R) + 2);
+  });
+  unmeiFx.push({a:s.id, b:near[0].id, t0:performance.now()});
   tick(1, 784);
   setTimeout(function(){ tick(1, 988); }, 120);
   setTimeout(function(){ tick(1, 1318); }, 240);
   updateStatus();
 }
+function cleanFateLen(v){
+  return typeof v === "number" && isFinite(v) ? Math.max(0, Math.min(FATE_R + 100, v)) : 0;
+}
+/* the thread never stretches: past its length the two ends share
+   their speed, as the links of 律する小指の鎖 do. Only one moment's
+   overrun is taken back per step, so a stone that was teleported
+   away reels the other in instead of snapping it across. */
+function solveFates(){
+  stones.forEach(function(b){
+    var a = b.fate && b.fate !== b.id ? stoneById(b.fate) : null;
+    if (!a || a.fate !== a.id || !b.fateLen || !a.alive || !b.alive || a.kaki || b.kaki ||
+        a.onVacation || b.onVacation || isLoveReturning(a) || isLoveReturning(b)) return;
+    var dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
+    if (d <= b.fateLen) return;
+    var nx = dx / d, ny = dy / d;
+    var ima = chainEscaping(a) ? 0 : chainInverseMass(a);
+    var imb = chainEscaping(b) ? 0 : chainInverseMass(b);
+    var sum = ima + imb;
+    if (sum <= 0) return;
+    var sep = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny, ex = Math.min(12, d - b.fateLen);
+    if (sep > 0){
+      a.vx += sep * ima / sum * nx; a.vy += sep * ima / sum * ny;
+      b.vx -= sep * imb / sum * nx; b.vy -= sep * imb / sum * ny;
+    }
+    a.x += nx * ex * ima / sum; a.y += ny * ex * ima / sum;
+    b.x -= nx * ex * imb / sum; b.y -= ny * ex * imb / sum;
+  });
+}
 function pullFates(){
-  var again = true;
-  while (again){
-    again = false;
-    stones.forEach(function(s){
-      if (!s.fate) return;
-      var p = stoneById(s.fate);
-      if (!p || p.fate !== s.id || s.onVacation || p.onVacation || s.fusedAway){
-        s.fate = null; return; // cut
-      }
-      if (s.alive) return;
-      s.fate = null; p.fate = null;
+  stones.forEach(function(hub){
+    if (hub.fate !== hub.id) return;
+    var all = stones.filter(function(m){ return m.fate === hub.id; });
+    all.forEach(function(m){ // cut: away on holiday, or swallowed by a fusion
+      if (m.onVacation || m.fusedAway) m.fate = null;
+    });
+    all = all.filter(function(m){ return m.fate; });
+    if (!hub.fate || all.length < 2){
+      all.forEach(function(m){ m.fate = null; });
+      return;
+    }
+    var lost = all.filter(function(m){ return !m.alive; })[0];
+    if (!lost) return;
+    all.forEach(function(m){ m.fate = null; });
+    all.forEach(function(p){
       if (!p.alive || p.kaki || p.boss || p.mahoraga || deathProtected(p) ||
           spearProtected(p) || isLoveReturning(p)) return;
-      again = true;
       cancelLoveFor(p);
       detachFromSpear(p);
       if (isRyuOrbiting(p)) ryuOrbit = null;
-      var dx = s.x - p.x, dy = s.y - p.y, d = Math.hypot(dx, dy) || 1;
+      var dx = lost.x - p.x, dy = lost.y - p.y, d = Math.hypot(dx, dy) || 1;
       p.vx = dx / d * 620; p.vy = dy / d * 620;
       if (!chainGroupFall(p)){
         severChainsFor(p);
@@ -44653,10 +44713,14 @@ function pullFates(){
         p.chainDrag = null;
         dragRopePartners(p);
       }
-      clack(0.7);
-      updateStatus();
     });
-  }
+    clack(0.7);
+    updateStatus();
+  });
+  stones.forEach(function(s){ // a thread whose other end is gone
+    var hub = s.fate ? stoneById(s.fate) : null;
+    if (s.fate && (!hub || hub.fate !== hub.id)) s.fate = null;
+  });
 }
 function fatePath(a, b, t){
   var dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1;
@@ -44671,8 +44735,8 @@ function fatePath(a, b, t){
 function drawFates(t){
   unmeiFx = unmeiFx.filter(function(fx){ return t - fx.t0 < 1500; });
   stones.forEach(function(s){
-    var p = s.fate && s.id < s.fate ? stoneById(s.fate) : null;
-    if (!p || p.fate !== s.id || !s.alive || !p.alive ||
+    var p = s.fate && s.id !== s.fate ? stoneById(s.fate) : null;
+    if (!p || p.fate !== p.id || !s.alive || !p.alive ||
         tobariHidden(s) || tobariHidden(p)) return;
     ctx.save();
     ctx.lineCap = "round"; ctx.lineJoin = "round";
@@ -44706,15 +44770,16 @@ function drawFates(t){
   });
 }
 function drawFateRing(x, y, s){
-  var o = fateNear(x, y, s);
+  var near = fateNear(x, y, s);
   ctx.save();
   ctx.beginPath(); ctx.arc(x, y, FATE_R, 0, 6.29);
   ctx.fillStyle = "rgba(217,53,44,.07)"; ctx.fill();
   ctx.setLineDash([14, 12]);
   ctx.strokeStyle = "rgba(217,53,44,.6)"; ctx.lineWidth = 4; ctx.stroke();
-  if (o && !tobariHidden(o)){
+  near.forEach(function(o){
+    if (tobariHidden(o)) return;
     ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(o.x, o.y); ctx.stroke();
-  }
+  });
   ctx.restore();
 }
 /* the CPU writes to whoever threatens it most: close to a CPU stone,
@@ -46071,7 +46136,7 @@ function captureUndoState(){
               senpaiTemp:senpaiTempOf(s)
                 ? {owner:s.senpaiTemp.owner,
                    stage:s.senpaiTemp.stage} : null,
-              ryokoRest:s.ryokoRest || 0, gd:!!s.gd, mail:!!s.mail, fate:s.fate || null,
+              ryokoRest:s.ryokoRest || 0, gd:!!s.gd, mail:!!s.mail, fate:s.fate || null, fateLen:s.fateLen || 0,
               wetLevel:s.wetLevel || 0,
               anzaiPower:!!s.anzaiPower,
               onVacation:!!s.onVacation,
@@ -46250,6 +46315,7 @@ function cleanUndoSnap(raw){
                 ? ms.color : senpaiHomeColor(stoneById(ms.id))),
             ryokoRest:Math.max(0, Math.min(2, ms.ryokoRest | 0)),
             gd:!!ms.gd, mail:!!ms.mail, fate:cleanFate(ms.fate),
+            fateLen:cleanFateLen(ms.fateLen),
             wetLevel:Math.max(0, Math.min(NONOMURA_MAX_LEVEL,
                                           ms.wetLevel | 0)),
             anzaiPower:!!ms.anzaiPower,
@@ -46670,6 +46736,7 @@ function applyUndoSnapshot(snap, color){
     s.chess = cleanChess(ms.chess);
     if (s.fusion === 3) s.chess = "queen";
     s.gd = !!ms.gd; s.mail = !!ms.mail; s.fate = cleanFate(ms.fate);
+    s.fateLen = cleanFateLen(ms.fateLen);
     s.ryokoRest = Math.max(0, Math.min(2, ms.ryokoRest | 0));
     s.anzaiPower = !!ms.anzaiPower;
     s.onVacation = !!ms.onVacation;
@@ -50427,7 +50494,7 @@ function cpuSimBase(){
       x:s.x, y:s.y, r:s.r || R, m:s.mass || 1, w:stoneWeight(s) || 1,
       dec:FRICTION_DECEL * frictionMul(s.color, s),
       mail:!!s.mail && !s.kaki, hp:s.hp == null ? -1 : s.hp, kaki:!!s.kaki, wall:!!(s.atfield && !s.kaki),
-      push:busouFactor(s, other(s.color)), fate:s.kaki ? null : s.fate,
+      push:busouFactor(s, other(s.color)), fate:s.kaki ? null : s.fate, fateLen:s.fateLen || 0,
       sticky:!s.kaki && !!s.promoted});
   });
   var links = [];
@@ -50461,7 +50528,7 @@ function cpuSimRun(base, shooterId, ang, speed){
     if (!q.live) return;
     q.live = false; q.vx = q.vy = 0;
     if (q.o.fate) S.forEach(function(p){ // the red thread
-      if (p.o.id === q.o.fate && p.o.fate === q.o.id) drop(p);
+      if (p !== q && p.o.fate === q.o.fate) drop(p);
     });
     base.links.forEach(function(l){ // the axis takes its partner down
       if (l.axis === q.o.id) S.forEach(function(p){
@@ -50498,6 +50565,7 @@ function cpuSimRun(base, shooterId, ang, speed){
     });
   }
   var polite = !!(meishi.black || meishi.white), rail = base.rails.slice();
+  var threads = S.some(function(q){ return q.o.fate; });
   var dt = 1 / 120, square = fieldShape === "square" &&
       !frontierGround.length;
   for (var step = 0; step < 720; step++){
@@ -50544,6 +50612,22 @@ function cpuSimRun(base, shooterId, ang, speed){
       swung = true; swing(); moving = true;
     }
     if (!moving) break;
+    if (threads) S.forEach(function(b){ // the red thread never stretches
+      if (!b.live || !b.o.fateLen || !b.o.fate || b.o.fate === b.o.id) return;
+      var a = S.filter(function(c){ return c.o.id === b.o.fate && c.live; })[0];
+      if (!a) return;
+      var tx = b.x - a.x, ty = b.y - a.y, td = Math.hypot(tx, ty);
+      if (td <= b.o.fateLen) return;
+      tx /= td; ty /= td;
+      var wa = b.o.m / (a.o.m + b.o.m), ts = (b.vx - a.vx) * tx + (b.vy - a.vy) * ty;
+      if (ts > 0){
+        a.vx += ts * wa * tx; a.vy += ts * wa * ty;
+        b.vx -= ts * (1 - wa) * tx; b.vy -= ts * (1 - wa) * ty;
+      }
+      var te = Math.min(24, td - b.o.fateLen);
+      a.x += tx * te * wa; a.y += ty * te * wa;
+      b.x -= tx * te * (1 - wa); b.y -= ty * te * (1 - wa);
+    });
     for (i = 0; i < n; i++){
       var p = S[i]; if (!p.live) continue;
       for (j = i + 1; j < n; j++){
