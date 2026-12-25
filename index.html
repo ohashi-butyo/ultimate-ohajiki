@@ -2894,7 +2894,7 @@
 /* ================= constants ================= */
 /* バージョン表示（画面右下の隅）。更新のたびにここだけ上げる:
    ver.YYYY.MM.DD-その日の何回目か */
-var GAME_VERSION = "ver.2026.12.25-4";
+var GAME_VERSION = "ver.2026.12.25-5";
 document.getElementById("versionTag").textContent = GAME_VERSION;
 var BOARD_W = 1400, BOARD_H = 1400;  // square board, go-board proportions
 var EDGE = 40;             // playable edge (stone center beyond this falls)
@@ -3456,7 +3456,7 @@ var SKILLS = [
    desc:"オンにして弾くと力が1.4倍になる。燃料は2回分で、弾くとオフに戻る。真後ろのコマは敵も味方も噴射で吹き飛ぶ。龍の舞と重ねるともっと速い。Let’s Fly"},
   {id:"mashi", name:"オールマイト", rarity:"epic", weight:3.5,
    tag:"常時",
-   desc:"コマが約1.5倍大きく1.6倍重くなり、弾く力も1.3倍。近くの味方同士が引っ付く。14ターン終了時に敵が残ると、判定なしで敗北。"},
+   desc:"コマが大きく重くなり、弾く力も1.3倍。14ターンで敵を倒しきれないと負け。"},
   {id:"brake", name:"ツルツル", rarity:"common", weight:10,
    tag:"常時",
    desc:"摩擦がほぼなくなり、弱い一撃でも長く滑る。ほんとにツルツル。"},
@@ -6458,9 +6458,9 @@ function tryKinSwap(s){
    losing it loses both materials at once (it counts as two). */
 var FUSION_R_MUL = 1.6, FUSION_MASS_MUL = 2.0, FUSION_POWER_MUL = 1.15;
 /* オールマイト: the whole team swells to about 1.5x size and
-   1.6x weight and flicks 1.3x harder, allies stick to each
-   other — paid for by losing at the 14-turn judgement if any
-   enemy is still standing (see judgeRound / simul judge) */
+   1.6x weight and flicks 1.3x harder — paid for by losing at
+   the 14-turn judgement if any enemy is still standing (see
+   judgeRound / simul judge) */
 var MASHI_R_MUL = 1.5, MASHI_MASS_MUL = 1.6, MASHI_POWER_MUL = 1.3;
 /* クイーン: ルーク + ビショップ fused — bigger and heavier than
    オールマイト (1.9x / 2.6x against its 1.5x / 1.6x, and the
@@ -21668,8 +21668,7 @@ function stepPhysics(dt){
       }
     }
   }
-  // mashi: oversized stones stick to their neighbours and drag them
-  // along. A promoted 成る stone has the same pull on its allies.
+  // 成る: a promoted stone drags its near allies along
   for (var mi = 0; mi < stones.length; mi++){
     var ma2 = stones[mi];
     if (!ma2.alive || ma2.kaki || ma2.driving || ma2.airT > 0 || isSpearMember(ma2) || isRyuOrbiting(ma2) || isOdmStone(ma2) ||
@@ -21681,21 +21680,13 @@ function stepPhysics(dt){
           isLoveReturning(mb2) ||
           (deathShot && mb2.id === deathShot.stoneId) ||
           mb2.color !== ma2.color) continue;
-      var mashiStick = hasSkill(ma2.color, "mashi");
-      if (!mashiStick && !ma2.promoted && !mb2.promoted)
-        continue;
+      if (!ma2.promoted && !mb2.promoted) continue;
       var mdx = mb2.x - ma2.x, mdy = mb2.y - ma2.y;
       var md = Math.hypot(mdx, mdy);
-      /* オールマイト's pull reaches a little further and grips a
-         little harder than a promoted 成る stone's (which keeps
-         the old 1.9 range / 2.5+5 rate) */
-      var range = ((ma2.r || R) + (mb2.r || R)) *
-                  (mashiStick ? 2.1 : 1.9);
+      var range = ((ma2.r || R) + (mb2.r || R)) * 1.9;
       if (md === 0 || md > range) continue;
       var closeness = 1 - md / range;
-      var k = 1 - Math.exp(-dt * (mashiStick
-        ? (3.1 + 6.2 * closeness)
-        : (2.5 + 5 * closeness)));
+      var k = 1 - Math.exp(-dt * (2.5 + 5 * closeness));
       var dvx = (mb2.vx - ma2.vx) * k * 0.5;
       var dvy = (mb2.vy - ma2.vy) * k * 0.5;
       ma2.vx += dvx;
@@ -50039,7 +50030,7 @@ function cpuSimBase(){
       dec:FRICTION_DECEL * frictionMul(s.color, s),
       mail:!!s.mail && !s.kaki, hp:s.hp == null ? -1 : s.hp, kaki:!!s.kaki, wall:!!(s.atfield && !s.kaki),
       push:busouFactor(s, other(s.color)),
-      sticky:!s.kaki && (hasSkill(s.color, "mashi") || !!s.promoted)});
+      sticky:!s.kaki && !!s.promoted});
   });
   var links = [];
   ropes.forEach(function(rp){
