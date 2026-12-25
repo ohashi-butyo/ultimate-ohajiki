@@ -1225,6 +1225,9 @@
   .recDot[hidden]{display:none;}
   .resultAch{font-weight:900; font-size:.86rem; line-height:1.45; margin:.1rem 0 .35rem; color:#b45309;}
   .resultAch[hidden]{display:none;}
+  #draftAward{width:fit-content; margin:0 auto 8px; padding:.35rem .9rem; background:#fff3c4; border:3px solid var(--ink); border-radius:999px;}
+  #draftAward[hidden]{display:none;}
+  #resultTitle{word-break:keep-all; overflow-wrap:anywhere;}
   .titleSummary{text-align:center; font-weight:800; margin:.3rem 0 .1rem;}
   .titleSummary .eqNow{display:block; font-size:.8rem; color:var(--sub); font-weight:700; margin-top:2px;}
   .titleHint{font-size:.78rem; line-height:1.5; color:var(--sub); text-align:center; margin:.2rem 0 .6rem;}
@@ -2647,6 +2650,7 @@
       <div class="card">
         <h2 id="draftTitle">スキルを選ぼう</h2>
         <div class="draftWho" id="draftWho"></div>
+        <p class="resultAch" id="draftAward" hidden></p>
         <p id="draftSub"></p>
         <div id="draftBody"></div>
       </div>
@@ -3001,12 +3005,14 @@
 /* ================= constants ================= */
 /* バージョン表示（画面右下の隅）。更新のたびにここだけ上げる:
    ver.YYYY.MM.DD-その日の何回目か */
-var GAME_VERSION = "ver.2026.12.26-11";
+var GAME_VERSION = "ver.2026.12.26-12";
 /* 更新情報: ホームの小さいボタンで見せる一覧。新しい日が上。
    バージョンを上げたら、その日の行に1行足す（なければ日付ごと足す）。
    遊ぶ人に関係あることだけ、短く。隠し要素は書かない */
 var UPDATES = [
   ["12/26", [
+    "二つ名：はじいた回数をどのモードでも数えるように、「はじき職人」「ハジケリスト」も追加",
+    "ボスモード：強くなるボスを倒すたびに二つ名がもらえる",
     "デッキのカードをレア度と五十音の順に",
     "デッキ編集：カードを押しただけでは外れないように、外しても元に戻せるように",
     "オンラインで相手のデッキを使えるように",
@@ -3552,6 +3558,8 @@ var TITLES = [
   {id:"shinjin", name:"新人", rarity:"common", cond:"試合をさいごまで1回遊ぶ", stat:"matches", goal:1},
   {id:"hatsuboshi", name:"初白星", rarity:"common", cond:"試合に1回勝つ", stat:"wins", goal:1},
   {id:"hajikiya", name:"はじき屋", rarity:"common", cond:"通算100回はじく", stat:"shots", goal:100},
+  {id:"shokunin", name:"はじき職人", rarity:"rare", cond:"通算1000回はじく", stat:"shots", goal:1000},
+  {id:"hajikelist", name:"ハジケリスト", rarity:"legend", cond:"通算10000回はじく", stat:"shots", goal:10000},
   {id:"joren", name:"常連", rarity:"common", cond:"試合を10回遊ぶ", stat:"matches", goal:10},
   {id:"netawaku", name:"ネタ枠", rarity:"common", cond:"試合に3連敗する", stat:"lossStreak", goal:3},
   {id:"homerun", name:"ホームラン王", rarity:"rare", cond:"バットを選んだ試合で10回勝つ", stat:"batWins", goal:10},
@@ -3565,14 +3573,23 @@ var TITLES = [
   {id:"musou", name:"無双", rarity:"epic", cond:"3-0で優勝する"},
   {id:"saigo", name:"最後の一手", rarity:"epic", cond:"負けていたラウンドを、最後の14手目でひっくり返して勝つ"},
   {id:"shukumei", name:"宿命の相手", rarity:"epic", cond:"オンラインで同じ相手と10試合する", stat:"rival", goal:10},
-  {id:"kyojin", name:"巨人殺し", rarity:"epic", cond:"ボス「巨大おはじき」を倒す"},
-  {id:"gattai", name:"合体破り", rarity:"legend", cond:"ボス「オハジロイド三人衆」を合体後まで倒す"},
-  {id:"ifrit", name:"炎の魔神", rarity:"legend", cond:"ボス「イフリート」を暴走まで倒す"},
+  {id:"ishiwari", name:"石割り", rarity:"common", cond:"ボス「巨大おはじき」を倒す"},
+  {id:"hagane", name:"鋼くだき", rarity:"rare", cond:"強化ボス「鋼鉄おはじき」を倒す"},
+  {id:"kyojin", name:"巨人殺し", rarity:"epic", cond:"強化ボス「魔王おはじき」を倒す"},
+  {id:"sanmai", name:"三枚おろし", rarity:"rare", cond:"ボス「オハジロイド三人衆」を倒す"},
+  {id:"koeshi", name:"超えし者", rarity:"epic", cond:"強化ボス「超オハジロイド」を倒す"},
+  {id:"gattai", name:"合体破り", rarity:"legend", cond:"強化ボス「真オハジロイド」を倒す"},
+  {id:"hikeshi", name:"火消し", rarity:"rare", cond:"ボス「イフリート」を倒す"},
+  {id:"jigoku", name:"地獄帰り", rarity:"epic", cond:"強化ボス「イフリート・インフェルノ」を倒す"},
+  {id:"ifrit", name:"炎の魔神", rarity:"legend", cond:"強化ボス「暴走イフリート」を倒す"},
   {id:"ichigeki", name:"一撃必殺", rarity:"legend", cond:"相手のコマが3個以上ある状態から、1回のはじきで全部落とす"},
   {id:"zengi", name:"全技制覇", rarity:"legend", cond:"スタンダードの18技それぞれを持った試合で1回ずつ勝つ", stat:"stdSkills", goal:18},
   {id:"sangen", name:"大三元", rarity:"legend", cond:"白・發・中を揃えて大三元を発動する"},
   {id:"tenhou", name:"天に選ばれし者", rarity:"myth", cond:"0.001%の「天鳳」を引き当てる", secret:true}
 ];
+/* one title for each form of each boss, in the order they are fought */
+var BOSS_TITLES = {giant:["ishiwari", "hagane", "kyojin"], trio:["sanmai", "koeshi", "gattai"],
+                   ifrit:["hikeshi", "jigoku", "ifrit"]};
 /* 製作者専用: never listed, never earned in play. It is unlocked on
    a device by the creator's passphrase; only its SHA-256 is here. */
 var DEV_TITLE = {id:"dev", name:"開発者【公式】", rarity:"creator",
@@ -13523,6 +13540,16 @@ function startBoss(kind){
   startGame("cpu", "black", "black", {boss:kind || "giant", standard:true, simul:false,
                                       highRarity:false, doubleSkill:false});
 }
+/* the form just beaten gives its title; the line is shown on the
+   result card, or over the next draft when there is no card (三人衆
+   merge straight away) */
+var bossAward = null; // {round, text}
+function bossGiveTitle(){
+  var id = BOSS_TITLES[bossKind][bossStage - 1];
+  if (!achUnlock(id)) return;
+  achNotice = achNotice.filter(function(n){ return n !== id; });
+  bossAward = {round:roundNum, text:"★ 二つ名〈" + TITLE_MAP[id].name + "〉をゲット！"};
+}
 /* the next round of the same fight: skills, score and lives carry on */
 function bossNext(){
   startGame("cpu", "black", "black", {boss:bossKind, keepScore:true, standard:true,
@@ -13858,7 +13885,10 @@ function updateTrioMerge(dt){
   /* combined: that was round 1. Pick a skill, then face it */
   trioMerge = null;
   winner = "black"; judgeReason = null; phase = "over";
-  countWin(); bossNext();
+  countWin(); bossGiveTitle(); bossNext();
+  if (bossAward) $("draftAward").textContent = bossAward.text;
+  $("draftAward").hidden = !bossAward;
+  bossAward = null;
 }
 function trioTick(dt){
   if (phase === "fuse") updateTrioMerge(dt);
@@ -24611,6 +24641,7 @@ var CPU_PERSONAS = [
 function startGame(newMode, color, firstTurn, opts){
   opts = opts || {};
   roundEpoch++; // any delayed action from the previous round is stale
+  $("draftAward").hidden = true;
   trialSkills = (Array.isArray(opts.trialSkills) ? opts.trialSkills
     : opts.trialSkill ? [opts.trialSkill] : [])
     .filter(function(id){ return SKILL_MAP[id]; }).slice(0, 5);
@@ -25573,10 +25604,11 @@ function showResult(){
     title = "引き分け";
     sub = "両方の石が全部落ちました。このラウンドはノーカウント、スコアはそのまま。";
   } else if (bossMode){
-    title = iWon ? (mw ? "ボス完全撃破！" : "ラウンド" + bossStage + " 突破！") :
+    title = iWon ? (mw ? "ボス完全撃破！" :
+        {giant:"巨大おはじき", trio:"オハジロイド", ifrit:"イフリート"}[bossKind] + "が\u200b強化された！") :
       winner === "draw" ? "相打ち" : "ボスの勝ち…";
     sub = iWon ? (mw ? displayName("white") + "を倒した！"
-                     : "次は" + BOSS_STAGES[bossKind][bossStage].name + "。スキルを1個選ぼう。")
+                     : "次は" + BOSS_STAGES[bossKind][bossStage].name + "。スキルを1個足そう。")
       : (judgeReason === "bosstime" ? "時間切れ。" : "コマが全部落とされた。") +
         (mw ? "" : "スキルを足して、あと1回いどめる。");
     if (iWon) fanfare(!!mw); else jingle(false);
@@ -25675,10 +25707,9 @@ function showResult(){
   $("resultScore").style.display = bossMode ? "none" : "";
   $("resultSub").textContent = sub;
   achOnResult();
-  var bossTitle = bossKind === "trio" ? "gattai" : bossKind === "ifrit" ? "ifrit" : "kyojin";
-  if (bossMode && iWon && mw && achUnlock(bossTitle)){
-    achNotice = achNotice.filter(function(id){ return id !== bossTitle; });
-    $("resultAch").textContent = "★ 実績解除：ボスを倒す → 〈" + TITLE_MAP[bossTitle].name + "〉";
+  if (bossMode && iWon) bossGiveTitle();
+  if (bossMode && bossAward && bossAward.round === roundNum){
+    $("resultAch").textContent = bossAward.text + (achResultText ? "　" + achResultText : "");
     $("resultAch").hidden = false;
   }
   if (room && (isOnline() || mode === "spectator")){
@@ -25691,7 +25722,7 @@ function showResult(){
       ? "観戦をやめて部屋に戻る" : "メニューへ";
   } else {
     $("btnRematch").disabled = false;
-    $("btnRematch").textContent = bossMode ? (mw ? "もう一度いどむ" : iWon ? "次のラウンドへ" : "スキルを足して再挑戦") : trialSkill ? "もう一度お試し"
+    $("btnRematch").textContent = bossMode ? (mw ? "もう一度いどむ" : iWon ? "強化ボスに挑む" : "スキルを足して再挑戦") : trialSkill ? "もう一度お試し"
       : mw ? "新しい対戦をはじめる" : "次のラウンドへ";
     $("btnResultMenu").textContent = trialSkill ? "スキル一覧へ" : "メニューへ";
   }
@@ -56102,6 +56133,13 @@ var ach = {stats:{shots:0, matches:0, wins:0, lossStreak:0, batWins:0,
   if (Array.isArray(saved.fresh))
     ach.fresh = saved.fresh.filter(function(id){ return !!ach.unlocked[id]; });
   ach.equipped = ach.unlocked[saved.equipped] ? validTitle(saved.equipped) : "";
+  Object.keys(BOSS_TITLES).forEach(function(k){ // beaten to the end before the first two had titles
+    var ids = BOSS_TITLES[k];
+    if (ach.unlocked[ids[2]]) ids.forEach(function(id){
+      if (ach.unlocked[id]) return;
+      ach.unlocked[id] = ach.unlocked[ids[2]]; ach.fresh.push(id);
+    });
+  });
 })();
 myProfile.title = ach.equipped;
 function achSave(){
@@ -56164,9 +56202,12 @@ function achLeading(me){ // would this seat win if the round were judged now?
   return centerDistSum(me) < centerDistSum(opp) - 1;
 }
 function achOnShot(stone){
-  if (!achActive() || !stone) return;
-  var mine = controllerOf(stone.color) === myColor;
+  if (!stone) return;
+  /* every flick made on this device counts, whatever the mode; two
+     players sharing it both do. The rest is for real matches only */
+  var mine = mode !== "spectator" && (mode === "local" || controllerOf(stone.color) === myColor);
   if (mine){ ach.stats.shots++; achCheckStats(); achSave(); }
+  if (!achActive()) return;
   if (simulMode) return; // both flicks fly at once: no per-shot judging
   if (achShot) achSettleShot(); // 人体錬成 and friends: judge the first flick
   achShot = {mine:mine, stoneId:stone.id, alive:achAliveIds(),
@@ -56198,51 +56239,11 @@ function achSettleShot(){
 }
 function achOnResult(){
   var el = $("resultAch");
-  if (!achActive()){ el.hidden = true; return; }
   var key = roundNum + ":" + winner + ":" + judgeReason + ":" +
     score.black + "-" + score.white;
   if (key !== achResultKey){
     achResultKey = key;
-    var me = myColor, opp = other(me);
-    var ws = (winner && winner !== "draw")
-      ? (winnerSeat || controllerOf(winner)) : null;
-    if (ws === me){
-      if (!achRound.myLost && judgeReason !== "tenhou") achUnlock("teppeki");
-      if (achRound.lastFlip && judgeReason !== "tenhou") achUnlock("saigo");
-    }
-    achRound = {myLost:false, lastFlip:false};
-    var mw = matchWinnerColor();
-    if (mw){
-      var st = ach.stats;
-      st.matches++;
-      if (mw === me){
-        st.wins++; st.lossStreak = 0;
-        var held = skills[me] || [];
-        if (held.indexOf("bat") >= 0) st.batWins++;
-        if (standardMode) st.stdWins++;
-        held.forEach(function(id){
-          if (STANDARD_SKILLS.indexOf(id) >= 0 && st.stdSkills.indexOf(id) < 0)
-            st.stdSkills.push(id);
-        });
-        if (score[opp] === 0) achUnlock("musou");
-        if (achMatch.trailed02 && score[opp] === MATCH_TARGET - 1) achUnlock("gyakuten");
-        if (achMatch.selfDrops >= 3) achUnlock("jibaku");
-      } else {
-        st.lossStreak++;
-      }
-      if (isOnline()){
-        var rival = (profiles[opp] && profiles[opp].name || "").trim().slice(0, 8);
-        if (rival){
-          if (!st.rivals[rival] && Object.keys(st.rivals).length >= 60) st.rivals = {};
-          st.rivals[rival] = (st.rivals[rival] || 0) + 1;
-        }
-      }
-      achMatch = {selfDrops:0, trailed02:false};
-    } else if (score[me] === 0 && score[opp] === MATCH_TARGET - 1){
-      achMatch.trailed02 = true;
-    }
-    achCheckStats();
-    achSave();
+    if (achActive()) achCountResult();
     var ids = achNotice.splice(0);
     if (ids.length === 1){
       var t = TITLE_MAP[ids[0]];
@@ -56253,6 +56254,48 @@ function achOnResult(){
   }
   el.textContent = achResultText;
   el.hidden = !achResultText;
+}
+function achCountResult(){ // what this finished round adds to the 実績
+  var me = myColor, opp = other(me);
+  var ws = (winner && winner !== "draw")
+    ? (winnerSeat || controllerOf(winner)) : null;
+  if (ws === me){
+    if (!achRound.myLost && judgeReason !== "tenhou") achUnlock("teppeki");
+    if (achRound.lastFlip && judgeReason !== "tenhou") achUnlock("saigo");
+  }
+  achRound = {myLost:false, lastFlip:false};
+  var mw = matchWinnerColor();
+  if (mw){
+    var st = ach.stats;
+    st.matches++;
+    if (mw === me){
+      st.wins++; st.lossStreak = 0;
+      var held = skills[me] || [];
+      if (held.indexOf("bat") >= 0) st.batWins++;
+      if (standardMode) st.stdWins++;
+      held.forEach(function(id){
+        if (STANDARD_SKILLS.indexOf(id) >= 0 && st.stdSkills.indexOf(id) < 0)
+          st.stdSkills.push(id);
+      });
+      if (score[opp] === 0) achUnlock("musou");
+      if (achMatch.trailed02 && score[opp] === MATCH_TARGET - 1) achUnlock("gyakuten");
+      if (achMatch.selfDrops >= 3) achUnlock("jibaku");
+    } else {
+      st.lossStreak++;
+    }
+    if (isOnline()){
+      var rival = (profiles[opp] && profiles[opp].name || "").trim().slice(0, 8);
+      if (rival){
+        if (!st.rivals[rival] && Object.keys(st.rivals).length >= 60) st.rivals = {};
+        st.rivals[rival] = (st.rivals[rival] || 0) + 1;
+      }
+    }
+    achMatch = {selfDrops:0, trailed02:false};
+  } else if (score[me] === 0 && score[opp] === MATCH_TARGET - 1){
+    achMatch.trailed02 = true;
+  }
+  achCheckStats();
+  achSave();
 }
 function updateRecDot(){
   $("recDot").hidden = $("titleDot").hidden = ach.fresh.length === 0;
