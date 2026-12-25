@@ -2911,12 +2911,13 @@
 /* ================= constants ================= */
 /* バージョン表示（画面右下の隅）。更新のたびにここだけ上げる:
    ver.YYYY.MM.DD-その日の何回目か */
-var GAME_VERSION = "ver.2026.12.26-3";
+var GAME_VERSION = "ver.2026.12.26-4";
 /* 更新情報: ホームの小さいボタンで見せる一覧。新しい日が上。
    バージョンを上げたら、その日の行に1行足す（なければ日付ごと足す）。
    遊ぶ人に関係あることだけ、短く。隠し要素は書かない */
 var UPDATES = [
   ["12/26", [
+    "覇王色の覇気：飛ぶ距離は半分、武装色や重いコマにもしっかり効くように",
     "マイルームの文字を小さく",
     "更新情報に過去の分も追加",
     "更新情報を追加"]],
@@ -10990,14 +10991,11 @@ function setAbekobe(color, on, send){
    武装色の覇気 (common): the holder's stones wear a glossy black
    coating and turn heavy only against an enemy attack — a blow
    from the opponent lands at BUSOU_FACTOR of its usual knockback
-   (stone contact, beam, bat, slash, wind, blast, aura), while the
+   (stone contact, beam, bat, slash, wind, blast; not 覇王色), while the
    holder's own flicks and ally bumps move them exactly as before.
-   覇王色の覇気 (legend): every holder stone radiates a red-black
-   lightning aura; enemy stones inside HAOU_R are pressed outward
-   the whole time the board is in motion, harder the closer they
-   stand, with a sideways swirl so they spiral out like a vortex
-   (and spin as they go) — gradually shoved out of the aura, and
-   off the board when caught between the aura and the edge.
+   覇王色の覇気 (legend): on the holder's own turn every stone of
+   theirs bursts once, blowing foes inside HAOU_R straight away
+   (see haouBlow); it takes the whole turn.
    見聞色の覇気 (common): while the holder has fewer stones than
    the opponent, the first enemy stone about to land a real hit
    is dodged sideways at the last moment, once per round.
@@ -11094,21 +11092,13 @@ function hakiSound(kind){
     o.connect(g); g.connect(masterGain); o.start(t); o.stop(t + 0.24);
   });
 }
-/* 覇王色の覇気 aura: pressed outward while the board moves, with
-   a tangential swirl (HAOU_SWIRL of the outward press, always the
-   same way round) so a caught foe spirals out while spinning.
-   Acceleration fades with distance, so a foe is shoved out to
-   roughly where the press balances sliding friction and stops
-   there; caught nearer the edge than that, it goes over.
-   Scripted paths are exempt on both sides (the car, a bat
-   flight, a 龍の舞 loop, the spear, the ODM flight, the hammer
-   spinner, the 死亡遊戯 hunter), and a fried stone neither
-   radiates nor is pressed. */
-var HAOU_R = 220;      // aura reach, centre to centre (narrowed from 320)
-var HAOU_PEAK = 4200;  // outward accel. at point blank (raised so the
-                       // press up close feels as before at the shorter reach)
-var HAOU_SWIRL = 0.38; // sideways vortex press, as a share of the outward press
-var haouClock = 0;     // seconds of press in this shot resolution
+/* 覇王色の覇気: one instant blow outward from every own stone,
+   nothing after it. 武装色 and a heavy body do not soften it; an
+   ATフィールド still refuses it. The red wash is only drawn while
+   the burst window is open. */
+var HAOU_R = 220;        // reach, centre to centre
+var HAOU_POWER = 1090;   // speed given at point blank by one source
+var HAOU_POWER_MAX = 1380; // cap when several sources add up
 var haouBurstUntil = 0; // 覇王色 burst window (performance.now ms)
 function haouSourceOk(s){
   if (performance.now() > haouBurstUntil) return false;
@@ -11117,71 +11107,25 @@ function haouSourceOk(s){
     !(hammer && hammer.spinnerId === s.id) &&
     hakiActive(s.color, "haoshoku");
 }
-function haouVictimOk(s){
-  return (s.alive || s.onVacation) && !s.kaki && !s.driving &&
-    !(s.airT > 0) &&
-    !isOdmStone(s) && !isRyuOrbiting(s) && !isSpearMember(s) &&
-    !isLoveReturning(s) &&
-    !(hammer && hammer.spinnerId === s.id) &&
-    !(deathShot && deathShot.stoneId === s.id);
-}
-function applyHaouAura(dt){
-  var sources = stones.filter(haouSourceOk);
-  if (!sources.length) return;
-  /* the press is strongest as the shot resolves, then fades, so
-     a foe pinned in a cluster by the aura can never hold the
-     turn open forever */
-  haouClock += dt;
-  var fade = haouClock < 2.6 ? 1
-    : Math.max(0, 1 - (haouClock - 2.6) / 1.3);
-  if (fade <= 0) return;
-  stones.forEach(function(o){
-    if (!haouVictimOk(o)) return;
-    var ax = 0, ay = 0;
-    sources.forEach(function(src){
-      if (src.color === o.color) return;
-      var dx = o.x - src.x, dy = o.y - src.y;
-      var d = Math.hypot(dx, dy);
-      if (d < 1 || d >= HAOU_R) return;
-      var closeness = 1 - d / HAOU_R;
-      var acc = HAOU_PEAK * Math.pow(closeness, 1.5) *
-        (1 + 0.35 * Math.max(0, skillCount(src.color, "haoshoku") - 1));
-      /* outward, plus a sideways swirl the same way round for
-         every source, so the foe spirals out instead of sliding
-         straight away */
-      ax += dx / d * acc - dy / d * acc * HAOU_SWIRL;
-      ay += dy / d * acc + dx / d * acc * HAOU_SWIRL;
-    });
-    if (!ax && !ay) return;
-    var massF = Math.sqrt(Math.max(0.15, Math.min(2, o.mass || 1)));
-    var resist = busouFactor(o, other(o.color)) *
-                 1 / massF;
-    ax *= resist * fade; ay *= resist * fade;
-    var mag = Math.hypot(ax, ay);
-    if (mag > 3600){ ax *= 3600 / mag; ay *= 3600 / mag; }
-    o.vx += ax * dt; o.vy += ay * dt;
-    /* a resting foe would lose the press to the friction stop
-       threshold every step, so the aura also holds a minimum
-       outward drift, stronger the closer the foe stands: it is
-       gradually shoved out to the aura's edge, or off the board */
-    var pressMag = Math.hypot(ax, ay);
-    if (pressMag > 0){
-      var pux = ax / pressMag, puy = ay / pressMag;
-      var vOut = o.vx * pux + o.vy * puy;
-      var target = Math.min(230, pressMag * 0.08);
-      if (vOut < target){
-        var raise = Math.min(target - vOut, 1100 * dt);
-        o.vx += pux * raise; o.vy += puy * raise;
-      }
-    }
-    /* the vortex also spins the stone itself as it spirals out;
-       a faster spin it already carries is never damped down */
-    var spinTarget = Math.min(1, pressMag / 900) * 2.6;
-    if ((o.spin || 0) < spinTarget)
-      o.spin = (o.spin || 0) +
-        (spinTarget - (o.spin || 0)) * Math.min(1, dt * 6);
-    o.batLaunch = null; // pressed out by the aura is no home run
+/* the velocity the burst of one side would give a stone, or null */
+function haouBlow(o, color){
+  if (o.color === color || (!o.alive && !o.onVacation) ||
+      o.kaki || o.driving || o.airT > 0) return null;
+  var vx = 0, vy = 0;
+  stones.forEach(function(src){
+    if (!src.alive || src.color !== color || src.kaki) return;
+    var dx = o.x - src.x, dy = o.y - src.y;
+    var d = Math.hypot(dx, dy);
+    if (d < 1 || d >= HAOU_R) return;
+    var power = HAOU_POWER * Math.pow(1 - d / HAOU_R, 0.7);
+    vx += dx / d * power; vy += dy / d * power;
   });
+  var mag = Math.hypot(vx, vy);
+  if (!mag) return null;
+  /* a light stone flies further, a heavy one no less */
+  var k = Math.min(1, HAOU_POWER_MAX / mag) /
+    Math.sqrt(Math.max(0.15, Math.min(1, o.mass || 1)));
+  return {vx:vx * k, vy:vy * k};
 }
 /* 見聞色の覇気: ready only while outnumbered and unspent */
 function kenbunReady(color){
@@ -14349,7 +14293,7 @@ function resetStones(){
   cpuBungeeKey = "";
   senpaiConverted = {black:false, white:false};
   anzaiFx = null; movingT = 0;
-  abekobeFx = []; abekobePairs = {}; hakiFx = []; haouClock = 0;
+  abekobeFx = []; abekobePairs = {}; hakiFx = [];
   sukunaFingers = []; sukunaCollected = {black:0, white:0};
   sukunaSeed = {black:0, white:0};
   sukunaPendingShrine = null; shrineFx = null; sukunaFx = [];
@@ -21120,10 +21064,6 @@ function stepPhysics(dt){
       updateStatus();
     }
   });
-  /* 覇王色: the aura presses after friction has had its say, so
-     a resting foe inside it really is shoved out step by step
-     instead of the press dying in the stop threshold */
-  applyHaouAura(dt);
   /* ゴットハンド: the golden hand itself is a wall standing in
      front of its stone. An enemy stone running into it from the
      front rebounds off the palm; the guarded stone never feels
@@ -22063,7 +22003,6 @@ function fire(stone, vx, vy, fromRemote, opts){
     chipi.t = Math.max(0, opts.chipiT);
     syncChipiStone();
   }
-  haouClock = 0; // a fresh shot resolution, the aura presses anew
   movingT = 0;
   /* 重ねがけ: a flick with 名探偵コナン / 立体機動装置 armed
      launches through their own paths, which consume the rest
@@ -22900,7 +22839,7 @@ function simulLaunchBoth(){
 function finishSimulLaunch(){
   if (!simul) return;
   warResolving = false;
-  haouClock = 0; movingT = 0;
+  movingT = 0;
   if (chipi && chipi.flying) landChipi();
   if (chipiSuspended()) parkChipi();
   stones.forEach(function(s){ s.kenbunGhost = false; });
@@ -23607,7 +23546,7 @@ function finishTurn(){
       chubukuRule.stage = "pending"; // skipped: sentence waits
     }
   }
-  haouClock = 0; movingT = 0;
+  movingT = 0;
   if (chipi && chipi.flying) landChipi(); // settled: centre is final
   if (chipiSuspended()) parkChipi(); // sealed: centre is where it stands
   stones.forEach(function(s){ s.kenbunGhost = false; });
@@ -32242,7 +32181,7 @@ function warLaunch(){
   warResolving = true; // both sides charge: clones can be struck
   var bar = $("warBar"); if (bar) bar.hidden = true;
   phase = "moving";
-  movingT = 0; haouClock = 0;
+  movingT = 0;
   hpPairs = {}; abekobePairs = {};
   shotStone = null; comboShot = null; batPending = null;
   dotonShot = null; clearLoveShots(); loveReturn = null;
@@ -45263,31 +45202,14 @@ function activateHaoshoku(color, send){
   /* every own stone radiates at once: foes inside HAOU_R of any
      of them are blown outward, harder the closer they stand */
   haouBurstUntil = performance.now() + 900;
-  haouClock = 0;
-  var sources = stones.filter(function(st){
-    return st.alive && st.color === color && !st.kaki;
-  });
-  stones.forEach(function(o){
-    if (o.color === color || (!o.alive && !o.onVacation) ||
-        o.kaki || o.driving || o.airT > 0) return;
-    var ax = 0, ay = 0;
-    sources.forEach(function(src){
-      var dx = o.x - src.x, dy = o.y - src.y;
-      var d = Math.hypot(dx, dy);
-      if (d < 1 || d >= HAOU_R) return;
-      var closeness = 1 - d / HAOU_R;
-      var power = 1500 * Math.pow(closeness, 0.7);
-      ax += dx / d * power; ay += dy / d * power;
+  /* every blow is read off the board before any stone moves */
+  stones.map(function(o){ return {o:o, v:haouBlow(o, color)}; })
+    .forEach(function(hit){
+      if (!hit.v) return;
+      if (hit.o.atfield){ triggerAtField(hit.o); return; }
+      hit.o.vx += hit.v.vx; hit.o.vy += hit.v.vy;
+      hit.o.spin = (hit.o.spin || 0) + 3;
     });
-    if (!ax && !ay) return;
-    if (o.atfield){ triggerAtField(o); return; }
-    var mag = Math.hypot(ax, ay);
-    if (mag > 1900){ ax *= 1900 / mag; ay *= 1900 / mag; }
-    var resist = busouFactor(o, color) /
-      Math.sqrt(Math.max(0.15, Math.min(2, o.mass || 1)));
-    o.vx += ax * resist; o.vy += ay * resist;
-    o.spin = (o.spin || 0) + 3;
-  });
   hakiFx.push({x:BOARD_W / 2, y:BOARD_H / 2, x2:BOARD_W / 2, y2:BOARD_H / 2,
                t0:performance.now(), text:"覇王色！", kind:"haou"});
   if (hakiFx.length > 5) hakiFx.shift();
@@ -50593,14 +50515,14 @@ function cpuShot(){
         return;
     }
     if (avail.indexOf("haoshoku") >= 0){
-      var haouCrowd = stones.filter(function(o){
-        return o.alive && o.color !== cpuSide && !o.kaki &&
-          stones.some(function(st){
-            return st.alive && st.color === cpuSide && !st.kaki &&
-              Math.hypot(o.x - st.x, o.y - st.y) < 220;
-          });
+      /* foes the blow would slide clean off the field */
+      var haouFalls = stones.filter(function(o){
+        var v = o.atfield ? null : haouBlow(o, cpuSide);
+        if (!v || !o.alive) return false;
+        var slide = Math.hypot(v.vx, v.vy) / (2 * FRICTION_DECEL);
+        return !fieldContains(o.x + v.vx * slide, o.y + v.vy * slide, 0);
       }).length;
-      if (haouCrowd >= 2 && Math.random() < 0.92 &&
+      if (haouFalls >= 1 && Math.random() < 0.92 &&
           activateHaoshoku(cpuSide, cpuSendFlag()))
         return;
     }
