@@ -1098,7 +1098,14 @@
   .dcase.empty{border-style:dashed; opacity:.55;} .dcase.empty::after{background:#e5e7eb;}
   .dcase.mini{border-width:2px;} .dcase.mini::before{border-bottom-width:2px;} .dcase.mini::after{border-width:2px;}
   .dcase.mini .win{border-width:1.5px; border-radius:4px; font-size:.8rem;}
-  .homeDeck{background:#fff3c4 !important;}
+  .homeDeck{background:#fff3c4 !important; width:100%; margin:14px 0;}
+  #btnTitle{display:flex; align-items:center; justify-content:center; gap:8px; width:100%; min-height:2.9rem; padding:.3rem .9rem;
+    background:#fff; color:var(--ink); margin-bottom:12px;}
+  #btnTitle .titleBand{font-size:.95rem; padding:3px 14px;}
+  #btnTitle .arr{font-size:.7rem; color:var(--sub);}
+  #btnTitle[aria-expanded="true"] .arr{transform:rotate(180deg);}
+  #recTitles{margin-bottom:14px;}
+  #titleList{max-height:46vh; overflow-y:auto; padding:4px;}
   #homeDeckCase{width:30px; flex:none;}
   .deckShelf{display:grid; grid-template-columns:repeat(3,1fr); gap:16px 12px; margin-top:12px;}
   .deckShelf button,.caseRow button{position:relative; display:block; min-width:0; min-height:0; padding:7px; background:none;
@@ -2194,10 +2201,7 @@
                 <circle cx="20" cy="44" r="5.5" fill="var(--secondary)"/>
               </svg>
               <span class="homeLabel">マイルーム<span class="recDot" id="recDot" hidden aria-label="新しい二つ名"></span></span>
-              <span class="homeSub">二つ名・コマの見た目<br/>音量</span>
-            </button>
-            <button type="button" class="homeRules homeDeck" id="btnHomeDeck">
-              <span id="homeDeckCase"></span>デッキ
+              <span class="homeSub">デッキ・二つ名<br/>コマの見た目</span>
             </button>
             <button type="button" class="homeRules" data-goto="viewRules">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
@@ -2301,9 +2305,12 @@
             <button type="button" class="ghost" data-goto="viewMain">← もどる</button>
           </div>
           <div class="profileBox">
-            <div class="seg" role="group" aria-label="設定するプレイヤー">
-              <button id="segMe" class="active" type="button">あなた</button>
-              <button id="segRival" type="button">あいて</button>
+            <button type="button" id="btnTitle" aria-expanded="false">
+              <span id="titleNow"></span><span class="recDot" id="titleDot" hidden aria-label="新しい二つ名"></span><span class="arr" aria-hidden="true">▼</span>
+            </button>
+            <div id="recTitles" hidden>
+              <p class="titleSummary" id="titleSummary"></p>
+              <ol class="titleList" id="titleList"></ol>
             </div>
             <div class="profileMain">
               <div id="previewStone" aria-hidden="true"><canvas id="previewCanvas" width="132" height="132"></canvas></div>
@@ -2355,11 +2362,9 @@
             </div>
             </div>
           </div>
-          <div class="fieldLabel">二つ名</div>
-          <div id="recTitles">
-            <p class="titleSummary" id="titleSummary"></p>
-            <ol class="titleList" id="titleList"></ol>
-          </div>
+          <button type="button" class="homeRules homeDeck" id="btnHomeDeck">
+            <span id="homeDeckCase"></span>デッキ
+          </button>
           <div class="soundBox">
             <div class="fieldLabel" style="margin-top:0;">効果音の音量</div>
             <div class="soundRow">
@@ -2988,14 +2993,16 @@
 /* ================= constants ================= */
 /* バージョン表示（画面右下の隅）。更新のたびにここだけ上げる:
    ver.YYYY.MM.DD-その日の何回目か */
-var GAME_VERSION = "ver.2026.12.26-9";
+var GAME_VERSION = "ver.2026.12.26-10";
 /* 更新情報: ホームの小さいボタンで見せる一覧。新しい日が上。
    バージョンを上げたら、その日の行に1行足す（なければ日付ごと足す）。
    遊ぶ人に関係あることだけ、短く。隠し要素は書かない */
 var UPDATES = [
   ["12/26", [
+    "オンラインで相手のデッキを使えるように",
+    "二つ名は名前の上を押して変更、デッキはマイルームの中に",
     "マイルームをすっきり、コマの見た目は「編集」から",
-    "ホームに「デッキ」を追加、デッキケースの色と絵を変えられるように",
+    "デッキケースの色と絵を変えられるように",
     "デッキ編集に保存ボタン、前に使ったデッキを覚えるように",
     "運命の出会い：範囲を狭く、敵2人までと結ばれる、糸は伸びない",
     "ガードレール：下の端がボタンに隠れて押せないのを修正",
@@ -3424,7 +3431,39 @@ function deckFill(ids){
   }
   return out;
 }
+/* online every member shows the deck they have chosen (null = all
+   random); whoever sits opposite may be asked for theirs, and the
+   borrower draws from it on their own device like from their own */
+var deckBorrow = false;
+function cleanDeck(d){
+  if (!d || typeof d !== "object" || !Array.isArray(d.ids)) return null;
+  var ids = deckTrim(d.ids.slice(0, 60).filter(function(id, k, all){
+    return typeof id === "string" && SKILL_MAP.hasOwnProperty(id) && id !== "tenhou" && all.indexOf(id) === k;
+  }));
+  return ids.length ? {ids:ids, color:CASE_COLORS[d.color] ? d.color | 0 : 0,
+    cover:typeof d.cover === "string" ? d.cover : ""} : null;
+}
+function rivalMember(){ // the one sitting opposite in this room
+  var me = room ? myMember() : null;
+  if (!me || !isBattleSeat(me.seat)) return null;
+  return seatMember(seatSet(me.seat), other(seatColor(me.seat)));
+}
+function rivalDeck(){
+  var m = rivalMember();
+  return m && m.deck || null;
+}
+function shareDeck(){ // tell the room which deck this device has chosen
+  if (!room) return;
+  var d = cleanDeck(decks[deckUse.me]);
+  if (room.isHost){
+    var me = myMember();
+    if (me){ me.deck = d; broadcastRoomState(); }
+  } else if (hostConn && hostConn.open)
+    try{ hostConn.send({type:"roomDeck", deck:d}); }catch(e){}
+}
 function deckFor(color){
+  if (!matchDecks[color] && deckBorrow && room && color === myColor && rivalDeck())
+    matchDecks[color] = deckFill(rivalDeck().ids);
   if (!matchDecks[color]){
     var use = deckUse[color === (myColor || "black") ? "me" : "foe"];
     matchDecks[color] = deckFill(decks[use] ? decks[use].ids : []);
@@ -3544,7 +3583,6 @@ function titleBandHtml(id){
 }
 var myProfile = {name:"", color:"#26262c", design:"none", shape:"circle", art:"", face:false};
 var rivalProfile = {name:"", color:"#f4efe2", design:"none", shape:"circle", art:"", face:false};
-var rivalTouched = false;
 var profiles = {
   black:{name:"", color:"#26262c", design:"none", shape:"circle", art:"", face:false},
   white:{name:"", color:"#f4efe2", design:"none", shape:"circle", art:"", face:false}
@@ -3558,8 +3596,7 @@ function saveSettings(){
   try{
     localStorage.setItem(SETTINGS_KEY, JSON.stringify({
       volume:soundVolume, muted:soundMuted, clientId:clientId,
-      myProfile:myProfile, rivalProfile:rivalProfile,
-      rivalTouched:rivalTouched
+      myProfile:myProfile
     }));
   }catch(e){ /* storage unavailable: settings just won't persist */ }
 }
@@ -3575,9 +3612,6 @@ function saveSettings(){
     clientId = saved.clientId.slice(0, 64);
   myProfile = cleanProfile(saved.myProfile,
     {name:"", color:"#26262c", design:"none", shape:"circle", art:"", face:false});
-  rivalProfile = cleanProfile(saved.rivalProfile,
-    {name:"", color:"#f4efe2", design:"none", shape:"circle", art:"", face:false});
-  rivalTouched = !!saved.rivalTouched;
 })();
 /* this device's room identity: generated once and kept in
    settings, so rejoining, reconnecting or reloading the page
@@ -24619,11 +24653,11 @@ function startGame(newMode, color, firstTurn, opts){
     } else if (newMode === "local"){
       profiles.black = cleanProfile(myProfile);
       profiles.white = cleanProfile(rivalProfile);
+      if (profiles.black.color === rivalProfile.color) // two alike could not be told apart
+        profiles.white.color = "#26262c";
     } else if (newMode === "cpu"){
       profiles.black = cleanProfile(myProfile);
-      profiles.white = rivalTouched
-        ? cleanProfile(rivalProfile, {name:"CPU", color:"#f4efe2", design:"none"})
-        : cleanProfile(CPU_PERSONAS[Math.floor(Math.random() * CPU_PERSONAS.length)]);
+      profiles.white = cleanProfile(CPU_PERSONAS[Math.floor(Math.random() * CPU_PERSONAS.length)]);
     }
   }
   if (bossMode){
@@ -53413,7 +53447,7 @@ function teardownPeer(){
   clearInterval(roomPingTimer); roomPingTimer = null;
   lastPingTick = 0; hostPingsSeen = false;
   telepathyRemoteAim = null; telepathyAimSent = null;
-  room = null; conn = null;
+  room = null; conn = null; deckBorrow = false;
   Object.keys(roomConns).forEach(function(id){
     try{ roomConns[id].close(); }catch(e){}
   });
@@ -54072,7 +54106,7 @@ function roomStatePayload(){
           highRarity:!!room.highRarity, doubleSkill:!!room.doubleSkill, standard:!!room.standard, deck:!!room.deck,
           members:room.members.map(function(m){
             return {id:m.id, profile:m.profile, seat:m.seat,
-                    ready:!!m.ready, host:!!m.host};
+                    ready:!!m.ready, host:!!m.host, deck:m.deck || null};
           })};
 }
 function broadcastRoomState(notice){
@@ -54120,7 +54154,7 @@ function applyRoomState(state, notice){
       seat = null; // second claim on a battle seat: standing
     if (isBattleSeat(seat)) seenSeats[seat] = true;
     return {id:String(m.id), profile:cleanProfile(m.profile),
-            seat:seat, ready:!!m.ready, host:!!m.host};
+            seat:seat, ready:!!m.ready, host:!!m.host, deck:cleanDeck(m.deck)};
   });
   if (notice) roomNoticeText = notice;
   renderRoom();
@@ -54681,7 +54715,7 @@ function createRoom(autoRetries, fullSlots){
   var epoch = roomEpoch;
   room = {isHost:true, myId:"host", sets:freshRoomSets(),
           members:[{id:"host", clientId:myClientId(),
-                    profile:cleanProfile(myProfile),
+                    profile:cleanProfile(myProfile), deck:cleanDeck(decks[deckUse.me]),
                     seat:null, ready:false, host:true,
                     lastSeen:Date.now()}],
           simul:menuSimul && !menuStandard,
@@ -54852,6 +54886,7 @@ function bindMemberConn(c, epoch){
       if (existing){
         memberId = existing.id;
         existing.profile = cleanProfile(msg.profile);
+        existing.deck = cleanDeck(msg.deck);
         existing.lastSeen = Date.now();
         existing.heartbeat = true;
         var prevConn = roomConns[memberId];
@@ -54882,7 +54917,7 @@ function bindMemberConn(c, epoch){
         Math.floor(Math.random() * 1e9).toString(36);
       var member = {id:memberId, clientId:cid || null,
                     heartbeat:!!cid, lastSeen:Date.now(),
-                    profile:cleanProfile(msg.profile),
+                    profile:cleanProfile(msg.profile), deck:cleanDeck(msg.deck),
                     seat:null, ready:false, host:false};
       room.members.push(member);
       roomConns[memberId] = c;
@@ -54904,6 +54939,10 @@ function bindMemberConn(c, epoch){
     if (msg.type === "roomPong") return;
     if (msg.type === "roomSeat") hostSetSeat(m, msg.seat || null);
     else if (msg.type === "roomReady") hostSetReady(m, !!msg.ready);
+    else if (msg.type === "roomDeck"){
+      m.deck = cleanDeck(msg.deck);
+      broadcastRoomState();
+    }
     else if (msg.type === "roomWatch"){
       if (isSpecSeat(m.seat) && setPlaying(seatSet(m.seat)))
         requestSnapshot(memberId, seatSet(m.seat));
@@ -55025,7 +55064,7 @@ function bindHostConn(c, epoch, autoRetries){
   c.on("open", function(){
     if (epoch !== roomEpoch) return;
     try{
-      c.send({type:"roomJoin", profile:myProfile,
+      c.send({type:"roomJoin", profile:myProfile, deck:cleanDeck(decks[deckUse.me]),
               clientId:myClientId()});
     }catch(e){}
   });
@@ -55549,19 +55588,24 @@ function fillDeckSelects(){
   ["deckSelMe", "roomDeckSel"].forEach(function(id){
     var row = $(id);
     row.innerHTML = "";
-    function add(value, d){
+    var theirs = id === "roomDeckSel" ? rivalDeck() : null;
+    function add(value, d, label){
       var b = document.createElement("button");
-      b.type = "button"; b.className = deckUse.me === value ? "active" : "";
-      b.setAttribute("aria-pressed", deckUse.me === value ? "true" : "false");
-      b.innerHTML = caseHtml(d, true) + '<span class="nm">' + esc(d ? d.name : "おまかせ") + "</span>";
+      var on = value === "rival" ? deckBorrow : !(theirs && deckBorrow) && deckUse.me === value;
+      b.type = "button"; b.className = on ? "active" : "";
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+      b.innerHTML = caseHtml(d, true) + '<span class="nm">' + esc(label) + "</span>";
       b.addEventListener("click", function(){
         audio(); tick(1, 1100);
-        deckUse.me = value; saveDecks(); fillDeckSelects();
+        deckBorrow = value === "rival";
+        if (!deckBorrow){ deckUse.me = value; saveDecks(); shareDeck(); }
+        fillDeckSelects();
       });
       row.appendChild(b);
     }
-    add("r", null);
-    decks.forEach(function(d, i){ if (d.ids.length) add(String(i), d); });
+    add("r", null, "おまかせ");
+    decks.forEach(function(d, i){ if (d.ids.length) add(String(i), d, d.name); });
+    if (theirs) add("rival", theirs, memberName(rivalMember()) + "の");
   });
   var sel = $("deckSelFoe");
   sel.innerHTML = "";
@@ -55598,7 +55642,7 @@ function menuTop(){
   $("menuOverlay").scrollTop = 0;
   $("menuOverlay").querySelector(".card").scrollTop = 0;
 }
-var deckNow = 0, deckFilter = "all", deckBack = "viewMain", deckUndo = null;
+var deckNow = 0, deckFilter = "all", deckBack = "viewSettings", deckUndo = null;
 var deckTiles = {};
 function renderDeck(){
   var d = decks[deckNow], q = trialNorm($("deckSearch").value), n = d.ids.length;
@@ -55720,7 +55764,7 @@ function openDeckEditor(i){
     $("deckGrid").appendChild(b);
   });
 })();
-$("btnHomeDeck").addEventListener("click", function(){ openShelf("viewMain"); });
+$("btnHomeDeck").addEventListener("click", function(){ openShelf("viewSettings"); });
 $("btnDeckFromBattle").addEventListener("click", function(){ openShelf("viewBattle"); });
 $("btnShelfBack").addEventListener("click", function(){
   audio(); renderMenuMode(); showMenuView(deckBack);
@@ -56176,8 +56220,7 @@ function achOnResult(){
   el.hidden = !achResultText;
 }
 function updateRecDot(){
-  var dot = $("recDot");
-  if (dot) dot.hidden = ach.fresh.length === 0;
+  $("recDot").hidden = $("titleDot").hidden = ach.fresh.length === 0;
 }
 function equipTitle(id){
   ach.equipped = (id && ach.unlocked[id] && ach.equipped !== id) ? id : "";
@@ -56190,9 +56233,9 @@ function renderTitles(){
   list.innerHTML = "";
   var got = TITLES.filter(function(t){ return !!ach.unlocked[t.id]; }).length;
   var eq = TITLE_MAP[ach.equipped];
-  $("titleSummary").innerHTML = "集めた二つ名 <strong>" + got + " / " + TITLES.length +
-    '</strong><span class="eqNow">装備中：' +
-    (eq ? titleBandHtml(eq.id) : "なし") + "</span>";
+  $("titleSummary").innerHTML = "集めた二つ名 <strong>" + got + " / " + TITLES.length + "</strong>";
+  $("titleNow").innerHTML = eq ? titleBandHtml(eq.id)
+    : '<span class="titleBand tb-hidden">〈二つ名なし〉</span>';
   (ach.unlocked.dev ? [DEV_TITLE] : []).concat(TITLES).forEach(function(t){
     var have = !!ach.unlocked[t.id];
     var hidden = t.secret && !have;
@@ -56220,7 +56263,7 @@ function renderTitles(){
       prog;
     if (have){
       row.setAttribute("aria-pressed", ach.equipped === t.id ? "true" : "false");
-      row.addEventListener("click", function(){ audio(); equipTitle(t.id); });
+      row.addEventListener("click", function(){ audio(); tick(1, 1200); equipTitle(t.id); openTitles(false); });
     }
     var li = document.createElement("li");
     li.appendChild(row);
@@ -56253,8 +56296,18 @@ $("recHeading").addEventListener("click", function(){
     }, function(){ alert("このブラウザでは確かめられませんでした"); });
 });
 $("btnMyRoom").addEventListener("click", function(){
+  openTitles(false);
+});
+function openTitles(open){
+  $("recTitles").hidden = !open;
+  $("btnTitle").setAttribute("aria-expanded", open ? "true" : "false");
   renderTitles();          // NEW tags show this visit…
+  if (!open) return;
+  $("titleList").scrollTop = 0;
   ach.fresh = []; achSave(); updateRecDot(); // …and the dot clears
+}
+$("btnTitle").addEventListener("click", function(){
+  audio(); tick(1, 900); openTitles($("recTitles").hidden);
 });
 updateRecDot();
 $("btnTrialEnd").addEventListener("click", function(){
@@ -56488,16 +56541,11 @@ window.addEventListener("popstate", function(){
 });
 
 /* ================= profile editor ================= */
-var editTarget = "me";
-function editProfile(){ return editTarget === "me" ? myProfile : rivalProfile; }
-function touchRival(){ if (editTarget === "rival") rivalTouched = true; }
+function editProfile(){ return myProfile; }
 function refreshEditor(){
   var prof = editProfile();
-  $("segMe").className = editTarget === "me" ? "active" : "";
-  $("segRival").className = editTarget === "rival" ? "active" : "";
   var ni = $("nameInput");
   if (ni.value !== prof.name) ni.value = prof.name;
-  ni.placeholder = editTarget === "me" ? "なまえ（空でもOK）" : "あいてのなまえ（空でもOK）";
   document.querySelectorAll("#swatches .swatch[data-color]").forEach(function(b){
     b.className = "swatch" + (b.getAttribute("data-color") === prof.color ? " selected" : "");
   });
@@ -56536,8 +56584,8 @@ var artEditorTarget = null, artEditorValue = null;
 var artLoadToken = 0, artLoading = false, drawingArt = null;
 function syncArtEditor(){
   var prof = editProfile(), art = prof.art || "";
-  if (artEditorTarget !== editTarget || artEditorValue !== art){
-    artEditorTarget = editTarget; artEditorValue = art;
+  if (artEditorValue !== art){
+    artEditorValue = art;
     var token = ++artLoadToken;
     artCtx.clearRect(0, 0, ART_SIZE, ART_SIZE);
     if (validArt(art)){
@@ -56645,8 +56693,7 @@ function exportArt(){
 function commitArt(){
   var prof = editProfile();
   prof.art = exportArt();
-  artEditorTarget = editTarget; artEditorValue = prof.art;
-  touchRival();
+  artEditorValue = prof.art;
   refreshEditor(); /* preview, board profiles and saving */
 }
 function strokeArt(a, b){
@@ -56757,7 +56804,7 @@ $("btnMute").addEventListener("click", function(){
 /* ---- name entry on the first screen (same name as in settings) ---- */
 $("homeNameInput").addEventListener("input", function(e){
   myProfile.name = e.target.value.slice(0, 8);
-  if (editTarget === "me") $("nameInput").value = myProfile.name;
+  $("nameInput").value = myProfile.name;
   profiles.black = cleanProfile(myProfile);
   profiles.white = cleanProfile(rivalProfile);
   updateStatus();
@@ -56773,7 +56820,7 @@ $("homeNameInput").addEventListener("input", function(e){
     b.title = pair[1];
     b.style.background = stoneGradientCss(pair[0]);
     b.addEventListener("click", function(){
-      editProfile().color = pair[0]; touchRival(); refreshEditor();
+      editProfile().color = pair[0]; refreshEditor();
     });
     box.appendChild(b);
   });
@@ -56785,7 +56832,7 @@ $("homeNameInput").addEventListener("input", function(e){
   picker.type = "color"; picker.value = "#e05252";
   picker.setAttribute("aria-label", "好きな色を選ぶ");
   picker.addEventListener("input", function(){
-    editProfile().color = picker.value; touchRival(); refreshEditor();
+    editProfile().color = picker.value; refreshEditor();
   });
   label.appendChild(picker);
   box.appendChild(label);
@@ -56801,12 +56848,9 @@ $("btnLookEdit").addEventListener("click", function(){
   audio(); tick(1, 900); openLook($("lookPanel").hidden);
 });
 $("btnMyRoom").addEventListener("click", function(){ openLook(false); });
-$("segMe").addEventListener("click", function(){ editTarget = "me"; refreshEditor(); });
-$("segRival").addEventListener("click", function(){ editTarget = "rival"; refreshEditor(); });
 $("nameInput").addEventListener("input", function(e){
   editProfile().name = e.target.value.slice(0, 8);
-  touchRival();
-  if (editTarget === "me") $("homeNameInput").value = myProfile.name;
+  $("homeNameInput").value = myProfile.name;
   if (mode === "menu"){
     profiles.black = cleanProfile(myProfile);
     profiles.white = cleanProfile(rivalProfile);
@@ -56817,13 +56861,13 @@ $("nameInput").addEventListener("input", function(e){
 document.querySelectorAll("#designRow button[data-design]").forEach(function(b){
   b.addEventListener("click", function(){
     editProfile().design = b.getAttribute("data-design");
-    touchRival(); refreshEditor();
+    refreshEditor();
   });
 });
 document.querySelectorAll("#shapeRow button[data-shape]").forEach(function(b){
   b.addEventListener("click", function(){
     editProfile().shape = b.getAttribute("data-shape");
-    touchRival(); refreshEditor();
+    refreshEditor();
   });
 });
 /* face on/off, independent of shape, pattern and drawn art;
@@ -56832,7 +56876,7 @@ document.querySelectorAll("#shapeRow button[data-shape]").forEach(function(b){
 $("btnFace").addEventListener("click", function(){
   var prof = editProfile();
   prof.face = prof.face !== true;
-  touchRival(); refreshEditor();
+  refreshEditor();
 });
 $("btnRandomProfile").addEventListener("click", function(){
   var prof = editProfile();
@@ -56841,7 +56885,7 @@ $("btnRandomProfile").addEventListener("click", function(){
   prof.design = DESIGNS[Math.floor(Math.random() * DESIGNS.length)];
   prof.shape = SHAPES[Math.floor(Math.random() * SHAPES.length)];
   if (!prof.name.trim()) prof.name = names[Math.floor(Math.random() * names.length)];
-  touchRival(); refreshEditor();
+  refreshEditor();
 });
 
 /* ================= init ================= */
