@@ -2025,6 +2025,13 @@
                            var(--bottom-padding,0px)));}
   #aimCancel.over{background:#d9352c; color:#fff; transform:scale(1.12);}
   #aimCancel[hidden]{display:none;}
+  /* 更新情報 */
+  .homeSurveyWrap{display:flex; justify-content:center; gap:10px;}
+  .homeSurveyWrap .homeSurvey{white-space:nowrap;}
+  @media (max-width:350px){ .homeSurveyWrap .homeSurvey{padding-left:9px; padding-right:9px; letter-spacing:0;} }
+  #btnUpdates{position:relative; cursor:pointer; width:auto;}
+  #updList h3{text-align:left; margin:14px 0 4px; font-size:1rem; font-weight:900;}
+  #updList ul{margin:0; padding-left:1.2em; text-align:left; font-size:.86rem; line-height:1.65;}
   #versionTag{position:fixed; z-index:60; pointer-events:none;
     right:calc(8px + env(safe-area-inset-right,0px));
     bottom:calc(3px + max(env(safe-area-inset-bottom,0px),
@@ -2160,6 +2167,7 @@
               </svg>
               アンケート
             </a>
+            <button type="button" class="homeSurvey" id="btnUpdates" data-goto="viewUpdates">更新情報<span class="recDot" id="updDot" hidden aria-label="新しい更新"></span></button>
           </div>
         </div>
 
@@ -2396,6 +2404,13 @@
         </div>
 
         <!-- rules -->
+        <div class="menuView" id="viewUpdates" hidden>
+          <div class="settingsHead">
+            <span class="settingsTitle">更新情報</span>
+            <button type="button" class="ghost" data-goto="viewMain">← もどる</button>
+          </div>
+          <div id="updList"></div>
+        </div>
         <div class="menuView" id="viewRules" hidden>
           <div class="settingsHead">
             <span class="settingsTitle">遊び方</span>
@@ -2894,7 +2909,38 @@
 /* ================= constants ================= */
 /* バージョン表示（画面右下の隅）。更新のたびにここだけ上げる:
    ver.YYYY.MM.DD-その日の何回目か */
-var GAME_VERSION = "ver.2026.12.25-5";
+var GAME_VERSION = "ver.2026.12.26-1";
+/* 更新情報: ホームの小さいボタンで見せる一覧。新しい日が上。
+   バージョンを上げたら、その日の行に1行足す（なければ日付ごと足す）。
+   遊ぶ人に関係あることだけ、短く。隠し要素は書かない */
+var UPDATES = [
+  ["12/26", [
+    "更新情報を追加"]],
+  ["12/25", [
+    "オールマイト：味方の近くでも飛ぶように",
+    "100禁の術：20%で1ラウンド2回までに",
+    "覇王色の覇気：使うと止まる不具合を修正",
+    "スキルの説明文を短く"]],
+  ["12/24", [
+    "デッキを追加（20個・レジェンドは3個まで）",
+    "新スキル：名刺交換、グループディスカッション、お祈りメール",
+    "ボス「イフリート」を追加、ボスモードを3ラウンド制に",
+    "先輩：当たった敵がずっと仲間に",
+    "覇王色の覇気：自分の番に発動する技に",
+    "バット：止まった所で振るように",
+    "ジェットエンジン：オンオフ式で2回分に",
+    "オールマイトをエピック、ポンコツの意地をコモンに",
+    "設定がマイルームに、お試しに検索と並び替え"]],
+  ["12/23", [
+    "ボスモードを追加",
+    "CPUの強さを3段階に"]],
+  ["12/21", [
+    "二つ名と実績を追加",
+    "みんなの強さランキングを追加"]],
+  ["12/20", [
+    "スタンダードモードを追加",
+    "新スキル：どこでもドア"]]
+];
 document.getElementById("versionTag").textContent = GAME_VERSION;
 var BOARD_W = 1400, BOARD_H = 1400;  // square board, go-board proportions
 var EDGE = 40;             // playable edge (stone center beyond this falls)
@@ -52552,6 +52598,26 @@ function showMenuView(id){
 document.querySelectorAll("[data-goto]").forEach(function(b){
   b.addEventListener("click", function(){ audio(); showMenuView(b.getAttribute("data-goto")); });
 });
+/* 更新情報: the list, and a dot until its newest state is opened */
+(function(){
+  var KEY = "ultimate-ohajiki-updates-seen", box = $("updList");
+  var mark = UPDATES[0][0] + ":" + UPDATES[0][1].length, seen = null;
+  UPDATES.forEach(function(d){
+    var h = document.createElement("h3"), ul = document.createElement("ul");
+    h.textContent = d[0];
+    d[1].forEach(function(t){
+      var li = document.createElement("li");
+      li.textContent = t; ul.appendChild(li);
+    });
+    box.appendChild(h); box.appendChild(ul);
+  });
+  try{ seen = localStorage.getItem(KEY); }catch(e){}
+  $("updDot").hidden = seen === mark;
+  $("btnUpdates").addEventListener("click", function(){
+    $("updDot").hidden = true;
+    try{ localStorage.setItem(KEY, mark); }catch(e){}
+  });
+})();
 /* back to a clean board behind the menu / room lobby, without
    touching any connection */
 function resetGameView(){
