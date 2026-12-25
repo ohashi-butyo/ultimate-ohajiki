@@ -1148,7 +1148,14 @@
   .deckCount{display:flex; align-items:center; gap:10px; font-size:.82rem; color:var(--sub);}
   .deckCount strong{font-size:1.15rem; color:var(--ink);}
   .deckCount strong.full{color:#17a05f;}
-  .deckCount button{margin-left:auto; min-height:2rem; padding:.1rem .8rem; font-size:.78rem;}
+  .deckCount{min-height:2.3rem; white-space:nowrap; gap:7px;}
+  .deckCount button{min-height:2rem; padding:.1rem .5rem; font-size:.78rem;}
+  .deckCount span + button:not([hidden]),.deckCount button[hidden] + button{margin-left:auto;}
+  @media (max-width:389px){ /* both buttons up: the count matters more */
+    #deckLegend:has(~ #btnDeckOut:not([hidden]) ~ #btnDeckUndo:not([hidden])){display:none;}
+  }
+  #btnDeckOut{background:#e8483f; color:#fff;}
+  .deckTray button.pick{outline:3px solid #e8483f; outline-offset:0;}
   .deckInfo{height:3.1em; overflow-y:auto; font-size:.78rem; line-height:1.5; text-align:left; margin-top:4px;}
   .deckSave{position:sticky; bottom:-22px; z-index:4; display:flex; align-items:center; gap:10px;
     background:var(--panel); border-top:3px solid var(--ink); margin:10px -20px -22px; padding:10px 20px 14px;}
@@ -2416,6 +2423,7 @@
           <div class="deckHead">
             <div class="deckTray" id="deckTray"></div>
             <div class="deckCount"><strong id="deckCount">0 / 20</strong><span id="deckLegend"></span><span id="deckRest"></span>
+              <button type="button" id="btnDeckOut" hidden>はずす</button>
               <button type="button" id="btnDeckUndo" hidden>元に戻す</button></div>
             <div class="deckInfo" id="deckInfo" aria-live="polite"></div>
           </div>
@@ -2993,12 +3001,14 @@
 /* ================= constants ================= */
 /* バージョン表示（画面右下の隅）。更新のたびにここだけ上げる:
    ver.YYYY.MM.DD-その日の何回目か */
-var GAME_VERSION = "ver.2026.12.26-10";
+var GAME_VERSION = "ver.2026.12.26-11";
 /* 更新情報: ホームの小さいボタンで見せる一覧。新しい日が上。
    バージョンを上げたら、その日の行に1行足す（なければ日付ごと足す）。
    遊ぶ人に関係あることだけ、短く。隠し要素は書かない */
 var UPDATES = [
   ["12/26", [
+    "デッキのカードをレア度と五十音の順に",
+    "デッキ編集：カードを押しただけでは外れないように、外しても元に戻せるように",
     "オンラインで相手のデッキを使えるように",
     "二つ名は名前の上を押して変更、デッキはマイルームの中に",
     "マイルームをすっきり、コマの見た目は「編集」から",
@@ -55642,28 +55652,46 @@ function menuTop(){
   $("menuOverlay").scrollTop = 0;
   $("menuOverlay").querySelector(".card").scrollTop = 0;
 }
-var deckNow = 0, deckFilter = "all", deckBack = "viewSettings", deckUndo = null;
+var deckNow = 0, deckFilter = "all", deckBack = "viewSettings";
+var deckUndo = [];   // the lists before each change since the editor opened
+var deckPick = "";   // the card pressed in the tray: read it, then はずす
 var deckTiles = {};
+function deckSorted(ids){ // cards are always laid out by rarity, then あいうえお
+  var rank = {legend:0, epic:1, rare:2, common:3};
+  function yomi(id){ return (TRIAL_YOMI[id] || [SKILL_MAP[id].name])[0]; }
+  return ids.slice().sort(function(a, b){
+    return rank[SKILL_MAP[a].rarity] - rank[SKILL_MAP[b].rarity] || yomi(a).localeCompare(yomi(b), "ja");
+  });
+}
 function renderDeck(){
   var d = decks[deckNow], q = trialNorm($("deckSearch").value), n = d.ids.length;
+  if (d.ids.indexOf(deckPick) < 0) deckPick = "";
   renderCase();
   $("deckTray").innerHTML = "";
+  var laid = deckSorted(d.ids);
   for (var i = 0; i < DECK_SIZE; i++) (function(id){
     var c = document.createElement(id ? "button" : "i");
     if (id){
-      c.type = "button"; c.className = SKILL_MAP[id].rarity;
-      c.setAttribute("aria-label", SKILL_MAP[id].name + "をはずす");
+      c.type = "button"; c.className = SKILL_MAP[id].rarity + (deckPick === id ? " pick" : "");
+      c.setAttribute("aria-label", SKILL_MAP[id].name);
+      c.setAttribute("aria-pressed", deckPick === id ? "true" : "false");
       c.innerHTML = skillArt(id);
-      c.addEventListener("click", function(){ toggleDeckSkill(id); });
+      c.addEventListener("click", function(){
+        audio(); tick(1, 1000);
+        deckPick = deckPick === id ? "" : id;
+        deckTell(id); renderDeck();
+      });
     }
     $("deckTray").appendChild(c);
-  })(d.ids[i]);
+  })(laid[i]);
   if (document.activeElement !== $("deckName")) $("deckName").value = d.name;
   $("deckCount").textContent = n + " / " + DECK_SIZE;
   $("deckCount").classList.toggle("full", n === DECK_SIZE);
   $("deckLegend").textContent = "レジェンド " + deckLegends(d.ids) + " / " + DECK_LEGENDS;
   $("deckRest").textContent = n < DECK_SIZE ? "残りはランダム" : "";
-  $("btnDeckUndo").hidden = !deckUndo;
+  $("btnDeckUndo").hidden = !deckUndo.length;
+  $("btnDeckOut").hidden = !deckPick;
+  $("deckRest").hidden = !!deckPick || !!deckUndo.length;
   $("btnDeckRest").disabled = n >= DECK_SIZE;
   $("btnDeckClear").disabled = !n;
   $("btnDeckSave").disabled = !n;
@@ -55707,7 +55735,7 @@ function renderCase(){ // the box itself, and its colours and pictures while ope
   CASE_COLORS.forEach(function(c, i){
     pick($("caseColors"), d.color === i, c[0], function(){ d.color = i; }).style.background = c[1];
   });
-  d.ids.forEach(function(id){
+  deckSorted(d.ids).forEach(function(id){
     pick($("caseCovers"), cover === id, SKILL_MAP[id].name, function(){ d.cover = id; }).innerHTML = skillArt(id);
   });
   $("caseCovers").scrollLeft = left;
@@ -55731,30 +55759,33 @@ function toggleDeckSkill(id){
   audio();
   deckTell(id, why);
   if (why){ tick(1, 420); return; }
+  keepUndo();
+  deckPick = "";
   if (at >= 0) ids.splice(at, 1); else ids.push(id);
-  deckUndo = null;
   tick(1, at >= 0 ? 700 : 1200);
   saveDecks(); renderDeck();
 }
+function keepUndo(){
+  deckUndo.push(decks[deckNow].ids.slice());
+  if (deckUndo.length > 50) deckUndo.shift();
+}
 function setDeckIds(ids){
   audio(); tick(1, 1000);
-  deckUndo = decks[deckNow].ids;
+  keepUndo();
   decks[deckNow].ids = ids;
   saveDecks(); renderDeck();
 }
 function openDeckEditor(i){
   audio();
-  deckNow = i; deckUndo = null; deckSaveOk = null;
+  deckNow = i; deckUndo = []; deckPick = ""; deckSaveOk = null;
   $("deckSearch").value = ""; deckFilter = "all"; $("deckInfo").innerHTML = "";
   $("casePanel").hidden = true;
   renderDeck();
   showMenuView("viewDeck"); menuTop();
 }
 (function buildDeckGrid(){
-  var rank = {legend:0, epic:1, rare:2, common:3};
-  SKILLS.filter(function(k){ return k.id !== "tenhou"; })
-  .map(function(k, i){ return {k:k, i:i}; })
-  .sort(function(a, b){ return rank[a.k.rarity] - rank[b.k.rarity] || a.i - b.i; })
+  deckSorted(SKILLS.filter(function(k){ return k.id !== "tenhou"; }).map(function(k){ return k.id; }))
+  .map(function(id){ return {k:SKILL_MAP[id]}; })
   .forEach(function(e){
     var b = document.createElement("button");
     b.type = "button"; b.className = "deckTile " + e.k.rarity;
@@ -55809,9 +55840,13 @@ $("deckFilter").querySelectorAll("button").forEach(function(b){
 $("btnDeckRest").addEventListener("click", function(){ setDeckIds(deckFill(decks[deckNow].ids)); });
 $("btnDeckAll").addEventListener("click", function(){ setDeckIds(deckFill([])); });
 $("btnDeckClear").addEventListener("click", function(){ setDeckIds([]); });
+$("btnDeckOut").addEventListener("click", function(){
+  if (deckPick) toggleDeckSkill(deckPick);
+});
 $("btnDeckUndo").addEventListener("click", function(){
-  if (!deckUndo) return;
-  audio(); decks[deckNow].ids = deckUndo; deckUndo = null;
+  if (!deckUndo.length) return;
+  audio(); tick(1, 1000);
+  decks[deckNow].ids = deckUndo.pop();
   saveDecks(); renderDeck();
 });
 /* ================= みんなの強さランキング =================
