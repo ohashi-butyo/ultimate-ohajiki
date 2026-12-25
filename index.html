@@ -1098,6 +1098,11 @@
   .deckCount strong.full{color:#17a05f;}
   .deckCount button{margin-left:auto; min-height:2rem; padding:.1rem .8rem; font-size:.78rem;}
   .deckInfo{height:4.6em; overflow-y:auto; font-size:.78rem; line-height:1.5; text-align:left; margin-top:4px;}
+  .deckSave{position:sticky; bottom:-22px; z-index:4; display:flex; align-items:center; gap:10px;
+    background:var(--panel); border-top:3px solid var(--ink); margin:10px -20px -22px; padding:10px 20px 14px;}
+  .deckSave span{flex:1; font-size:.8rem; font-weight:800; color:#17a05f;}
+  .deckSave span.bad{color:#d9352c;}
+  .deckSave button{flex:0 0 auto; min-height:2.8rem; padding:.4rem 1.3rem;}
   #deckSearch{width:100%; box-sizing:border-box; font-size:16px; margin:4px 0 8px; padding:.4rem .9rem;}
   .deckGrid{display:grid; grid-template-columns:repeat(auto-fill,minmax(96px,1fr)); gap:7px;}
   .deckTile{position:relative; display:flex; flex-direction:column; align-items:center; gap:4px; min-width:0; min-height:0;
@@ -2346,6 +2351,8 @@
             <button type="button" data-f="in" aria-pressed="false">デッキの中</button>
           </div>
           <div class="deckGrid" id="deckGrid"></div>
+          <div class="deckSave"><span id="deckSaved" aria-live="polite"></span>
+            <button type="button" id="btnDeckSave">保存して使う</button></div>
         </div>
 
         <!-- skill trial -->
@@ -2911,12 +2918,13 @@
 /* ================= constants ================= */
 /* バージョン表示（画面右下の隅）。更新のたびにここだけ上げる:
    ver.YYYY.MM.DD-その日の何回目か */
-var GAME_VERSION = "ver.2026.12.26-7";
+var GAME_VERSION = "ver.2026.12.26-8";
 /* 更新情報: ホームの小さいボタンで見せる一覧。新しい日が上。
    バージョンを上げたら、その日の行に1行足す（なければ日付ごと足す）。
    遊ぶ人に関係あることだけ、短く。隠し要素は書かない */
 var UPDATES = [
   ["12/26", [
+    "デッキ編集に保存ボタン、前に使ったデッキを覚えるように",
     "運命の出会い：範囲を狭く、敵2人までと結ばれる、糸は伸びない",
     "ガードレール：下の端がボタンに隠れて押せないのを修正",
     "新スキル：ガードレール、運命の出会い",
@@ -55115,13 +55123,13 @@ $("segRarityHigh").addEventListener("click", function(){
   audio(); menuHighRarity = true; renderMenuMode();
 });
 $("segStandardOn").addEventListener("click", function(){
-  audio(); menuStandard = true; menuDeck = false; renderMenuMode();
+  audio(); menuStandard = true; menuDeck = false; saveDecks(); renderMenuMode();
 });
 $("segStandardOff").addEventListener("click", function(){
-  audio(); menuStandard = false; menuDeck = false; renderMenuMode();
+  audio(); menuStandard = false; menuDeck = false; saveDecks(); renderMenuMode();
 });
 $("segDeck").addEventListener("click", function(){
-  audio(); menuStandard = false; menuDeck = true; renderMenuMode();
+  audio(); menuStandard = false; menuDeck = true; saveDecks(); renderMenuMode();
 });
 $("segDoubleNormal").addEventListener("click", function(){
   audio(); menuDoubleSkill = false; renderMenuMode();
@@ -55412,8 +55420,13 @@ $("trialSort").querySelectorAll("button").forEach(function(b){
   });
 });
 /* ================= デッキ ================= */
+var deckSaveOk = null; // null = nothing changed yet, else whether the last write held
 function saveDecks(){
-  try{ localStorage.setItem(DECK_KEY, JSON.stringify({decks:decks, use:deckUse})); }catch(e){}
+  try{
+    localStorage.setItem(DECK_KEY, JSON.stringify({decks:decks, use:deckUse,
+      mode:menuDeck ? "deck" : menuStandard ? "standard" : "free"}));
+    deckSaveOk = true;
+  }catch(e){ deckSaveOk = false; }
 }
 (function loadDecks(){
   var saved = null;
@@ -55430,6 +55443,10 @@ function saveDecks(){
     var u = saved && saved.use && saved.use[who];
     if (decks[u]) deckUse[who] = String(u);
   });
+  if (saved && (saved.mode === "deck" || saved.mode === "free")){ // as last played
+    menuStandard = false; menuDeck = saved.mode === "deck";
+  }
+  renderMenuMode();
 })();
 function fillDeckSelects(){
   [["deckSelMe", "me"], ["deckSelFoe", "foe"], ["roomDeckSel", "me"]].forEach(function(p){
@@ -55476,6 +55493,10 @@ function renderDeck(){
   $("btnDeckUndo").hidden = !deckUndo;
   $("btnDeckRest").disabled = n >= DECK_SIZE;
   $("btnDeckClear").disabled = !n;
+  $("btnDeckSave").disabled = !n;
+  $("deckSaved").textContent = deckSaveOk === null ? ""
+    : deckSaveOk ? "✓ 保存ずみ" : "この端末では保存できません";
+  $("deckSaved").classList.toggle("bad", deckSaveOk === false);
   Object.keys(deckTiles).forEach(function(id){
     var on = d.ids.indexOf(id) >= 0, t = deckTiles[id];
     t.classList.toggle("on", on);
@@ -55518,7 +55539,7 @@ function setDeckIds(ids){
 }
 function openDeckEditor(from){
   audio();
-  deckBack = from; deckUndo = null;
+  deckBack = from; deckUndo = null; deckSaveOk = null;
   $("deckSearch").value = ""; deckFilter = "all"; $("deckInfo").innerHTML = "";
   if (from === "viewBattle" && decks[deckUse.me]) deckNow = +deckUse.me;
   renderDeck();
@@ -55545,9 +55566,26 @@ $("btnDeckFromBattle").addEventListener("click", function(){ openDeckEditor("vie
 $("btnDeckBack").addEventListener("click", function(){
   audio(); renderMenuMode(); showMenuView(deckBack);
 });
+/* every change is already kept; the button says so and makes this the
+   deck you play with */
+$("btnDeckSave").addEventListener("click", function(){
+  if (!decks[deckNow].ids.length) return;
+  audio(); tick(1, 1320);
+  deckUse.me = String(deckNow);
+  menuStandard = false; menuDeck = true;
+  saveDecks(); renderDeck();
+  if (!deckSaveOk) return;
+  var b = this;
+  b.textContent = "✓ 保存しました"; b.disabled = true;
+  setTimeout(function(){
+    b.textContent = "保存して使う"; b.disabled = false;
+    renderMenuMode();
+    if (!$("viewDeck").hidden) showMenuView(deckBack);
+  }, 700);
+});
 $("deckName").addEventListener("input", function(){
   decks[deckNow].name = this.value.trim() || "デッキ" + (deckNow + 1);
-  saveDecks();
+  saveDecks(); renderDeck();
 });
 $("deckName").addEventListener("blur", renderDeck);
 $("deckSearch").addEventListener("input", renderDeck);
