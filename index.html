@@ -2325,7 +2325,7 @@
             <button type="button" id="btnDeckClear">空にする</button>
           </div>
           <div class="deckHead">
-            <div class="deckCount"><strong id="deckCount">0 / 20</strong><span id="deckRest"></span>
+            <div class="deckCount"><strong id="deckCount">0 / 20</strong><span id="deckLegend"></span><span id="deckRest"></span>
               <button type="button" id="btnDeckUndo" hidden>元に戻す</button></div>
             <div class="deckInfo" id="deckInfo" aria-live="polite"></div>
           </div>
@@ -2894,7 +2894,7 @@
 /* ================= constants ================= */
 /* バージョン表示（画面右下の隅）。更新のたびにここだけ上げる:
    ver.YYYY.MM.DD-その日の何回目か */
-var GAME_VERSION = "ver.2026.12.24-28";
+var GAME_VERSION = "ver.2026.12.25-1";
 document.getElementById("versionTag").textContent = GAME_VERSION;
 var BOARD_W = 1400, BOARD_H = 1400;  // square board, go-board proportions
 var EDGE = 40;             // playable edge (stone center beyond this falls)
@@ -3240,17 +3240,30 @@ var STANDARD_SKILLS = [
    are kept on this device; whatever a deck leaves open is filled at
    random when the match starts and stays the same until it ends. Online
    everybody draws from their own deck, so only the flag is sent. */
-var DECK_SIZE = 20, DECK_SLOTS = 5;
+var DECK_SIZE = 20, DECK_SLOTS = 5, DECK_LEGENDS = 3; // at most three legends in a deck
 var DECK_KEY = "ultimate-ohajiki-decks-v1";
 var decks = [];                 // {name, ids}
 var deckUse = {me:"r", foe:"r"}; // "r" = all random, or a deck's number
 var menuDeck = false, deckMode = false;
 var matchDecks = {};            // colour -> the twenty of this match
+function deckLegends(ids){
+  return ids.filter(function(id){ return SKILL_MAP[id].rarity === "legend"; }).length;
+}
+/* the first three legends stay, any further ones drop out */
+function deckTrim(ids){
+  var n = 0;
+  return ids.filter(function(id){
+    return SKILL_MAP[id].rarity !== "legend" || ++n <= DECK_LEGENDS;
+  }).slice(0, DECK_SIZE);
+}
 function deckFill(ids){
-  var out = ids.slice(0, DECK_SIZE);
+  var out = deckTrim(ids), legends = deckLegends(out);
   var rest = SKILLS.filter(function(k){ return k.id !== "tenhou" && out.indexOf(k.id) < 0; });
-  while (out.length < DECK_SIZE && rest.length)
-    out.push(rest.splice(Math.floor(Math.random() * rest.length), 1)[0].id);
+  while (out.length < DECK_SIZE && rest.length){
+    var k = rest.splice(Math.floor(Math.random() * rest.length), 1)[0];
+    if (k.rarity === "legend" && ++legends > DECK_LEGENDS) continue;
+    out.push(k.id);
+  }
   return out;
 }
 function deckFor(color){
@@ -3454,8 +3467,8 @@ var SKILLS = [
    tag:"ラウンド開始前に設定",
    desc:"味方2個を綱で結ぶ。つないだコマは軸が残る限り落ちない。お金がなくても繋がっていようね。"},
   {id:"kin", name:"100禁の術", rarity:"rare", weight:6,
-   tag:"常時・自動で発動｜1ラウンド1回",
-   desc:"コマが落ちるたび35%で、相手のランダムなコマと位置が入れ替わる。けっこうずるい。"},
+   tag:"常時・自動で発動｜1ラウンド2回",
+   desc:"コマが落ちるたび20%で、相手のランダムなコマと位置が入れ替わる。けっこうずるい。"},
   {id:"hidden", name:"隠し子", rarity:"rare", weight:6,
    tag:"ラウンド開始時",
    desc:"小さいコマが1個増えて、6個で戦える。隠していました。すいません。"},
@@ -5554,8 +5567,8 @@ var revealTimer = null;
 var pendingShot = null;
 
 function freshSkillUses(){
-  return {black:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, boogiekai:0, eclipse:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, grass:0, goemon:0, kenbunshoku:0, conan:0, hecate:0, riderkick:0, ctrlz:0, fusion:0, donchan:0, daiske:0, reborn:0, sengiri:0, ryoko:0, showtime:0, chipi:0, nonomura:0, sunkei:0, anzai:0, perfectcopy:0, long3p:0, rook:0, bishop:0, yayakoma:0, zenmensenso:0, haku:0, hatsu:0, chun:0, kagebunshin:0, kaze:0, chobuku:0, hanten:0, chubukushishi:0, oinori:0, gurudi:0, meishi:0, hungryspace:0, vacance:0, shokuun:0, dokodemo:0, frontier:0, isagi:0},
-          white:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, boogiekai:0, eclipse:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, grass:0, goemon:0, kenbunshoku:0, conan:0, hecate:0, riderkick:0, ctrlz:0, fusion:0, donchan:0, daiske:0, reborn:0, sengiri:0, ryoko:0, showtime:0, chipi:0, nonomura:0, sunkei:0, anzai:0, perfectcopy:0, long3p:0, rook:0, bishop:0, yayakoma:0, zenmensenso:0, haku:0, hatsu:0, chun:0, kagebunshin:0, kaze:0, chobuku:0, hanten:0, chubukushishi:0, oinori:0, gurudi:0, meishi:0, hungryspace:0, vacance:0, shokuun:0, dokodemo:0, frontier:0, isagi:0}};
+  return {black:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, boogiekai:0, eclipse:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, grass:0, goemon:0, kenbunshoku:0, conan:0, hecate:0, riderkick:0, ctrlz:0, fusion:0, donchan:0, daiske:0, reborn:0, sengiri:0, ryoko:0, showtime:0, chipi:0, nonomura:0, sunkei:0, anzai:0, perfectcopy:0, long3p:0, rook:0, bishop:0, yayakoma:0, zenmensenso:0, haku:0, hatsu:0, chun:0, kagebunshin:0, kaze:0, chobuku:0, hanten:0, chubukushishi:0, haoshoku:0, oinori:0, gurudi:0, meishi:0, hungryspace:0, vacance:0, shokuun:0, dokodemo:0, frontier:0, isagi:0},
+          white:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, boogiekai:0, eclipse:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, grass:0, goemon:0, kenbunshoku:0, conan:0, hecate:0, riderkick:0, ctrlz:0, fusion:0, donchan:0, daiske:0, reborn:0, sengiri:0, ryoko:0, showtime:0, chipi:0, nonomura:0, sunkei:0, anzai:0, perfectcopy:0, long3p:0, rook:0, bishop:0, yayakoma:0, zenmensenso:0, haku:0, hatsu:0, chun:0, kagebunshin:0, kaze:0, chobuku:0, hanten:0, chubukushishi:0, haoshoku:0, oinori:0, gurudi:0, meishi:0, hungryspace:0, vacance:0, shokuun:0, dokodemo:0, frontier:0, isagi:0}};
 }
 function skillUsesLeft(color, id){
   /* once per round, however many stacks are held — except the
@@ -5568,6 +5581,8 @@ function skillUsesLeft(color, id){
   if (skillCount(color, id) <= 0) return 0;
   if (id === "long3p")
     return Math.max(0, 3 - (skillUses[color][id] || 0));
+  if (id === "kin")
+    return Math.max(0, KIN_MAX - (skillUses[color][id] || 0));
   return !(skillUses[color][id] || 0) ? 1 : 0;
 }
 /* ポンコツの意地: from the round after it was picked, it becomes
@@ -6356,10 +6371,10 @@ function drawLong3pFx(t){
     ctx.restore();
   });
 }
-/* 100禁の術: once per round, the instant one of the holder's stones
-   falls, a 35% roll decides whether it trades places with a random
+/* 100禁の術: up to twice per round, the instant one of the holder's stones
+   falls, a 20% roll decides whether it trades places with a random
    enemy stone instead. Nobody knows which fall will trigger it —
-   every eligible fall is a fresh 35% draw until it fires once.
+   every eligible fall is a fresh 20% draw until it has fired twice.
    The swap is literal: positions and velocities change hands, so
    the enemy arrives at the falling spot still carrying the outward
    speed and usually drops, while the saved stone lands wherever
@@ -6368,7 +6383,7 @@ function drawLong3pFx(t){
    Math.random, so both online terminals roll the same fall and
    pick the same enemy without either player being able to read
    the result in advance. */
-var KIN_CHANCE = 0.35;
+var KIN_CHANCE = 0.20, KIN_MAX = 2;
 function kinRoll(key){
   var h = 2166136261;
   for (var i = 0; i < key.length; i++){
@@ -6388,7 +6403,7 @@ function tryKinSwap(s){
      connected to it off the board (chainGroupFall), and no
      draw is spent finding that out */
   if (chainComponent(s).stones.length > 1) return false;
-  if (!hasSkill(s.color, "kin") || skillUses[s.color].kin) return false;
+  if (!hasSkill(s.color, "kin") || skillUses[s.color].kin >= KIN_MAX) return false;
   /* the trade partner must be standing on the board in the ordinary
      way: not the driving car, not mid-home-run flight, not whirling
      in a 龍の舞, and not riding the グングニル shaft */
@@ -24040,7 +24055,7 @@ function applyState(msg){
     ["black", "white"].forEach(function(c){
       var mu = msg.skillUses[c];
       if (!mu || typeof mu !== "object") return;
-      ["oinori", "gurudi", "meishi", "jet", "jetOn", "hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "kin", "odm", "chain", "slowbeam", "boogie", "boogiekai", "eclipse", "deme", "kaguya", "ben", "tobari", "deathgame", "sukuna", "godhand", "grass", "goemon", "kenbunshoku",  "conan", "hecate", "riderkick", "ctrlz", "fusion", "donchan", "daiske", "reborn", "sengiri", "ryoko", "showtime", "chipi", "nonomura", "sunkei", "anzai", "perfectcopy", "long3p", "rook", "bishop", "yayakoma", "zenmensenso", "haku", "hatsu", "chun", "kagebunshin", "kaze", "chobuku", "hanten", "chubukushishi", "hungryspace", "vacance", "shokuun", "dokodemo", "frontier", "isagi"].forEach(function(id){
+      ["haoshoku", "oinori", "gurudi", "meishi", "jet", "jetOn", "hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "kin", "odm", "chain", "slowbeam", "boogie", "boogiekai", "eclipse", "deme", "kaguya", "ben", "tobari", "deathgame", "sukuna", "godhand", "grass", "goemon", "kenbunshoku",  "conan", "hecate", "riderkick", "ctrlz", "fusion", "donchan", "daiske", "reborn", "sengiri", "ryoko", "showtime", "chipi", "nonomura", "sunkei", "anzai", "perfectcopy", "long3p", "rook", "bishop", "yayakoma", "zenmensenso", "haku", "hatsu", "chun", "kagebunshin", "kaze", "chobuku", "hanten", "chubukushishi", "hungryspace", "vacance", "shokuun", "dokodemo", "frontier", "isagi"].forEach(function(id){
         if (typeof mu[id] === "number" && isFinite(mu[id]))
           skillUses[c][id] = Math.max(0, Math.min(9, mu[id] | 0));
       });
@@ -26771,8 +26786,8 @@ function guidanceTextInner(){
   if (phase === "aim" && hasSkill(turn, "senpai") &&
       !kakiSealed[turn] && !aiming)
     return senpaiConverted[turn]
-      ? "先輩：このターンはもう変換済み。やりますねぇ"
-      : "先輩：あたったコマを1ターンの間こっちのコマにする（1ターン1回・なったコマからは連鎖しない）。やりますねぇ";
+      ? "先輩：このラウンドはもう変換済み。やりますねぇ"
+      : "先輩：あたったコマをずっとこっちのコマにする（1ラウンド1回）。やりますねぇ";
   if (phase === "aim" && hasSkill(turn, "anzai") &&
       skillUsesLeft(turn, "anzai") > 0 && !kakiSealed[turn] && !aiming)
     return "あきらめたらそこで試合終了ですよ：コマが0個になっても1回だけ復活する";
@@ -45209,7 +45224,7 @@ function activateHaoshoku(color, send){
     o.vx += ax * resist; o.vy += ay * resist;
     o.spin = (o.spin || 0) + 3;
   });
-  hakiFx.push({x:BOARD / 2, y:BOARD / 2, x2:BOARD / 2, y2:BOARD / 2,
+  hakiFx.push({x:BOARD_W / 2, y:BOARD_H / 2, x2:BOARD_W / 2, y2:BOARD_H / 2,
                t0:performance.now(), text:"覇王色！", kind:"haou"});
   if (hakiFx.length > 5) hakiFx.shift();
   phase = "moving"; movingT = 0;
@@ -50034,7 +50049,7 @@ function cpuSimBase(){
     hpMine:hasSkill(cpuSide, "hp"), hpFoe:hasSkill(cpuFoe(), "hp"),
     jet:jetLive(cpuSide), bat:hasSkill(cpuSide, "bat") ? batReach(cpuSide) : 0,
     safe:bungeeActive(cpuSide), wall:hasSkill(cpuSide, "doton"),
-    kinMine:hasSkill(cpuSide, "kin"), kinFoe:hasSkill(cpuFoe(), "kin")};
+    kinMine:skillUsesLeft(cpuSide, "kin") > 0, kinFoe:skillUsesLeft(cpuFoe(), "kin") > 0};
 }
 function cpuSimRun(base, shooterId, ang, speed){
   var S = base.list.map(function(o){
@@ -50217,7 +50232,7 @@ function cpuSimScore(base, res, turnsLeft){
     else { mine += o.w; riskM += cpuRisk(q.x, q.y); cenM += c; }
   });
   var left = turnsLeft - 1; // turns still to come after this flick
-  var v = kills * (base.kinFoe ? 0.65 : 1) - lost * (base.kinMine ? 0.6 : 1.05);
+  var v = kills * (base.kinFoe ? 0.8 : 1) - lost * (base.kinMine ? 0.8 : 1.05);
   if (!foes && !mine) v -= 1;
   else if (!foes) v += 6;
   else if (!mine) v -= 6;
@@ -52113,13 +52128,14 @@ function renderHeldSkills(seat){
     counts[id]++;
   });
   function spent(id){
-    /* 100禁の術 is passive but still once per round, so its icon dims
-       once the swap has fired, like the active skills;
+    /* 100禁の術 is passive but limited, so its icon dims once both
+       swaps have fired, like the active skills;
        超長距離3Pシュート dims only when all three are spent */
     if (id === "long3p") return (skillUses[color][id] || 0) >= 3;
+    if (id === "kin") return (skillUses[color][id] || 0) >= KIN_MAX;
     if (id === "jet") return !jetFuel(color);
     if (id === "meishi") return !!skillUses[color].meishi && !meishi[color];
-    return (ACTIVE_SKILLS.indexOf(id) >= 0 || id === "kin" ||
+    return (ACTIVE_SKILLS.indexOf(id) >= 0 ||
             id === "kenbunshoku" || id === "anzai") &&
            (skillUses[color][id] || 0) > 0;
   }
@@ -53053,7 +53069,7 @@ function handleGameMessage(msg, fromSeat, fromName){
            msg.type === "godhand" ||
            msg.type === "boogie" || msg.type === "boogiekai" || msg.type === "yayakoma" || msg.type === "eclipse" || msg.type === "hecate" || msg.type === "riderkick" ||
            msg.type === "warStart" || msg.type === "tile" ||
-           msg.type === "deme" || msg.type === "gurudi" || msg.type === "oinori" ||
+           msg.type === "deme" || msg.type === "gurudi" || msg.type === "oinori" || msg.type === "haoshoku" ||
            msg.type === "kaguya" || msg.type === "ben" ||
            msg.type === "tobari" || msg.type === "abekobe" ||
            msg.type === "jetSwitch" || msg.type === "meishiArm" ||
@@ -54866,9 +54882,9 @@ function saveDecks(){
     var d = saved && Array.isArray(saved.decks) && saved.decks[i] || {};
     decks.push({
       name:typeof d.name === "string" && d.name.trim() ? d.name.slice(0, 10) : "デッキ" + (i + 1),
-      ids:(Array.isArray(d.ids) ? d.ids : []).filter(function(id, k, all){
+      ids:deckTrim((Array.isArray(d.ids) ? d.ids : []).filter(function(id, k, all){
         return SKILL_MAP[id] && id !== "tenhou" && all.indexOf(id) === k;
-      }).slice(0, DECK_SIZE)});
+      }))});
   }
   ["me", "foe"].forEach(function(who){
     var u = saved && saved.use && saved.use[who];
@@ -54915,7 +54931,8 @@ function renderDeck(){
   if (document.activeElement !== $("deckName")) $("deckName").value = d.name;
   $("deckCount").textContent = n + " / " + DECK_SIZE;
   $("deckCount").classList.toggle("full", n === DECK_SIZE);
-  $("deckRest").textContent = n < DECK_SIZE ? "残り" + (DECK_SIZE - n) + "個は対戦ごとにランダム" : "";
+  $("deckLegend").textContent = "レジェンド " + deckLegends(d.ids) + " / " + DECK_LEGENDS;
+  $("deckRest").textContent = n < DECK_SIZE ? "残りはランダム" : "";
   $("btnDeckUndo").hidden = !deckUndo;
   $("btnDeckRest").disabled = n >= DECK_SIZE;
   $("btnDeckClear").disabled = !n;
@@ -54934,17 +54951,20 @@ function renderDeck(){
     b.setAttribute("aria-pressed", on ? "true" : "false");
   });
 }
-function deckTell(id, full){
+function deckTell(id, why){
   var k = SKILL_MAP[id];
-  $("deckInfo").innerHTML = (full ? "<b>20個までだよ</b>　" : "") +
+  $("deckInfo").innerHTML = (why ? "<b>" + why + "</b>　" : "") +
     "<b>" + esc(k.name) + "</b> " + esc(k.desc || "");
   $("deckInfo").scrollTop = 0;
 }
 function toggleDeckSkill(id){
-  var ids = decks[deckNow].ids, at = ids.indexOf(id), full = at < 0 && ids.length >= DECK_SIZE;
+  var ids = decks[deckNow].ids, at = ids.indexOf(id), why = "";
+  if (at < 0 && ids.length >= DECK_SIZE) why = "20個までだよ";
+  else if (at < 0 && SKILL_MAP[id].rarity === "legend" && deckLegends(ids) >= DECK_LEGENDS)
+    why = "レジェンドは3個までだよ";
   audio();
-  deckTell(id, full);
-  if (full){ tick(1, 420); return; }
+  deckTell(id, why);
+  if (why){ tick(1, 420); return; }
   if (at >= 0) ids.splice(at, 1); else ids.push(id);
   deckUndo = null;
   tick(1, at >= 0 ? 700 : 1200);
