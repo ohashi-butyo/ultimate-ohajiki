@@ -1223,6 +1223,10 @@ try{ if (localStorage.getItem("koma-otoshi-look-v1") === "pop") document.documen
     color:#f5cf5b; border-color:#d9a92b; letter-spacing:.04em;
     box-shadow:0 0 0 1px #17171c, 0 0 8px rgba(245,207,91,.55);}
   .titleBand.tb-creator .devMark{color:#ffe28a; margin-right:.3em;}
+  .titleBand.tb-helper{background:linear-gradient(135deg,#14202b,#26394a 55%,#14202b);
+    color:#e3edf5; border-color:#9fb4c6; letter-spacing:.04em;
+    box-shadow:0 0 0 1px #14202b, 0 0 8px rgba(175,205,228,.5);}
+  .titleBand.tb-helper .devMark{color:#b9d6ec; margin-right:.3em;}
   .titleBand.tb-hidden{background:#d7dbe2; color:#6b7280; border-color:var(--r-common); letter-spacing:.15em;}
   @media (prefers-reduced-motion:no-preference){
     .titleBand.tb-myth{animation:mythFlow 2.8s linear infinite, mythGlow 1.4s ease-in-out infinite alternate;}
@@ -3116,12 +3120,13 @@ try{ if (localStorage.getItem("koma-otoshi-look-v1") === "pop") document.documen
    ver.YYYY.MM.DD-その日の何回目か */
 var POP_FONT = "'M PLUS Rounded 1c',sans-serif";
 var GO_FONT = "'Shippori Mincho B1','Hiragino Mincho ProN','Yu Mincho',serif";
-var GAME_VERSION = "ver.2026.12.26-40";
+var GAME_VERSION = "ver.2026.12.26-41";
 /* 更新情報: ホームの小さいボタンで見せる一覧。新しい日が上。
    バージョンを上げたら、その日の行に1行足す（なければ日付ごと足す）。
    遊ぶ人に関係あることだけ、短く。隠し要素は書かない */
 var UPDATES = [
   ["12/26", [
+    "ディメンション0を1試合1回に変更",
     "グングニル、メガサンダークロス、プロミネンスレイドにもアタックファンクションの発動演出",
     "ダンボール戦機の技を追加：超プラズマバースト、ライトニングランス、ジェットストライカー",
     "技検索の元ネタワードを修正",
@@ -3738,9 +3743,13 @@ var BOSS_TITLES = {giant:["ishiwari", "hagane", "kyojin"], trio:["sanmai", "koes
 var DEV_TITLE = {id:"dev", name:"開発者【公式】", rarity:"creator",
                  cond:"このゲームを作った人", hidden:true};
 var DEV_HASH = "526d332be6afc24a64d0838ef948c584367a1f6f0f91016ba269674ba2a5a544";
-var TITLE_MAP = {dev:DEV_TITLE};
+/* 開発を手伝ってくれた人に渡す二つ名。解除のしかたは公式と同じ */
+var HELPER_TITLE = {id:"helper", name:"開発者【非公式】", rarity:"helper",
+                    cond:"このゲームの開発を手伝った人", hidden:true};
+var HELPER_HASH = "3e66266fd1c1d6570139ea58d9bd5a8051365f72bd5faf8ab25e6987aa948856";
+var TITLE_MAP = {dev:DEV_TITLE, helper:HELPER_TITLE};
 TITLES.forEach(function(t){ TITLE_MAP[t.id] = t; });
-var TITLE_RARITY_LABEL = {common:"コモン", rare:"レア", epic:"エピック", legend:"レジェンド", myth:"神話", creator:"製作者"};
+var TITLE_RARITY_LABEL = {common:"コモン", rare:"レア", epic:"エピック", legend:"レジェンド", myth:"神話", creator:"製作者", helper:"開発協力"};
 function validTitle(id){
   return typeof id === "string" && TITLE_MAP.hasOwnProperty(id) ? id : "";
 }
@@ -3748,7 +3757,7 @@ function titleBandHtml(id){
   var t = TITLE_MAP[validTitle(id)];
   if (!t) return "";
   return '<span class="titleBand tb-' + t.rarity + '">' +
-    (t.rarity === "creator" ? '<span class="devMark" aria-hidden="true">✦</span>' + esc(t.name)
+    (t.rarity === "creator" || t.rarity === "helper" ? '<span class="devMark" aria-hidden="true">✦</span>' + esc(t.name)
                             : "〈" + esc(t.name) + "〉") + "</span>";
 }
 var myProfile = {name:"", color:"#26262c", design:"none", shape:"circle", art:"", face:false};
@@ -4136,7 +4145,7 @@ var SKILLS = [
    tag:"自分の番に発動｜1ラウンド1回",
    desc:"自分の番3回の間、弾く力とアタックファンクションの威力が1.2倍。使った後も弾ける。"},
   {id:"dimension0", name:"ディメンション0", rarity:"legend", weight:1.75,
-   tag:"自分の番に発動｜1ラウンド1回",
+   tag:"自分の番に発動｜1試合1回",
    desc:"構えて引っ張ると、宙に描いた「0」ごと空間を切り裂く。前にいる相手を端まで吹き飛ばす。"},
   {id:"tenhou", name:"天鳳", rarity:"legend", weight:0,
    tag:"選んだ瞬間",
@@ -6034,7 +6043,8 @@ var kinFalls = {black:0, white:0}; // 100禁の術: eligible falls this round, p
    rounds yet forgotten at the next match (ジ・イクリプス was:
    spent once, it stayed spent for every later match). */
 var MATCH_ONCE_SKILLS = ["goemon", "anzai", "eclipse", "chobuku", "hanten",
-                         "odm", "chain", "boogiekai", "deme", "sukuna"];
+                         "odm", "chain", "boogiekai", "deme", "sukuna",
+                         "dimension0"];
 var skillUses = freshSkillUses(); // uses spent, per colour (MATCH_ONCE_SKILLS: this match)
 /* パーフェクトコピー: the skill copied for this turn only
    (狩りの祭典 alone lasts the whole round), per colour.
@@ -14956,7 +14966,7 @@ function resetStones(){
   /* the MATCH_ONCE_SKILLS （石川五右衛門 / あきらめたら… /
      ジ・イクリプス / 調伏の儀 / 反転 / 立体機動装置 /
      律する小指の鎖 / 「不義遊戯」改 / デメちゃん /
-     宿儺の器） are once per match, not per round: carry
+     宿儺の器 / ディメンション0） are once per match, not per round: carry
      their spent counts over the round reset — an unspent one
      stays unspent (0) however many rounds and draft picks pass
      (startGame clears them for a new match or a fresh trial).
@@ -60071,7 +60081,7 @@ function renderTitles(){
   $("titleSummary").innerHTML = "集めた二つ名 <strong>" + got + " / " + TITLES.length + "</strong>";
   $("titleNow").innerHTML = eq ? titleBandHtml(eq.id)
     : '<span class="titleBand tb-hidden">〈二つ名なし〉</span>';
-  (ach.unlocked.dev ? [DEV_TITLE] : []).concat(TITLES).forEach(function(t){
+  [DEV_TITLE, HELPER_TITLE].filter(function(t){ return ach.unlocked[t.id]; }).concat(TITLES).forEach(function(t){
     var have = !!ach.unlocked[t.id];
     var hidden = t.secret && !have;
     var row = document.createElement(have ? "button" : "div");
@@ -60123,11 +60133,12 @@ $("recHeading").addEventListener("click", function(){
       var hex = Array.prototype.map.call(new Uint8Array(buf), function(b){
         return ("0" + b.toString(16)).slice(-2);
       }).join("");
-      if (hex !== DEV_HASH){ alert("合言葉がちがいます"); return; }
-      ach.unlocked.dev = ach.unlocked.dev || Date.now();
-      ach.equipped = "dev"; myProfile.title = "dev";
+      var got = hex === DEV_HASH ? DEV_TITLE : hex === HELPER_HASH ? HELPER_TITLE : null;
+      if (!got){ alert("合言葉がちがいます"); return; }
+      ach.unlocked[got.id] = ach.unlocked[got.id] || Date.now();
+      ach.equipped = got.id; myProfile.title = got.id;
       achSave(); saveSettings(); renderTitles();
-      alert("「開発者【公式】」を解除して装備しました");
+      alert("「" + got.name + "」を解除して装備しました");
     }, function(){ alert("このブラウザでは確かめられませんでした"); });
 });
 $("btnMyRoom").addEventListener("click", function(){
