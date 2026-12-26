@@ -3148,12 +3148,13 @@ try{ if (localStorage.getItem("koma-otoshi-look-v1") === "pop") document.documen
    ver.YYYY.MM.DD-その日の何回目か */
 var POP_FONT = "'M PLUS Rounded 1c',sans-serif";
 var GO_FONT = "'Shippori Mincho B1','Hiragino Mincho ProN','Yu Mincho',serif";
-var GAME_VERSION = "ver.2026.12.27-1";
+var GAME_VERSION = "ver.2026.12.27-2";
 /* 更新情報: ホームの小さいボタンで見せる一覧。新しい日が上。
    バージョンを上げたら、その日の行に1行足す（なければ日付ごと足す）。
    遊ぶ人に関係あることだけ、短く。隠し要素は書かない */
 var UPDATES = [
   ["12/27", [
+    "ライトニングランスの処理を軽く",
     "新スキル：ギア（エピック）"]],
   ["12/26", [
     "無量空処のあと反転すると進行しなくなる不具合を修正",
@@ -50346,10 +50347,14 @@ function drawAfEmblem(id, T, q, col){
 /* 光る刃。根元 (x0) から右へ len */
 function afBlade(x, y, x0, len, w, col, prong){
   ctx.save(); ctx.translate(x, y);
-  ctx.shadowColor = col[0]; ctx.shadowBlur = 24;
   ctx.fillStyle = "#334155"; ctx.fillRect(x0 - 190, -9, 200, 18);
   ctx.fillStyle = "#94a3b8"; ctx.fillRect(x0 - 8, -w * 0.9, 20, w * 1.8);
   function tip(oy, l, ww){
+    /* glow as a translucent underlay (shadowBlur is costly) */
+    ctx.globalAlpha = 0.32; ctx.fillStyle = col[0];
+    ctx.beginPath(); ctx.moveTo(x0 + 4, oy - ww * 0.85); ctx.lineTo(x0 + l * 0.84, oy - ww * 0.85); ctx.lineTo(x0 + l + 14, oy);
+    ctx.lineTo(x0 + l * 0.84, oy + ww * 0.85); ctx.lineTo(x0 + 4, oy + ww * 0.85); ctx.fill();
+    ctx.globalAlpha = 1;
     ctx.fillStyle = col[0];
     ctx.beginPath(); ctx.moveTo(x0 + 10, oy - ww / 2); ctx.lineTo(x0 + l * 0.82, oy - ww / 2); ctx.lineTo(x0 + l, oy);
     ctx.lineTo(x0 + l * 0.82, oy + ww / 2); ctx.lineTo(x0 + 10, oy + ww / 2); ctx.fill();
@@ -50441,20 +50446,42 @@ function afSmoke(fn, q, n, sz){ // 通った後の煙
   ctx.globalAlpha = 1;
 }
 /* 槍先を包む、尖った結晶の束。(x, y) から a の向きへ len */
-function afShards(x, y, a, len, w, alpha, t){
+function afShards(x, y, a, len, w, alpha, t, count){
   if (alpha <= 0) return;
   ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.globalAlpha = alpha; ctx.lineJoin = "round";
-  ctx.shadowColor = "#22d3ee"; ctx.shadowBlur = 22;
-  for (var n = 0; n < 9; n++){
-    var i = [-4, 4, -3, 3, -2, 2, -1, 1, 0][n], b = i / 4;
+  /* gradients are built once per call, not per shard, and the
+     glow is a translucent underlay pass instead of shadowBlur
+     (the fan opens seven of these at once) */
+  var grads = [0, 1].map(function(v){
+    var g = ctx.createLinearGradient(-60, 0, len, 0);
+    g.addColorStop(0, "rgba(34,211,238,.25)");
+    g.addColorStop(0.5, v ? "rgba(56,189,248,.8)" : "rgba(103,232,249,.8)");
+    g.addColorStop(1, "#ffffff");
+    return g;
+  });
+  var order = count === 5 ? [-3, 3, -1, 1, 0] : [-4, 4, -3, 3, -2, 2, -1, 1, 0];
+  var paths = order.map(function(i, n){
+    var b = i / 4;
     var back = -60 * Math.abs(b) - (n % 3) * 26, top = b * w, wob = Math.sin(t / 45 + i * 2) * 5;
-    var g = ctx.createLinearGradient(back, 0, len, 0);
-    g.addColorStop(0, "rgba(34,211,238,.25)"); g.addColorStop(0.5, n % 2 ? "rgba(56,189,248,.8)" : "rgba(103,232,249,.8)"); g.addColorStop(1, "#ffffff");
-    ctx.fillStyle = g; ctx.strokeStyle = "rgba(240,253,255,.9)"; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(back, top + wob); ctx.lineTo(len * 0.36, b * w * 0.72 - w * 0.13);
-    ctx.lineTo(len * (1 - Math.abs(b) * 0.1), b * 9); ctx.lineTo(len * 0.36, b * w * 0.72 + w * 0.13); ctx.closePath();
-    ctx.fill(); ctx.stroke();
+    return {n:n, pts:[[back, top + wob],
+      [len * 0.36, b * w * 0.72 - w * 0.13],
+      [len * (1 - Math.abs(b) * 0.1), b * 9],
+      [len * 0.36, b * w * 0.72 + w * 0.13]]};
+  });
+  function trace(pts){
+    ctx.beginPath();
+    pts.forEach(function(p, k){ if (k) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); });
+    ctx.closePath();
   }
+  ctx.globalAlpha = alpha * 0.35;
+  ctx.strokeStyle = "#22d3ee"; ctx.lineWidth = 11;
+  paths.forEach(function(p){ trace(p.pts); ctx.stroke(); });
+  ctx.globalAlpha = alpha;
+  ctx.strokeStyle = "rgba(240,253,255,.9)"; ctx.lineWidth = 3;
+  paths.forEach(function(p){
+    ctx.fillStyle = grads[p.n % 2];
+    trace(p.pts); ctx.fill(); ctx.stroke();
+  });
   ctx.restore();
 }
 /* 雷の塊 */
@@ -50526,7 +50553,7 @@ function drawAfAct(t){
   } else if (id === "lightninglance"){
     var ld1 = Math.hypot(P.x - P.sx, P.y - P.sy), cg = zxClamp01(T / P.t0);
     if (T < P.t0){
-      afGather(me.x, me.y, cg, col, 28);
+      afGather(me.x, me.y, cg, col, 16);
       for (i = 0; i < 4; i++){ var la = P.ang + (i - 1.5) * 0.5, ll = 60 + 90 * cg;
         zxStrokePts(zxBolt(me.x + fx * 40, me.y + fy * 40, me.x + Math.cos(la) * (ll + 60), me.y + Math.sin(la) * (ll + 60), Math.floor(t / 45) + i, 30), i % 2 ? "#ffffff" : col[0], 4, cg); }
     }
@@ -50545,7 +50572,7 @@ function drawAfAct(t){
       var lg = zxEase(zxClamp01(e / 0.09));
       for (i = 0; i < 7; i++){ // 扇に開く刃。外側から順に描いて、真ん中が一番上
         var fi = [-3, 3, -2, 2, -1, 1, 0][i], fa2 = P.ang + fi / 3 * P.w * lg;
-        afShards(me.x + Math.cos(fa2) * 56, me.y + Math.sin(fa2) * 56, fa2, (P.L - 70) * (0.35 + 0.65 * lg) * (1 - Math.abs(fi) * 0.04), 26, lal * 0.92, t + i * 60); }
+        afShards(me.x + Math.cos(fa2) * 56, me.y + Math.sin(fa2) * 56, fa2, (P.L - 70) * (0.35 + 0.65 * lg) * (1 - Math.abs(fi) * 0.04), 26, lal * 0.92, t + i * 60, fi === 0 ? 9 : 5); }
       for (i = 0; i < 5; i++){ var lb = P.ang + (i - 2) * 0.38;
         zxStrokePts(zxBolt(me.x + fx * 60, me.y + fy * 60, me.x + Math.cos(lb) * 330 * lg, me.y + Math.sin(lb) * 330 * lg, Math.floor(t / 45) + i * 3, 50), i % 2 ? "#fde047" : "#ffffff", 5, lal); }
       afRing(P.x + fx * 200, P.y + fy * 200, 60 + e * 330, "#ffffff", 10 * lal, lal, 0.4, P.ang);
