@@ -3121,12 +3121,13 @@ try{ if (localStorage.getItem("koma-otoshi-look-v1") === "pop") document.documen
    ver.YYYY.MM.DD-その日の何回目か */
 var POP_FONT = "'M PLUS Rounded 1c',sans-serif";
 var GO_FONT = "'Shippori Mincho B1','Hiragino Mincho ProN','Yu Mincho',serif";
-var GAME_VERSION = "ver.2026.12.26-48";
+var GAME_VERSION = "ver.2026.12.26-49";
 /* 更新情報: ホームの小さいボタンで見せる一覧。新しい日が上。
    バージョンを上げたら、その日の行に1行足す（なければ日付ごと足す）。
    遊ぶ人に関係あることだけ、短く。隠し要素は書かない */
 var UPDATES = [
   ["12/26", [
+    "無量空処・黒閃・呪言・玉犬・脱兎に新しい演出",
     "ハルベルトガードを相手の番2回分に、気功弾の射程を短く、プロミネンスレイドを1試合1回に",
     "新スキル：無量空処、黒閃、呪言「吹っ飛べ」、玉犬、脱兎（呪術廻戦）",
     "超プラズマバースト、ジェットストライカー、ライトニングランス、明鏡止水の動きを作り分け",
@@ -4164,10 +4165,10 @@ var SKILLS = [
    desc:"端に一番近い相手を外へ吹き飛ばす。その番は終わり、反動で味方1個も後ろへ飛ぶ。吹っ飛べ。"},
   {id:"gyokuken", name:"玉犬", rarity:"rare", weight:6,
    tag:"自分の番に発動｜1ラウンド1回",
-   desc:"影の犬2匹が相手2個を味方の方へ引きずる。1匹は味方も引っ張る。玉犬。"},
+   desc:"影の犬2匹が、相手2個をくわえて味方の近くへ引きずる。そのあと味方1個も相手の方へ引っ張られる。"},
   {id:"datto", name:"脱兎", rarity:"common", weight:10,
    tag:"自分の番に発動｜1ラウンド1回",
-   desc:"うさぎが大量に跳ね回り、全てのコマが少しずつずれる。味方もずれる。脱兎。"},
+   desc:"うさぎの大群が盤を走り抜けて、敵も味方も全てのコマが少しずつずれる。"},
   {id:"tenhou", name:"天鳳", rarity:"legend", weight:0,
    tag:"選んだ瞬間",
    desc:"選んだ瞬間にそのラウンドを即勝利する。出現率0.001%　君はすごい。"}
@@ -12430,7 +12431,7 @@ function drawConan(t){
    ring, so nobody has to guess why it cannot be chosen */
 function drawSleepMarks(t){
   stones.forEach(function(s){
-    if (!s.alive || !s.asleep || s.zxShock || s.afIce || tobariHidden(s)) return;
+    if (!s.alive || !s.asleep || s.zxShock || s.afIce || s.muryo || tobariHidden(s)) return;
     var r = s.r || R;
     ctx.beginPath(); ctx.arc(s.x, s.y, r + 8, 0, 6.29);
     ctx.strokeStyle = "rgba(59,90,246,.75)"; ctx.lineWidth = 3.6;
@@ -13942,7 +13943,7 @@ function viewFlipped(){
 }
 function viewSign(){ return viewFlipped() ? -1 : 1; }
 function myTurn(){
-  if (phase !== "aim") return false;
+  if (phase !== "aim" || jjkStaging()) return false;
   if (simulMode && simul){
     if (simul.state !== "aim") return false;
     if (mode === "cpu")
@@ -21236,7 +21237,7 @@ function drawSuikenFx(t){
     ctx.restore();
   });
 }
-function render(t){
+function renderBoard(t){
   /* ease the camera toward its framing (frozen mid-pull so the
      stone never slides under the player's finger) */
   var vt = viewTarget();
@@ -21286,6 +21287,7 @@ function render(t){
   ctx.setTransform(vf * vs, 0, 0, vf * vs,
     dpr * (cssW / 2 - vf * viewScale * viewCX) + shakeX * dpr,
     dpr * (cssH / 2 - vf * viewScale * viewCY) + shakeY * dpr);
+  if (jjkCovers()){ drawJjkStage(t, afIntros[0]); return; } // 盤は見えないので描かない
   if (goLook){
     var bm = [vf * vs, dpr * (cssW / 2 - vf * viewScale * viewCX) + shakeX * dpr,
               dpr * (cssH / 2 - vf * viewScale * viewCY) + shakeY * dpr];
@@ -21436,6 +21438,8 @@ function render(t){
   drawHungryFx(t);
   drawVacanceFx(t); // バカンス departure / private-jet return
   drawShokuFx(t); // 食運 spawn / ぱくっ pops
+  drawMuryokuHold(t);
+  drawKuroAura(t);
   drawJjkFx(t); // 呪術廻戦 pops
   drawFrontierFx(t); // フロンティアスピリット launch / 開拓 pops
   drawRiderFx(t);
@@ -21550,7 +21554,8 @@ function render(t){
   });
   drawTelepathy(t);
   if (bossMode && trioMerge) drawTrioMerge(t);
-  if (afIntros.length) drawAfCutin(t, afIntros[0]); // いちばん上
+  if (jjkStaging()) drawJjkStage(t, afIntros[0]);
+  else if (afIntros.length) drawAfCutin(t, afIntros[0]); // いちばん上
   else if (afTrail){
     var trail = (t - afTrail.t0) / 1000;
     if (trail > 0.9) afTrail = null;
@@ -22625,13 +22630,8 @@ function stepPhysics(dt){
             kuroDst.vx += knx * 560; kuroDst.vy += kny * 560;
           }
           kuroSrc.vx *= 0.3; kuroSrc.vy *= 0.3;
-          jjkFx.push({x:kuroDst.x, y:kuroDst.y,
-                      t0:performance.now(), text:"黒閃！",
-                      color:"#e5484d"});
-          if (jjkFx.length > 8) jjkFx.shift();
-          jjkSound("kuroflash");
-          try{ if (navigator.vibrate) navigator.vibrate(45); }
-          catch(e){}
+          jjkStage("kuroflash", {srcId:kuroSrc.id, dstId:kuroDst.id,
+            x:(kuroSrc.x + kuroDst.x) / 2, y:(kuroSrc.y + kuroDst.y) / 2, nx:knx, ny:kny});
         }
         /* 断捨離コンボ: the strong flick connects with an enemy and
            both stones are blown away together along the contact
@@ -23238,9 +23238,7 @@ function fire(stone, vx, vy, fromRemote, opts){
     skillUses[stone.color].kuroflash++;
     vx *= 1.8; vy *= 1.8;
     stone.kuroflash = true;
-    jjkFx.push({x:stone.x, y:stone.y, t0:performance.now(),
-                text:"黒閃！", color:"#e5484d"});
-    if (jjkFx.length > 8) jjkFx.shift();
+    kuroTrail = [];
     jjkSound("kuroflash");
   }
   /* 運命の出会い: armed, then tied to the nearest foe where it stops */
@@ -27704,6 +27702,8 @@ function guidanceTextInner(){
   if (unmeiArmed && unmeiArmed.color === turn && !skillSelect)
     return (mode === "local" ? displayName(turn) + "：" : "") +
       "運命の出会い：止まった所の円の中の敵、2人までと結ばれる";
+  if (kuroflashArmed && kuroflashArmed.color === turn && !skillSelect)
+    return "黒閃：弾いて相手に当てよう";
   if (sunkeiArmed && sunkeiArmed.color === turn && !skillSelect){
     var skWho = mode === "local" ? displayName(sunkeiArmed.color) + "：" : "";
     return skWho + "寸勁：弱く弾いて相手にくっつくように止めると大きく吹っ飛ばす";
@@ -35559,22 +35559,23 @@ function activateJjk(color, id, send, given){
   skillSelect = null; // the turn is not spent: flick as usual
   if (id === "muryoku"){
     foes.forEach(function(s){
-      s.asleep = true;
+      s.asleep = true; s.muryo = true;
       s.sleepTurns = Math.max(s.sleepTurns || 0,
                               s.mahoraga ? 1 : 2);
-      jjkPop(s.x, s.y, "無量空処", "#7fd4ea");
     });
-    var caught = mine.slice().sort(function(a, b){
+    var near = mine.slice().sort(function(a, b){
       return Math.hypot(a.x - BOARD_W / 2, a.y - BOARD_H / 2) -
              Math.hypot(b.x - BOARD_W / 2, b.y - BOARD_H / 2);
-    })[0];
+    });
+    var caught = near[0];
     if (caught){
-      caught.asleep = true;
+      caught.asleep = true; caught.muryo = true;
       caught.sleepTurns = Math.max(caught.sleepTurns || 0, 1);
-      jjkPop(caught.x, caught.y, "巻き込まれた！", "#7fd4ea");
     }
-    jjkPop(BOARD_W / 2, BOARD_H / 2, "領域展開「無量空処」",
-           "#7fd4ea");
+    aiming = null;
+    muryokuPlay(near[1] || caught, foes, caught, function(){
+      if (caught) jjkPop(caught.x, caught.y, "巻き込まれた！", "#7fd4ea");
+    });
   } else if (id === "jugon"){
     var target = foes.slice().sort(function(a, b){
       return fieldEdgeDist(a.x, a.y) - fieldEdgeDist(b.x, b.y);
@@ -35582,7 +35583,6 @@ function activateJjk(color, id, send, given){
     var n = fieldNormalAt(target.x, target.y);
     target.vx += n.x * 620; target.vy += n.y * 620;
     target.vacanceReach = true;
-    jjkPop(target.x, target.y, "吹っ飛べ！", "#e5484d");
     var recoil = mine.slice().sort(function(a, b){
       return Math.hypot(a.x - target.x, a.y - target.y) -
              Math.hypot(b.x - target.x, b.y - target.y);
@@ -35591,8 +35591,10 @@ function activateJjk(color, id, send, given){
       var dx = recoil.x - target.x, dy = recoil.y - target.y;
       var d = Math.hypot(dx, dy) || 1;
       recoil.vx += dx / d * 300; recoil.vy += dy / d * 300;
-      jjkPop(recoil.x, recoil.y, "反動！", "#e5484d");
     }
+    jjkStage("jugon", {meId:recoil ? recoil.id : null, foeId:target.id, nx:n.x, ny:n.y,
+                       rx:recoil ? dx / d : 0, ry:recoil ? dy / d : 0},
+             function(){ jjkPop(target.x, target.y, "吹っ飛べ！", "#c4a5ff"); });
     shotsTaken[color]++; // the cursed speech is the whole turn
     lastShooter = color;
     aiming = null;
@@ -35606,15 +35608,18 @@ function activateJjk(color, id, send, given){
       });
       return {foe:f, ally:best, d:bd};
     }).sort(function(a, b){ return a.d - b.d; }).slice(0, 2);
-    pairs.forEach(function(pr){
+    var moves = [];
+    pairs.forEach(function(pr, pi){
       if (!pr.ally) return;
+      var ox = pr.foe.x, oy = pr.foe.y;
       var dx = pr.ally.x - pr.foe.x, dy = pr.ally.y - pr.foe.y;
       var d = Math.hypot(dx, dy) || 1;
       var pull = Math.min(130, Math.max(0, d - 90));
       var pt = clampToField(pr.foe.x + dx / d * pull,
                             pr.foe.y + dy / d * pull, 10);
       pr.foe.x = pt.x; pr.foe.y = pt.y;
-      jjkPop(pr.foe.x, pr.foe.y, "玉犬！", "#b58ae0");
+      moves.push({id:pr.foe.id, fx:ox, fy:oy, tx:pt.x, ty:pt.y,
+                  sx:pr.ally.x, sy:pr.ally.y, t0:0.95, t1:1.5});
     });
     var dragged = mine.slice().sort(function(a, b){
       var da = Math.min.apply(null, foes.map(function(f){
@@ -35632,15 +35637,18 @@ function activateJjk(color, id, send, given){
       var dd = Math.hypot(ddx, ddy) || 1;
       var dpt = clampToField(dragged.x + ddx / dd * 70,
                              dragged.y + ddy / dd * 70, 10);
+      moves.push({id:dragged.id, fx:dragged.x, fy:dragged.y, tx:dpt.x,
+                  ty:dpt.y, sx:near.x, sy:near.y, t0:1.85, t1:2.25, back:true});
       dragged.x = dpt.x; dragged.y = dpt.y;
-      jjkPop(dragged.x, dragged.y, "引っ張られた！", "#b58ae0");
     }
+    jjkStage("gyokuken", {moves:moves});
   } else if (id === "datto"){
     var rng = seed || 1;
     function rnd(){
       rng = (rng * 1664525 + 1013904223) >>> 0;
       return rng / 4294967296;
     }
+    var hops = [];
     stones.forEach(function(s){
       if (!s.alive || s.kaki || s.onVacation) return;
       if (!fieldContains(s.x, s.y, 0)) return;
@@ -35648,15 +35656,16 @@ function activateJjk(color, id, send, given){
       var dist = 26 + rnd() * 34;
       var pt = clampToField(s.x + Math.cos(ang) * dist,
                             s.y + Math.sin(ang) * dist, 10);
+      var at = 0.6 + jjkUp(s.x, s.y).x / BOARD_W * 0.6; // 群れが通る時
+      hops.push({id:s.id, fx:s.x, fy:s.y, tx:pt.x, ty:pt.y, t0:at, t1:at + 0.25});
       s.x = pt.x; s.y = pt.y;
     });
-    jjkPop(BOARD_W / 2, BOARD_H / 2, "脱兎！", "#f2a7c3");
+    jjkStage("datto", {moves:hops});
   }
   if (send && isOnline() && conn && conn.open)
     conn.send({type:"jjk", round:roundNum,
                shots:shotsTaken[color] - (id === "jugon" ? 1 : 0),
                id:id, seed:seed});
-  jjkSound(id);
   if (mode === "local" || controllerOf(color) === myColor ||
       (mode === "cpu" && controllerOf(color) === "black")){
     try{ if (navigator.vibrate) navigator.vibrate(35); }catch(e){}
@@ -35685,6 +35694,592 @@ function drawJjkFx(t){
     ctx.fillText(fx.text, 0, 0);
     ctx.restore();
   });
+}
+/* ---- 無量空処: 領域展開の演出 ----
+   afIntros に積み、流れている間は盤を止める (動けなくなる効果そのものは
+   activateJjk が先に決めている)。時刻は秒:
+   0 目隠しが上がり青い目が開く → EAT 黒い球が盤をのみこむ → SPACE 宇宙と
+   黒い穴 → NAME 技名 → INFO 相手へ情報が流れこむ → STOP 停止 →
+   BREAK 空間が砕けて盤に戻る */
+var MURYO = {EAT:1.5, SPACE:2.1, NAME:2.65, INFO:3.85, STOP:4.6, BREAK:5, END:5.65};
+var MURYO_SND = [[0, "dark"], [0.7, "eye"], [0.95, "word"], [1.5, "eat"], [2.1, "open"], [2.65, "hit"], [2.8, "hit"], [2.95, "hit"], [3.1, "hitLast"],
+                 [3.85, "flow"], [4.6, "stop"], [5, "break"]];
+function muryokuPlay(caster, foes, caught, then){
+  afIntros.push({id:"muryoku", t:simulMode ? MURYO.NAME : 0, len:reducedMotion ? 1.7 : MURYO.END, snd:0,
+                 casterId:caster ? caster.id : null, foes:foes.map(function(s){ return s.id; }),
+                 caughtId:caught ? caught.id : null, then:then});
+}
+function muryokuTick(F){ // 音と振動
+  while (F.snd < MURYO_SND.length && MURYO_SND[F.snd][0] <= F.t){
+    var c = MURYO_SND[F.snd++];
+    if (F.t - c[0] > 0.3 || (reducedMotion && c[1] !== "dark" && c[1] !== "open")) continue;
+    muryokuSound(c[1]);
+    if (!reducedMotion && /open|hit|stop|break/.test(c[1])){
+      try{ if (navigator.vibrate) navigator.vibrate(c[1] === "open" ? [70, 30, 120] : 35); }catch(e){}
+    }
+  }
+}
+function muryokuSound(kind){
+  if (!soundOn) return;
+  var ac = audio(); if (!ac) return;
+  var t = ac.currentTime;
+  function tone(type, f0, f1, dur, vol, delay, slow){
+    var o = ac.createOscillator(), g = ac.createGain(), st = t + (delay || 0);
+    o.type = type; o.frequency.setValueAtTime(f0, st); o.frequency.exponentialRampToValueAtTime(f1, st + dur);
+    g.gain.setValueAtTime(0.0001, st); g.gain.exponentialRampToValueAtTime(vol, st + (slow ? dur * 0.6 : 0.015));
+    g.gain.exponentialRampToValueAtTime(0.001, st + dur);
+    o.connect(g); g.connect(masterGain); o.start(st); o.stop(st + dur + 0.05);
+  }
+  function noise(dur, vol, type, f0, f1, rise){
+    var len = Math.floor(ac.sampleRate * dur), buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
+    for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (rise ? Math.pow(i / len, 2) : Math.pow(1 - i / len, 1.6));
+    var src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+    src.buffer = buf; f.type = type; f.Q.value = 0.8; g.gain.value = vol;
+    f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    src.connect(f); f.connect(g); g.connect(masterGain); src.start(t);
+  }
+  if (kind === "dark"){ tone("sine", 52, 44, 1.6, 0.3, 0, true); tone("triangle", 104, 98, 1.5, 0.08, 0.1, true); }
+  else if (kind === "eye"){ tone("sine", 1318, 1310, 0.9, 0.13); tone("sine", 1976, 1970, 0.8, 0.09, 0.05); tone("sine", 2637, 2620, 0.7, 0.06, 0.1); }
+  else if (kind === "word"){ tone("triangle", 98, 60, 0.6, 0.3); noise(0.3, 0.12, "lowpass", 900, 120); }
+  else if (kind === "eat"){ noise(0.6, 0.5, "bandpass", 180, 3200, true); tone("sawtooth", 60, 420, 0.58, 0.09, 0, true); }
+  else if (kind === "open"){
+    noise(1.1, 0.5, "lowpass", 3600, 70); tone("sine", 92, 30, 1.2, 0.5);
+    [196, 293.7, 440, 587.3, 880].forEach(function(f, i){ tone("sine", f, f * 1.004, 3, 0.055, i * 0.05, true); });
+  }
+  else if (kind === "hit" || kind === "hitLast"){
+    var big = kind === "hitLast";
+    tone("sine", big ? 120 : 150, big ? 34 : 60, big ? 0.9 : 0.3, big ? 0.55 : 0.38); noise(big ? 0.6 : 0.18, big ? 0.32 : 0.2, "lowpass", 2400, 90);
+    if (big) tone("triangle", 1174, 1170, 1, 0.07);
+  }
+  else if (kind === "flow"){ for (var i = 0; i < 16; i++) tone("square", 700 + (i * 547) % 1900, 760 + (i * 547) % 1900, 0.07, 0.028, i * 0.045); noise(0.75, 0.2, "highpass", 1200, 5200, true); }
+  else if (kind === "stop"){ tone("sine", 2093, 2090, 0.7, 0.14); tone("sine", 70, 36, 0.5, 0.45); }
+  else if (kind === "break"){ noise(0.6, 0.4, "highpass", 5200, 1600); for (var k = 0; k < 9; k++) tone("triangle", 1500 + (k * 733) % 2600, 1300 + (k * 733) % 2300, 0.25, 0.06, k * 0.035); }
+}
+function muryokuRnd(i, k){ return Math.abs(Math.sin(i * 12.9898 + k * 78.233) * 43758.5453) % 1; }
+var muryokuSky = null;
+function muryokuCosmos(){ // 星雲と星。1回だけ描いて使い回す
+  if (muryokuSky) return muryokuSky;
+  var N = 1000, c = document.createElement("canvas"), g = c.getContext("2d"), i; c.width = c.height = N;
+  var bg = g.createRadialGradient(N / 2, N / 2, 0, N / 2, N / 2, N * 0.72);
+  bg.addColorStop(0, "#16255e"); bg.addColorStop(0.45, "#0a1038"); bg.addColorStop(1, "#02030f");
+  g.fillStyle = bg; g.fillRect(0, 0, N, N);
+  g.globalCompositeOperation = "lighter";
+  var cols = ["40,120,255", "120,60,230", "30,200,230", "220,70,190", "70,90,255"];
+  for (i = 0; i < 90; i++){ // 渦を巻く星雲
+    var a = i * 0.21 + (i % 2) * Math.PI, d = 70 + i * 5.2, x = N / 2 + Math.cos(a) * d + (muryokuRnd(i, 1) - 0.5) * 90, y = N / 2 + Math.sin(a) * d + (muryokuRnd(i, 2) - 0.5) * 90, r = 50 + muryokuRnd(i, 3) * 130;
+    var q = g.createRadialGradient(x, y, 0, x, y, r);
+    q.addColorStop(0, "rgba(" + cols[i % 5] + ",.17)"); q.addColorStop(1, "rgba(" + cols[i % 5] + ",0)");
+    g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  for (i = 0; i < 900; i++){
+    var s = muryokuRnd(i, 6);
+    g.fillStyle = ["#ffffff", "#bfe9ff", "#d8c8ff"][i % 3]; g.globalAlpha = 0.35 + 0.65 * muryokuRnd(i, 7);
+    g.beginPath(); g.arc(muryokuRnd(i, 4) * N, muryokuRnd(i, 5) * N, s > 0.97 ? 3 : 0.5 + s * 1.1, 0, 6.29); g.fill();
+  }
+  return muryokuSky = c;
+}
+function muryokuSpace(cx, cy, hole, reach, sp, hs){ // 宇宙と、光の輪をまとう黒い穴
+  var i, sz = reach * 2.3;
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(sp * 0.07); ctx.drawImage(muryokuCosmos(), -sz / 2, -sz / 2, sz, sz); ctx.restore();
+  ctx.save(); ctx.translate(cx, hole); ctx.lineCap = "round";
+  for (i = 0; i < 80; i++){ // 奥から流れてくる光の筋
+    var a = i * 2.39996, f = (muryokuRnd(i, 8) + sp * (0.35 + muryokuRnd(i, 9) * 0.5)) % 1, p = f * f, r0 = 250 + p * reach * 1.25, r1 = r0 + 26 + p * 460;
+    ctx.globalAlpha = Math.min(1, f * 1.6) * 0.75; ctx.strokeStyle = ["#ffffff", "#7dd3fc", "#c4b5fd", "#f0abfc"][i % 4]; ctx.lineWidth = 1.5 + p * 9;
+    ctx.beginPath(); ctx.moveTo(Math.cos(a) * r0, Math.sin(a) * r0); ctx.lineTo(Math.cos(a) * r1, Math.sin(a) * r1); ctx.stroke();
+  }
+  ctx.globalAlpha = 1; ctx.scale(hs, hs);
+  promGlow(0, 0, 760, ["rgba(190,235,255,.85)", "rgba(80,150,255,.42)", "rgba(110,70,230,.18)", "rgba(80,40,200,0)"]);
+  function disk(from, to){ // 傾いた円盤
+    ctx.save(); ctx.rotate(-0.3); ctx.lineCap = "butt";
+    for (var n = 11; n >= 0; n--){
+      var rx = 290 + n * 34, q = n / 11;
+      ctx.strokeStyle = n < 2 ? "#ffffff" : n < 5 ? "#a5e8ff" : n < 8 ? "#5b9dff" : "#9a6bff";
+      ctx.globalAlpha = 0.95 - q * 0.75; ctx.lineWidth = 20 - q * 10;
+      ctx.setLineDash([rx * (0.5 + 0.3 * muryokuRnd(n, 3)), rx * 0.09]); ctx.lineDashOffset = -sp * (900 - n * 34) - n * 70;
+      ctx.beginPath(); ctx.ellipse(0, 0, rx, rx * 0.23, 0, from, to); ctx.stroke();
+    }
+    ctx.setLineDash([]); ctx.restore();
+  }
+  disk(Math.PI, Math.PI * 2);
+  /* 穴の上へ回りこむ光 */
+  for (i = 5; i >= 0; i--){
+    ctx.globalAlpha = 0.85 - i * 0.14; ctx.strokeStyle = i < 2 ? "#ffffff" : i < 4 ? "#a5e8ff" : "#6f8dff"; ctx.lineWidth = 16 - i * 1.5;
+    ctx.beginPath(); ctx.arc(0, 0, 240 + i * 17, 0, 6.29); ctx.stroke();
+  }
+  ctx.globalAlpha = 1; ctx.fillStyle = "#000003"; ctx.beginPath(); ctx.arc(0, 0, 232, 0, 6.29); ctx.fill();
+  ctx.strokeStyle = "rgba(125,211,252,.35)"; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(0, 0, 150 + 18 * Math.sin(sp * 5), 0, 6.29); ctx.stroke();
+  disk(0, Math.PI);
+  ctx.restore();
+}
+var muryokuInk = {};
+function muryokuInkOf(ch, col){ // 光る縁の1文字。1回だけ描いて使い回す
+  var key = ch + col; if (muryokuInk[key]) return muryokuInk[key];
+  var c = document.createElement("canvas"), g = c.getContext("2d"); c.width = c.height = 400;
+  g.font = "900 250px " + GO_FONT; g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round";
+  g.shadowColor = col; g.shadowBlur = 30; g.strokeStyle = "#0b0a24"; g.lineWidth = 42; g.strokeText(ch, 200, 200); g.strokeText(ch, 200, 200);
+  g.shadowBlur = 0; g.strokeStyle = col; g.lineWidth = 15; g.strokeText(ch, 200, 200); g.fillStyle = "#ffffff"; g.fillText(ch, 200, 200);
+  return muryokuInk[key] = c;
+}
+function muryokuGlyph(ch, x, y, size, k, alpha, col){ // 叩きつける1文字
+  if (k <= 0 || alpha <= 0) return;
+  var z = reducedMotion ? 1 : 1 + Math.pow(1 - zxClamp01(k), 3) * 2.4, w = size * 1.6 * z;
+  ctx.save(); ctx.globalAlpha = alpha * zxClamp01(k * 2.5); ctx.drawImage(muryokuInkOf(ch, col || "#4cc3f7"), x - w / 2, y - w / 2, w, w); ctx.restore();
+}
+function muryokuEyes(F, t, T, cx, cy, reach){ // 目隠しが上がり、青い目が開く
+  var i, s = stoneById(F.casterId), px = cx - 130, py = cy - 40, up = zxEase(zxClamp01((T - 0.42) / 0.28)), open = zxEase(zxClamp01((T - 0.62) / 0.16)), z = 1 + T * 0.06;
+  var g = ctx.createRadialGradient(px, py, 80, px, py, reach);
+  g.addColorStop(0, "#1b3f86"); g.addColorStop(0.35, "#0a1440"); g.addColorStop(1, "#010208");
+  ctx.fillStyle = g; ctx.fillRect(cx - reach, cy - reach, reach * 2, reach * 2);
+  ctx.save(); ctx.translate(px, py); ctx.scale(z, z);
+  for (i = 0; i < 64; i++){ // 集中線
+    var a = i * 0.0982 + muryokuRnd(i, 1) * 0.05, r0 = 400 + muryokuRnd(i, Math.floor(T * 14)) * 190;
+    ctx.fillStyle = i % 3 ? "rgba(125,211,252,.24)" : "rgba(255,255,255,.4)"; ctx.beginPath();
+    ctx.moveTo(Math.cos(a) * r0, Math.sin(a) * r0); ctx.lineTo(Math.cos(a - 0.013) * reach * 1.4, Math.sin(a - 0.013) * reach * 1.4); ctx.lineTo(Math.cos(a + 0.013) * reach * 1.4, Math.sin(a + 0.013) * reach * 1.4); ctx.fill();
+  }
+  promGlow(0, 0, 400 + 170 * open, ["rgba(125,211,252,.9)", "rgba(56,130,248,.5)", "rgba(40,80,220,0)"]);
+  if (s){ ctx.save(); ctx.scale(300 / (s.r || R), 300 / (s.r || R)); if (viewFlipped()) ctx.rotate(Math.PI); ctx.translate(-s.x, -s.y);
+    var was = [s.asleep, s.muryo]; s.asleep = false; s.muryo = false; drawStone(s, t); s.asleep = was[0]; s.muryo = was[1]; ctx.restore(); }
+  ctx.strokeStyle = "rgba(165,232,255,.8)"; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(0, 0, 301, 2.3, 5.2); ctx.stroke();
+  [-1, 1].forEach(function(d){
+    ctx.save(); ctx.translate(d * 112, -12); ctx.rotate(d * 0.09);
+    if (open > 0){
+      promGlow(0, 0, 175 * open, ["rgba(190,240,255,.95)", "rgba(56,189,248,.55)", "rgba(37,99,235,0)"]);
+      ctx.beginPath(); ctx.moveTo(-78, 6); ctx.quadraticCurveTo(0, -74 * open, 78, -4); ctx.quadraticCurveTo(0, 56 * open, -78, 6); ctx.closePath();
+      ctx.fillStyle = "#f4fbff"; ctx.fill(); ctx.save(); ctx.clip();
+      var ig = ctx.createRadialGradient(0, -4, 3, 0, -4, 42); ig.addColorStop(0, "#ffffff"); ig.addColorStop(0.3, "#7fe3ff"); ig.addColorStop(0.75, "#1691ee"); ig.addColorStop(1, "#0b3f9e");
+      ctx.fillStyle = ig; ctx.beginPath(); ctx.arc(0, -4, 42, 0, 6.29); ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,.75)"; ctx.lineWidth = 2;
+      for (i = 0; i < 16; i++){ var ra = i * 0.393 + T; ctx.beginPath(); ctx.moveTo(Math.cos(ra) * 14, -4 + Math.sin(ra) * 14); ctx.lineTo(Math.cos(ra) * 38, -4 + Math.sin(ra) * 38); ctx.stroke(); }
+      ctx.fillStyle = "#04133d"; ctx.beginPath(); ctx.arc(0, -4, 11, 0, 6.29); ctx.fill(); ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(-13, -17, 8, 0, 6.29); ctx.fill();
+      ctx.restore(); ctx.strokeStyle = "#0b1a44"; ctx.lineWidth = 7; ctx.stroke();
+      var fl = zxClamp01(1 - (T - 0.7) / 0.5) * open; // 光の十字
+      if (fl > 0){ ctx.globalAlpha = fl; ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.ellipse(0, -4, 520 * fl, 6, 0, 0, 6.29); ctx.fill(); ctx.beginPath(); ctx.ellipse(0, -4, 5, 260 * fl, 0, 0, 6.29); ctx.fill(); ctx.globalAlpha = 1; }
+    }
+    ctx.restore();
+  });
+  /* 目隠しの布 */
+  ctx.save(); ctx.beginPath(); ctx.arc(0, 0, 306, 0, 6.29); ctx.clip(); ctx.translate(0, -12 - 186 * up); ctx.rotate(-0.05 * up);
+  ctx.fillStyle = "#14151d"; ctx.fillRect(-330, -82, 660, 164);
+  ctx.strokeStyle = "rgba(150,175,225,.42)"; ctx.lineWidth = 4;
+  for (i = 0; i < 5; i++){ ctx.beginPath(); ctx.moveTo(-330, -62 + i * 31); ctx.quadraticCurveTo(0, -46 + i * 31 + (i % 2 ? 9 : -9), 330, -62 + i * 31); ctx.stroke(); }
+  ctx.strokeStyle = "rgba(190,215,255,.7)"; ctx.strokeRect(-330, -82, 660, 164);
+  ctx.restore(); ctx.restore();
+  "領域展開".split("").forEach(function(ch, n){ muryokuGlyph(ch, cx + 440, cy - 420 + n * 235, 205, (T - 0.95 - n * 0.07) / 0.13, 1); });
+  if (T < 0.12) afBg(1 - T / 0.12, "#000000");
+}
+function drawMuryoku(t, F){
+  var T = reducedMotion ? 3.5 : F.t, M = MURYO, cx = BOARD_W / 2, cy = BOARD_H / 2, i, sc = Math.max(0.04, viewScale || baseViewScale());
+  var hh = Math.max(700, canvas.clientHeight / sc / 2 + 60), hw = Math.max(700, canvas.clientWidth / sc / 2 + 60), reach = Math.hypot(hw, hh) + 250;
+  function U(s){ return viewFlipped() ? {x:BOARD_W - s.x, y:BOARD_H - s.y} : {x:s.x, y:s.y}; }
+  ctx.save(); afUpright();
+  if (reducedMotion) ctx.globalAlpha = 1;
+  if (T < M.EAT){ muryokuEyes(F, t, T, cx, cy, reach); ctx.restore(); return; }
+  var me = stoneById(F.casterId), o = me ? U(me) : {x:cx, y:cy};
+  if (T < M.SPACE){ // 黒い球が盤をのみこむ
+    var q = (T - M.EAT) / (M.SPACE - M.EAT), r = 40 + Math.pow(q, 2.6) * (reach + 900);
+    if (q < 0.12) afBg(1 - q / 0.12, "#e0f7ff");
+    for (i = 0; i < 46; i++){ // 吸いこまれる光
+      var a = i * 2.4, f = (muryokuRnd(i, 2) + q * 2.2) % 1, d = r + (1 - f) * 900;
+      ctx.strokeStyle = i % 2 ? "rgba(125,211,252,.9)" : "rgba(196,181,253,.9)"; ctx.lineWidth = 3 + f * 6;
+      ctx.beginPath(); ctx.moveTo(o.x + Math.cos(a) * d, o.y + Math.sin(a) * d); ctx.lineTo(o.x + Math.cos(a + 0.1) * (d + 130 * f + 20), o.y + Math.sin(a + 0.1) * (d + 130 * f + 20)); ctx.stroke();
+    }
+    promGlow(o.x, o.y, r * 1.35, ["#000000", "#000000", "rgba(60,150,255,.75)", "rgba(110,70,230,0)"]);
+    ctx.fillStyle = "#000003"; ctx.beginPath(); ctx.arc(o.x, o.y, r, 0, 6.29); ctx.fill();
+    [["#38bdf8", 26], ["#ffffff", 10]].forEach(function(c){ ctx.strokeStyle = c[0]; ctx.lineWidth = c[1]; ctx.beginPath(); ctx.arc(o.x, o.y, r, 0, 6.29); ctx.stroke(); });
+    for (i = 0; i < 7; i++){ var b = i * 0.9 + q * 5; zxStrokePts(zxBolt(o.x + Math.cos(b) * r, o.y + Math.sin(b) * r, o.x + Math.cos(b + 0.5) * r * 1.12, o.y + Math.sin(b + 0.5) * r * 1.12, Math.floor(t / 45) + i, 60), "#e0f7ff", 6, 0.9); }
+    ctx.restore(); return;
+  }
+  var sp = T - M.SPACE;
+  if (T >= M.BREAK){ // 空間が砕ける
+    var bq = zxClamp01((T - M.BREAK) / (M.END - M.BREAK)), pat = ctx.createPattern(muryokuCosmos(), "repeat"), S = 18;
+    for (var ring = 2; ring >= 0; ring--) for (i = 0; i < S; i++){
+      var r0 = [0, 300, 760][ring], r1 = [300, 760, reach][ring];
+      var jag = function(n, k){ n = (n + S) % S; return (n + (muryokuRnd(n, k + 3) - 0.5) * 0.6) / S * 6.2832; };
+      var a0 = jag(i, ring), a1 = jag(i + 1, ring) + (i === S - 1 ? 6.2832 : 0), b0 = jag(i, ring + 1), b1 = jag(i + 1, ring + 1) + (i === S - 1 ? 6.2832 : 0), mid = (a0 + a1) / 2, mr = (r0 + r1) / 2;
+      var late = zxClamp01((bq - (1 - ring / 3) * 0.12) / 0.86), mv = late * late * 900, mx = Math.cos(mid) * mr, my = Math.sin(mid) * mr;
+      ctx.save(); ctx.globalAlpha = 1 - late; ctx.translate(cx + mx + Math.cos(mid) * mv, cy + my + Math.sin(mid) * mv + late * late * 260); ctx.rotate(late * (muryokuRnd(i, ring) - 0.5) * 2.4);
+      ctx.scale(1 - late * 0.35, 1 - late * 0.35); ctx.translate(-mx, -my);
+      ctx.beginPath(); ctx.moveTo(Math.cos(a0) * r0, Math.sin(a0) * r0); ctx.lineTo(Math.cos(b0) * r1, Math.sin(b0) * r1); ctx.lineTo(Math.cos(b1) * r1, Math.sin(b1) * r1); ctx.lineTo(Math.cos(a1) * r0, Math.sin(a1) * r0); ctx.closePath();
+      ctx.fillStyle = pat; ctx.fill(); ctx.strokeStyle = "#d9f4ff"; ctx.lineWidth = 5; ctx.stroke(); ctx.restore();
+    }
+    if (bq < 0.18) afBg(1 - bq / 0.18, "#ffffff");
+    ctx.restore(); return;
+  }
+  var slam = 0;
+  for (i = 0; i < 4; i++){ var sk = T - M.NAME - i * 0.15 - 0.12; if (sk > 0 && sk < 0.14) slam = (1 - sk / 0.14) * (i === 3 ? 26 : 13); }
+  if (slam && !reducedMotion) ctx.translate(Math.sin(t * 1.7) * slam, Math.cos(t * 2.3) * slam);
+  var info = zxClamp01((T - M.INFO) / 0.2), hole = cy - 300 * (1 - zxEase(info));
+  muryokuSpace(cx, cy, hole, reach, sp, (1 + 1.6 * Math.pow(1 - zxClamp01(sp / 0.5), 3)) * (1 + sp * 0.03));
+  if (info < 1){ // 技名
+    var na = 1 - info;
+    "無量空処".split("").forEach(function(ch, n){
+      var k = (T - M.NAME - n * 0.15) / 0.13, x = cx + (n - 1.5) * 300;
+      if (k > 1 && k < 4){ afRing(x, cy + 330, 100 + (k - 1) * 130, "#e0f7ff", 12 * (4 - k) / 3, (4 - k) / 3 * na, 1, 0); }
+      muryokuGlyph(ch, x, cy + 330, 285, k, na);
+    });
+    var rk = zxClamp01((T - M.NAME - 0.6) / 0.2);
+    ctx.save(); ctx.globalAlpha = rk * na; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.font = "900 58px " + GO_FONT; ctx.lineWidth = 14; ctx.strokeStyle = "#071038"; ctx.lineJoin = "round";
+    "ムリョウクウショ".split("").forEach(function(ch, n){ var x = cx + (n - 3.5) * 118; ctx.strokeText(ch, x, cy + 545); ctx.fillStyle = "#bdeaff"; ctx.fillText(ch, x, cy + 545); });
+    ctx.restore();
+  }
+  if (info > 0){ // 相手へ情報が流れこみ、止まる
+    var st = T - M.STOP, chars = "無量空処知覚伝達情報思考無限∞０１";
+    ctx.save(); ctx.globalAlpha = 0.45 * info; ctx.fillStyle = "#02030f"; ctx.fillRect(cx - reach, cy - reach, reach * 2, reach * 2); ctx.restore();
+    F.foes.concat(F.caughtId ? [F.caughtId] : []).forEach(function(id, n){
+      var s = stoneById(id); if (!s || tobariHidden(s)) return;
+      var p = U(s), rr = (s.r || R);
+      if (st < 0) for (i = 0; i < 16; i++){
+        var a = i * 0.393 + n, f = (muryokuRnd(i, n + 1) + sp * 1.5) % 1, d = rr + (1 - f) * 520;
+        ctx.globalAlpha = info * Math.min(1, f * 2.5); ctx.strokeStyle = ["#ffffff", "#7dd3fc", "#f0abfc"][i % 3]; ctx.lineWidth = 2 + (1 - f) * 5;
+        ctx.beginPath(); ctx.moveTo(p.x + Math.cos(a) * d, p.y + Math.sin(a) * d); ctx.lineTo(p.x + Math.cos(a) * (d + 110), p.y + Math.sin(a) * (d + 110)); ctx.stroke();
+        if (i % 2) muryokuGlyph(chars.charAt((i * 5 + n * 3 + Math.floor(sp * 9)) % chars.length), p.x + Math.cos(a + 0.2) * (d + 40), p.y + Math.sin(a + 0.2) * (d + 40), 34 + (1 - f) * 26, 1, info * Math.min(1, f * 2.5));
+      }
+      ctx.globalAlpha = info; promGlow(p.x, p.y, rr * 2.6, ["rgba(190,235,255,.9)", "rgba(80,150,255,.4)", "rgba(80,60,220,0)"]);
+    });
+    ctx.restore(); ctx.save(); // コマは盤の向きのまま描く
+    stones.forEach(function(s){ if (s.alive && !s.onVacation){ var hit = s.id === F.caughtId || F.foes.indexOf(s.id) >= 0; ctx.save(); if (!hit) ctx.globalAlpha = 0.9;
+      var jit = hit && st < 0 && !reducedMotion ? Math.sin(t * 1.3 + s.x) * 6 : 0; ctx.translate(jit, 0); drawStone(s, t); ctx.restore(); } });
+    ctx.restore(); ctx.save(); afUpright();
+    if (st >= 0){
+      F.foes.concat(F.caughtId ? [F.caughtId] : []).forEach(function(id){
+        var s = stoneById(id); if (!s || tobariHidden(s)) return;
+        var p = U(s), k = zxClamp01(st / 0.12); afRing(p.x, p.y, (s.r || R) + 14 + (1 - k) * 260, "#ffffff", 9, 1, 1, 0); afRing(p.x, p.y, (s.r || R) + 30 + (1 - k) * 380, "#38bdf8", 6, 0.9, 1, 0);
+      });
+      if (st < 0.14) afBg(0.75 * (1 - st / 0.14), "#ffffff");
+    }
+  }
+  if (sp < 0.4 && !reducedMotion) afBg(1 - sp / 0.4, "#ffffff"); // のみこんだ瞬間の白
+  ctx.restore();
+}
+/* 動けない間: コマの中に宇宙が映り、輪が回る */
+function drawMuryokuHold(t){
+  stones.forEach(function(s, si){
+    if (s.muryo && !s.asleep) s.muryo = false;
+    if (!s.muryo || !s.alive || tobariHidden(s)) return;
+    var rr = s.r || R, sp = reducedMotion ? 0 : t / 1000;
+    ctx.save(); ctx.translate(s.x, s.y);
+    promGlow(0, 0, rr * 1.7, ["rgba(125,211,252,.55)", "rgba(90,110,250,.4)", "rgba(90,70,230,0)"]);
+    ctx.save(); ctx.beginPath(); ctx.arc(0, 0, rr, 0, 6.29); ctx.clip(); ctx.globalAlpha = 0.62; ctx.rotate(sp * 0.5 + si); ctx.drawImage(muryokuCosmos(), 250, 250, 500, 500, -rr * 1.3, -rr * 1.3, rr * 2.6, rr * 2.6); ctx.restore();
+    ctx.fillStyle = "#000003"; ctx.beginPath(); ctx.arc(0, 0, rr * 0.3, 0, 6.29); ctx.fill(); ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 3; ctx.stroke();
+    [[rr + 7, "#e0f7ff", 4, 1], [rr + 16, "#60a5fa", 3, -1]].forEach(function(c){ ctx.strokeStyle = c[1]; ctx.lineWidth = c[2]; ctx.setLineDash([c[0] * 1.1, c[0] * 0.47]); ctx.lineDashOffset = -sp * 60 * c[3]; ctx.beginPath(); ctx.arc(0, 0, c[0], 0, 6.29); ctx.stroke(); });
+    ctx.restore();
+  });
+}
+/* ---- 呪言・玉犬・脱兎・黒閃の演出 ----
+   無量空処と同じく afIntros に積み、流れている間は盤を止める。結果は
+   先に決まっていて、玉犬と脱兎は moves {id, fx,fy, tx,ty, t0,t1} に
+   沿ってコマが動いて見えるだけ (render の間だけ位置を差しかえる) */
+var JJK_LEN = {jugon:2.3, gyokuken:2.75, datto:2.2, kuroflash:1.2};
+var JJK_SND = {
+  jugon:[[0, "dark"], [0.35, "zip"], [0.85, "shout"], [1.55, "slam"]],
+  gyokuken:[[0, "dark"], [0.3, "howl"], [1, "bite"], [1.05, "drag"], [1.85, "bite"], [1.9, "drag"]],
+  datto:[[0, "pop"], [0.3, "hop"], [0.65, "hop"], [1, "hop"], [1.35, "hop"], [1.7, "pop"]],
+  kuroflash:[[0, "black"], [0.45, "black2"]]
+};
+function jjkStaging(){ return afIntros.length > 0 && !!afIntros[0].len; }
+function jjkCovers(){ // 画面をすべて覆う場面か
+  if (!jjkStaging()) return false;
+  var F = afIntros[0];
+  return F.id === "muryoku" ? reducedMotion || F.t < MURYO.EAT || (F.t >= MURYO.SPACE && F.t < MURYO.BREAK)
+                            : F.id === "jugon" && !reducedMotion && F.t < 0.95;
+}
+function jjkStage(id, data, then){
+  var F = {id:id, t:0, len:reducedMotion ? (id === "kuroflash" ? 0.5 : 1.1) : JJK_LEN[id], snd:0, then:then};
+  for (var k in data) F[k] = data[k];
+  aiming = null;
+  afIntros.push(F);
+}
+function jjkStageTick(F){
+  if (F.id === "muryoku"){ muryokuTick(F); return; }
+  var list = JJK_SND[F.id];
+  while (F.snd < list.length && list[F.snd][0] <= F.t){
+    var c = list[F.snd++];
+    if (F.t - c[0] > 0.3 || (reducedMotion && F.snd > 1)) continue;
+    jjkStageSound(c[1]);
+    if (!reducedMotion && /shout|slam|bite|black/.test(c[1])){ try{ if (navigator.vibrate) navigator.vibrate(c[1] === "bite" ? 30 : [50, 25, 80]); }catch(e){} }
+  }
+}
+function jjkStageSound(kind){
+  if (kind === "dark"){ muryokuSound("word"); return; }
+  if (!soundOn) return;
+  var ac = audio(); if (!ac) return;
+  var t = ac.currentTime;
+  function tone(type, f0, f1, dur, vol, delay){
+    var o = ac.createOscillator(), g = ac.createGain(), st = t + (delay || 0);
+    o.type = type; o.frequency.setValueAtTime(f0, st); o.frequency.exponentialRampToValueAtTime(f1, st + dur);
+    g.gain.setValueAtTime(0.0001, st); g.gain.exponentialRampToValueAtTime(vol, st + 0.015); g.gain.exponentialRampToValueAtTime(0.001, st + dur);
+    o.connect(g); g.connect(masterGain); o.start(st); o.stop(st + dur + 0.05);
+  }
+  function noise(dur, vol, type, f0, f1){
+    var len = Math.floor(ac.sampleRate * dur), buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
+    for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.6);
+    var src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+    src.buffer = buf; f.type = type; g.gain.value = vol; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    src.connect(f); f.connect(g); g.connect(masterGain); src.start(t);
+  }
+  if (kind === "zip"){ for (var i = 0; i < 12; i++) tone("square", 900 + i * 110, 950 + i * 110, 0.03, 0.05, i * 0.022); }
+  else if (kind === "shout"){ tone("sawtooth", 210, 120, 0.7, 0.2); tone("sawtooth", 317, 178, 0.7, 0.12); tone("square", 105, 60, 0.75, 0.14); noise(0.7, 0.4, "bandpass", 900, 2600); }
+  else if (kind === "slam"){ tone("sine", 140, 32, 0.6, 0.55); noise(0.4, 0.45, "lowpass", 3000, 100); }
+  else if (kind === "howl"){ tone("triangle", 330, 620, 0.35, 0.16); tone("triangle", 620, 440, 0.45, 0.16, 0.33); tone("triangle", 262, 494, 0.35, 0.1, 0.12); tone("triangle", 494, 349, 0.4, 0.1, 0.45); }
+  else if (kind === "bite"){ tone("sawtooth", 240, 90, 0.14, 0.24); tone("sawtooth", 260, 80, 0.16, 0.24, 0.13); noise(0.12, 0.3, "lowpass", 1800, 300); }
+  else if (kind === "drag"){ noise(0.6, 0.28, "lowpass", 700, 250); }
+  else if (kind === "pop"){ tone("sine", 420, 900, 0.14, 0.2); tone("sine", 620, 1300, 0.14, 0.14, 0.08); }
+  else if (kind === "hop"){ for (var h = 0; h < 7; h++) tone("sine", 380 + (h * 137) % 420, 640 + (h * 137) % 420, 0.08, 0.09, h * 0.045); }
+  else if (kind === "black"){ tone("sine", 160, 28, 0.9, 0.6); noise(0.5, 0.5, "highpass", 5000, 500); tone("sawtooth", 1400, 90, 0.35, 0.2); }
+  else if (kind === "black2"){ noise(0.35, 0.28, "bandpass", 3600, 900); tone("sawtooth", 880, 70, 0.4, 0.14); }
+}
+function jjkUp(x, y){ return viewFlipped() ? {x:BOARD_W - x, y:BOARD_H - y} : {x:x, y:y}; } // 画面の向きでの位置
+function jjkPose(F){ // 動いて見せるコマの位置。元の値を返す
+  var T = reducedMotion ? 99 : F.t;
+  return (F.moves || []).map(function(m){
+    var s = stoneById(m.id); if (!s) return null;
+    var was = {s:s, x:s.x, y:s.y}, q = zxClamp01((T - m.t0) / (m.t1 - m.t0)); q = q * q * (3 - 2 * q);
+    if (was.x !== m.tx || was.y !== m.ty) return null;
+    s.x = m.fx + (m.tx - m.fx) * q; s.y = m.fy + (m.ty - m.fy) * q;
+    return was;
+  });
+}
+function render(t){
+  var F = jjkStaging() && afIntros[0].moves ? afIntros[0] : null, was = F ? jjkPose(F) : null;
+  try{ renderBoard(t); }
+  finally{ if (was) was.forEach(function(w){ if (w){ w.s.x = w.x; w.s.y = w.y; } }); }
+}
+/* 墨の帯に白い技名 */
+function jjkTitle(name, H, size, k, out, ink, glow){
+  if (k <= 0 || out <= 0) return;
+  var n = name.length, w = Math.min(n * size * 1.02, 1160), step = w / n, cx = BOARD_W / 2, y = BOARD_H / 2 - Math.min(H.h - 210, 830), i;
+  if (H.w > 1150){ cx -= 350 + H.w / 2; y = BOARD_H / 2; } // 横長の画面では盤の左
+  ctx.save(); ctx.globalAlpha = out; ctx.fillStyle = ink; ctx.translate(cx, y); ctx.rotate(-0.035);
+  var bw = (w / 2 + 130) * zxEase(zxClamp01(k * 1.4)), bh = size * 0.66;
+  ctx.beginPath(); ctx.moveTo(-bw, -bh * 0.5);
+  for (i = 0; i <= 12; i++) ctx.lineTo(-bw + bw * 2 * i / 12, -bh + (muryokuRnd(i, 1) - 0.5) * 26);
+  ctx.lineTo(bw + 60, -bh * 0.2); ctx.lineTo(bw - 10, 0); ctx.lineTo(bw + 30, bh * 0.4);
+  for (i = 12; i >= 0; i--) ctx.lineTo(-bw + bw * 2 * i / 12, bh + (muryokuRnd(i, 2) - 0.5) * 26);
+  ctx.lineTo(-bw - 50, bh * 0.2); ctx.closePath(); ctx.fill(); ctx.restore();
+  name.split("").forEach(function(ch, m){ muryokuGlyph(ch, cx + (m - (n - 1) / 2) * step, y - (m - (n - 1) / 2) * step * 0.035, Math.min(size, step), (k - m * 0.12) / 0.6, out, glow); });
+}
+function jjkGhost(x, y, r, a){ // もといた場所
+  ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 5; ctx.setLineDash([14, 11]); ctx.beginPath(); ctx.arc(x, y, r, 0, 6.29); ctx.stroke(); ctx.restore();
+}
+function jjkArrow(x0, y0, x1, y1, col, a, w){ // どこへ動いたか
+  var L = Math.hypot(x1 - x0, y1 - y0); if (L < 26 || a <= 0) return;
+  var ux = (x1 - x0) / L, uy = (y1 - y0) / L, h = w * 2.6;
+  ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = col; ctx.strokeStyle = "rgba(10,8,24,.85)"; ctx.lineWidth = 5; ctx.lineJoin = "round"; ctx.beginPath();
+  ctx.moveTo(x0 - uy * w * 0.35, y0 + ux * w * 0.35); ctx.lineTo(x1 - ux * h - uy * w * 0.5, y1 - uy * h + ux * w * 0.5); ctx.lineTo(x1 - ux * h - uy * w * 1.4, y1 - uy * h + ux * w * 1.4); ctx.lineTo(x1, y1);
+  ctx.lineTo(x1 - ux * h + uy * w * 1.4, y1 - uy * h - ux * w * 1.4); ctx.lineTo(x1 - ux * h + uy * w * 0.5, y1 - uy * h - ux * w * 0.5); ctx.lineTo(x0 + uy * w * 0.35, y0 - ux * w * 0.35); ctx.closePath(); ctx.stroke(); ctx.fill(); ctx.restore();
+}
+function jjkTag(text, x, y, col, k){ // コマのそばの札
+  if (k <= 0) return;
+  var z = reducedMotion ? 1 : 1 + Math.pow(1 - zxClamp01(k), 2) * 0.8;
+  ctx.save(); ctx.translate(Math.max(150, Math.min(BOARD_W - 150, x)), y); ctx.scale(z, z); ctx.globalAlpha = zxClamp01(k * 2);
+  ctx.font = "900 50px " + (goLook ? GO_FONT : POP_FONT); ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round"; ctx.lineWidth = 13; ctx.strokeStyle = "#0b0814"; ctx.strokeText(text, 0, 0); ctx.fillStyle = col; ctx.fillText(text, 0, 0); ctx.restore();
+}
+function jjkStones(t, dim, col){ // 盤を暗くして、コマだけ上に描き直す (盤の向きで呼ぶ)
+  afBg(dim, col);
+  stones.forEach(function(s){ if ((s.alive || s.falling) && !s.onVacation) drawStone(s, t); });
+}
+/* 影の犬。(x,y) は口の先、a は向き、run は足の動き */
+function jjkDog(x, y, a, size, white, run, bite, alpha){
+  var body = white ? "#f7f7fb" : "#14121c", line = white ? "#14121c" : "#cdd6ff", flip = Math.cos(a) < 0 ? -1 : 1, i;
+  ctx.save(); ctx.globalAlpha = alpha; ctx.translate(x, y); ctx.rotate(a); ctx.scale(size / 100, size / 100 * flip);
+  ctx.translate(-92, 0); ctx.lineJoin = ctx.lineCap = "round";
+  ctx.fillStyle = "rgba(30,14,60,.5)"; ctx.beginPath(); ctx.ellipse(-20, 66, 92, 13, 0, 0, 6.29); ctx.fill();
+  function limb(px, py, sw, back){
+    var kx = px + Math.sin(sw) * 20, ky = py + 25, fx = kx + Math.sin(sw - 0.5) * 22, fy = ky + 21;
+    [[line, 19], [back ? (white ? "#cfd0de" : "#0a0910") : body, 12]].forEach(function(c){ ctx.strokeStyle = c[0]; ctx.lineWidth = c[1]; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(kx, ky); ctx.lineTo(fx, fy); ctx.lineTo(fx + 8, fy + 1); ctx.stroke(); });
+  }
+  limb(-62, 16, Math.sin(run + 2.4) * 0.9, true); limb(24, 18, Math.sin(run + 0.8) * 0.9, true);
+  ctx.fillStyle = body; ctx.strokeStyle = line; ctx.lineWidth = 4.5;
+  ctx.beginPath(); ctx.moveTo(-74, -8); ctx.quadraticCurveTo(-122, -22 + Math.sin(run) * 9, -128, -60 + Math.sin(run) * 12); ctx.quadraticCurveTo(-98, -48, -66, -26); ctx.closePath(); ctx.fill(); ctx.stroke(); // 尾
+  ctx.beginPath(); ctx.moveTo(-80, 6); ctx.quadraticCurveTo(-78, -34, -34, -30); ctx.quadraticCurveTo(4, -28, 26, -44); ctx.lineTo(52, -8); ctx.quadraticCurveTo(46, 34, 14, 36); ctx.quadraticCurveTo(-20, 22, -44, 32); ctx.quadraticCurveTo(-76, 34, -80, 6); ctx.closePath(); ctx.fill(); ctx.stroke();
+  limb(-70, 14, Math.sin(run) * 0.9, false); limb(16, 18, Math.sin(run + 3.4) * 0.9, false);
+  var jaw = bite ? 0.12 : 0.34; // 頭
+  ctx.beginPath(); ctx.moveTo(44, -4); ctx.lineTo(60 + 34 * Math.cos(jaw), 0 + 34 * Math.sin(jaw)); ctx.lineTo(56, 16); ctx.lineTo(34, 12); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(18, -40); ctx.lineTo(14, -78); ctx.lineTo(36, -56); ctx.lineTo(50, -80); ctx.lineTo(56, -48); ctx.lineTo(70, -30); ctx.lineTo(98, -18); ctx.lineTo(97, -4); ctx.lineTo(60, 0); ctx.lineTo(30, 4); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = line; ctx.beginPath(); ctx.arc(96, -15, 6, 0, 6.29); ctx.fill();
+  ctx.fillStyle = white ? "#14121c" : "#ffffff"; for (i = 0; i < 3; i++){ ctx.beginPath(); ctx.moveTo(72 + i * 8, -3); ctx.lineTo(78 + i * 8, -3); ctx.lineTo(75 + i * 8, 7); ctx.fill(); }
+  ctx.fillStyle = white ? "#e5484d" : "#ffd84a"; ctx.beginPath(); ctx.ellipse(56, -31, 7, 4.5, 0.35, 0, 6.29); ctx.fill();
+  ctx.fillStyle = white ? "#e5484d" : "#8f9cff"; ctx.beginPath(); ctx.moveTo(34, -52); ctx.lineTo(42, -40); ctx.lineTo(34, -30); ctx.lineTo(27, -41); ctx.closePath(); ctx.fill(); // 額の印
+  ctx.restore();
+}
+function jjkShadow(x, y, r, t, a){ // 影だまり
+  if (r <= 0 || a <= 0) return;
+  ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y); ctx.fillStyle = "#08060f"; ctx.strokeStyle = "#7c5cff"; ctx.lineWidth = 6; ctx.beginPath();
+  for (var i = 0; i <= 26; i++){ var b = i / 26 * 6.2832, rr = r * (1 + 0.1 * Math.sin(b * 5 + t / 120) + 0.06 * Math.sin(b * 9 - t / 90)); ctx.lineTo(Math.cos(b) * rr, Math.sin(b) * rr * 0.62); }
+  ctx.closePath(); ctx.stroke(); ctx.fill(); ctx.restore();
+}
+function jjkRabbit(x, y, size, d, hop, i){ // d: 進む左右
+  var up = Math.abs(Math.sin(hop)), st = Math.cos(hop) * Math.sign(Math.sin(hop) || 1);
+  ctx.save(); ctx.translate(x, y); ctx.scale(size / 60 * d, size / 60);
+  ctx.fillStyle = "rgba(20,14,44,.35)"; ctx.beginPath(); ctx.ellipse(0, 30, 30 - up * 9, 7, 0, 0, 6.29); ctx.fill();
+  ctx.translate(0, -up * 46); ctx.rotate(-st * 0.32);
+  ctx.fillStyle = i % 7 === 3 ? "#d9d4ea" : "#ffffff"; ctx.strokeStyle = "#1a1530"; ctx.lineWidth = 4; ctx.lineJoin = "round";
+  function e(cx, cy, rx, ry, a){ ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, a || 0, 0, 6.29); ctx.fill(); ctx.stroke(); }
+  e(-34, 4, 8, 8); e(-22, 22, 17, 6, 0.3 + up * 0.7); e(17, 23, 11, 5, -0.2 - up * 0.6);
+  e(16, -34, 6, 22, -0.5 - up * 0.35); e(26, -36, 6, 22, -0.15 - up * 0.35);
+  e(-7, 6, 28, 20, -0.1); e(24, -8, 16, 14);
+  ctx.fillStyle = "#e5484d"; ctx.beginPath(); ctx.arc(29, -11, 3.6, 0, 6.29); ctx.fill(); ctx.fillStyle = "#f2a7c3"; ctx.beginPath(); ctx.arc(39, -6, 3, 0, 6.29); ctx.fill();
+  ctx.restore();
+}
+function jjkHalf(){
+  var sc = Math.max(0.04, viewScale || baseViewScale());
+  return {w:Math.max(700, canvas.clientWidth / sc / 2 + 60), h:Math.max(700, canvas.clientHeight / sc / 2 + 60)};
+}
+function drawJugon(t, F, T, H){
+  var me = stoneById(F.meId), foe = stoneById(F.foeId), cx = BOARD_W / 2, cy = BOARD_H / 2, reach = Math.hypot(H.w, H.h) + 200, i;
+  if (!foe) return;
+  var from = me ? jjkUp(me.x, me.y) : {x:cx, y:cy}, to = jjkUp(foe.x, foe.y);
+  if (T < 0.95){ // 襟が下がり、口が開く
+    var down = zxEase(zxClamp01((T - 0.32) / 0.26)), open = zxEase(zxClamp01((T - 0.72) / 0.12));
+    ctx.save(); afUpright(); afBg(1, "#120a1f");
+    for (i = 0; i < 56; i++){ var a = i * 0.1122, r0 = 420 + muryokuRnd(i, Math.floor(T * 14)) * 160; ctx.fillStyle = i % 3 ? "rgba(168,120,255,.28)" : "rgba(255,255,255,.35)"; ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); ctx.lineTo(cx + Math.cos(a - 0.015) * reach, cy + Math.sin(a - 0.015) * reach); ctx.lineTo(cx + Math.cos(a + 0.015) * reach, cy + Math.sin(a + 0.015) * reach); ctx.fill(); }
+    ctx.translate(cx, cy); ctx.scale(1 + T * 0.09, 1 + T * 0.09);
+    promGlow(0, 0, 560, ["rgba(190,150,255,.8)", "rgba(110,60,220,.4)", "rgba(60,20,160,0)"]);
+    if (me){ ctx.save(); var z = 340 / (me.r || R); ctx.scale(z, z); if (viewFlipped()) ctx.rotate(Math.PI); ctx.translate(-me.x, -me.y); drawStone(me, t); ctx.restore(); }
+    ctx.save(); ctx.beginPath(); ctx.arc(0, 0, 342, 0, 6.29); ctx.clip();
+    ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 15; ctx.lineCap = "round"; // 頬と口のまわりの呪印
+    [-1, 1].forEach(function(d){
+      ctx.strokeStyle = "#b794ff"; ctx.lineWidth = 11; [46, 24].forEach(function(r){ ctx.beginPath(); ctx.arc(d * 205, 62, r, 0, 6.29); ctx.stroke(); });
+      ctx.fillStyle = "#b794ff"; ctx.beginPath(); ctx.arc(d * 205, 62, 8, 0, 6.29); ctx.fill();
+      ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#0d0716"; ctx.lineWidth = 8; ctx.beginPath(); ctx.ellipse(d * 105, -95, 42, 22, d * 0.2, 0, 6.29); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#5b21b6"; ctx.beginPath(); ctx.arc(d * 100, -93, 14, 0, 6.29); ctx.fill();
+      ctx.strokeStyle = "#0d0716"; ctx.lineWidth = 16; ctx.beginPath(); ctx.moveTo(d * 55, -128); ctx.lineTo(d * 155, -155); ctx.stroke();
+    });
+    ctx.fillStyle = "#2a0612"; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 9; ctx.beginPath(); ctx.ellipse(0, 95, 96 + 22 * open, 9 + 82 * open, 0, 0, 6.29); ctx.fill(); ctx.stroke();
+    if (open > 0.2){ ctx.fillStyle = "#e5484d"; ctx.beginPath(); ctx.ellipse(0, 95 + 46 * open, 64, 34 * open, 0, 0, 6.29); ctx.fill(); ctx.strokeStyle = "#b794ff"; ctx.lineWidth = 8; ctx.beginPath(); ctx.arc(0, 95 + 44 * open, 17, 0, 6.29); ctx.stroke(); }
+    ctx.translate(0, down * 300); ctx.fillStyle = "#1b1b2b"; ctx.fillRect(-360, 5, 720, 380); ctx.strokeStyle = "#8b8bb0"; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(-360, 5); ctx.lineTo(360, 5); ctx.moveTo(0, 5); ctx.lineTo(0, 380); ctx.stroke();
+    for (i = 0; i < 12; i++) ctx.strokeRect(-9, 18 + i * 28, 18, 12);
+    ctx.restore(); ctx.restore();
+    if (T < 0.1) afBg(1 - T / 0.1, "#000000");
+    if (T > 0.85) afBg((T - 0.85) / 0.1, "#ffffff");
+    return;
+  }
+  var k = T - 0.95, hit = T - 1.55, sh = hit > 0 && hit < 0.25 ? (1 - hit / 0.25) * 22 : 0;
+  ctx.save(); if (sh && !reducedMotion) ctx.translate(Math.sin(t * 1.9) * sh, Math.cos(t * 2.3) * sh);
+  jjkStones(t, 0.68, "#150a26"); ctx.restore();
+  ctx.save(); afUpright(); if (sh && !reducedMotion) ctx.translate(Math.sin(t * 1.9) * sh, Math.cos(t * 2.3) * sh);
+  var L = Math.max(1, Math.hypot(to.x - from.x, to.y - from.y)), ux = (to.x - from.x) / L, uy = (to.y - from.y) / L, fl = zxClamp01(k / 0.6);
+  for (i = 0; i < 6; i++){ // 口から広がる声の輪
+    var q = (k * 1.5 + i / 6) % 1, d = 60 + q * L; if (d < L * Math.min(1.05, fl * 1.3)) afRing(from.x + ux * d, from.y + uy * d, 50 + q * 90, "#c4a5ff", 13 - q * 7, 0.85 * (1 - q * 0.6), 0.32, Math.atan2(uy, ux));
+  }
+  "吹っ飛べ".split("").forEach(function(ch, n){ // 言葉がそのまま相手へぶつかる
+    var q = zxEase(zxClamp01((k - (3 - n) * 0.05) / 0.45)), gap = [-300, -118, 78, 290][n], bx = Math.max(400, Math.min(BOARD_W - 400, to.x - ux * 250)), by = to.y - uy * 270 + (Math.abs(uy) < 0.4 ? -230 : 0);
+    if (q > 0) muryokuGlyph(ch, from.x + (bx + gap - from.x) * q, from.y + (by - from.y) * q, 60 + 160 * q, 1, 1, "#a855f7");
+  });
+  afRing(to.x, to.y, 92 + 12 * Math.sin(t / 70), "#ff4d5e", 9, 1, 1, 0);
+  if (hit > 0 || reducedMotion){
+    var h = reducedMotion ? 1 : zxClamp01(hit / 0.3), n2 = jjkUp(foe.x + F.nx, foe.y + F.ny), nx = n2.x - to.x, ny = n2.y - to.y;
+    for (i = 0; i < 3; i++) afRing(to.x, to.y, 60 + (h * 1.2 + i * 0.25) * 230, i ? "#c4a5ff" : "#ffffff", 16 * (1 - h) + 2, 1 - h * 0.8, 1, 0);
+    jjkArrow(to.x + nx * 60, to.y + ny * 60, to.x + nx * (60 + 210 * h), to.y + ny * (60 + 210 * h), "#ff4d5e", 1, 30);
+    if (F.rx || F.ry){ var r2 = jjkUp(me.x + F.rx, me.y + F.ry), rx = r2.x - from.x, ry = r2.y - from.y; jjkArrow(from.x + rx * 50, from.y + ry * 50, from.x + rx * (50 + 120 * h), from.y + ry * (50 + 120 * h), "#ffd84a", 1, 22); jjkTag("反動", from.x, from.y + (from.y < BOARD_H - 140 ? 88 : -88), "#ffd84a", h * 1.4); }
+    if (hit > 0 && hit < 0.12) afBg(0.8 * (1 - hit / 0.12), "#ffffff");
+  }
+  if (k < 0.15 && !reducedMotion) afBg(1 - k / 0.15, "#ffffff");
+  ctx.restore();
+}
+function drawGyokuken(t, F, T, H){
+  var fade = zxClamp01((F.len - F.t) / 0.25), i; if (reducedMotion) fade = 1;
+  jjkStones(t, 0.62 * Math.min(1, T / 0.15) * fade, "#0b0818");
+  ctx.save(); afUpright();
+  var two = F.moves.filter(function(m){ return !m.back; }).map(function(m){ return jjkUp(m.fx, m.fy).x; });
+  F.moves.forEach(function(m, n){
+    var A = jjkUp(m.fx, m.fy), B = jjkUp(m.tx, m.ty), S = jjkUp(m.sx, m.sy), back = m.back, t0 = back ? 1.35 : 0.3, bite = m.t0, s = stoneById(m.id), rr = (s && s.r) || R;
+    var len = Math.hypot(B.x - A.x, B.y - A.y), dx = B.x - A.x, dy = B.y - A.y; if (len < 1){ dx = S.x - A.x; dy = S.y - A.y; len = Math.hypot(dx, dy) || 1; }
+    dx /= len; dy /= len;
+    /* 犬は寝かせず、横から斜めにくわえる。(bx,by) は胴のある側 */
+    var side = A.x < 330 ? 1 : A.x > BOARD_W - 330 ? -1 : back || two.length < 2 ? (dx > 0 ? 1 : -1) : A.x < Math.max(two[0], two[1]) ? -1 : 1, tilt = Math.max(-0.55, Math.min(0.55, Math.atan2(dy, Math.abs(dx) + 0.2)));
+    var bx = side * Math.cos(tilt), by = Math.sin(tilt), face = Math.atan2(-by, -bx);
+    var P = s ? jjkUp(s.x, s.y) : B, mouth = {x:P.x + bx * (rr - 4), y:P.y + by * (rr - 4)}, home = {x:S.x + bx * 60, y:S.y + by * 60}, white = n % 2 === 0;
+    var rise = zxClamp01((T - t0) / 0.25), out = zxClamp01((T - m.t1 - 0.22) / 0.2);
+    if (T < bite){ // 影から出て、走る
+      var q = zxEase(zxClamp01((T - t0 - 0.2) / Math.max(0.1, bite - t0 - 0.2)));
+      jjkShadow(home.x, home.y + 40, 130 * rise * (1 - q), t, 0.95);
+      if (rise > 0) jjkDog(home.x + (mouth.x - home.x) * q, home.y + (mouth.y - home.y) * q - Math.sin(q * 3.14) * 40, face, 165 * rise, white, t / 45, false, rise);
+      return;
+    }
+    jjkGhost(A.x, A.y, rr, 0.9 * fade); // 引きずったあと
+    ctx.save(); ctx.globalAlpha = 0.5 * fade; ctx.strokeStyle = white ? "#ffffff" : "#8f7bff"; ctx.lineWidth = rr * 0.5; ctx.lineCap = "round"; ctx.setLineDash([4, rr * 0.8]); ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(P.x, P.y); ctx.stroke(); ctx.restore();
+    var pull = T < m.t1 ? Math.sin(t / 38) * 5 : 0;
+    jjkShadow(mouth.x + bx * 130, mouth.y + by * 130 + 60, 130 * out, t, 0.9 * (1 - out) + 0.1);
+    if (out < 1) jjkDog(mouth.x + bx * pull, mouth.y + by * pull, face, 165 * (1 - out), white, T < m.t1 ? t / 60 : 1, true, 1 - out);
+    var bk = (T - bite) / 0.12; if (bk < 1.6) afRing(mouth.x, mouth.y, 20 + bk * 60, "#ffffff", 9, 1 - bk / 1.6, 1, 0);
+    jjkArrow(A.x, A.y, P.x - dx * rr, P.y - dy * rr, back ? "#ffd84a" : "#ff4d5e", 0.95 * fade, 17);
+    if (back) jjkTag("味方も…", P.x, P.y + (P.y > BOARD_H - 170 ? -92 : 92), "#ffd84a", (T - bite) / 0.2 * fade);
+  });
+  jjkTitle("玉犬", H, 220, (T - 0.05) / 0.35, fade, "#07050e", "#7c5cff");
+  ctx.restore();
+}
+function drawDatto(t, F, T, H){
+  var fade = zxClamp01((F.len - F.t) / 0.3), i; if (reducedMotion) fade = 1;
+  var cx = BOARD_W / 2, cy = BOARD_H / 2;
+  jjkStones(t, 0.45 * Math.min(1, T / 0.15) * fade, "#1a1030");
+  ctx.save(); afUpright();
+  F.moves.forEach(function(m){
+    var s = stoneById(m.id); if (!s || T < m.t0) return;
+    var A = jjkUp(m.fx, m.fy), P = jjkUp(s.x, s.y), rr = s.r || R, kk = zxClamp01((T - m.t0) / 0.3);
+    jjkGhost(A.x, A.y, rr, 0.85 * fade); jjkArrow(A.x, A.y, P.x, P.y, "#ffd84a", fade * kk, 12);
+    if (kk < 1) for (i = 0; i < 6; i++){ var a = i * 1.047; ctx.save(); ctx.globalAlpha = 1 - kk; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 7; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(P.x + Math.cos(a) * (rr + 8 + kk * 30), P.y + Math.sin(a) * (rr + 8 + kk * 30)); ctx.lineTo(P.x + Math.cos(a) * (rr + 30 + kk * 46), P.y + Math.sin(a) * (rr + 30 + kk * 46)); ctx.stroke(); ctx.restore(); }
+  });
+  var W = Math.min(H.w, 1100), list = [];
+  for (i = 0; i < 84; i++){ // 左から右へ、あふれるほどのうさぎ
+    var go = T - 0.18 - muryokuRnd(i, 1) * 0.75, x = cx - W - 80 + go * (W * 2 + 300) / 1.05, y = cy + (muryokuRnd(i, 2) - 0.5) * Math.min(H.h * 2, 1750);
+    if (go > 0 && x < cx + W + 120) list.push([x, y, 74 + muryokuRnd(i, 3) * 62, go * 13 + i, i]);
+  }
+  if (reducedMotion) for (i = 0; i < 14; i++) list.push([cx - 650 + i * 100, cy + (i % 2 ? 560 : -500), 90, 1, i]);
+  list.sort(function(a, b){ return a[1] - b[1]; }).forEach(function(r){ jjkRabbit(r[0], r[1], r[2], 1, r[3], r[4]); });
+  jjkTitle("脱兎", H, 220, T / 0.35, fade, "#2a1a4a", "#f472b6");
+  ctx.restore();
+}
+function drawKokusen(t, F, T, H){ // 黒閃: 当たった瞬間を止める
+  var p = jjkUp(F.x, F.y), n = jjkUp(F.x + F.nx, F.y + F.ny), ang = Math.atan2(n.y - p.y, n.x - p.x), reach = Math.hypot(H.w, H.h) * 2, i, out = zxClamp01((F.len - F.t) / 0.22), neg = !reducedMotion && T < 0.16 && Math.floor(T / 0.04) % 2 === 0;
+  if (reducedMotion) out = 1;
+  ctx.save(); ctx.globalAlpha = out;
+  var sh = reducedMotion ? 0 : 20 * Math.max(0, 1 - T / 0.5); ctx.translate(Math.sin(t * 1.9) * sh, Math.cos(t * 2.3) * sh);
+  afBg(0.94 * out, neg ? "#ffffff" : "#1a0208");
+  ctx.save(); afUpright(); ctx.globalAlpha = out;
+  if (!neg) promGlow(p.x, p.y, 900, ["rgba(255,60,60,.95)", "rgba(170,10,30,.6)", "rgba(40,0,10,0)"]);
+  for (i = 0; i < 46; i++){ var a = i * 0.1366, r0 = 170 + muryokuRnd(i, Math.floor(T * 18)) * 260; ctx.fillStyle = neg ? "#000000" : i % 3 ? "rgba(0,0,0,.85)" : "rgba(255,90,80,.75)"; ctx.beginPath(); ctx.moveTo(p.x + Math.cos(a) * r0, p.y + Math.sin(a) * r0); ctx.lineTo(p.x + Math.cos(a - 0.02) * reach, p.y + Math.sin(a - 0.02) * reach); ctx.lineTo(p.x + Math.cos(a + 0.02) * reach, p.y + Math.sin(a + 0.02) * reach); ctx.fill(); }
+  ctx.restore();
+  [F.srcId, F.dstId].forEach(function(id){ var s = stoneById(id); if (s) drawStone(s, t); });
+  afUpright(); ctx.globalAlpha = out;
+  jjkKuroBolts(p.x, p.y, 900 * zxEase(zxClamp01(T / 0.14)), 11, t, 34, ang);
+  promGlow(p.x, p.y, 120, ["#ffffff", "rgba(255,120,100,.9)", "rgba(255,30,30,0)"]);
+  var side = p.x < BOARD_W / 2 ? 1 : -1, y = Math.max(BOARD_H / 2 - H.h + 330, Math.min(BOARD_H / 2 + H.h - 330, p.y));
+  "黒閃".split("").forEach(function(ch, m){ muryokuGlyph(ch, BOARD_W / 2 + side * 330, y - 165 + m * 330, 330, (T - 0.14 - m * 0.13) / 0.12, out, "#dc2626"); });
+  ctx.restore();
+}
+function jjkKuroBolts(x, y, len, n, t, w, ang, rim){ // 赤くふちどった黒い稲妻
+  var sd = reducedMotion ? 3 : Math.floor(t / 55);
+  [["#ff3b3b", 1], ["#050003", 0.55]].forEach(function(c){
+    for (var i = 0; i < n; i++){
+      var a = (ang || 0) + i / n * 6.2832 + (muryokuRnd(i, sd) - 0.5) * 0.5, L = len * (0.6 + 0.4 * muryokuRnd(i, 5)), ex = x + Math.cos(a) * L, ey = y + Math.sin(a) * L, o = rim || 0, pts = zxBolt(x + Math.cos(a) * o, y + Math.sin(a) * o, ex, ey, sd + i * 7, L * 0.2);
+      zxStrokePts(pts, c[0], w * c[1], 1);
+      var m = pts[4], b = a + (i % 2 ? 0.6 : -0.6); zxStrokePts(zxBolt(m[0], m[1], m[0] + Math.cos(b) * L * 0.35, m[1] + Math.sin(b) * L * 0.35, sd + i, L * 0.1), c[0], w * 0.6 * c[1], 1);
+    }
+  });
+}
+/* 黒閃: 構えたコマと、飛んでいくコマがまとう稲妻 */
+var kuroTrail = [];
+function drawKuroAura(t){
+  if (kuroflashArmed && phase === "aim")
+    (aiming ? [aiming.stone] : ownSelectable(kuroflashArmed.color)).forEach(function(s){ if (!s.asleep) jjkKuroBolts(s.x, s.y, (s.r || R) * 2.1, 5, t + s.x * 7, 9, s.y, (s.r || R) + 3); });
+  stones.forEach(function(s){
+    if (!s.alive || !s.kuroflash) return;
+    if (Math.hypot(s.vx, s.vy) > 60 && !jjkStaging()) kuroTrail.push([s.x, s.y, t]);
+    jjkKuroBolts(s.x, s.y, (s.r || R) * 2.6, 7, t, 12, 0, s.r || R);
+  });
+  kuroTrail = kuroTrail.filter(function(p){ return t - p[2] < 420 && t >= p[2]; }).slice(-60);
+  [["#ff3b3b", 30], ["#050003", 17]].forEach(function(c){
+    for (var i = 2; i < kuroTrail.length; i += 2){
+      var a = kuroTrail[i - 2], b = kuroTrail[i], q = 1 - (t - b[2]) / 420;
+      if (Math.hypot(a[0] - b[0], a[1] - b[1]) < 260) zxStrokePts(zxBolt(a[0], a[1], b[0], b[1], i + Math.floor(t / 60), 26), c[0], c[1] * q, q);
+    }
+  });
+}
+function drawJjkStage(t, F){
+  if (F.id === "muryoku"){ drawMuryoku(t, F); return; }
+  var H = jjkHalf(), T = reducedMotion ? {jugon:1.95, gyokuken:2.5, datto:1.6, kuroflash:0.6}[F.id] : F.t;
+  ({jugon:drawJugon, gyokuken:drawGyokuken, datto:drawDatto, kuroflash:drawKokusen})[F.id](t, F, T, H);
 }
 function activateShokuun(color, send, given){
   if (phase !== "aim" || renseiState) return false;
@@ -47345,7 +47940,7 @@ function drawZxNameplate(t, prog){
   ctx.restore();
 }
 function asleepWord(s){
-  return s.zxShock ? "しびれている" : s.afIce ? "凍っている" : "眠っている";
+  return s.muryo ? "無量空処の中の" : s.zxShock ? "しびれている" : s.afIce ? "凍っている" : "眠っている";
 }
 function drawZxFx(t){
   var T = zxTimes();
@@ -48438,10 +49033,11 @@ function afIntroTick(dt){ // 止めている間は true
   if (phase === "menu" || phase === "draft" || phase === "over"){ afIntros = []; return false; }
   var f = afIntros[0];
   f.t += dt;
-  if (f.t >= afStart()){
+  if (f.len) jjkStageTick(f);
+  if (f.t >= (f.len || afStart())){
     afIntros.shift();
-    afTrail = {name:SKILL_MAP[f.id].name, t0:performance.now()};
-    if (afIntros.length) afSound("led", {});
+    if (!f.len) afTrail = {name:SKILL_MAP[f.id].name, t0:performance.now()};
+    if (afIntros.length && !afIntros[0].len) afSound("led", {});
     if (f.then) f.then();
     updateStatus();
   }
@@ -53246,7 +53842,8 @@ function cpuOdm(plan){
 }
 /* テレパシー: a holder watches the CPU aim for about a second */
 function cpuAimDelay(){
-  return telepathyActive(cpuFoe()) ? 1000 : 620;
+  return (telepathyActive(cpuFoe()) ? 1000 : 620) +
+    (jjkStaging() ? (afIntros[0].len - afIntros[0].t) * 1000 : 0); // 領域展開を見せてから
 }
 function cpuChainPlan(){
   /* a bent line through at least two foes: one pierced stone
