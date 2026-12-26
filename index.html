@@ -3121,12 +3121,13 @@ try{ if (localStorage.getItem("koma-otoshi-look-v1") === "pop") document.documen
    ver.YYYY.MM.DD-その日の何回目か */
 var POP_FONT = "'M PLUS Rounded 1c',sans-serif";
 var GO_FONT = "'Shippori Mincho B1','Hiragino Mincho ProN','Yu Mincho',serif";
-var GAME_VERSION = "ver.2026.12.26-50";
+var GAME_VERSION = "ver.2026.12.26-51";
 /* 更新情報: ホームの小さいボタンで見せる一覧。新しい日が上。
    バージョンを上げたら、その日の行に1行足す（なければ日付ごと足す）。
    遊ぶ人に関係あることだけ、短く。隠し要素は書かない */
 var UPDATES = [
   ["12/26", [
+    "覇王色の覇気が、使っていない側からも出て見えるのを修正",
     "ヤヤコマのつつくで、相手の見聞色を無駄づかいさせられるように",
     "無量空処・黒閃・呪言・玉犬・脱兎に新しい演出",
     "ハルベルトガードを相手の番2回分に、気功弾の射程を短く、プロミネンスレイドを1試合1回に",
@@ -11887,8 +11888,9 @@ var HAOU_R = 280;        // reach, centre to centre
 var HAOU_POWER = 1500;   // speed given at point blank by one source
 var HAOU_POWER_MAX = 1900; // cap when several sources add up
 var haouBurstUntil = 0; // 覇王色 burst window (performance.now ms)
+var haouBurstColor = null; // 放った側だけが光る
 function haouSourceOk(s){
-  if (performance.now() > haouBurstUntil) return false;
+  if (performance.now() > haouBurstUntil || s.color !== haouBurstColor) return false;
   return s.alive && !s.kaki && !s.driving && !(s.airT > 0) &&
     !isOdmStone(s) && !isRyuOrbiting(s) && !isSpearMember(s) &&
     !(hammer && hammer.spinnerId === s.id) &&
@@ -47557,7 +47559,7 @@ function activateHaoshoku(color, send){
   skillSelect = null; aiming = null;
   /* every own stone radiates at once: foes inside HAOU_R of any
      of them are blown outward, harder the closer they stand */
-  haouBurstUntil = performance.now() + 900;
+  haouBurstUntil = performance.now() + 900; haouBurstColor = color;
   /* every blow is read off the board before any stone moves */
   stones.map(function(o){ return {o:o, v:haouBlow(o, color)}; })
     .forEach(function(hit){
