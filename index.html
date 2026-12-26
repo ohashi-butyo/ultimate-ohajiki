@@ -3116,12 +3116,13 @@ try{ if (localStorage.getItem("koma-otoshi-look-v1") === "pop") document.documen
    ver.YYYY.MM.DD-その日の何回目か */
 var POP_FONT = "'M PLUS Rounded 1c',sans-serif";
 var GO_FONT = "'Shippori Mincho B1','Hiragino Mincho ProN','Yu Mincho',serif";
-var GAME_VERSION = "ver.2026.12.26-31";
+var GAME_VERSION = "ver.2026.12.26-32";
 /* 更新情報: ホームの小さいボタンで見せる一覧。新しい日が上。
    バージョンを上げたら、その日の行に1行足す（なければ日付ごと足す）。
    遊ぶ人に関係あることだけ、短く。隠し要素は書かない */
 var UPDATES = [
   ["12/26", [
+    "巨人の大爆発の演出を修正",
     "巨大おはじきを倒すと新技「巨人の大爆発」がもらえるように",
     "メガサンダークロスの感電を麻痺らしく",
     "アタックファンクションの予告表示を調整",
@@ -22736,7 +22737,7 @@ function loop(t){
     updateBurstCharge(dt);
   if (phase === "zxFuse") updateZxFuse(dt);
   if (phase === "promRaid") updatePromRaid(dt);
-  if (phase === "kyojinBaku") updateKyojinBaku(dt);
+  if (phase === "kyojinBaku" || kyojinFx) updateKyojinBaku(dt);
   if (typeof zxFx !== "undefined" && zxFx && zxFx.kind === "cross")
     updateZxCross(dt);
   if (phase === "boogie") updateBoogie(dt);
@@ -47179,19 +47180,23 @@ function drawHissatsuFx(t){
   var cx = BOARD_W / 2, cy = BOARD_H / 2;
   ctx.save();
   ctx.globalAlpha = 0.72 * fade;
-  ctx.fillStyle = hissatsuFx.kind !== "megathunder" ? "#1a0505" : "#050a24";
+  ctx.fillStyle = hissatsuFx.kind === "prominence" ? "#1a0505"
+    : hissatsuFx.kind === "kyojin" ? "#170f05" : "#050a24";
   ctx.fillRect(-2400, -2400, BOARD_W + 4800, BOARD_H + 4800);
   if (viewFlipped()){ // 白番側の画面でも技名が正しい向きに出る
     ctx.translate(cx, cy); ctx.rotate(Math.PI); ctx.translate(-cx, -cy);
   }
   ctx.globalAlpha = fade;
   /* speed lines / heat rays behind the name */
-  var hot = hissatsuFx.kind !== "megathunder";
+  var hot = hissatsuFx.kind === "prominence";
+  var giant = hissatsuFx.kind === "kyojin";
   for (var i = 0; i < 26; i++){
     var ang = i / 26 * Math.PI * 2 + age * (hot ? 0.25 : -0.4);
     var r0 = 210 + (i % 5) * 46, r1 = r0 + 190 + (i % 3) * 90;
     ctx.strokeStyle = hot
       ? (i % 3 ? "rgba(249,115,22,.75)" : "rgba(253,224,71,.9)")
+      : giant
+      ? (i % 3 ? "rgba(217,119,6,.8)" : "rgba(254,243,199,.95)")
       : (i % 3 ? "rgba(96,165,250,.7)" : "rgba(253,224,71,.95)");
     ctx.lineWidth = i % 3 ? 5 : 8;
     ctx.lineCap = "round";
@@ -47199,6 +47204,9 @@ function drawHissatsuFx(t){
     if (hot){
       ctx.moveTo(cx + Math.cos(ang) * 60, cy - 330);
       ctx.lineTo(cx + Math.cos(ang) * r1, cy + Math.sin(ang) * r1 * 0.72);
+    } else if (giant){
+      ctx.moveTo(cx + Math.cos(ang) * r0, cy + Math.sin(ang) * r0);
+      ctx.lineTo(cx + Math.cos(ang) * r1, cy + Math.sin(ang) * r1);
     } else {
       var mx = cx + Math.cos(ang) * (r0 + r1) / 2 +
                Math.cos(ang + Math.PI / 2) * 46;
@@ -47217,9 +47225,10 @@ function drawHissatsuFx(t){
   var pop = reducedMotion ? 1
     : age < 0.28 ? 0.6 + 0.55 * (age / 0.28) : 1.15 - 0.15 * Math.min(1, (age - 0.28) / 0.18);
   ctx.scale(pop, pop);
-  ctx.fillStyle = hot ? "rgba(127,29,29,.92)" : "rgba(30,27,75,.92)";
+  ctx.fillStyle = hot ? "rgba(127,29,29,.92)"
+    : giant ? "rgba(69,39,15,.94)" : "rgba(30,27,75,.92)";
   ctx.fillRect(-BOARD_W / 2 - 60, -150, BOARD_W + 120, 300);
-  ctx.fillStyle = hot ? "#f97316" : "#fde047";
+  ctx.fillStyle = hot ? "#f97316" : giant ? "#d97706" : "#fde047";
   ctx.fillRect(-BOARD_W / 2 - 60, -150, BOARD_W + 120, 10);
   ctx.fillRect(-BOARD_W / 2 - 60, 140, BOARD_W + 120, 10);
   ctx.textAlign = "center";
@@ -47236,6 +47245,7 @@ function drawHissatsuFx(t){
   ctx.strokeText(name, 0, 52);
   var grad = ctx.createLinearGradient(0, -20, 0, 120);
   if (hot){ grad.addColorStop(0, "#fef9c3"); grad.addColorStop(0.55, "#fb923c"); grad.addColorStop(1, "#dc2626"); }
+  else if (giant){ grad.addColorStop(0, "#fff7e0"); grad.addColorStop(0.55, "#fbbf24"); grad.addColorStop(1, "#b45309"); }
   else { grad.addColorStop(0, "#ffffff"); grad.addColorStop(0.55, "#fde047"); grad.addColorStop(1, "#f59e0b"); }
   ctx.fillStyle = grad;
   ctx.fillText(name, 0, 52);
@@ -47739,7 +47749,10 @@ function kyojinBoom(caster){
   }
 }
 function updateKyojinBaku(dt){
-  if (!kyojinFx){ phase = "aim"; updateStatus(); return; }
+  if (!kyojinFx){
+    if (phase === "kyojinBaku"){ phase = "aim"; updateStatus(); }
+    return;
+  }
   var T = kyojinTimes(), prev = kyojinFx.t;
   kyojinFx.t += dt;
   var caster = stoneById(kyojinFx.id);
@@ -47759,13 +47772,8 @@ function updateKyojinBaku(dt){
     phase = "moving"; movingT = 0;
     updateStatus();
   }
-  if (kyojinFx.boomed){
-    acc += dt;
-    while (acc >= 1 / 240 && phase === "moving"){
-      stepPhysics(1 / 240); acc -= 1 / 240;
-    }
-    if (kyojinFx.t >= kyojinFx.endAt) kyojinFx = null;
-  }
+  if (kyojinFx.boomed && kyojinFx.t >= kyojinFx.endAt)
+    kyojinFx = null;
 }
 function drawKyojinFx(t){
   if (!kyojinFx) return;
@@ -47783,9 +47791,15 @@ function drawKyojinFx(t){
     ctx.setLineDash([]);
     if (p > 0){
       ctx.globalCompositeOperation = "lighter";
-      promGlow(fx.x, fx.y, KYOJIN_R * (0.35 + p * 0.55),
-        ["rgba(255,251,230," + (0.35 + p * 0.45) + ")",
-         "rgba(249,115,22,.45)", "rgba(153,27,27,0)"]);
+      var kg = ctx.createRadialGradient(fx.x, fx.y, 0,
+        fx.x, fx.y, KYOJIN_R * (0.35 + p * 0.55));
+      kg.addColorStop(0, "rgba(255,243,214," + (0.3 + p * 0.4) + ")");
+      kg.addColorStop(0.6, "rgba(217,119,6,.35)");
+      kg.addColorStop(1, "rgba(120,53,15,0)");
+      ctx.fillStyle = kg;
+      ctx.beginPath();
+      ctx.arc(fx.x, fx.y, KYOJIN_R * (0.35 + p * 0.55), 0, 6.29);
+      ctx.fill();
       ctx.globalCompositeOperation = "source-over";
       /* 火の粉が外から吸い込まれる */
       if (!reducedMotion){
@@ -47807,41 +47821,50 @@ function drawKyojinFx(t){
     }
     if (s && s.alive) drawStone(s, t);
   } else {
-    /* 爆発: 炎の球と衝撃波、煙が残る */
+    /* 爆発: 白い閃光、土煙の輪、飛び散る破片。プロミネンスの
+       炎とは違う、地面がはじける爆発 */
     var age = fx.t - fx.boomAt;
     var e = zxClamp01(age / 0.55), out = 1 - Math.pow(1 - e, 3);
-    ctx.globalAlpha = Math.max(0, 1 - age / T.after);
-    promGlow(fx.x, fx.y, KYOJIN_R * (0.4 + 0.75 * out),
-      ["rgba(255,251,230,.95)", "rgba(253,186,60,.85)",
-       "rgba(234,88,12,.55)", "rgba(153,27,27,0)"]);
-    ctx.strokeStyle = "#fdba74"; ctx.lineWidth = 4 + 16 * (1 - e);
-    ctx.beginPath(); ctx.arc(fx.x, fx.y, KYOJIN_R * out, 0, 6.29);
-    ctx.stroke();
-    for (var k = 0; k < 12; k++){
-      var aa = k / 12 * Math.PI * 2 + 0.4;
-      var len = KYOJIN_R * (0.55 + 0.45 * Math.abs(Math.sin(k * 2.7))) * out;
-      var nx = Math.cos(aa), ny = Math.sin(aa), w = 26 * (1 - e) + 4;
-      ctx.fillStyle = k % 2 ? "#f97316" : "#fde047";
+    var fade = Math.max(0, 1 - age / T.after);
+    /* 閃光は一瞬だけ */
+    if (age < 0.22){
+      ctx.globalAlpha = (1 - age / 0.22) * 0.9;
+      ctx.fillStyle = "#fffbe6";
       ctx.beginPath();
-      ctx.moveTo(fx.x - ny * w, fx.y + nx * w);
-      ctx.quadraticCurveTo(fx.x + nx * len * 0.6 - ny * w,
-                           fx.y + ny * len * 0.6 + nx * w,
-                           fx.x + nx * len, fx.y + ny * len);
-      ctx.quadraticCurveTo(fx.x + nx * len * 0.4 + ny * w,
-                           fx.y + ny * len * 0.4 - nx * w,
-                           fx.x + ny * w, fx.y - nx * w);
+      ctx.arc(fx.x, fx.y, KYOJIN_R * 0.42 * (0.4 + out), 0, 6.29);
       ctx.fill();
     }
+    /* 土煙の輪 */
+    ctx.globalAlpha = fade * 0.85;
+    ctx.strokeStyle = "#a16207"; ctx.lineWidth = 10 + 34 * (1 - e);
+    ctx.beginPath(); ctx.arc(fx.x, fx.y, KYOJIN_R * out, 0, 6.29);
+    ctx.stroke();
+    ctx.strokeStyle = "#d6c7a8"; ctx.lineWidth = 5 + 14 * (1 - e);
+    ctx.beginPath(); ctx.arc(fx.x, fx.y, KYOJIN_R * out * 0.82, 0, 6.29);
+    ctx.stroke();
+    /* 破片 */
+    for (var k = 0; k < 18; k++){
+      var aa = k / 18 * Math.PI * 2 + 0.35 * Math.sin(k * 3.1);
+      var dist = KYOJIN_R * (0.35 + 0.6 * Math.abs(Math.sin(k * 2.7))) * out;
+      var px = fx.x + Math.cos(aa) * dist;
+      var py = fx.y + Math.sin(aa) * dist - age * 90 * Math.abs(Math.sin(k));
+      var sz = (7 + 9 * Math.abs(Math.sin(k * 1.7))) * (1 - e * 0.5);
+      ctx.globalAlpha = fade;
+      ctx.fillStyle = k % 3 ? "#78716c" : "#b45309";
+      ctx.save(); ctx.translate(px, py); ctx.rotate(aa + age * 6);
+      ctx.fillRect(-sz / 2, -sz / 3, sz, sz * 0.66);
+      ctx.restore();
+    }
     /* 煙 */
-    ctx.globalAlpha = 0.4 * Math.max(0, 1 - age / T.after);
-    ctx.fillStyle = "#78716c";
+    ctx.globalAlpha = 0.38 * fade;
+    ctx.fillStyle = "#57534e";
     for (var m = 0; m < 9; m++){
       var ma = m / 9 * Math.PI * 2;
-      var mr = 60 + age * 320;
+      var mr = 50 + age * 300;
       ctx.beginPath();
       ctx.arc(fx.x + Math.cos(ma) * mr,
-              fx.y + Math.sin(ma) * mr * 0.72 - age * 60,
-              26 + age * 70, 0, 6.29);
+              fx.y + Math.sin(ma) * mr * 0.72 - age * 70,
+              24 + age * 66, 0, 6.29);
       ctx.fill();
     }
   }
