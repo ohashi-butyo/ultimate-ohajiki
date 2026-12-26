@@ -3116,12 +3116,14 @@ try{ if (localStorage.getItem("koma-otoshi-look-v1") === "pop") document.documen
    ver.YYYY.MM.DD-その日の何回目か */
 var POP_FONT = "'M PLUS Rounded 1c',sans-serif";
 var GO_FONT = "'Shippori Mincho B1','Hiragino Mincho ProN','Yu Mincho',serif";
-var GAME_VERSION = "ver.2026.12.26-35";
+var GAME_VERSION = "ver.2026.12.26-36";
 /* 更新情報: ホームの小さいボタンで見せる一覧。新しい日が上。
    バージョンを上げたら、その日の行に1行足す（なければ日付ごと足す）。
    遊ぶ人に関係あることだけ、短く。隠し要素は書かない */
 var UPDATES = [
   ["12/26", [
+    "マインシューター：機雷が爆発するまで消えないように",
+    "アトミックランチャーを「ウルトラボム」に変更",
     "どこでもドア：全てのコマが入れるように。反射されたコマや止まったコマ、飛んでいるコマも入る",
     "ダンボール戦機の技を17個追加：ライトスピア、ソードサイクロン、大真空斬、ホークアイドライブ、ディメンション0など",
     "メガサンダークロス：しびれの電気が見えなかった不具合を修正",
@@ -4094,7 +4096,7 @@ var SKILLS = [
    desc:"構えて引っ張ると、前にいる相手へミサイルを4発続けて撃つ。"},
   {id:"mineshooter", name:"マインシューター", rarity:"rare", weight:6,
    tag:"自分の番に発動｜1ラウンド1回",
-   desc:"構えて引っ張った先に機雷を3個まく。動いている相手のコマが触れると爆発する。2ターンで消える。"},
+   desc:"構えて引っ張った先に機雷を3個まく。動いている相手のコマが触れると爆発する。爆発するまで残り続ける。"},
   {id:"kikoudan", name:"気功弾", rarity:"rare", weight:6,
    tag:"自分の番に発動｜1ラウンド1回",
    desc:"構えて引っ張ると、炎の弾を撃つ。最初に当たった相手で爆発し、近くの相手も飛ばす。"},
@@ -4113,9 +4115,9 @@ var SKILLS = [
   {id:"photonblizzard", name:"フォトンブリザード", rarity:"epic", weight:3.5,
    tag:"自分の番に発動｜1ラウンド1回",
    desc:"構えて引っ張ると、当たった所に電磁の吹雪が起きる。中の相手は凍り、次の番は弾けない。"},
-  {id:"atomiclauncher", name:"アトミックランチャー", rarity:"epic", weight:3.5,
+  {id:"atomiclauncher", name:"ウルトラボム", rarity:"epic", weight:3.5,
    tag:"自分の番に発動｜1ラウンド1回",
-   desc:"構えて引っ張った先へ巨大ミサイルを撃つ。着弾点が大爆発し、味方も巻き込む。"},
+   desc:"構えて引っ張った先へ巨大爆弾を撃ち込む。着弾点が大爆発し、味方も巻き込む。"},
   {id:"esperanza", name:"エスペランザモード", rarity:"epic", weight:3.5,
    tag:"自分の番に発動｜1ラウンド1回",
    desc:"自分の番3回の間、弾く力とアタックファンクションの威力が1.2倍。使った後も弾ける。"},
@@ -48079,7 +48081,7 @@ var AF_HINT = {
   lightspear:"光の槍がまっすぐ貫く", powerknuckle:"跳んで着地した所の周りを吹き飛ばす",
   trident:"3方向へ衝撃波", guillotine:"回転しながら進んで通り道を斬る",
   swordcyclone:"竜巻が吸い寄せて、最後に吹き飛ばす", midareuchi:"前の相手へミサイル4発",
-  mineshooter:"機雷を3個まく", kikoudan:"最初に当たった相手で炎が爆発",
+  mineshooter:"機雷を3個まく。爆発するまで残る", kikoudan:"最初に当たった相手で炎が爆発",
   daishinkuu:"前へ衝撃波を5発", meikyo:"最初の相手へ突っ込んで連続斬り",
   photonblizzard:"当たった所を凍らせる", atomiclauncher:"着弾点が大爆発。味方も巻き込む",
   dimension0:"前を端まで切り裂く", senpuu:"近い相手を打ち上げる",
@@ -48112,14 +48114,14 @@ function cleanAf(v){
     });
   return out;
 }
-/* 番が1つ進むごとに1減る。使った番も数える */
+/* 番が1つ進むごとに1減る。使った番も数える。
+   機雷は減らない: 相手が触れて爆発するまでラウンド中残る */
 function afTick(){
   afArmed = null;
   ["black", "white"].forEach(function(c){
     if (afField.guard[c] > 0) afField.guard[c]--;
     if (afField.mode[c] > 0) afField.mode[c]--;
   });
-  afField.mines = afField.mines.filter(function(m){ return --m.n > 0; });
 }
 function afStart(){ return reducedMotion ? 0.6 : 1.45; }
 function afUsable(color){
@@ -58975,7 +58977,7 @@ $("btnTrialPickClear").addEventListener("click", function(){
    is its place in あいうえお順; every reading can be searched, so
    りゅうのまい finds 龍の舞. Unvoted skills go last in 強い順. */
 var TRIAL_YOMI = {};
-("jet じぇっとえんじん|mashi おーるまいと|brake つるつる|danshari だんしゃり|lifeline ひゃっきんのひも|kin ひゃっきんのじゅつ|hidden かくしご|hammer はんまーなげ|rensei じんたいれんせい|kaki かきふらい|wild わいるどすぴーど|burst ほろびのばーすとすとりーむ|gungnir ぐんぐにる|atfield えーてぃーふぃーるど|naru なる|ryu りゅうのまい|bat ばっと|suiken すいけん|hp えいちぴー|doton どとんどりゅうへき|bungee ばんじーがむ しんしゅくじざいのあい|odm りったいきどうそうち|chain じゃっじめんとちぇーん りっするこゆびのくさり|telepathy てれぱしー|slowbeam のろのろびーむ|boogie ぶぎうぎ|boogiekai ぶぎうぎかい|eclipse じいくりぷす|zenmensenso ぜんめんせんそう|deme でめちゃん|kaguya おおつつきかぐや かぐや|ben べんっ|tobari とばり|deathgame しぼうゆうぎ|abekobe あべこべ|sukuna すくなのうつわ|godhand ごっとはんど|grass くさぶろっく|goemon いしかわごえもん|conan めいたんていこなん|hecate へかーと|riderkick らいだーきっく|ctrlz こんとろーるぜっと|fusion ゆうごう|rook るーく|bishop びしょっぷ|matsuri かりのさいてん|donchan どんちゃんさわぎ|daiske だいすけほり だいすけほーり|reborn ししゃそせい|sengiri かみちぎり|showtime しょーたいむ|senpai せんぱい|anzai あきらめたらそこでしあいしゅうりょうですよ|chipi ちぴちゃぱ|nonomura ののむらりゅうたろう|sunkei すんけい|ryoko りょうこひろすえ|busoshoku ぶそうしょくのはき|haoshoku はおうしょくのはき|kenbunshoku けんぶんしょくのはき|perfectcopy ぱーふぇくとこぴー|long3p ちょうちょうきょりすりーぽいんとしゅーと|yayakoma ややこまのつつく|haku はく|hatsu はつ|chun ちゅん|kagebunshin かげぶんしんのじゅつ|oinori おいのりめーる しゅうかつ|guardrail がーどれーる|unmei うんめいのであい あかいいと|gurudi ぐるーぷでぃすかっしょん ぐるでぃす しゅうかつ|meishi めいしこうかん えいぎょう|kaze かぜ|chobuku ちょうぶくのぎ|hanten はんてん|hungryspace はんぐりーすぺーす|chubukushishi ちゅうぶくしし|vacance ばかんす|shokuun しょくうん|dokodemo どこでもどあ|frontier ふろんてぃあすぴりっと|isagi いさぎよいち|ponkotsu ぼんこつのいじ ぽんこつのいじ|megathunder めがさんだーくろす|prominence ぷろみねんすれいど|kyojinbaku きょじんのだいばくはつ|lightspear らいとすぴあ だんぼーるせんき|powerknuckle ぱわーなっくる だんぼーるせんき|senpuu せんぷう だんぼーるせんき|trident とらいでんと だんぼーるせんき|guillotine ぎろちんかったー だんぼーるせんき|swordcyclone そーどさいくろん だんぼーるせんき|midareuchi みだれうち だんぼーるせんき|mineshooter まいんしゅーたー だんぼーるせんき|kikoudan きこうだん だんぼーるせんき|hawkeye ほーくあいどらいぶ だんぼーるせんき|halberd はるべるとがーど だんぼーるせんき|daishinkuu だいしんくうざん だんぼーるせんき|meikyo めいきょうしすい だんぼーるせんき|photonblizzard ふぉとんぶりざーど だんぼーるせんき|atomiclauncher あとみっくらんちゃー だんぼーるせんき|esperanza えすぺらんざもーど だんぼーるせんき|dimension0 でぃめんしょんぜろ だんぼーるせんき").split("|").forEach(function(row){
+("jet じぇっとえんじん|mashi おーるまいと|brake つるつる|danshari だんしゃり|lifeline ひゃっきんのひも|kin ひゃっきんのじゅつ|hidden かくしご|hammer はんまーなげ|rensei じんたいれんせい|kaki かきふらい|wild わいるどすぴーど|burst ほろびのばーすとすとりーむ|gungnir ぐんぐにる|atfield えーてぃーふぃーるど|naru なる|ryu りゅうのまい|bat ばっと|suiken すいけん|hp えいちぴー|doton どとんどりゅうへき|bungee ばんじーがむ しんしゅくじざいのあい|odm りったいきどうそうち|chain じゃっじめんとちぇーん りっするこゆびのくさり|telepathy てれぱしー|slowbeam のろのろびーむ|boogie ぶぎうぎ|boogiekai ぶぎうぎかい|eclipse じいくりぷす|zenmensenso ぜんめんせんそう|deme でめちゃん|kaguya おおつつきかぐや かぐや|ben べんっ|tobari とばり|deathgame しぼうゆうぎ|abekobe あべこべ|sukuna すくなのうつわ|godhand ごっとはんど|grass くさぶろっく|goemon いしかわごえもん|conan めいたんていこなん|hecate へかーと|riderkick らいだーきっく|ctrlz こんとろーるぜっと|fusion ゆうごう|rook るーく|bishop びしょっぷ|matsuri かりのさいてん|donchan どんちゃんさわぎ|daiske だいすけほり だいすけほーり|reborn ししゃそせい|sengiri かみちぎり|showtime しょーたいむ|senpai せんぱい|anzai あきらめたらそこでしあいしゅうりょうですよ|chipi ちぴちゃぱ|nonomura ののむらりゅうたろう|sunkei すんけい|ryoko りょうこひろすえ|busoshoku ぶそうしょくのはき|haoshoku はおうしょくのはき|kenbunshoku けんぶんしょくのはき|perfectcopy ぱーふぇくとこぴー|long3p ちょうちょうきょりすりーぽいんとしゅーと|yayakoma ややこまのつつく|haku はく|hatsu はつ|chun ちゅん|kagebunshin かげぶんしんのじゅつ|oinori おいのりめーる しゅうかつ|guardrail がーどれーる|unmei うんめいのであい あかいいと|gurudi ぐるーぷでぃすかっしょん ぐるでぃす しゅうかつ|meishi めいしこうかん えいぎょう|kaze かぜ|chobuku ちょうぶくのぎ|hanten はんてん|hungryspace はんぐりーすぺーす|chubukushishi ちゅうぶくしし|vacance ばかんす|shokuun しょくうん|dokodemo どこでもどあ|frontier ふろんてぃあすぴりっと|isagi いさぎよいち|ponkotsu ぼんこつのいじ ぽんこつのいじ|megathunder めがさんだーくろす|prominence ぷろみねんすれいど|kyojinbaku きょじんのだいばくはつ|lightspear らいとすぴあ だんぼーるせんき|powerknuckle ぱわーなっくる だんぼーるせんき|senpuu せんぷう だんぼーるせんき|trident とらいでんと だんぼーるせんき|guillotine ぎろちんかったー だんぼーるせんき|swordcyclone そーどさいくろん だんぼーるせんき|midareuchi みだれうち だんぼーるせんき|mineshooter まいんしゅーたー だんぼーるせんき|kikoudan きこうだん だんぼーるせんき|hawkeye ほーくあいどらいぶ だんぼーるせんき|halberd はるべるとがーど だんぼーるせんき|daishinkuu だいしんくうざん だんぼーるせんき|meikyo めいきょうしすい だんぼーるせんき|photonblizzard ふぉとんぶりざーど だんぼーるせんき|atomiclauncher うるとらぼむ だんぼーるせんき|esperanza えすぺらんざもーど だんぼーるせんき|dimension0 でぃめんしょんぜろ だんぼーるせんき").split("|").forEach(function(row){
   var p = row.split(" "); TRIAL_YOMI[p[0]] = p.slice(1);
 });
 var trialSort = "rarity";
