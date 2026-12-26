@@ -3116,12 +3116,13 @@ try{ if (localStorage.getItem("koma-otoshi-look-v1") === "pop") document.documen
    ver.YYYY.MM.DD-その日の何回目か */
 var POP_FONT = "'M PLUS Rounded 1c',sans-serif";
 var GO_FONT = "'Shippori Mincho B1','Hiragino Mincho ProN','Yu Mincho',serif";
-var GAME_VERSION = "ver.2026.12.26-23";
+var GAME_VERSION = "ver.2026.12.26-24";
 /* 更新情報: ホームの小さいボタンで見せる一覧。新しい日が上。
    バージョンを上げたら、その日の行に1行足す（なければ日付ごと足す）。
    遊ぶ人に関係あることだけ、短く。隠し要素は書かない */
 var UPDATES = [
   ["12/26", [
+    "フロンティアスピリット：作った土地へ3Pシュートの着地点を選べなかった不具合を修正",
     "グングニルの発動表示を「アタックファンクション」に",
     "メガサンダークロスの演出を作り直し、プロミネンスレイドがお試しで使えない不具合を修正",
     "フロンティアスピリット：作った土地は盤面と同じ扱いに。3Pシュートや設置系スキルも選べる",
@@ -28307,9 +28308,16 @@ window.addEventListener("resize", function(){
 function handleSkillTap(p){
   if (!skillSelect || phase !== "aim") return;
   if (skillSelect.skillId === "long3p" && skillSelect.stage){
-    /* the landing spot: anywhere inside the field, never out */
-    if (!fieldContains(p.x, p.y, 12) && !vacanceGroundAt(p.x, p.y)){
-      skillSelect.hint = "盤の中かバカンスの島を選んでね";
+    /* the landing spot: the field, a バカンス island, or
+       pioneered land — land is board, a tap near it snaps on */
+    if (!fieldContains(p.x, p.y, 0)){
+      var fq = frontierNearest(p.x, p.y);
+      if (fq && fq.d <= FRONTIER_HALF + 110)
+        p = clampToFrontier(p.x, p.y, 12);
+    }
+    if (!fieldContains(p.x, p.y, 12) && !vacanceGroundAt(p.x, p.y) &&
+        !frontierGroundAt(p.x, p.y)){
+      skillSelect.hint = "盤の中か島かフロンティアの土地を選んでね";
       tick(1, 620);
       updateStatus();
       return;
