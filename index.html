@@ -3116,12 +3116,13 @@ try{ if (localStorage.getItem("koma-otoshi-look-v1") === "pop") document.documen
    ver.YYYY.MM.DD-その日の何回目か */
 var POP_FONT = "'M PLUS Rounded 1c',sans-serif";
 var GO_FONT = "'Shippori Mincho B1','Hiragino Mincho ProN','Yu Mincho',serif";
-var GAME_VERSION = "ver.2026.12.26-29";
+var GAME_VERSION = "ver.2026.12.26-30";
 /* 更新情報: ホームの小さいボタンで見せる一覧。新しい日が上。
    バージョンを上げたら、その日の行に1行足す（なければ日付ごと足す）。
    遊ぶ人に関係あることだけ、短く。隠し要素は書かない */
 var UPDATES = [
   ["12/26", [
+    "メガサンダークロスの感電を麻痺らしく",
     "アタックファンクションの予告表示を調整",
     "グングニルの予告も「アタックファンクション」に",
     "デメちゃんのアイコンを掃除機の姿に",
@@ -12244,7 +12245,7 @@ function drawConan(t){
    ring, so nobody has to guess why it cannot be chosen */
 function drawSleepMarks(t){
   stones.forEach(function(s){
-    if (!s.alive || !s.asleep || tobariHidden(s)) return;
+    if (!s.alive || !s.asleep || s.zxShock || tobariHidden(s)) return;
     var r = s.r || R;
     ctx.beginPath(); ctx.arc(s.x, s.y, r + 8, 0, 6.29);
     ctx.strokeStyle = "rgba(59,90,246,.75)"; ctx.lineWidth = 3.6;
@@ -46904,8 +46905,32 @@ function drawZxFx(t){
   var T = zxTimes();
   /* 感電中のコマは小さくパチパチ */
   stones.forEach(function(s){
-    if (s.alive && s.zxShock && s.asleep)
-      drawZxArcs(s.x, s.y, s.r || R, t, 0.75, 3);
+    if (s.alive && s.zxShock && s.asleep){
+      var rr = s.r || R;
+      var jit = reducedMotion ? 0 : Math.sin(t / 47 + s.id * 9) * 2.2;
+      ctx.save();
+      ctx.beginPath();
+      for (var k = 0; k <= 28; k++){
+        var aa = k / 28 * Math.PI * 2;
+        var rad = rr + 10 + (k % 2 ? 7 : -3) +
+          (reducedMotion ? 0 : Math.sin(t / 90 + k * 2.4) * 3);
+        var px = s.x + jit + Math.cos(aa) * rad;
+        var py = s.y + Math.sin(aa) * rad;
+        if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.strokeStyle = "rgba(245,158,11,.9)"; ctx.lineWidth = 4;
+      ctx.stroke();
+      ctx.font = "900 34px " + POP_FONT;
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.lineWidth = 6; ctx.strokeStyle = "rgba(255,250,235,.95)";
+      var bob = reducedMotion ? 0 : Math.sin(t / 160 + s.id) * 4;
+      ctx.strokeText("⚡", s.x + rr * 0.72, s.y - viewSign() * (rr + 16) + bob);
+      ctx.fillStyle = "#f59e0b";
+      ctx.fillText("⚡", s.x + rr * 0.72, s.y - viewSign() * (rr + 16) + bob);
+      ctx.restore();
+      drawZxArcs(s.x + jit, s.y, rr, t, 0.95, 6);
+    }
     else if (s.zxShock && !s.asleep) s.zxShock = false;
   });
   /* 合体後の巨大コマは電気をまとう */
