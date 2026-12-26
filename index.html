@@ -1701,6 +1701,7 @@ try{ if (localStorage.getItem("koma-otoshi-look-v1") === "pop") document.documen
   #roomHint{margin:.2rem 0 0;}
   .roomSeats{display:grid; grid-template-columns:1fr auto 1fr; gap:8px;
     align-items:stretch; margin-top:12px;}
+  .roomSeats.mpSeats{grid-template-columns:1fr 1fr;}
   .roomVs{align-self:center; font-size:1.35rem; font-weight:800; color:#ef4444;
     text-shadow:2px 2px 0 var(--c-yel);}
   .seatCard{border:calc(3px * var(--bk)) solid var(--edge); border-radius:calc(16px * var(--rk)); padding:12px 8px 10px;
@@ -2701,7 +2702,7 @@ try{ if (localStorage.getItem("koma-otoshi-look-v1") === "pop") document.documen
             <span class="roomSetTitle">みんなで対戦（3〜4人・同時発射）</span>
             <span class="roomSetBadge" id="setBadgeMp">待機中</span>
           </div>
-          <div class="roomSeats">
+          <div class="roomSeats mpSeats">
             <div class="seatCard" id="seatMp1"></div>
             <div class="seatCard whiteSeat" id="seatMp2"></div>
             <div class="seatCard" id="seatMp3"></div>
@@ -2711,9 +2712,8 @@ try{ if (localStorage.getItem("koma-otoshi-look-v1") === "pop") document.documen
             <button type="button" id="mpModeFfa" class="active" aria-pressed="true">個人戦</button>
             <button type="button" id="mpModeTeam" aria-pressed="false">2対2（4人）</button>
           </div>
-          <p id="mpNote">参加枠に座って、ホストが開始を押すと始まるよ。3人はベンツ型、4人は十字架の盤面。最後の1人（チーム）勝ち、脱落したら観戦。</p>
+          <p id="mpNote">参加枠に座って、全員が準備OKになると自動で始まるよ。3人はベンツ型、4人は十字架の盤面。最後の1人（チーム）勝ち、脱落したら観戦。</p>
           <div class="roomSpecBtns">
-            <button type="button" class="primary" id="btnMpStart" hidden>みんなで対戦を開始</button>
             <button type="button" id="btnMpSpec">観戦席に座る</button>
           </div>
           <div class="roomSection">
@@ -3148,12 +3148,13 @@ try{ if (localStorage.getItem("koma-otoshi-look-v1") === "pop") document.documen
    ver.YYYY.MM.DD-その日の何回目か */
 var POP_FONT = "'M PLUS Rounded 1c',sans-serif";
 var GO_FONT = "'Shippori Mincho B1','Hiragino Mincho ProN','Yu Mincho',serif";
-var GAME_VERSION = "ver.2026.12.26-54";
+var GAME_VERSION = "ver.2026.12.26-55";
 /* 更新情報: ホームの小さいボタンで見せる一覧。新しい日が上。
    バージョンを上げたら、その日の行に1行足す（なければ日付ごと足す）。
    遊ぶ人に関係あることだけ、短く。隠し要素は書かない */
 var UPDATES = [
   ["12/26", [
+    "みんなで対戦：席を2×2に、全員準備OKで自動開始",
     "オンライン：3〜4人対戦を追加。参加／観戦、個人戦と2対2、人数で盤面が自動で変わる",
     "新しい二つ名：下剋上",
     "トップ画面をにぎやかに。畳の上のコマは弾けます",
@@ -58549,6 +58550,8 @@ function seatColor(seat){
   if (seat === "s1white" || seat === "s2white" || seat === "mp2") return "white";
   if (seat === "mp3") return "red";
   if (seat === "mp4") return "blue";
+  if (seat === "mp3") return "red";
+  if (seat === "mp4") return "blue";
   return null;
 }
 function isBattleSeat(seat){ return !!seatColor(seat); }
@@ -59350,14 +59353,21 @@ function renderRoom(){
       var m = mpSeatMember(n);
       if (m) seated++;
       card.className = "seatCard" + (n === 2 ? " whiteSeat" : "") +
-        (m && me && m.id === me.id ? " mine" : "");
+        (m && me && m.id === me.id ? " mine" : "") +
+        (m && m.ready && !mpPlaying ? " ready" : "");
       var html = '<div class="seatLabel">' + labels[n - 1] + "</div>";
       if (m){
         html += '<div class="seatStone"></div>' +
           '<div class="seatName">' + esc(memberName(m)) + "</div>" +
           '<div class="seatBadges">' + badgesHtml(m) + "</div>";
         if (me && m.id === me.id)
-          html += '<div class="seatBtns"><button type="button" class="ghost" ' +
+          html += '<div class="seatBtns">' +
+            '<button type="button" class="' +
+            (m.ready ? "readyOn" : "primary") +
+            '" data-room-action="ready"' +
+            (mpPlaying ? " disabled" : "") + ">" +
+            (m.ready ? "準備OK！（取消）" : "準備OK") + "</button>" +
+            '<button type="button" class="ghost" ' +
             'data-room-action="stand"' + (mpPlaying ? " disabled" : "") +
             ">席を立つ</button></div>";
       } else {
@@ -59397,14 +59407,6 @@ function renderRoom(){
       ffa.setAttribute("aria-pressed", room.mpTeam ? "false" : "true");
       team.setAttribute("aria-pressed", room.mpTeam ? "true" : "false");
       ffa.disabled = team.disabled = !room.isHost || mpPlaying;
-    }
-    var startBtn = $("btnMpStart");
-    if (startBtn){
-      startBtn.hidden = !room.isHost;
-      startBtn.disabled = mpPlaying || seated < 2 ||
-        (!!room.mpTeam && seated !== 4);
-      startBtn.textContent = room.mpTeam && seated !== 4
-        ? "2対2は4人で開始" : "みんなで対戦を開始（" + seated + "人）";
     }
     var specBtnMp = $("btnMpSpec");
     if (specBtnMp)
@@ -59555,6 +59557,18 @@ function hostSetReady(member, ready){
   member.ready = !!ready;
   broadcastRoomState(ready ? memberName(member) + "が準備完了！" : null);
   checkStartMatch();
+  checkStartMpMatch();
+}
+/* みんなで対戦 starts by itself once everyone seated is ready:
+   2+ for 個人戦, all 4 for 2対2 */
+function checkStartMpMatch(){
+  if (!room || !room.isHost || setPlaying(3)) return;
+  var seated = [1, 2, 3, 4].map(mpSeatMember).filter(Boolean);
+  if (seated.length < 2) return;
+  if (room.mpTeam && seated.length !== 4) return;
+  if (!seated.every(function(m){ return m.ready; })) return;
+  seated.forEach(function(m){ m.ready = false; });
+  hostStartMpMatch();
 }
 /* either set starts as soon as its two players are ready,
    whatever the other set is doing */
@@ -61606,17 +61620,19 @@ $("mpModeFfa").addEventListener("click", function(){
   audio();
   if (!room || !room.isHost || setPlaying(3)) return;
   room.mpTeam = false;
+  room.members.forEach(function(m){
+    if (seatSet(m.seat) === 3) m.ready = false;
+  });
   broadcastRoomState("みんなで対戦は個人戦になりました。");
 });
 $("mpModeTeam").addEventListener("click", function(){
   audio();
   if (!room || !room.isHost || setPlaying(3)) return;
   room.mpTeam = true;
+  room.members.forEach(function(m){
+    if (seatSet(m.seat) === 3) m.ready = false;
+  });
   broadcastRoomState("みんなで対戦は2対2になりました。");
-});
-$("btnMpStart").addEventListener("click", function(){
-  audio();
-  hostStartMpMatch();
 });
 [1, 2].forEach(function(setNo){
   $("btnSpecSeat" + setNo).addEventListener("click", function(){
