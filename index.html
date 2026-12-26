@@ -3116,12 +3116,13 @@ try{ if (localStorage.getItem("koma-otoshi-look-v1") === "pop") document.documen
    ver.YYYY.MM.DD-その日の何回目か */
 var POP_FONT = "'M PLUS Rounded 1c',sans-serif";
 var GO_FONT = "'Shippori Mincho B1','Hiragino Mincho ProN','Yu Mincho',serif";
-var GAME_VERSION = "ver.2026.12.26-24";
+var GAME_VERSION = "ver.2026.12.26-25";
 /* 更新情報: ホームの小さいボタンで見せる一覧。新しい日が上。
    バージョンを上げたら、その日の行に1行足す（なければ日付ごと足す）。
    遊ぶ人に関係あることだけ、短く。隠し要素は書かない */
 var UPDATES = [
   ["12/26", [
+    "プロミネンスレイド：胸に力をためて、炎があちこちに降る演出に。相手が1〜2個残りやすくなった",
     "フロンティアスピリット：作った土地へ3Pシュートの着地点を選べなかった不具合を修正",
     "グングニルの発動表示を「アタックファンクション」に",
     "メガサンダークロスの演出を作り直し、プロミネンスレイドがお試しで使えない不具合を修正",
@@ -4055,7 +4056,7 @@ var SKILLS = [
    desc:"味方3個が合体して巨大おはじきに。弾いた先で電撃の十字斬りが走り、相手を吹き飛ばして感電させる。超電導究極合体！"},
   {id:"prominence", name:"プロミネンスレイド", rarity:"legend", weight:1.75,
    tag:"自分の番に発動｜1ラウンド1回｜ボス討伐報酬",
-   desc:"空へ飛び上がって熱線を降らせ、相手全員を吹き飛ばす。味方も巻き込む。炎の魔神の超必殺技。"},
+   desc:"空で力をため、胸から炎を盤のあちこちに降らせて吹き飛ばす。味方も巻き込む。炎の魔神の超必殺技。"},
   {id:"tenhou", name:"天鳳", rarity:"legend", weight:0,
    tag:"選んだ瞬間",
    desc:"選んだ瞬間にそのラウンドを即勝利する。出現率0.001%　君はすごい。"}
@@ -14920,7 +14921,7 @@ function resetStones(){
   senpaiConverted = {black:false, white:false};
   anzaiFx = null; movingT = 0;
   abekobeFx = []; abekobePairs = {}; hakiFx = [];
-  hissatsuFx = null; zxState = null; promFx = null;
+  hissatsuFx = null; zxState = null; promFx = null; promScorch = [];
   if (typeof zxFx !== "undefined"){ zxFx = null; zxScorch = null; }
   sukunaFingers = []; sukunaCollected = {black:0, white:0};
   sukunaSeed = {black:0, white:0};
@@ -16899,6 +16900,10 @@ function drawStone(s, t){
                    (s.color === "white" ? 2.3 : 0);
     swayX = Math.sin(t / 430 + swaySeed) * swayAmp;
   }
+  if (promFx && !reducedMotion && s.color !== promFx.color &&
+      promFx.t < promFx.rainAt)
+    swayX += Math.sin(t / 17 + s.x) * 5 *
+      zxClamp01((promFx.t - promTimes().name) / promTimes().charge);
   var drawX = s.x + swayX;
   /* フロンティアスピリット: the striped flag streams from the
      pioneer's back, opposite its travel */
@@ -21114,6 +21119,7 @@ function render(t){
   drawHungryHoles(t); // ハングリースペース: faint for the owner, invisible to the foe
   drawVacanceIslands(t); // バカンス: the elegant island out in the blue
   if (typeof drawZxScorch === "function") drawZxScorch(t);
+  drawPromScorch(t);
   drawShokuItems(t); // 食運: the dish, in plain sight of both sides
   drawPortalPairs(t); // どこでもドア: the pink pair, under the stones
   drawSukunaUnder(t); // cursed fingers lie on the board, no collision
@@ -21257,6 +21263,7 @@ function render(t){
   drawNonomuraFx(t);
   drawDeathOver(t);
   if (typeof drawZxFx === "function") drawZxFx(t);
+  drawPromFx(t);
   drawHissatsuFx(t);
   drawSukunaOver(t);
   // 成る: ring burst and a popping 成 where a stone just flipped
@@ -22697,6 +22704,7 @@ function loop(t){
        phase === "moving" || phase === "sync"))
     updateBurstCharge(dt);
   if (phase === "zxFuse") updateZxFuse(dt);
+  if (phase === "promRaid") updatePromRaid(dt);
   if (typeof zxFx !== "undefined" && zxFx && zxFx.kind === "cross")
     updateZxCross(dt);
   if (phase === "boogie") updateBoogie(dt);
@@ -27485,6 +27493,7 @@ function guidanceTextInner(){
   if (phase === "kaguya")
     return "大筒木カグヤ：" + FIELD_NAMES[fieldShape] + "に変形！";
   if (phase === "ben") return "ベんっ";
+  if (phase === "promRaid") return "プロミネンスレイド！";
   if (phase === "long3p") return "超長距離3Pシュート！全てを飛び越えて着地する";
   if (phase === "long3pSettle")
     return simulMode ? "着地の衝撃波！この回は発射の代わり"
@@ -34477,7 +34486,8 @@ function updateKageClones(dt){
           phase === "shrine" || phase === "goemon" ||
           phase === "rift" || phase === "love" ||
           phase === "long3pSettle" || phase === "hecateSettle" ||
-          phase === "riderkick" || phase === "yayakoma")
+          phase === "riderkick" || phase === "yayakoma" ||
+          phase === "promRaid")
         return;
       var minD = (real.r || R);
       for (var oi = 0; oi < stones.length; oi++){
@@ -46498,7 +46508,8 @@ function activateHaoshoku(color, send){
    name slams in huge, lightning or heat rays behind it. */
 var hissatsuFx = null;   // {name, kind, t0}
 var zxState = null;      // {color, mainId, partIds, shots}
-var promFx = null;       // {x, y, targets:[{x,y}], t0}
+var promFx = null;       // プロミネンスレイド: {t, id, rays, ...}
+var promScorch = [];     // 焦げ跡 {x, y, a, t0}
 /* ---- メガサンダークロス演出 ----
    合体 (カン、カン、ガシャン) → 計器風の技名 → 弾く →
    ため → 一の太刀 → 二の太刀 → 静止の「間」 → 爆発で初めて
@@ -47094,7 +47105,10 @@ function drawHissatsuFx(t){
   ctx.save();
   ctx.globalAlpha = 0.72 * fade;
   ctx.fillStyle = hissatsuFx.kind === "prominence" ? "#1a0505" : "#050a24";
-  ctx.fillRect(-80, -80, BOARD_W + 160, BOARD_H + 160);
+  ctx.fillRect(-2400, -2400, BOARD_W + 4800, BOARD_H + 4800);
+  if (viewFlipped()){ // 白番側の画面でも技名が正しい向きに出る
+    ctx.translate(cx, cy); ctx.rotate(Math.PI); ctx.translate(-cx, -cy);
+  }
   ctx.globalAlpha = fade;
   /* speed lines / heat rays behind the name */
   var hot = hissatsuFx.kind === "prominence";
@@ -47120,18 +47134,6 @@ function drawHissatsuFx(t){
       ctx.lineTo(cx + Math.cos(ang) * r1, cy + Math.sin(ang) * r1);
     }
     ctx.stroke();
-  }
-  /* プロミネンスレイド: beams from the leaping stone to every target */
-  if (hot && promFx && (t - promFx.t0) / 1000 < dur){
-    promFx.targets.forEach(function(p, k){
-      ctx.strokeStyle = k % 2 ? "rgba(253,224,71,.9)" : "rgba(249,115,22,.9)";
-      ctx.lineWidth = 7; ctx.lineCap = "round";
-      ctx.beginPath();
-      ctx.moveTo(promFx.x, promFx.y - 240);
-      ctx.lineTo(p.x, p.y);
-      ctx.stroke();
-      burstFxDraw(p.x, p.y, 46, "#fb923c", age);
-    });
   }
   /* diagonal banner */
   ctx.save();
@@ -47255,9 +47257,71 @@ function zxSplit(zx, main){
     refreshStoneBody(p);
   });
 }
-/* プロミネンスレイド: leap skyward, rain heat rays on the whole
-   board. Every foe is blown outward from the centre — and so is
-   every ally except the caster, who lands near the centre. */
+/* プロミネンスレイド: 技名 → 空中で胸に熱をためる → 胸から炎が
+   ばらばらに降る → 着地。見える輪 (PROM_R) がそのまま当たり判定。
+   炎の落ちる所は発動した側が決めて送るので、2人の盤は同じ。 */
+var PROM_R = 150;
+function promTimes(){
+  return reducedMotion
+    ? {name:0.7, charge:0.35, gap:0.05, fly:0.12}
+    : {name:1.45, charge:1.35, gap:0.13, fly:0.3};
+}
+function promShuffle(list){
+  for (var i = list.length - 1; i > 0; i--){
+    var j = Math.floor(Math.random() * (i + 1)), v = list[i];
+    list[i] = list[j]; list[j] = v;
+  }
+  return list;
+}
+/* 相手が3個以上なら1〜2個、2個なら1個は炎が直撃しない。
+   残りの相手の近くと、盤のあちこちに散らして降らせる */
+function planPromRays(color, casterId){
+  var rays = [];
+  function live(s){ return s.alive && !s.onVacation && s.id !== casterId; }
+  var foes = promShuffle(stones.filter(function(s){
+    return live(s) && s.color !== color && !s.boss; }));
+  var bosses = stones.filter(function(s){
+    return live(s) && s.color !== color && s.boss; });
+  var spare = foes.length >= 3 ? (Math.random() < 0.5 ? 1 : 2)
+    : foes.length === 2 ? 1 : 0;
+  var safe = foes.slice(0, spare), aimed = foes.slice(spare);
+  function clear(x, y){
+    return safe.every(function(f){
+      return Math.hypot(f.x - x, f.y - y) > PROM_R + 12; });
+  }
+  function near(f, reach){
+    for (var k = 0; k < 24; k++){
+      /* 盤の内側寄りに落ちるので、だいたい外へ飛ぶ */
+      var a = Math.atan2(BOARD_H / 2 - f.y, BOARD_W / 2 - f.x) +
+              (Math.random() - 0.5) * 2.2;
+      var d = 25 + Math.random() * reach;
+      var x = f.x + Math.cos(a) * d, y = f.y + Math.sin(a) * d;
+      if (clear(x, y)){ rays.push([x, y]); return; }
+    }
+  }
+  bosses.forEach(function(f){ rays.push([f.x, f.y]); });
+  aimed.forEach(function(f){ near(f, 85); });
+  var want = Math.max(9, rays.length + 3);
+  for (var g = 0; g < 80 && rays.length < want; g++){
+    var x = 120 + Math.random() * (BOARD_W - 240);
+    var y = 120 + Math.random() * (BOARD_H - 240);
+    if (fieldContains(x, y, 30) && clear(x, y)) rays.push([x, y]);
+  }
+  return promShuffle(rays).map(function(r){
+    return [Math.round(r[0]), Math.round(r[1]),
+            Math.round(Math.random() * 628) / 100];
+  });
+}
+function cleanPromRays(list){
+  if (!Array.isArray(list)) return null;
+  var out = list.slice(0, 24).filter(function(r){
+    return Array.isArray(r) && isFinite(+r[0]) && isFinite(+r[1]);
+  }).map(function(r){
+    return [Math.max(-200, Math.min(BOARD_W + 200, +r[0])),
+            Math.max(-200, Math.min(BOARD_H + 200, +r[1])), +r[2] || 0];
+  });
+  return out.length ? out : null;
+}
 function activateProminence(color, send, provided){
   if (phase !== "aim" || turn !== color || renseiState) return false;
   if (kakiSealed[color] || simulMode || zxState) return false;
@@ -47272,42 +47336,241 @@ function activateProminence(color, send, provided){
       return Math.hypot(a.x - BOARD_W / 2, a.y - BOARD_H / 2) -
              Math.hypot(b.x - BOARD_W / 2, b.y - BOARD_H / 2);
     })[0];
+  var rays = cleanPromRays(provided && provided.rays) ||
+             planPromRays(color, caster.id);
   skillUses[color].prominence++;
   shotsTaken[color]++; // the raid is the whole turn
   skillSelect = null; aiming = null;
   showHissatsu("プロミネンスレイド！", "prominence");
-  var targets = [];
-  stones.forEach(function(s){
-    if (!s.alive || s === caster || s.onVacation) return;
-    targets.push({x:s.x, y:s.y});
-    if (s.boss){ bossSkillHit(caster, s, 6, true); return; }
-    if (s.kaki) return; // fried stones keep their spot
-    var dx = s.x - BOARD_W / 2, dy = s.y - BOARD_H / 2;
-    var d = Math.hypot(dx, dy);
-    if (d < 30){ var a = Math.random() * Math.PI * 2;
-                 dx = Math.cos(a); dy = Math.sin(a); d = 1; }
-    var foe = s.color !== color;
-    var power = foe ? 1080 : 640;
-    s.vx += dx / d * power;
-    s.vy += dy / d * power;
-  });
-  promFx = {x:BOARD_W / 2, y:BOARD_H / 2, targets:targets, t0:performance.now()};
+  var T = promTimes();
   var land = clampGroundPoint(BOARD_W / 2,
     BOARD_H / 2 + (color === "black" ? 150 : -150), R + 4);
-  caster.x = land.x; caster.y = land.y;
+  promFx = {t:0, color:color, id:caster.id, x0:caster.x, y0:caster.y,
+            x:land.x, y:land.y, bossHit:{},
+            rainAt:T.name + T.charge,
+            rays:rays.map(function(r, k){
+              /* 落ちる間隔も少しばらつかせる */
+              var at = T.name + T.charge +
+                T.gap * (k + 0.55 * Math.abs(Math.sin(r[2] * 7 + k)));
+              return {x:r[0], y:r[1], a:r[2], at:at, hitAt:at + T.fly,
+                      fired:false, hit:false};
+            })};
+  promFx.endAt = promFx.rays.reduce(function(m, r){
+    return Math.max(m, r.hitAt); }, promFx.rainAt) + 0.25;
   caster.vx = 0; caster.vy = 0;
-  caster.airT = reducedMotion ? 0.25 : 0.8;
-  caster.airDur = caster.airT;
-  caster.airHgt = 300;
-  hakiFx.push({x:land.x, y:land.y, x2:land.x, y2:land.y,
-               t0:performance.now(), text:"プロミネンスレイド！", kind:"haoshoku"});
-  phase = "moving"; movingT = 0;
+  acc = 0;
+  phase = "promRaid";
   if (send && conn && conn.open)
     conn.send({type:"prominence", round:roundNum,
-               stoneId:caster.id, shots:shotsTaken[color] - 1});
+               stoneId:caster.id, rays:rays,
+               shots:shotsTaken[color] - 1});
   clack(1, 0.8);
   updateStatus();
   return true;
+}
+function promImpact(ray, caster){
+  var struck = false;
+  stones.forEach(function(s){
+    if (!s.alive || s === caster || s.onVacation) return;
+    var dx = s.x - ray.x, dy = s.y - ray.y, d = Math.hypot(dx, dy);
+    if (d > PROM_R) return;
+    if (s.boss){
+      if (promFx.bossHit[s.id]) return;
+      promFx.bossHit[s.id] = true; struck = true;
+      bossSkillHit(caster, s, 6, true);
+      return;
+    }
+    if (s.kaki) return; // fried stones keep their spot
+    if (d < 20){ dx = Math.cos(ray.a); dy = Math.sin(ray.a); d = 1; }
+    var power = (s.color !== promFx.color ? 1250 : 560) *
+                (1 - 0.3 * Math.min(1, d / PROM_R));
+    s.vx += dx / d * power;
+    s.vy += dy / d * power;
+    struck = true;
+  });
+  promScorch.push({x:ray.x, y:ray.y, a:ray.a, t0:performance.now()});
+  if (promScorch.length > 24) promScorch.shift();
+  zxSound("boom", {hit:struck});
+  if (!reducedMotion){
+    shakeFx = {t0:performance.now(), mag:struck ? 0.8 : 0.4,
+               seed:Math.random() * 6.283};
+    if (struck){ try{ if (navigator.vibrate) navigator.vibrate(35); }catch(e){} }
+  }
+}
+function updatePromRaid(dt){
+  if (!promFx){ phase = "aim"; updateStatus(); return; }
+  var T = promTimes(), prev = promFx.t;
+  promFx.t += dt;
+  var caster = stoneById(promFx.id);
+  if (prev < T.name && promFx.t >= T.name)
+    zxSound("charge", {dur:T.charge});
+  if (caster){
+    /* 飛び上がって、終わるまで空中の一番高い所にとどまる */
+    var up = zxEase(zxClamp01(promFx.t / (T.name * 0.7)));
+    caster.x = promFx.x0 + (promFx.x - promFx.x0) * up;
+    caster.y = promFx.y0 + (promFx.y - promFx.y0) * up;
+    caster.vx = 0; caster.vy = 0;
+    caster.airDur = 0.9; caster.airHgt = 300;
+    caster.airT = 0.9 - 0.45 * up;
+  }
+  promFx.rays.forEach(function(r){
+    if (!r.hit && promFx.t >= r.hitAt){ r.hit = true; promImpact(r, caster); }
+  });
+  if (promFx.t >= promFx.rainAt){
+    acc += dt;
+    while (acc >= 1 / 240 && phase === "promRaid"){
+      stepPhysics(1 / 240); acc -= 1 / 240;
+    }
+  }
+  if (phase === "promRaid" && promFx && promFx.t >= promFx.endAt){
+    if (caster && caster.alive) caster.airT = 0.45; // ここから着地
+    promFx = null;
+    phase = "moving"; movingT = 0;
+    updateStatus();
+  }
+}
+function promCorePos(s){
+  return {x:s.x, y:s.y - viewSign() *
+    (Math.sin(Math.PI * (1 - s.airT / s.airDur)) * 300)};
+}
+function promGlow(x, y, r, stops){
+  var g = ctx.createRadialGradient(x, y, 0, x, y, r);
+  stops.forEach(function(c, i){ g.addColorStop(i / (stops.length - 1), c); });
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+}
+function drawPromFx(t){
+  if (!promFx) return;
+  var s = stoneById(promFx.id);
+  if (!s) return;
+  var T = promTimes(), now = promFx.t;
+  var p = zxClamp01((now - T.name) / T.charge);
+  var rain = now >= promFx.rainAt;
+  ctx.save();
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = "rgba(26,5,5," +
+    (rain ? 0.34 : 0.66 * zxClamp01(p * 3)) + ")";
+  ctx.fillRect(-2400, -2400, BOARD_W + 4800, BOARD_H + 4800);
+  drawStone(s, t);
+  var c = promCorePos(s), sr = (s.r || R) * 2.15;
+  if (now > T.name * 0.7){
+    /* 胸の核: 暗い赤 → オレンジ → 白に近い黄色 */
+    var hot = p * p, beat = reducedMotion ? 0 : Math.sin(t / (70 - 35 * p)) * 0.06;
+    var last = promFx.rays.reduce(function(m, r){
+      return now >= r.at ? Math.max(m, r.at) : m; }, -9);
+    var kick = Math.max(0, 1 - (now - last) / 0.14);
+    var cr = sr * (0.22 + 0.34 * p + beat * p + 0.12 * kick);
+    var tone = "rgba(" + (170 + 85 * p | 0) + "," + (24 + 150 * hot | 0) +
+               "," + (10 + 40 * hot | 0) + ",";
+    ctx.globalCompositeOperation = "lighter";
+    promGlow(c.x, c.y, sr * (0.9 + 1.7 * hot + 0.5 * kick),
+             [tone + (0.35 + 0.45 * p) + ")", tone + "0.18)", tone + "0)"]);
+    if (!rain && !reducedMotion){
+      /* 熱が外から胸へ。だんだん速く、多く */
+      var flow = Math.pow(p, 1.7) * 5;
+      for (var i = 0; i < 46; i++){
+        if (i > 14 + p * 34) break;
+        var q = (flow + i * 0.618) % 1, a = (Math.sin(i * 91.7) * 4375.5) % (Math.PI * 2) + q * 0.9;
+        var d0 = (560 + (i % 5) * 60) * (1 - q) * (1 - q) + cr * 0.6;
+        var d1 = d0 + (30 + 120 * p) * (1 - q);
+        ctx.globalAlpha = Math.min(1, q * 4) * (0.45 + 0.5 * p);
+        ctx.strokeStyle = i % 3 ? "#f97316" : "#fde047";
+        ctx.lineWidth = 3 + 7 * q; ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(c.x + Math.cos(a) * d0, c.y + Math.sin(a) * d0);
+        ctx.lineTo(c.x + Math.cos(a - 0.12) * d1, c.y + Math.sin(a - 0.12) * d1);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 0.6 * p;
+      ctx.strokeStyle = "#fdba74"; ctx.lineWidth = 6;
+      [0, 0.5].forEach(function(o){
+        var q2 = (flow * 0.6 + o) % 1;
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, sr + 260 * (1 - q2), 0, Math.PI * 2); ctx.stroke();
+      });
+    }
+    ctx.globalCompositeOperation = "source-over";
+    ctx.globalAlpha = 1;
+    promGlow(c.x, c.y, cr, [p > 0.75 ? "#ffffff" : "#ffd9a0",
+      p > 0.5 ? "#fde047" : "#f97316", tone + "1)", tone + "0.15)"]);
+  }
+  /* 胸から降る炎 */
+  promFx.rays.forEach(function(r, k){
+    if (now < r.at) return;
+    if (!r.hit){
+      var f = zxClamp01((now - r.at) / T.fly);
+      /* ふくらんだ弧をえがいて落ちる */
+      var mx = (c.x + r.x) / 2 + Math.cos(r.a) * 170;
+      var my = (c.y + r.y) / 2 + Math.sin(r.a) * 110;
+      var at = function(u){
+        return [(1-u)*(1-u)*c.x + 2*u*(1-u)*mx + u*u*r.x,
+                (1-u)*(1-u)*c.y + 2*u*(1-u)*my + u*u*r.y]; };
+      ctx.globalAlpha = 1;
+      for (var n = 13; n >= 0; n--){
+        var u = f * f - n * 0.035;
+        if (u < 0) continue;
+        var pt = at(u), w = (1 - n / 14) * (16 + 30 * f);
+        ctx.fillStyle = n > 8 ? "rgba(220,38,38,.55)"
+          : n > 3 ? "rgba(249,115,22,.8)" : "#fde047";
+        ctx.beginPath(); ctx.arc(pt[0], pt[1], w, 0, Math.PI * 2); ctx.fill();
+      }
+      var hd = at(f * f);
+      ctx.fillStyle = "#fffbe6";
+      ctx.beginPath(); ctx.arc(hd[0], hd[1], 9 + 13 * f, 0, Math.PI * 2);
+      ctx.fill();
+      return;
+    }
+    var e = (now - r.hitAt) / 0.5;
+    if (e < 1) drawPromBurst(r, e);
+  });
+  ctx.restore();
+}
+/* 着弾: 炎の柱と、当たり判定と同じ大きさの輪 */
+function drawPromBurst(r, e){
+  var out = 1 - Math.pow(1 - e, 3), left = 1 - e;
+  ctx.save();
+  ctx.globalAlpha = left;
+  promGlow(r.x, r.y, PROM_R * (0.45 + 0.55 * out),
+    ["rgba(255,251,230,.95)", "rgba(253,186,60,.85)",
+     "rgba(234,88,12,.55)", "rgba(153,27,27,0)"]);
+  ctx.strokeStyle = "#fdba74"; ctx.lineWidth = 3 + 13 * left;
+  ctx.beginPath(); ctx.arc(r.x, r.y, PROM_R * out, 0, Math.PI * 2);
+  ctx.stroke();
+  for (var i = 0; i < 9; i++){
+    var a = r.a + i / 9 * Math.PI * 2;
+    var len = PROM_R * (0.45 + 0.5 * Math.abs(Math.sin(r.a * 5 + i * 2.3))) * out;
+    var nx = Math.cos(a), ny = Math.sin(a), w = 17 * left;
+    ctx.fillStyle = i % 2 ? "#f97316" : "#fde047";
+    ctx.beginPath();
+    ctx.moveTo(r.x - ny * w, r.y + nx * w);
+    ctx.quadraticCurveTo(r.x + nx * len * 0.6 - ny * w, r.y + ny * len * 0.6 + nx * w,
+                         r.x + nx * len, r.y + ny * len);
+    ctx.quadraticCurveTo(r.x + nx * len * 0.4 + ny * w, r.y + ny * len * 0.4 - nx * w,
+                         r.x + ny * w, r.y - nx * w);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+/* 盤に残る焦げ跡。2.4秒で消える */
+function drawPromScorch(t){
+  if (!promScorch.length) return;
+  promScorch = promScorch.filter(function(m){ return t - m.t0 < 2400; });
+  promScorch.forEach(function(m){
+    var k = 1 - (t - m.t0) / 2400;
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, k * 1.6) * 0.75;
+    promGlow(m.x, m.y, PROM_R * 0.62,
+      ["rgba(40,16,8,.9)", "rgba(60,22,8,.6)", "rgba(60,22,8,0)"]);
+    ctx.globalAlpha = k * k * 0.8;
+    ctx.fillStyle = "#f97316";
+    for (var i = 0; i < 6; i++){
+      var a = m.a + i * 2.4, d = 16 + i * 10;
+      ctx.beginPath();
+      ctx.arc(m.x + Math.cos(a) * d, m.y + Math.sin(a) * d, 4 + 3 * k, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  });
 }
 function activateBen(color, send, provided){
   if (phase !== "aim" || turn !== color || renseiState) return false;
@@ -49644,7 +49907,8 @@ function applyRemoteSkillAction(msg, sender){
   }
   if (msg.type === "prominence"){
     if (phase !== "aim" || turn !== sender) return false;
-    activateProminence(sender, false, {stoneId:msg.stoneId});
+    activateProminence(sender, false,
+      {stoneId:msg.stoneId, rays:msg.rays});
     return true;
   }
   if (msg.type === "tobari"){
@@ -54675,6 +54939,7 @@ function updateStatus(){
     else if (phase === "deme") tt = demeFx && demeFx.gd ? "話し合い中" : "デメちゃん";
     else if (phase === "kaguya") tt = "大筒木カグヤ";
     else if (phase === "ben") tt = "ベんっ";
+    else if (phase === "promRaid") tt = "プロミネンスレイド";
     else if (phase === "ctrlz") tt = "Ctrl+Z";
     else if (phase === "long3p" || phase === "long3pSettle")
       tt = "超長距離3Pシュート";
