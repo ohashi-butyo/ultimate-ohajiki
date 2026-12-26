@@ -3199,12 +3199,14 @@ try{ if (localStorage.getItem("koma-otoshi-look-v1") === "pop") document.documen
    ver.YYYY.MM.DD-その日の何回目か */
 var POP_FONT = "'M PLUS Rounded 1c',sans-serif";
 var GO_FONT = "'Shippori Mincho B1','Hiragino Mincho ProN','Yu Mincho',serif";
-var GAME_VERSION = "ver.2026.12.27-5";
+var GAME_VERSION = "ver.2026.12.27-6";
 /* 更新情報: ホームの小さいボタンで見せる一覧。新しい日が上。
    バージョンを上げたら、その日の行に1行足す（なければ日付ごと足す）。
    遊ぶ人に関係あることだけ、短く。隠し要素は書かない */
 var UPDATES = [
   ["12/27", [
+    "ギアを強くして、演出もつけた",
+    "ホームのお茶・せんべい・団子を動かせるように",
     "バカンスの島は帰ったら消えるように",
     "3〜4人の「みんなで対戦」が遊べるようになった（途中抜けはCPUが代打・戻れる）",
     "同時発射で、使えない技が選択肢に出たり技ボタンが消えたりするのを直した",
@@ -4292,7 +4294,7 @@ var SKILLS = [
    desc:"構えて弾いて当たると、自分のコマと相手のコマが次のターン固定。そのあと自分のコマは逮捕され、相手は2〜3ターン弱くなる。店員さん、かわいそう。"},
   {id:"gear", name:"ギア", rarity:"epic", weight:3.5,
    tag:"自分の番に発動｜1ラウンド1回",
-   desc:"味方1個がギア2→3→4と強くなる。ギア3の後は小さく、ギア4の後は弱くなる反動つき。ゴムゴムのギア！"},
+   desc:"味方1個が、自分の番ごとにギア2→3→4と強くなる。ギア4は盤のふちで2回まで跳ね返る。最後の1回は反動で弱い。"},
   {id:"tenhou", name:"天鳳", rarity:"legend", weight:0,
    tag:"選んだ瞬間",
    desc:"選んだ瞬間にそのラウンドを即勝利する。出現率0.001%　君はすごい。"}
@@ -14356,7 +14358,7 @@ function makeStone(id, color, x, y, isChild){
           busouStripped:false, // へカート sniped the 武装色 off: no coating this round
           mahoraga:false, mahoragaBlown:false, // 調伏の儀: the vessel / blown away by it
           kasuhara:false, kasuFixed:false, kasuWeak:0, kasuWeakFresh:false,
-          gearStart:null, gearKey:null, // ギア: start turn count / current stage key
+          gearStart:null, gearKey:null, gearShot:null, // ギア: start turn count / current stage key
           r:stoneRadius(color), mass:stoneMass(color)};
   if (isChild) st.r = Math.max(16, st.r * 0.62); // only the child is small;
   return st;                                     // its weight stays normal
@@ -15500,6 +15502,7 @@ function resetStones(){
   nonomuraTrails = []; nonomuraFx = [];
   demeFx = null; cpuDemePreview = null; eclipseFx = null; cpuEclipsePreview = null; riderFx = null; cpuRiderPreview = null;
   stopWar(); warFx = null; warPreserve = null; warResolving = false;
+  gearFx = []; gearArms = [];
   kaguyaFx = null; benFx = null; fieldShape = mpArms() ? mpPlayers.length === 3 ? "benz" : "cross" : "square"; mpEliminated = {}; telepathyAims = {};
   tobari = null; tobariFx = null;
   deathArmed = null; deathShot = null; spearGuard = null; deathFx = [];
@@ -17536,6 +17539,7 @@ function drawStone(s, t){
     scale *= 1 + airH * (s.airHgt ? 1.15 : 0.85);
   }
   var airLift = airH * (s.airHgt || 52);
+  if (s.gearStart != null && s.alive) scale *= gearScale(s, t);
   if (fusionFx && fusionFx.merged && s.id === fusionFx.aId &&
       !reducedMotion){
     var fAge = fusionFx.t - fusionTiming().merge;
@@ -17554,6 +17558,7 @@ function drawStone(s, t){
     hop = Math.abs(Math.sin(hopT * 5.4 + hopIdx * 0.95)) *
       (celebrate.big ? 17 : 11) * Math.min(1, hopT * 3);
   }
+  if (s.gearStart != null) hop += gearHop(s, t);
   var drawY = s.y - vuy() * (hop + airLift);
   /* 酔拳: the holder's stones sway where they stand, wider the
      drunker they get. Drawing only — physics and touch keep the
@@ -17705,52 +17710,15 @@ function drawStone(s, t){
   /* 潔世一: the blue aura breathes around イサギ */
   if (s.alive && s.isagi && !s.kaki)
     drawIsagiAura(s, r, drawX, drawY, t);
-  /* ギア: steam (2), balloon body (3), haki pattern (4),
-     recoil shrink; badge shows stage + turns left */
+  /* ギア: each gear's look, and how many flicks it has left */
   if (s.alive && s.gearStart != null && !s.kaki){
-    var gst2 = gearStage(s);
-    var gkey = gst2 ? gst2.key : null;
-    if (s.gearKey !== gkey){
-      s.gearKey = gkey;
-      refreshStoneBody(s);
-      if (gst2){
-        isagiFx.push({x:s.x, y:s.y, t0:performance.now(),
-                      text:gst2.label + "！", big:true});
-        if (isagiFx.length > 5) isagiFx.shift();
-        clack(1, 0.7);
-      }
-    }
+    if (phase === "aim") gearSync();
+    var gst2 = GEARS[s.gearKey];
     if (gst2){
-      ctx.save();
-      if (gst2.key === "g2" && !reducedMotion){
-        ctx.fillStyle = "rgba(255,255,255,.55)";
-        for (var gi = 0; gi < 5; gi++){
-          var ga = t / 420 + gi * 1.26;
-          ctx.beginPath();
-          ctx.arc(drawX + Math.cos(ga) * r * 1.05,
-                  drawY + Math.sin(ga) * r * 0.8 - 6,
-                  7 + (gi % 3) * 3, 0, 6.29);
-          ctx.fill();
-        }
-      }
-      if (gst2.key === "g4"){
-        ctx.strokeStyle = "rgba(58,42,42,.85)"; ctx.lineWidth = 5;
-        for (var gj = 0; gj < 3; gj++){
-          ctx.beginPath();
-          ctx.arc(drawX, drawY, r * (0.45 + gj * 0.24),
-                  gj * 1.1, gj * 1.1 + 3.6);
-          ctx.stroke();
-        }
-      }
-      ctx.beginPath(); ctx.arc(drawX, drawY, r + 7, 0, 6.29);
-      ctx.strokeStyle = gst2.key === "g4" ? "rgba(192,39,27,.9)"
-        : gst2.key === "g3" ? "rgba(246,201,69,.9)"
-        : (gst2.key === "g2" ? "rgba(255,255,255,.85)"
-                              : "rgba(120,130,150,.8)");
-      ctx.lineWidth = 4; ctx.stroke();
-      ctx.restore();
-      drawStoneBadge(s, gst2.label + " あと" + gst2.left,
-                     gst2.key.charAt(0) === "r" ? "#64748b" : "#c0271b", 44);
+      drawGearBody(s, r, drawX, drawY, t);
+      if (phase === "aim" && !gearFxOf(s, "up"))
+        drawStoneBadge(s, gst2.label + " あと" + gearLeft(s, gst2) + "回",
+                       gst2.key === "rec" ? "#64748b" : "#c0271b", 44);
     }
   }
   // 隠し子: a small gold ring so the little one is easy to spot
@@ -22019,6 +21987,7 @@ function renderBoard(t){
   drawShokuFx(t); // 食運 spawn / ぱくっ pops
   drawMuryokuHold(t);
   drawKuroAura(t);
+  drawGearArms(t); drawGearFx(t);
   drawJjkFx(t); // 呪術廻戦 pops
   drawFrontierFx(t); // フロンティアスピリット launch / 開拓 pops
   drawRiderFx(t);
@@ -22543,6 +22512,7 @@ function stepPhysics(dt){
          group fall and 100禁の術, none of which are spent on it.
          A rift is not a wall: the hole still kills. */
       if (outsideField && tryChainReflect(s)) return;
+      if (outsideField && gearBounce(s)) return; // ギア4 springs back
       /* ルーク / ビショップ / クイーン: on its owner's own shot
          the piece never falls off the board — it stops at the
          edge (mid-龍の舞 the loop is left to finish, as with
@@ -23195,6 +23165,7 @@ function stepPhysics(dt){
         if (kakiSrc)
           fryStone(kakiSrc, kakiDst,
                    !!(kakiSrc.driving || isChainStone(kakiSrc)));
+        gearPunch(a, b, nx, ny, aApproach); gearPunch(b, a, -nx, -ny, bApproach);
         /* 黒閃: the first enemy struck is blown along the contact
            normal and the recoil stops the shooter */
         var kuroSrc = null, kuroDst = null;
@@ -23865,6 +23836,8 @@ function fire(stone, vx, vy, fromRemote, opts){
     Math.hypot(vx, vy) > 0);
   if (kasuharaArmed && kasuharaArmed.color === stone.color)
     kasuharaArmed = null;
+  gearSync();
+  gearFire(stone, vx, vy);
   if (kasuFired){
     skillUses[stone.color].kasuhara++;
     stone.kasuhara = true;
@@ -30498,30 +30471,319 @@ function isagiActive(s){
   return !!(s && s.isagi && !s.kaki &&
             (s.alive || s.onVacation) && !kakiSealed[s.color]);
 }
-/* ギア (ONE PIECE): one ally climbs Gear 2 -> 3 -> 4 as turns
-   pass (both sides' turns count, so Gear 4 lands inside the
-   14-turn round), with recoil after 3 and 4. Stage is derived
-   from the start turn, so online / spectator / undo all agree
-   from gearStart alone. */
+/* ギア (ONE PIECE): one ally climbs a gear with every turn of its
+   own: 2, 3, then 4 for two turns, and one turn of recoil at the
+   end. Counted in shots of both sides, so online / spectator /
+   undo all agree from gearStart alone. */
+var GEARS = {
+  g2:{key:"g2", label:"ギア2", sub:"セカンド", move:"ジェットピストル", power:1.5, friction:0.72, rMul:1, massMul:1.15, hit:150},
+  g3:{key:"g3", label:"ギア3", sub:"サード", move:"ギガントピストル", power:1.6, friction:1.1, rMul:1.6, massMul:2.6, hit:240},
+  g4:{key:"g4", label:"ギア4", sub:"フォース", move:"コングガン", power:1.6, friction:0.85, rMul:1.35, massMul:2.2, hit:260},
+  rec:{key:"rec", label:"反動", sub:"", move:"", power:0.65, friction:1.1, rMul:0.8, massMul:0.6, hit:0}
+};
+var GEAR_BOUNCES = 2; // ギア4: springs back off the edge on its own flick
 function gearNow(){
   return (simulMode && simul) ? simul.count * 2 : totalShots();
 }
 function gearStage(s){
   if (!s || s.gearStart == null || s.kaki || s.boss) return null;
-  var e = gearNow() - s.gearStart;
-  if (e < 0) e = 0;
-  if (e < 3) return {key:"g2", label:"ギア2", left:3 - e,
-                     power:1.35, friction:0.72, rMul:1, massMul:1};
-  if (e < 6) return {key:"g3", label:"ギア3", left:6 - e,
-                     power:1.55, friction:1.4, rMul:1.45, massMul:2.2};
-  if (e < 8) return {key:"r3", label:"反動・小", left:8 - e,
-                     power:0.55, friction:1, rMul:0.55, massMul:0.4};
-  if (e < 11) return {key:"g4", label:"ギア4", left:11 - e,
-                      power:1.45, friction:0.9, rMul:1.35, massMul:1.9};
-  if (e < 15) return {key:"r4", label:"反動・弱", left:15 - e,
-                      power:0.5, friction:1.1, rMul:0.8, massMul:0.6};
+  var e = Math.max(0, gearNow() - s.gearStart);
+  return e < 2 ? GEARS.g2 : e < 4 ? GEARS.g3 : e < 8 ? GEARS.g4 : e < 10 ? GEARS.rec : null;
+}
+function gearLeft(s, g){ // own flicks left in this gear
+  var e = Math.max(0, gearNow() - s.gearStart);
+  return Math.max(1, Math.ceil(({g2:2, g3:4, g4:8, rec:10}[g.key] - e) / 2));
+}
+/* the body follows the gear between shots only, never mid-slide */
+function gearSync(){
+  stones.forEach(function(s){
+    if (s.gearStart == null || !s.alive) return;
+    var g = gearStage(s), k = g ? g.key : "end", was = s.gearKey;
+    if (was === k) return;
+    s.gearKey = k;
+    refreshStoneBody(s);
+    if (was && g) gearUp(s, g);
+  });
+}
+function gearShotOn(s){ // this stone is on its own geared flick
+  var q = s.gearShot;
+  if (!q) return null;
+  if (q.n == null) q.n = gearNow();
+  if (q.n !== gearNow()){ s.gearShot = null; return null; }
+  return q;
+}
+function gearFire(s, vx, vy){
+  var g = gearStage(s);
+  s.gearShot = g && g.hit && !kakiSealed[s.color] ? {n:null, g:g, hits:[], left:g.key === "g4" ? GEAR_BOUNCES : 0} : null;
+  if (!s.gearShot) return;
+  gearArms.push({id:s.id, g:g, pts:[{x:s.x, y:s.y}], ang:Math.atan2(vy, vx), end:0});
+  if (gearArms.length > 6) gearArms.shift();
+  gearSound("go", g.key);
+}
+/* the first touch of each foe on that flick lands like a punch */
+function gearPunch(a, b, nx, ny, speed){
+  var q = gearShotOn(a);
+  if (!q || !mpIsEnemy(b.color, a.color) || speed < 90 || q.hits.indexOf(b.id) >= 0) return;
+  q.hits.push(b.id);
+  if (!b.atfield && !b.boss && !b.kaki){
+    var v = abekobeImpulse(b, a.color, q.g.hit) * busouFactor(b, a.color);
+    b.vx += nx * v; b.vy += ny * v;
+  }
+  gearFx.push({kind:"hit", g:q.g, id:a.id, x:b.x - nx * (b.r || R), y:b.y - ny * (b.r || R), ang:Math.atan2(ny, nx),
+               named:q.hits.length === 1, t0:performance.now()});
+  if (gearFx.length > 14) gearFx.shift();
+  if (!reducedMotion)
+    shakeFx = {t0:performance.now(), mag:q.g.key === "g2" ? 0.55 : 1.05, seed:Math.random() * 6.283};
+  gearSound("hit", q.g.key);
+}
+function gearBounce(s){
+  var q = gearShotOn(s);
+  if (!q || !(q.left > 0)) return false;
+  q.left--;
+  var c = clampToField(s.x, s.y, 4);
+  s.x = c.x; s.y = c.y;
+  var n = fieldNormalAt(s.x, s.y), vn = s.vx * n.x + s.vy * n.y;
+  if (vn > 0){ s.vx -= 1.9 * vn * n.x; s.vy -= 1.9 * vn * n.y; }
+  q.hits = []; // a fresh punch on the way back
+  gearArms.forEach(function(a){ if (a.id === s.id && !a.end) a.pts.push({x:s.x, y:s.y}); });
+  gearFx.push({kind:"bounce", g:q.g, id:s.id, x:s.x + n.x * (s.r || R), y:s.y + n.y * (s.r || R), ang:Math.atan2(-n.y, -n.x), t0:performance.now()});
+  gearSound("boing", "g4");
+  return true;
+}
+/* ---- ギアの演出 ---- */
+var gearFx = [], gearArms = [];
+var GEAR_SKIN = "#f2bd94", GEAR_INK = "#24130d", GEAR_HAKI = "#2b1016";
+function gearUp(s, g){
+  gearFx = gearFx.filter(function(f){ return !(f.kind === "up" && f.id === s.id); });
+  gearFx.push({kind:"up", g:g, id:s.id, x:s.x, y:s.y, t0:performance.now()});
+  gearSound("up", g.key);
+}
+function gearNoise(ac, t, dur, vol, f0, f1){
+  var n = Math.floor(ac.sampleRate * dur), buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0);
+  for (var i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+  var src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+  src.buffer = buf; f.type = "bandpass"; f.Q.value = 0.8;
+  f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  src.connect(f); f.connect(g); g.connect(masterGain); src.start(t);
+}
+function gearTone(ac, t, dur, vol, f0, f1, type){
+  var o = ac.createOscillator(), g = ac.createGain();
+  o.type = type || "sine"; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.015); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g); g.connect(masterGain); o.start(t); o.stop(t + dur + 0.02);
+}
+function gearSound(kind, key){
+  if (!soundOn) return;
+  var ac = audio(); if (!ac) return;
+  var t = ac.currentTime;
+  if (kind === "up" && key === "g2"){ // ドクン、ドクン、シューッ
+    [0, 0.24].forEach(function(d){ gearTone(ac, t + d, 0.16, 0.34, 120, 46); });
+    gearNoise(ac, t + 0.46, 0.7, 0.24, 2600, 6200);
+  } else if (kind === "up" && key === "g3"){ // 息を吹き込んでふくらむ
+    gearNoise(ac, t, 0.5, 0.16, 500, 2400); gearTone(ac, t + 0.05, 0.5, 0.12, 110, 420, "triangle"); gearTone(ac, t + 0.52, 0.3, 0.34, 150, 52);
+  } else if (kind === "up" && key === "g4"){ // 締まって、はじける
+    gearTone(ac, t, 0.42, 0.14, 300, 70, "sawtooth"); gearNoise(ac, t + 0.42, 0.55, 0.26, 900, 5200);
+    gearTone(ac, t + 0.42, 0.18, 0.3, 90, 210); gearTone(ac, t + 0.6, 0.18, 0.2, 110, 240);
+  } else if (kind === "up"){ gearNoise(ac, t, 0.7, 0.18, 4200, 500); gearTone(ac, t, 0.6, 0.08, 420, 90, "triangle"); }
+  else if (kind === "go"){ gearNoise(ac, t, 0.3, 0.2, 700, 3600); gearTone(ac, t, 0.2, 0.12, key === "g3" ? 120 : 260, key === "g3" ? 300 : 980, "triangle"); }
+  else if (kind === "boing"){ gearTone(ac, t, 0.12, 0.26, 130, 330); gearTone(ac, t + 0.12, 0.16, 0.16, 330, 170); }
+  else { gearTone(ac, t, key === "g2" ? 0.16 : 0.34, 0.42, key === "g2" ? 190 : 130, 38); gearNoise(ac, t, key === "g2" ? 0.1 : 0.24, 0.3, 2400, 300); }
+}
+function gearFxOf(s, kind){
+  for (var i = gearFx.length - 1; i >= 0; i--) if (gearFx[i].id === s.id && gearFx[i].kind === kind) return gearFx[i];
   return null;
 }
+var GEAR_UP = 1350;
+function gearScale(s, t){ // ポンプ、ふくらむ、締まってはじける、しぼむ
+  if (s.gearStart == null || reducedMotion) return 1;
+  var f = gearFxOf(s, "up"), b = gearFxOf(s, "bounce"), k = 1;
+  if (b && t - b.t0 < 420) k += 0.22 * Math.exp(-(t - b.t0) / 130) * Math.cos((t - b.t0) / 42);
+  if (!f) return k;
+  var a = t - f.t0, e;
+  if (a < 0 || a > GEAR_UP) return k;
+  if (f.g.key === "g2") return a < 480 ? k - 0.2 * Math.abs(Math.sin(a / 240 * Math.PI)) : k;
+  if (f.g.key === "g3"){ if (a < 520) return k * (0.62 + 0.3 * Math.pow(a / 520, 2)); e = a - 520; return k * (1 - 0.08 * Math.exp(-e / 40) + 0.2 * Math.exp(-e / 170) * Math.sin(e / 45)); }
+  if (f.g.key === "g4"){ if (a < 430) return k * (1.16 - 0.5 * zxEase(a / 430)); e = a - 430; return k * (1 + 0.36 * Math.exp(-e / 210) * Math.cos(e / 52)); }
+  return k * (1 + 0.65 * Math.exp(-a / 260) * (1 + 0.16 * Math.sin(a / 24)));
+}
+function gearHop(s, t){ // ギア4は着地していられない
+  if (reducedMotion || s.gearKey !== "g4" || !s.alive || s.kaki || Math.hypot(s.vx, s.vy) > 20) return 0;
+  return Math.abs(Math.sin(t / 210 + s.x)) * 11;
+}
+function gearPuff(x, y, r, a){ // 手で描いたような湯気
+  if (a <= 0.01 || r <= 0) return;
+  ctx.globalAlpha = a;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, 6.29); ctx.arc(x + r * 0.8, y + r * 0.25, r * 0.66, 0, 6.29); ctx.arc(x - r * 0.75, y + r * 0.3, r * 0.6, 0, 6.29);
+  ctx.fillStyle = "#ffffff"; ctx.fill();
+}
+/* 覇気の黒いもよう: 炎の形の帯 */
+function gearFlames(x, y, r, n, rot, col, inner){
+  ctx.fillStyle = col;
+  for (var i = 0; i < n; i++){
+    ctx.save(); ctx.translate(x, y); ctx.rotate(rot + i / n * 6.2832);
+    ctx.beginPath(); ctx.moveTo(r, -r * 0.34);
+    ctx.bezierCurveTo(r * 0.7, -r * 0.42, r * 0.6, -r * 0.05, r * inner, -r * 0.16);
+    ctx.bezierCurveTo(r * 0.5, r * 0.12, r * 0.52, r * 0.2, r * (inner + 0.16), r * 0.34);
+    ctx.bezierCurveTo(r * 0.72, r * 0.2, r * 0.8, r * 0.36, r, r * 0.4);
+    ctx.arc(0, 0, r * 1.02, 0.4, -0.34, true); ctx.closePath(); ctx.fill(); ctx.restore();
+  }
+}
+function drawGearBody(s, r, x, y, t){
+  var g = GEARS[s.gearKey];
+  if (!g) return;
+  var up = {x:-vux(), y:-vuy()}, sd = {x:vuy(), y:-vux()}, i, q, T = reducedMotion ? 0 : t;
+  ctx.save();
+  if (g.key === "g2"){ // 血がめぐって赤らみ、湯気が立つ
+    var gl = ctx.createRadialGradient(x, y, r * 0.2, x, y, r);
+    gl.addColorStop(0, "rgba(255,120,110,.18)"); gl.addColorStop(1, "rgba(232,50,60,.62)");
+    ctx.beginPath(); ctx.arc(x, y, r, 0, 6.29); ctx.fillStyle = gl; ctx.fill();
+  } else if (g.key === "g3"){ // ぱんぱんにふくらんだゴム
+    ctx.beginPath(); ctx.arc(x, y, r, 0, 6.29); ctx.fillStyle = "rgba(242,189,148,.5)"; ctx.fill();
+    ctx.lineWidth = 5; ctx.strokeStyle = GEAR_INK; ctx.stroke();
+    ctx.lineCap = "round"; ctx.lineWidth = r * 0.11; ctx.strokeStyle = "rgba(255,255,255,.9)";
+    ctx.beginPath(); ctx.arc(x, y, r * 0.76, 3.5, 4.5); ctx.stroke(); ctx.beginPath(); ctx.arc(x, y, r * 0.76, 4.72, 4.86); ctx.stroke();
+  } else if (g.key === "g4"){
+    ctx.save(); ctx.beginPath(); ctx.arc(x, y, r, 0, 6.29); ctx.clip();
+    ctx.fillStyle = "rgba(205,60,46,.42)"; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    gearFlames(x, y, r, 5, 0.4, GEAR_HAKI, 0.3); ctx.restore();
+    ctx.beginPath(); ctx.arc(x, y, r, 0, 6.29); ctx.lineWidth = 5; ctx.strokeStyle = GEAR_HAKI; ctx.stroke();
+    ctx.lineCap = "round"; ctx.lineWidth = r * 0.09; ctx.strokeStyle = "rgba(255,190,170,.75)"; ctx.beginPath(); ctx.arc(x, y, r * 0.8, 3.6, 4.5); ctx.stroke();
+    for (i = 0; i < 11; i++){ // 肩にまとう湯気の羽衣
+      var an = i / 10 * Math.PI, wob = Math.sin(T / 260 + i * 1.3) * r * 0.06, c = Math.cos(an), v = Math.sin(an) * 0.62 + 0.5;
+      gearPuff(x + sd.x * c * r * 1.3 + up.x * (r * v + wob), y + sd.y * c * r * 1.3 + up.y * (r * v + wob), r * (0.15 + 0.09 * Math.sin(an)), 0.85);
+    }
+  } else { // しぼんで青い顔、汗
+    ctx.beginPath(); ctx.arc(x, y, r, 0, 6.29); ctx.fillStyle = "rgba(120,140,170,.45)"; ctx.fill();
+    q = (T / 900) % 1; ctx.globalAlpha = 1 - q; ctx.fillStyle = "#7cc4ee"; ctx.beginPath();
+    ctx.arc(x + sd.x * r * 0.95 - up.x * q * r * 0.7, y + sd.y * r * 0.95 - up.y * q * r * 0.7, r * 0.17, 0, 6.29); ctx.fill();
+  }
+  if (g.key === "g2" || g.key === "rec"){
+    var n = g.key === "g2" ? 8 : 3;
+    for (i = 0; i < n; i++){
+      q = (T / (g.key === "g2" ? 900 : 1700) + i / n) % 1;
+      var w = ((i * 0.618) % 1 - 0.5) * 2, h = r * (0.55 + q * 1.9);
+      gearPuff(x + sd.x * w * r * (0.8 + q * 0.4) + up.x * h, y + sd.y * w * r * (0.8 + q * 0.4) + up.y * h, r * (0.13 + q * 0.24), Math.sin(q * Math.PI) * (g.key === "g2" ? 0.85 : 0.45));
+    }
+  }
+  ctx.restore();
+}
+/* げんこつ。右向き、大きさ1の絵 */
+function drawGearFist(x, y, k, ang, key, tint){
+  var haki = key === "g4", skin = haki ? "#3a141b" : key === "g2" ? "#f09c8a" : GEAR_SKIN, lo = haki ? "#170609" : key === "g2" ? "#cf5f56" : "#d18f62", i;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.scale(k, k * (Math.cos(ang) < 0 ? -1 : 1));
+  ctx.lineJoin = ctx.lineCap = "round"; ctx.strokeStyle = GEAR_INK; ctx.lineWidth = 0.09;
+  ctx.beginPath(); ctx.moveTo(-1.25, -0.5); ctx.lineTo(-0.7, -0.56); ctx.lineTo(-0.7, 0.56); ctx.lineTo(-1.25, 0.5); ctx.closePath(); ctx.fillStyle = tint; ctx.fill(); ctx.stroke(); // 手首にコマの色
+  var g = ctx.createLinearGradient(0, -0.9, 0, 0.9); g.addColorStop(0, skin); g.addColorStop(0.55, skin); g.addColorStop(1, lo);
+  ctx.beginPath(); ctx.moveTo(-0.78, -0.62); ctx.quadraticCurveTo(-0.2, -0.98, 0.42, -0.86);
+  for (i = 0; i < 4; i++){ var y0 = -0.86 + i * 0.43; ctx.bezierCurveTo(1.12 - Math.abs(i - 1.2) * 0.05, y0 - 0.04, 1.12 - Math.abs(i - 1.2) * 0.05, y0 + 0.47, 0.5, y0 + 0.43); }
+  ctx.quadraticCurveTo(-0.2, 1, -0.78, 0.62); ctx.closePath(); ctx.fillStyle = g; ctx.fill(); ctx.stroke();
+  ctx.lineWidth = 0.065; for (i = 1; i < 4; i++){ ctx.beginPath(); ctx.moveTo(0.92, -0.86 + i * 0.43); ctx.quadraticCurveTo(0.5, -0.84 + i * 0.43, 0.16, -0.8 + i * 0.4); ctx.stroke(); }
+  ctx.beginPath(); ctx.moveTo(-0.5, 0.5); ctx.bezierCurveTo(-0.1, 0.16, 0.34, 0.12, 0.6, 0.3); ctx.bezierCurveTo(0.72, 0.52, 0.5, 0.62, 0.26, 0.6); ctx.quadraticCurveTo(-0.06, 0.62, -0.28, 0.82); ctx.fillStyle = skin; ctx.fill(); ctx.lineWidth = 0.08; ctx.stroke(); // 親指
+  ctx.strokeStyle = haki ? "rgba(255,140,130,.8)" : "rgba(255,255,255,.75)"; ctx.lineWidth = 0.1; ctx.beginPath(); ctx.moveTo(-0.45, -0.62); ctx.quadraticCurveTo(-0.1, -0.78, 0.25, -0.72); ctx.stroke();
+  ctx.restore();
+}
+/* のびる腕: 弾いた所からこぶしまで。止まると縮んで戻る */
+function drawGearArms(t){
+  gearArms = gearArms.filter(function(a){
+    var s = stoneById(a.id), sp = s ? Math.hypot(s.vx, s.vy) : 0;
+    if (!a.end && (!s || !s.alive || (sp < 70 && a.seen))) a.end = t;
+    if (sp > 90) a.seen = 1;
+    if (s && s.alive && sp > 30){ a.x = s.x; a.y = s.y; a.ang = Math.atan2(s.vy, s.vx); a.r = s.r || R; a.col = profiles[s.color].color; }
+    return a.x != null || !a.end ? !a.end || t - a.end < 260 : false;
+  });
+  gearArms.forEach(function(a){
+    if (a.x == null) return;
+    var back = a.end ? zxEase(Math.min(1, (t - a.end) / 260)) : 0, p = a.pts.concat([{x:a.x, y:a.y}]), L = 0, i;
+    for (i = 1; i < p.length; i++) L += Math.hypot(p[i].x - p[i - 1].x, p[i].y - p[i - 1].y);
+    var w = a.r * (a.g.key === "g2" ? 0.62 : 0.95) / (1 + L / 1500), haki = a.g.key === "g4";
+    ctx.save(); ctx.lineJoin = ctx.lineCap = "round"; ctx.globalAlpha = 1 - back * 0.4;
+    [[GEAR_INK, w + 9], [haki ? "#5a1f24" : a.g.key === "g2" ? "#ee9584" : GEAR_SKIN, w], ["rgba(255,255,255," + (haki ? 0.16 : 0.38) + ")", w * 0.22]].forEach(function(c){
+      ctx.strokeStyle = c[0]; ctx.lineWidth = c[1] * (1 - back * 0.6); ctx.beginPath();
+      ctx.setLineDash([L * (1 - back) + 0.01, L * 2]); ctx.lineDashOffset = 0;
+      for (var j = p.length - 1; j >= 0; j--) ctx[j === p.length - 1 ? "moveTo" : "lineTo"](p[j].x, p[j].y);
+      ctx.stroke();
+    });
+    ctx.setLineDash([]);
+    if (!a.end){
+      if (a.g.key === "g2" && !reducedMotion) [1, 2, 3].forEach(function(n){ ctx.globalAlpha = 0.3 / n; drawGearFist(a.x - Math.cos(a.ang) * a.r * n * 0.9, a.y - Math.sin(a.ang) * a.r * n * 0.9, a.r * 1.1, a.ang, "g2", a.col); });
+      ctx.globalAlpha = 1; drawGearFist(a.x, a.y, a.r * 1.12, a.ang, a.g.key, a.col);
+    }
+    ctx.restore();
+  });
+}
+function gearText(x, y, big, small, size, col, a, k){
+  ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y); upr(ctx); ctx.rotate(-0.06); ctx.scale(k, k);
+  ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+  [[big, 0, size]].concat(small ? [[small, -size * 0.78, size * 0.44]] : []).forEach(function(q){
+    ctx.font = "900 " + q[2] + "px " + GO_FONT;
+    ctx.lineWidth = q[2] * 0.3; ctx.strokeStyle = GEAR_INK; ctx.strokeText(q[0], 0, q[1]);
+    ctx.lineWidth = q[2] * 0.13; ctx.strokeStyle = "#fff6e2"; ctx.strokeText(q[0], 0, q[1]);
+    ctx.fillStyle = col; ctx.fillText(q[0], 0, q[1]);
+  });
+  ctx.restore();
+}
+function gearTextSpot(x, y, up, half){ // 画面の上側、盤からはみ出さない所
+  var px = x - vux() * up, py = y - vuy() * up, c = BOARD_W / 2, d = toScreenDir(px - c, py - c);
+  var lx = Math.max(-c + half, Math.min(c - half, d.x)), ly = Math.max(-c + 110, Math.min(c - 110, d.y));
+  return {x:px + (lx - d.x) * vuy() + (ly - d.y) * vux(), y:py - (lx - d.x) * vux() + (ly - d.y) * vuy()};
+}
+function drawGearFx(t){
+  gearFx = gearFx.filter(function(f){ return t - f.t0 < (f.kind === "up" ? GEAR_UP : f.kind === "hit" ? 900 : 420); });
+  gearFx.forEach(function(f){
+    var a = t - f.t0; if (a < 0) a = 0;
+    var s = stoneById(f.id), i, q, key = f.g.key;
+    ctx.save(); ctx.lineCap = ctx.lineJoin = "round";
+    if (f.kind === "up"){
+      var x = s ? s.x : f.x, y = s ? s.y : f.y, r = s && s.r || R, env = Math.min(1, a / 140) * Math.min(1, (GEAR_UP - a) / 260), burst = {g2:480, g3:520, g4:430, rec:0}[key], b = (a - burst) / 1000;
+      if (key !== "rec" && !reducedMotion){
+        var v = ctx.createRadialGradient(x, y, r * 1.5, x, y, r * 9); v.addColorStop(0, "rgba(20,8,6,0)"); v.addColorStop(1, "rgba(20,8,6,.62)");
+        ctx.globalAlpha = env; ctx.fillStyle = v; ctx.fillRect(-BOARD_W, -BOARD_H, BOARD_W * 3, BOARD_H * 3);
+        ctx.fillStyle = key === "g4" ? "#1a0709" : "#fff6e6"; ctx.globalAlpha = env * (key === "g4" ? 0.75 : 0.5); var sd = Math.floor(t / 60);
+        for (i = 0; i < 34; i++){ // 集中線
+          var an = (i + rnd2(i, sd) * 0.8) / 34 * 6.2832, r0 = r * (3.3 + rnd2(i, sd + 3) * 2.2), wd = 0.012 + rnd2(i, sd + 9) * 0.028;
+          ctx.beginPath(); ctx.moveTo(x + Math.cos(an) * r0, y + Math.sin(an) * r0); ctx.lineTo(x + Math.cos(an - wd) * 1700, y + Math.sin(an - wd) * 1700); ctx.lineTo(x + Math.cos(an + wd) * 1700, y + Math.sin(an + wd) * 1700); ctx.fill();
+        }
+        if (a < burst){
+          if (key === "g2") [0, 240].forEach(function(d){ q = (a - d) / 240; if (q > 0 && q < 1){ ctx.globalAlpha = 1 - q; ctx.strokeStyle = "#ff5a55"; ctx.lineWidth = 12 * (1 - q) + 2; ctx.beginPath(); ctx.arc(x, y, r * (1.1 + q * 1.5), 0, 6.29); ctx.stroke(); } });
+          else if (key === "g3") for (i = 0; i < 12; i++){ q = (a / 260 + i / 12) % 1; an = i * 2.4; gearPuff(x + Math.cos(an) * r * (3.2 - q * 2.4), y + Math.sin(an) * r * (3.2 - q * 2.4), r * 0.2 * (1 - q * 0.6), q * 0.9); }
+          else { q = a / burst; ctx.save(); ctx.globalAlpha = q; gearFlames(x, y, r * (3.4 - 2.3 * zxEase(q)), 6, q * 3.4, GEAR_HAKI, 0.45); ctx.restore(); }
+        }
+      }
+      if (b > 0){ // 湯気が吹き出す
+        q = Math.min(1, b / 0.75);
+        var nP = key === "rec" ? 7 : 16, far = key === "rec" ? 1.6 : 3.4;
+        for (i = 0; i < nP; i++){ an = i / nP * 6.2832 + rnd2(i, 4); gearPuff(x + Math.cos(an) * r * (1 + far * (1 - Math.pow(1 - q, 3)) * (0.7 + rnd2(i, 6) * 0.5)), y + Math.sin(an) * r * (1 + far * (1 - Math.pow(1 - q, 3)) * (0.7 + rnd2(i, 6) * 0.5)), r * (0.2 + q * 0.34), (1 - q) * 0.9); }
+        if (key !== "rec" && q < 0.6){ ctx.globalAlpha = 1 - q / 0.6; ctx.strokeStyle = key === "g4" ? GEAR_HAKI : key === "g3" ? "#f6c945" : "#ff5a55"; ctx.lineWidth = 26 * (1 - q); ctx.beginPath(); ctx.arc(x, y, r * (1.2 + q * 6), 0, 6.29); ctx.stroke(); }
+      }
+      if (a > burst * 0.86 || reducedMotion){
+        q = Math.min(1, (a - burst * 0.86) / 130); if (reducedMotion) q = 1;
+        var pt = gearTextSpot(x, y, r + (key === "rec" ? 78 : 138), key === "rec" ? 120 : 250);
+        gearText(pt.x, pt.y, f.g.label, f.g.sub, key === "rec" ? 58 : 128, key === "g4" ? "#7d1420" : key === "rec" ? "#5c6b85" : "#d3261c", Math.min(1, (GEAR_UP - a) / 220), key === "rec" ? 1 : 1.7 - 0.7 * q);
+      }
+    } else if (f.kind === "bounce"){
+      q = a / 420; ctx.globalAlpha = 1 - q; ctx.strokeStyle = GEAR_HAKI; ctx.lineWidth = 11 * (1 - q) + 2;
+      [0, 0.5].forEach(function(o){ ctx.beginPath(); ctx.arc(f.x, f.y, 34 + (q + o) * 78, f.ang - 1.25, f.ang + 1.25); ctx.stroke(); });
+    } else {
+      var big = key === "g2" ? 1 : key === "g3" ? 1.55 : 1.4; q = Math.min(1, a / 330);
+      if (q < 1){ // とげとげの衝撃
+        ctx.globalAlpha = 1 - q * q;
+        [[GEAR_INK, 1.13], [key === "g4" ? "#c22a22" : "#ffd23f", 1], ["#fffaf0", 0.6]].forEach(function(c){
+          ctx.fillStyle = c[0]; ctx.beginPath();
+          for (i = 0; i < 22; i++){ var rr = (i % 2 ? 62 : 118 + rnd2(i, Math.floor(f.t0)) * 62) * big * c[1] * (0.45 + 0.65 * Math.sqrt(q)); ctx.lineTo(f.x + Math.cos(f.ang + i / 22 * 6.2832) * rr, f.y + Math.sin(f.ang + i / 22 * 6.2832) * rr); }
+          ctx.closePath(); ctx.fill();
+        });
+        ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 14 * (1 - q); ctx.beginPath(); ctx.arc(f.x, f.y, (90 + q * 210) * big, 0, 6.29); ctx.stroke();
+      }
+      if (f.named){
+        var hp = gearTextSpot(f.x, f.y, 165, 330);
+        gearText(hp.x, hp.y, f.g.move, "ゴムゴムの", 74, key === "g4" ? "#7d1420" : "#d3261c", Math.min(1, (900 - a) / 200), 1.45 - 0.45 * Math.min(1, a / 110));
+      }
+    }
+    ctx.restore();
+  });
+}
+function rnd2(i, j){ var v = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return v - Math.floor(v); }
 function grantGear(color, stone, send){
   if (!stone || !stone.alive || stone.color !== color) return false;
   if (stone.kaki || stone.asleep || stone.gearStart != null ||
@@ -30535,16 +30797,13 @@ function grantGear(color, stone, send){
   stone.gearStart = gearNow();
   stone.gearKey = "g2";
   refreshStoneBody(stone);
+  gearUp(stone, GEARS.g2);
   if (copiedSkill[color] === "gear" && copiedExtra[color])
     copiedExtra[color].gearId = stone.id;
-  isagiFx.push({x:stone.x, y:stone.y, t0:performance.now(),
-                text:"ギア2！", big:true});
-  if (isagiFx.length > 5) isagiFx.shift();
   skillSelect = null;
   if (send && isOnline() && conn && conn.open)
     conn.send({type:"gear", round:roundNum,
                shots:shotsTaken[color], stoneId:stone.id});
-  clack(1, 0.8);
   updateStatus();
   return true;
 }
@@ -63179,6 +63438,7 @@ $("btnRandomProfile").addEventListener("click", function(){
   function shown(){
     return goLook && !$("menuOverlay").hidden && !$("viewMain").hidden && !document.hidden;
   }
+  var bits = [], placed = {}; // お茶・せんべい・団子と、動かした先
   function rivals(){
     var l = CPU_PERSONAS.slice(); // 相手はコンピュータの面々から
     return l.sort(function(){ return Math.random() - 0.5; });
@@ -63190,13 +63450,15 @@ $("btnRandomProfile").addEventListener("click", function(){
     var tp = document.querySelector("#menuOverlay h1").getBoundingClientRect(), bt = document.querySelector("#viewMain .homeSurveyWrap").getBoundingClientRect();
     card = {x0:Math.min(b.left, tp.left) - 4, y0:tp.top - 4, x1:Math.max(b.right, tp.right) + 4, y1:bt.bottom + 6};
     var side = card.x0, B = Math.min(H * 0.62, side - 76, 560), u;
-    wide = B >= (W > H ? 95 : 200); props = []; koma = []; board = null; over = 0; drag = null;
+    wide = B >= (W > H ? 95 : 200); props = []; koma = []; bits = []; board = null; over = 0; drag = null;
     if (wide){
       u = B / 450;
       board = {x:side / 2 + 6, y:H * 0.5, s:B, a:-0.09};
       var rx = W - side / 2 - 4;
       cat = {kind:"cat", x:rx, y:H * 0.5 - 118 * u, r:112 * u, u:u};
       props = [cat, {kind:"tray", x:rx + 12 * u, y:H * 0.5 + 158 * u, r:104 * u, u:u}];
+      var tx = rx + 12 * u, ty = H * 0.5 + 158 * u;
+      bit("cup", tx - 34 * u, ty - 30 * u, 37 * u, u * 0.92); bit("senbei", tx + 38 * u, ty - 34 * u, 26 * u, u, 0, 0); bit("senbei", tx + 58 * u, ty - 12 * u, 26 * u, u, 0, 1); bit("dango", tx + 2 * u, ty + 44 * u, 42 * u, u, -0.16);
       if (H * 0.5 - B * 0.5 > 74 * u + 20)
         props.push({kind:"bowl", x:board.x + B * 0.33, y:H * 0.5 + B * 0.5 + 72 * u, r:48 * u, u:u, dark:true},
                    {kind:"bowl", x:board.x - B * 0.33, y:H * 0.5 - B * 0.5 - 68 * u, r:48 * u, u:u, dark:false});
@@ -63208,12 +63470,40 @@ $("btnRandomProfile").addEventListener("click", function(){
       var top = card.y0, low = H - card.y1, z = Math.min(2.2, Math.max(1, Math.min(W / 390, top / 80)));
       cat = null;
       if (low > 48){ var cz = z * Math.min(1, low / 84); cat = {kind:"cat", x:58 * cz, y:H - Math.min(low / 2, 52 * cz), r:48 * cz, u:0.41 * cz}; props.push(cat); }
-      if (top > 44) props.push({kind:"cup", x:W - 44 * z, y:Math.min(top / 2, 46 * z), r:25 * z, u:0.62 * z}, {kind:"bowl", x:42 * z, y:Math.min(top / 2, 44 * z), r:28 * z, u:0.58 * z, dark:true});
+      if (top > 44) bit("cup", W - 44 * z, Math.min(top / 2, 46 * z), 25 * z, 0.62 * z);
+      if (top > 44) props.push({kind:"bowl", x:42 * z, y:Math.min(top / 2, 44 * z), r:28 * z, u:0.58 * z, dark:true});
       var l = rivals(), r = 14 * Math.min(1.7, z);
       if (top > 40){ put(myProfile, W * 0.36, top * 0.5, r, -1, false); put(l[0], W * 0.52, top * 0.4, r, -1, false); put(l[1], W * 0.68, top * 0.6, r, -1, false); }
       if (low > 40){ put(l[2], W * 0.44, H - low * 0.6, r, -1, false); put(l[3], W * 0.56, H - low * 0.42, r, -1, false); }
     }
     paintBack(); next = performance.now() + 1400;
+  }
+  /* お茶・せんべい・団子: つかんで好きな所へ置ける */
+  function bit(kind, x, y, r, u, a, n){
+    var p = {kind:kind, x:x, y:y, r:r, u:u, a:a || 0, n:n || 0, vx:0, vy:0, up:0, id:kind + (n || 0)}, m = placed[p.id];
+    if (m){ p.x = m.x * W; p.y = m.y * H; p.a = m.a; keepIn(p); }
+    p.top = !onTray(p); bits.push(p);
+  }
+  function onTray(p){ return props.some(function(q){ return q.kind === "tray" && Math.hypot(p.x - q.x, p.y - q.y) < q.r; }); }
+  function keepIn(p){ // 画面の中、まん中の札の下には入れない
+    var h = boxHit(p, card.x0, card.y0, card.x1, card.y1);
+    if (h){ p.x += h.nx * h.push; p.y += h.ny * h.push; var v = p.vx * h.nx + p.vy * h.ny; if (v < 0){ p.vx -= h.nx * v * 1.3; p.vy -= h.ny * v * 1.3; } }
+    var m = p.r * 0.8, x = Math.max(m, Math.min(W - m, p.x)), y = Math.max(m, Math.min(H - m, p.y));
+    if (x !== p.x) p.vx *= -0.3; if (y !== p.y) p.vy *= -0.3; p.x = x; p.y = y;
+  }
+  function drawBit(p, t){
+    var k = 1 + p.up * 0.1;
+    if (p.up > 0.01){ c.fillStyle = "rgba(35,24,6,.2)"; c.beginPath(); c.ellipse(p.x + 12 * p.up, p.y + 16 * p.up, p.r * (p.kind === "dango" ? 1.4 : 1), p.r * (p.kind === "dango" ? 0.5 : 1), p.a, 0, 6.29); c.fill(); }
+    c.save(); c.translate(p.x, p.y - 5 * p.up); c.rotate(p.a); c.scale(k, k);
+    if (p.kind === "cup") cup(c, p.u); else if (p.kind === "senbei") senbei(c, p.u, p.n); else dango(c, p.u);
+    c.restore(); if (p.kind === "cup") steam(p.x, p.y - 5 * p.up, p.u, t);
+  }
+  function bitAt(x, y){
+    for (var i = bits.length - 1; i >= 0; i--){
+      var p = bits[i], dx = x - p.x, dy = y - p.y, k = Math.cos(p.a), n = Math.sin(p.a);
+      if (p.kind === "dango" ? Math.abs(dx * k + dy * n) < 72 * p.u + 4 && Math.abs(-dx * n + dy * k) < Math.max(20, 22 * p.u) : Math.hypot(dx, dy) < Math.max(22, p.r + 5)) return p;
+    }
+    return null;
   }
   function put(prof, x, y, r, team, on){
     var s = {p:prof, x:x, y:y, r:r, team:team, on:on, vx:0, vy:0, a:0, drop:0, home:null, me:prof === myProfile};
@@ -63270,19 +63560,20 @@ $("btnRandomProfile").addEventListener("click", function(){
     }
     g.restore();
   }
-  function tray(g, u){ // お盆に湯のみと団子とせんべい
+  function tray(g, u){ // お盆
     shadow(g, 0, 0, 104 * u, 104 * u, 0.45);
     var l = g.createRadialGradient(-30 * u, -40 * u, 10 * u, 0, 0, 104 * u); l.addColorStop(0, "#a3301f"); l.addColorStop(1, "#6f1a10");
     disc(g, 0, 0, 104 * u, "#24110c"); disc(g, 0, 0, 94 * u, l);
     g.strokeStyle = "rgba(255,210,170,.25)"; g.lineWidth = 3 * u; g.beginPath(); g.arc(0, 0, 87 * u, 3.4, 4.9); g.stroke();
-    g.save(); g.translate(-34 * u, -30 * u); cup(g, u * 0.92); g.restore();
-    [[38, -34], [58, -12]].forEach(function(q, n){ // せんべい
-      g.save(); g.translate(q[0] * u, q[1] * u); shadow(g, 0, 0, 25 * u, 25 * u, 0.35); disc(g, 0, 0, 26 * u, "#c98a3d", "#7f4d18", 2 * u);
-      for (var i = 0; i < 14; i++) disc(g, (rnd(i + n * 20) - 0.5) * 36 * u, (rnd(i + 7 + n * 20) - 0.5) * 36 * u, (1.5 + rnd(i + 3) * 2.6) * u, i % 3 ? "#e3b064" : "#8a531c");
-      g.save(); g.beginPath(); g.arc(0, 0, 25 * u, 0, 6.29); g.clip(); g.rotate(0.5 + n); g.fillStyle = "#1e2a1e"; g.fillRect(-9 * u, -30 * u, 18 * u, 60 * u); g.restore();
-      g.restore();
-    });
-    g.save(); g.translate(2 * u, 44 * u); g.rotate(-0.16); // 三色団子
+  }
+  function senbei(g, u, n){
+    shadow(g, 0, 0, 25 * u, 25 * u, 0.35); disc(g, 0, 0, 26 * u, "#c98a3d", "#7f4d18", 2 * u);
+    for (var i = 0; i < 14; i++) disc(g, (rnd(i + n * 20) - 0.5) * 36 * u, (rnd(i + 7 + n * 20) - 0.5) * 36 * u, (1.5 + rnd(i + 3) * 2.6) * u, i % 3 ? "#e3b064" : "#8a531c");
+    g.save(); g.beginPath(); g.arc(0, 0, 25 * u, 0, 6.29); g.clip(); g.rotate(0.5 + n); g.fillStyle = "#1e2a1e"; g.fillRect(-9 * u, -30 * u, 18 * u, 60 * u); g.restore();
+  }
+  function dango(g, u){ // 三色団子
+    g.save(); g.lineCap = "round"; g.strokeStyle = "rgba(35,24,6,.28)"; g.lineWidth = 9 * u; g.beginPath(); g.moveTo(-63 * u, 6 * u); g.lineTo(61 * u, 6 * u); g.stroke(); g.lineWidth = 33 * u; g.beginPath(); g.moveTo(-6 * u, 5 * u); g.lineTo(54 * u, 5 * u); g.stroke(); g.restore();
+    g.save();
     g.strokeStyle = "#e9d3a0"; g.lineCap = "round"; g.lineWidth = 5 * u; g.beginPath(); g.moveTo(-66 * u, 0); g.lineTo(58 * u, 0); g.stroke();
     ["#8fae55", "#fbf6e8", "#f0a3ae"].forEach(function(col, i){
       var x = (-8 + i * 30) * u, s = g.createRadialGradient(x - 5 * u, -6 * u, 1 * u, x, 0, 17 * u); s.addColorStop(0, "#ffffff"); s.addColorStop(0.45, col); s.addColorStop(1, col);
@@ -63352,7 +63643,7 @@ $("btnRandomProfile").addEventListener("click", function(){
     }
     props.forEach(function(p){
       g.save(); g.translate(p.x, p.y);
-      if (p.kind === "bowl") bowl(g, p.u, p.dark); else if (p.kind === "tray") tray(g, p.u); else if (p.kind === "cup") cup(g, p.u); else cushion(g, p.u);
+      if (p.kind === "bowl") bowl(g, p.u, p.dark); else if (p.kind === "tray") tray(g, p.u); else cushion(g, p.u);
       g.restore();
     });
   }
@@ -63369,13 +63660,15 @@ $("btnRandomProfile").addEventListener("click", function(){
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); c.drawImage(back, 0, 0); c.setTransform(D, 0, 0, D, 0, 0);
     props.forEach(function(p){
       if (p.kind === "cat"){ c.save(); c.translate(p.x, p.y); drawCat(c, p.u, t, t < catAwake); c.restore(); }
-      if (p.kind === "tray") steam(p.x - 34 * p.u, p.y - 34 * p.u, p.u, t); if (p.kind === "cup") steam(p.x, p.y, p.u, t);
+     
     });
+    bits.forEach(function(p){ if (!p.top) drawBit(p, t); });
     koma.slice().sort(function(a, b){ return a.on - b.on; }).forEach(function(s){
       var hop = s.home ? Math.sin(Math.min(1, s.home.t) * 3.14) * 26 : 0, r = s.r * (1 + s.drop * 0.16 + hop / 130), lift = s.on ? 1 : 0.7;
       c.fillStyle = "rgba(45,28,6,.34)"; c.beginPath(); c.ellipse(s.x + 3 * lift + hop * 0.3, s.y + 4 * lift + hop, s.r, s.r * 0.94, 0, 0, 6.29); c.fill();
       drawStoneBody(c, s.x, s.y - hop, r, s.p, false, s.a);
     });
+    bits.forEach(function(p){ if (p.top) drawBit(p, t); });
     if (drag && drag.s){ // 引っぱった分だけ点線
       var dx = drag.s.x - drag.x, dy = drag.s.y - drag.y, L = Math.hypot(dx, dy);
       if (L > 6){ var k = Math.min(L, 120) / L; c.strokeStyle = "rgba(168,50,31,.9)"; c.lineWidth = 4; c.lineCap = "round"; c.setLineDash([1, 10]); c.beginPath(); c.moveTo(drag.s.x, drag.s.y); c.lineTo(drag.s.x + dx * k * 1.5, drag.s.y + dy * k * 1.5); c.stroke(); c.setLineDash([]); }
@@ -63395,8 +63688,24 @@ $("btnRandomProfile").addEventListener("click", function(){
     if (v < 0){ s.vx -= h.nx * v * 1.6; s.vy -= h.ny * v * 1.6; hit(-v); }
   }
   function step(h){
+    bits.forEach(function(p){
+      var held = drag && drag.b === p, sp = Math.hypot(p.vx, p.vy), k;
+      p.up += ((held ? 1 : 0) - p.up) * Math.min(1, h * 16);
+      if (held){ // 指について動く
+        var ox = p.x, oy = p.y; p.x += (drag.x + drag.ox - p.x) * Math.min(1, h * 30); p.y += (drag.y + drag.oy - p.y) * Math.min(1, h * 30);
+        p.vx = p.vx * 0.8 + (p.x - ox) / h * 0.2; p.vy = p.vy * 0.8 + (p.y - oy) / h * 0.2; p.top = true; return;
+      }
+      if (!sp) return;
+      k = Math.max(0, sp - 900 * h) / sp; p.vx *= k; p.vy *= k; p.x += p.vx * h; p.y += p.vy * h; p.a += p.vx * h * 0.003; keepIn(p);
+      if (k === 0){ p.top = !onTray(p); placed[p.id] = {x:p.x / W, y:p.y / H, a:p.a}; }
+    });
     koma.forEach(function(s){
       if (s.home) return;
+      bits.forEach(function(p){ // コマが当たると少しずれる
+        if (!p.top || (drag && drag.b === p)) return;
+        var dx = s.x - p.x, dy = s.y - p.y, d = Math.hypot(dx, dy) || 1, R0 = p.r * 0.94 + s.r; if (d >= R0) return;
+        dx /= d; dy /= d; var v = -(s.vx * dx + s.vy * dy); bounce(s, {nx:dx, ny:dy, push:Math.min(R0 - d, 260 * h)}); if (v > 0){ p.vx -= dx * v * 0.5; p.vy -= dy * v * 0.5; }
+      });
       var sp = Math.hypot(s.vx, s.vy); if (sp > 0){ var k = Math.max(0, sp - 330 * h) / sp; s.vx *= k; s.vy *= k; }
       s.x += s.vx * h; s.y += s.vy * h; s.a += sp * h * 0.004;
       if (s.drop > 0) s.drop = Math.max(0, s.drop - h * 6);
@@ -63424,7 +63733,7 @@ $("btnRandomProfile").addEventListener("click", function(){
       v *= 0.95; a.vx -= dx * v; a.vy -= dy * v; b.vx += dx * v; b.vy += dy * v; hit(v);
     }
   }
-  function still(){ return koma.every(function(s){ return !s.home && s.vx === 0 && s.vy === 0; }); }
+  function still(){ return bits.every(function(p){ return p.vx === 0 && p.vy === 0 && p.up < 0.02; }) && koma.every(function(s){ return !s.home && s.vx === 0 && s.vy === 0; }); }
   function autoPlay(t){
     if (reducedMotion || drag || t < next || !still()) return;
     next = t + 1300 + Math.random() * 900;
@@ -63474,12 +63783,20 @@ $("btnRandomProfile").addEventListener("click", function(){
     koma.forEach(function(s){ var d = Math.hypot(s.x - x, s.y - y); if (!s.home && d < Math.max(28, s.r + 10) && d < bd){ bd = d; best = s; } });
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     loud = performance.now() + 4000;
-    if (best){ best.vx = best.vy = 0; drag = {s:best, x:x, y:y, id:e.pointerId}; try{ cv.setPointerCapture(e.pointerId); }catch(er){} audio(); }
+    var b = best && bd < best.r + 6 ? null : bitAt(x, y);
+    if (b){ drag = {b:b, x:x, y:y, ox:b.x - x, oy:b.y - y, id:e.pointerId}; bits.splice(bits.indexOf(b), 1); bits.push(b); try{ cv.setPointerCapture(e.pointerId); }catch(er){} clack(0.25, 0.2); }
+    else if (best){ best.vx = best.vy = 0; drag = {s:best, x:x, y:y, id:e.pointerId}; try{ cv.setPointerCapture(e.pointerId); }catch(er){} audio(); }
     else if (cat && Math.hypot(cat.x - x, cat.y - y) < cat.r) wake();
   });
   cv.addEventListener("pointermove", function(e){ if (drag && e.pointerId === drag.id){ drag.x = e.clientX; drag.y = e.clientY; } });
   function up(e){
     if (!drag || e.pointerId !== drag.id) return;
+    if (drag.b){ // 置く。勢いがあれば少しすべる
+      var p = drag.b, sp = Math.hypot(p.vx, p.vy); drag = null; next = performance.now() + 1600; loud = performance.now() + 4000;
+      if (sp < 120){ keepIn(p); p.vx = p.vy = 0; p.top = !onTray(p); placed[p.id] = {x:p.x / W, y:p.y / H, a:p.a}; clack(0.3, 0.25); }
+      else { var m = Math.min(1, 620 / sp); p.vx *= m; p.vy *= m; }
+      return;
+    }
     var s = drag.s, dx = s.x - drag.x, dy = s.y - drag.y, L = Math.hypot(dx, dy); drag = null;
     if (e.type === "pointercancel" || L < 8) return;
     var v = Math.min(L, 120) * 7.5; s.vx = dx / L * v; s.vy = dy / L * v; loud = performance.now() + 4000; next = performance.now() + 2200; clack(0.35, 0.3);
