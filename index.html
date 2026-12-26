@@ -3116,12 +3116,13 @@ try{ if (localStorage.getItem("koma-otoshi-look-v1") === "pop") document.documen
    ver.YYYY.MM.DD-その日の何回目か */
 var POP_FONT = "'M PLUS Rounded 1c',sans-serif";
 var GO_FONT = "'Shippori Mincho B1','Hiragino Mincho ProN','Yu Mincho',serif";
-var GAME_VERSION = "ver.2026.12.26-30";
+var GAME_VERSION = "ver.2026.12.26-31";
 /* 更新情報: ホームの小さいボタンで見せる一覧。新しい日が上。
    バージョンを上げたら、その日の行に1行足す（なければ日付ごと足す）。
    遊ぶ人に関係あることだけ、短く。隠し要素は書かない */
 var UPDATES = [
   ["12/26", [
+    "巨大おはじきを倒すと新技「巨人の大爆発」がもらえるように",
     "メガサンダークロスの感電を麻痺らしく",
     "アタックファンクションの予告表示を調整",
     "グングニルの予告も「アタックファンクション」に",
@@ -4062,6 +4063,9 @@ var SKILLS = [
   {id:"prominence", name:"プロミネンスレイド", rarity:"legend", weight:1.75,
    tag:"自分の番に発動｜1ラウンド1回｜ボス討伐報酬",
    desc:"空で力をため、胸から炎を盤のあちこちに降らせて吹き飛ばす。味方も巻き込む。炎の魔神の超必殺技。"},
+  {id:"kyojinbaku", name:"巨人の大爆発", rarity:"legend", weight:1.75,
+   tag:"自分の番に発動｜1ラウンド1回｜ボス討伐報酬",
+   desc:"味方1個が巨大化してその場で大爆発。周りの相手を吹き飛ばすが、味方も少し巻き込む。爆発したコマは死なない代わりに小さく軽くなる。巨人の自爆みたいなやつ。"},
   {id:"tenhou", name:"天鳳", rarity:"legend", weight:0,
    tag:"選んだ瞬間",
    desc:"選んだ瞬間にそのラウンドを即勝利する。出現率0.001%　君はすごい。"}
@@ -4079,7 +4083,9 @@ var BOSS_REWARD_SKILLS = {
   megathunder:{boss:"trio", title:"sanmai",
                cond:"ボス「パーフェクトZX3」を倒す"},
   prominence:{boss:"ifrit", title:"hikeshi",
-              cond:"ボス「イフリート」を倒す"}
+              cond:"ボス「イフリート」を倒す"},
+  kyojinbaku:{boss:"giant", title:"ishiwari",
+              cond:"ボス「巨大おはじき」を倒す"}
 };
 var BOSS_SKILL_KEY = "koma-otoshi-boss-skills-v1";
 var bossSkillUnlocks = {};
@@ -4341,6 +4347,7 @@ var GO_ART = (function(){
     isagi: p([34,92,42,62,66,56,90,62,98,92],I,K,3) + s([48,66,84,66],4,W,"b") + face(60,38,21,"#f6d7c4") + p([39,34,42,14,56,20,62,8,68,20,80,14,82,36,72,26,60,30,48,26],"#22304f",K,2.6) + s([60,10,66,2,72,8],3,"#22304f","b") + o(52,39,3,I) + o(68,39,3,I) + o(102,72,17,"#fffaf0",K,2.6) + q([102,62,111,69,107,79,97,79,93,69],K) + s([102,62,102,55],2.4,K,"b") + s([111,69,118,66],2.4,K,"b") + s([93,69,86,66],2.4,K,"b"),
     megathunder: bg(I) + [[66,50,40,38,46,28,4,4],[66,50,92,38,86,28,128,4],[66,50,40,62,46,72,4,90],[66,50,92,62,86,72,128,90]].map(function(a){ return q([a[0]-8,a[1]-6,a[2]-4,a[3]+4,a[4]+1,a[5]+4,a[6],a[7],a[4]-6,a[5]-4,a[2]+8,a[3]-4,a[0]+8,a[1]+6],"#e6b93f",K,2.2); }).join("") + p([44,92,50,64,66,58,82,64,88,92],"#fffaf0",K,2.8) + s([56,66,66,78,76,66],5,I,"b") + o(66,42,20,"#fffaf0",K,2.8) + p([50,34,44,14,60,26,66,12,72,26,88,14,82,34,74,26,66,30,58,26],"#e6b93f",K,2.4) + o(58,44,3.4,I) + o(74,44,3.4,I) + p([60,54,72,54,70,60,62,60],K),
     prominence: bg("#3a1613") + s([16,90,8,48,20,12],10,V,"e") + s([116,90,124,48,112,12],10,V,"e") + p([40,92,46,60,66,52,86,60,92,92],K) + s([54,64,66,78,78,64],5,V,"b") + o(66,40,22,K,V,3) + p([48,30,38,8,58,20],K,V,2.4) + p([84,30,94,8,74,20],K,V,2.4) + o(57,40,3.6,O) + o(75,40,3.6,O) + p([54,52,60,46,64,52,68,46,72,52,78,46,76,58,56,58],"#fffaf0",K,2) + s([92,74,116,66,124,80],7,K,"b") + p([118,62,128,72,120,84],V,K,2.2),
+    kyojinbaku: bg("#3a1613") + s([14,88,30,40,22,16],9,V,"e") + s([118,88,102,40,110,16],9,V,"e") + s([66,92,66,58],10,O,"e") + o(66,48,30,"#fffaf0",K,3.4) + o(54,44,4.4,K) + o(78,44,4.4,K) + p([52,62,80,62,74,72,58,72],K) + p([40,30,30,8,52,20],K,V,2.4) + p([92,30,102,8,80,20],K,V,2.4) + o(24,72,11,K) + o(108,72,11,K) + s([8,60,20,66],4,O,"b") + s([124,60,112,66],4,O,"b"),
     locked: q([26, 34, 106, 34, 102, 88, 30, 88], "#dcb574", K, 3) + q([20, 18, 112, 18, 112, 36, 20, 36], "#e6c68c", K, 3) + s([66, 18, 66, 88], 5, V, "b") + s([32, 60, 100, 60], 5, V, "b") + o(66, 58, 17, W, K) + t("封", 66, 66, 23),
     tenhou: bg(K) + s([66, 56, 34, 40, 4, 6], 16, V) + s([62, 58, 30, 54, 2, 34], 12, O) + s([66, 56, 98, 40, 128, 6], 16, V) + s([70, 58, 102, 54, 130, 34], 12, O) + s([66, 40, 60, 66, 40, 92], 9, V) + s([66, 40, 66, 68, 66, 96], 9, O) + s([66, 40, 72, 66, 92, 92], 9, V) + p([66, 14, 74, 24, 72, 48, 66, 62, 60, 48, 58, 24], O) + q([72, 20, 82, 25, 72, 28], W) + o(67, 23, 2.4, K)
   };
@@ -5858,6 +5865,16 @@ function skillArt(id){
       me(66, 22, 13) +
       foe(18, 78, 9) + foe(114, 78, 9) + ally(44, 82, 9) + ally(90, 82, 9) +
       burst(18, 66, 8, "#fb923c") + burst(114, 66, 8, "#fb923c"),
+    /* 巨人の大爆発: the stone swells giant and bursts where it
+       stands, friend and foe alike blown outward */
+    kyojinbaku:
+      '<rect x="4" y="4" width="124" height="84" rx="10" fill="#2a0a0a"/>' +
+      '<path d="M66 46 L12 12 M66 46 L40 6 M66 46 L92 6 M66 46 L120 12 M66 46 L8 46 M66 46 L124 46" stroke="#f97316" stroke-width="4" stroke-linecap="round"/>' +
+      '<circle cx="66" cy="46" r="30" fill="rgba(249,115,22,.4)"/>' +
+      me(66, 46, 24) +
+      foe(18, 78, 9) + foe(114, 78, 9) + ally(38, 84, 8) +
+      burst(66, 46, 16, "#fde047") +
+      arrow(24, 70, 12, 82, "#fb923c", 3.4) + arrow(108, 70, 120, 82, "#fb923c", 3.4),
     /* 天鳳: a golden phoenix spreads its wings over the board and
        the round is decided before a single stone is flicked */
     tenhou:
@@ -6234,8 +6251,8 @@ var revealTimer = null;
 var pendingShot = null;
 
 function freshSkillUses(){
-  return {black:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, boogiekai:0, eclipse:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, grass:0, goemon:0, kenbunshoku:0, conan:0, hecate:0, riderkick:0, ctrlz:0, fusion:0, donchan:0, daiske:0, reborn:0, sengiri:0, ryoko:0, showtime:0, chipi:0, nonomura:0, sunkei:0, anzai:0, perfectcopy:0, long3p:0, rook:0, bishop:0, yayakoma:0, zenmensenso:0, haku:0, hatsu:0, chun:0, kagebunshin:0, kaze:0, chobuku:0, hanten:0, chubukushishi:0, haoshoku:0, guardrail:0, unmei:0, oinori:0, gurudi:0, meishi:0, hungryspace:0, vacance:0, shokuun:0, dokodemo:0, frontier:0, isagi:0, megathunder:0, prominence:0},
-          white:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, boogiekai:0, eclipse:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, grass:0, goemon:0, kenbunshoku:0, conan:0, hecate:0, riderkick:0, ctrlz:0, fusion:0, donchan:0, daiske:0, reborn:0, sengiri:0, ryoko:0, showtime:0, chipi:0, nonomura:0, sunkei:0, anzai:0, perfectcopy:0, long3p:0, rook:0, bishop:0, yayakoma:0, zenmensenso:0, haku:0, hatsu:0, chun:0, kagebunshin:0, kaze:0, chobuku:0, hanten:0, chubukushishi:0, haoshoku:0, guardrail:0, unmei:0, oinori:0, gurudi:0, meishi:0, hungryspace:0, vacance:0, shokuun:0, dokodemo:0, frontier:0, isagi:0, megathunder:0, prominence:0}};
+  return {black:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, boogiekai:0, eclipse:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, grass:0, goemon:0, kenbunshoku:0, conan:0, hecate:0, riderkick:0, ctrlz:0, fusion:0, donchan:0, daiske:0, reborn:0, sengiri:0, ryoko:0, showtime:0, chipi:0, nonomura:0, sunkei:0, anzai:0, perfectcopy:0, long3p:0, rook:0, bishop:0, yayakoma:0, zenmensenso:0, haku:0, hatsu:0, chun:0, kagebunshin:0, kaze:0, chobuku:0, hanten:0, chubukushishi:0, haoshoku:0, guardrail:0, unmei:0, oinori:0, gurudi:0, meishi:0, hungryspace:0, vacance:0, shokuun:0, dokodemo:0, frontier:0, isagi:0, megathunder:0, prominence:0, kyojinbaku:0},
+          white:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, boogiekai:0, eclipse:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, grass:0, goemon:0, kenbunshoku:0, conan:0, hecate:0, riderkick:0, ctrlz:0, fusion:0, donchan:0, daiske:0, reborn:0, sengiri:0, ryoko:0, showtime:0, chipi:0, nonomura:0, sunkei:0, anzai:0, perfectcopy:0, long3p:0, rook:0, bishop:0, yayakoma:0, zenmensenso:0, haku:0, hatsu:0, chun:0, kagebunshin:0, kaze:0, chobuku:0, hanten:0, chubukushishi:0, haoshoku:0, guardrail:0, unmei:0, oinori:0, gurudi:0, meishi:0, hungryspace:0, vacance:0, shokuun:0, dokodemo:0, frontier:0, isagi:0, megathunder:0, prominence:0, kyojinbaku:0}};
 }
 function skillUsesLeft(color, id){
   /* once per round, however many stacks are held — except the
@@ -13788,7 +13805,7 @@ function makeStone(id, color, x, y, isChild){
           hp:null, hpHurtT:0, slowed:false, slowTrail:[], chainAnchorStep:0,
           asleep:false, sleepTurns:0, // 名探偵コナン: owner turns left asleep
           batPower:0, batLaunch:null, // set only while a バット hit is carrying this stone
-          fusion:null, fusedAway:false, zxGiant:false, zxAway:false, // 融合: monster kind 0..3 (3 = クイーン) / swallowed material
+          fusion:null, fusedAway:false, zxGiant:false, zxAway:false, bakuSmall:false, // 融合: monster kind 0..3 (3 = クイーン) / swallowed material
           chess:null, // ルーク / ビショップ / クイーン form, or null
           senpaiTemp:null, // 先輩: {owner, stage:"wait"|"use"} while borrowed
           fateLen:0, // its length, set when tied: the thread never stretches
@@ -13862,6 +13879,11 @@ function refreshStoneBody(s){
     /* メガサンダークロス: three stones as one giant ohajiki */
     s.r = Math.max(s.r, R * 2.1);
     s.mass = Math.max(s.mass, 4.2);
+  }
+  if (s.bakuSmall && !s.kaki && !s.boss){
+    /* 巨人の大爆発の後: しぼんで小さく軽いままラウンドを終える */
+    s.r = Math.max(16, s.r * 0.62);
+    s.mass = s.mass * 0.35;
   }
   if (s.boss){ s.r = s.boss.r; s.mass = s.boss.mass * (s.boss.armor > 0 ? 2 : 1); }
 }
@@ -14929,7 +14951,7 @@ function resetStones(){
   senpaiConverted = {black:false, white:false};
   anzaiFx = null; movingT = 0;
   abekobeFx = []; abekobePairs = {}; hakiFx = [];
-  hissatsuFx = null; zxState = null; promFx = null; promScorch = [];
+  hissatsuFx = null; zxState = null; promFx = null; promScorch = []; kyojinFx = null;
   if (typeof zxFx !== "undefined"){ zxFx = null; zxScorch = null; }
   sukunaFingers = []; sukunaCollected = {black:0, white:0};
   sukunaSeed = {black:0, white:0};
@@ -21272,6 +21294,7 @@ function render(t){
   drawDeathOver(t);
   if (typeof drawZxFx === "function") drawZxFx(t);
   drawPromFx(t);
+  drawKyojinFx(t);
   drawHissatsuFx(t);
   drawSukunaOver(t);
   // 成る: ring burst and a popping 成 where a stone just flipped
@@ -22713,6 +22736,7 @@ function loop(t){
     updateBurstCharge(dt);
   if (phase === "zxFuse") updateZxFuse(dt);
   if (phase === "promRaid") updatePromRaid(dt);
+  if (phase === "kyojinBaku") updateKyojinBaku(dt);
   if (typeof zxFx !== "undefined" && zxFx && zxFx.kind === "cross")
     updateZxCross(dt);
   if (phase === "boogie") updateBoogie(dt);
@@ -24222,7 +24246,7 @@ function buildStateMsg(extra){
       asleep:!!s.asleep, sleepTurns:s.sleepTurns || 0,
       fusion:(s.fusion === 0 || s.fusion === 1 || s.fusion === 2 || s.fusion === 3)
         ? s.fusion : null,
-      fusedAway:!!s.fusedAway, zxGiant:!!s.zxGiant, zxAway:!!s.zxAway,
+      fusedAway:!!s.fusedAway, zxGiant:!!s.zxGiant, zxAway:!!s.zxAway, bakuSmall:!!s.bakuSmall,
       chess:cleanChess(s.chess),
       senpaiTemp:senpaiTempOf(s)
         ? {owner:s.senpaiTemp.owner, stage:s.senpaiTemp.stage}
@@ -24783,6 +24807,9 @@ function applyState(msg){
       s.fusedAway = ms.fusedAway;
     if (typeof ms.zxGiant === "boolean") s.zxGiant = ms.zxGiant;
     if (typeof ms.zxAway === "boolean") s.zxAway = ms.zxAway;
+    if (typeof ms.bakuSmall === "boolean" && s.bakuSmall !== ms.bakuSmall){
+      s.bakuSmall = ms.bakuSmall; refreshStoneBody(s);
+    }
     /* ルーク / ビショップ / クイーン: the host's form is
        authoritative, so every terminal snaps the same lines */
     s.chess = cleanChess(ms.chess);
@@ -24918,7 +24945,7 @@ function applyState(msg){
     ["black", "white"].forEach(function(c){
       var mu = msg.skillUses[c];
       if (!mu || typeof mu !== "object") return;
-      ["haoshoku", "guardrail", "unmei", "oinori", "gurudi", "meishi", "jet", "jetOn", "hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "kin", "odm", "chain", "slowbeam", "boogie", "boogiekai", "eclipse", "deme", "kaguya", "ben", "tobari", "deathgame", "sukuna", "godhand", "grass", "goemon", "kenbunshoku",  "conan", "hecate", "riderkick", "ctrlz", "fusion", "donchan", "daiske", "reborn", "sengiri", "ryoko", "showtime", "chipi", "nonomura", "sunkei", "anzai", "perfectcopy", "long3p", "rook", "bishop", "yayakoma", "zenmensenso", "haku", "hatsu", "chun", "kagebunshin", "kaze", "chobuku", "hanten", "chubukushishi", "hungryspace", "vacance", "shokuun", "dokodemo", "frontier", "isagi", "megathunder", "prominence"].forEach(function(id){
+      ["haoshoku", "guardrail", "unmei", "oinori", "gurudi", "meishi", "jet", "jetOn", "hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "kin", "odm", "chain", "slowbeam", "boogie", "boogiekai", "eclipse", "deme", "kaguya", "ben", "tobari", "deathgame", "sukuna", "godhand", "grass", "goemon", "kenbunshoku",  "conan", "hecate", "riderkick", "ctrlz", "fusion", "donchan", "daiske", "reborn", "sengiri", "ryoko", "showtime", "chipi", "nonomura", "sunkei", "anzai", "perfectcopy", "long3p", "rook", "bishop", "yayakoma", "zenmensenso", "haku", "hatsu", "chun", "kagebunshin", "kaze", "chobuku", "hanten", "chubukushishi", "hungryspace", "vacance", "shokuun", "dokodemo", "frontier", "isagi", "megathunder", "prominence", "kyojinbaku"].forEach(function(id){
         if (typeof mu[id] === "number" && isFinite(mu[id]))
           skillUses[c][id] = Math.max(0, Math.min(9, mu[id] | 0));
       });
@@ -26354,7 +26381,7 @@ function showResult(){
    armed flag on the shot) is sent to the opponent and both
    terminals apply the same thing; the host's settled state then
    confirms skill uses, fried stones and the double action. */
-var ACTIVE_SKILLS = ["hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "odm", "chain", "slowbeam", "boogie", "boogiekai", "eclipse", "deme", "gurudi", "oinori", "guardrail", "unmei", "kaguya", "ben", "tobari", "deathgame", "sukuna", "godhand", "grass", "goemon", "conan", "hecate", "riderkick", "fusion", "rook", "bishop", "donchan", "daiske", "reborn", "sengiri", "ryoko", "showtime", "chipi", "nonomura", "sunkei", "perfectcopy", "long3p", "ctrlz", "yayakoma", "zenmensenso", "kagebunshin", "kaze", "chobuku", "hanten", "chubukushishi", "hungryspace", "vacance", "shokuun", "dokodemo", "frontier", "isagi", "haoshoku", "megathunder", "prominence"]; // 白 / 發 / 中 are 常時 passives, never buttons // 狩りの祭典 is a one-round passive, never a button // あべこべ is a switch, not a once-per-round activation // バット / 龍の舞 / 酔拳 / HP / 土遁・土流壁 / 先輩 / あきらめたら… are passive; 伸縮自在の愛 is a switch like あべこべ
+var ACTIVE_SKILLS = ["hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "odm", "chain", "slowbeam", "boogie", "boogiekai", "eclipse", "deme", "gurudi", "oinori", "guardrail", "unmei", "kaguya", "ben", "tobari", "deathgame", "sukuna", "godhand", "grass", "goemon", "conan", "hecate", "riderkick", "fusion", "rook", "bishop", "donchan", "daiske", "reborn", "sengiri", "ryoko", "showtime", "chipi", "nonomura", "sunkei", "perfectcopy", "long3p", "ctrlz", "yayakoma", "zenmensenso", "kagebunshin", "kaze", "chobuku", "hanten", "chubukushishi", "hungryspace", "vacance", "shokuun", "dokodemo", "frontier", "isagi", "haoshoku", "megathunder", "prominence", "kyojinbaku"]; // 白 / 發 / 中 are 常時 passives, never buttons // 狩りの祭典 is a one-round passive, never a button // あべこべ is a switch, not a once-per-round activation // バット / 龍の舞 / 酔拳 / HP / 土遁・土流壁 / 先輩 / あきらめたら… are passive; 伸縮自在の愛 is a switch like あべこべ
 var skillBarSig = "";
 /* ---- 重ねがけ (stacking activations) ----
    Every flick-riding skill arms independently: pressing one
@@ -27039,6 +27066,11 @@ function availableActiveSkills(color){
       /* heat rays over the whole board; not in 同時発射 */
       return !kakiSealed[color] && !simulMode &&
              ownSelectable(color).length >= 1;
+    if (id === "kyojinbaku")
+      /* one ally swells giant and bursts where it stands;
+         not in 同時発射 */
+      return !kakiSealed[color] && !simulMode &&
+             ownSelectable(color).length >= 1;
     if (id === "oinori")
       return !kakiSealed[color] && stones.some(function(s){ return oinoriOk(color, s); });
     if (id === "gurudi")
@@ -27502,6 +27534,7 @@ function guidanceTextInner(){
     return "大筒木カグヤ：" + FIELD_NAMES[fieldShape] + "に変形！";
   if (phase === "ben") return "ベんっ";
   if (phase === "promRaid") return "プロミネンスレイド！";
+  if (phase === "kyojinBaku") return "巨人の大爆発！";
   if (phase === "long3p") return "超長距離3Pシュート！全てを飛び越えて着地する";
   if (phase === "long3pSettle")
     return simulMode ? "着地の衝撃波！この回は発射の代わり"
@@ -27566,6 +27599,8 @@ function guidanceTextInner(){
       return who + "成らせるコマをタップ";
     if (skillSelect.skillId === "isagi")
       return who + "イサギにするコマをタップ（当たった味方が相手へダイレクトシュート）";
+    if (skillSelect.skillId === "kyojinbaku")
+      return who + "巨大化して大爆発するコマをタップ（周りを吹き飛ばす・味方も少し巻き込む）";
     if (skillSelect.skillId === "odm")
       return who + "飛び回るコマをタップ";
     if (skillSelect.skillId === "slowbeam")
@@ -28688,6 +28723,14 @@ function handleSkillTap(p){
       return;
     }
     grantAtField(turn, best, true);
+    return;
+  }
+  if (id === "kyojinbaku"){
+    if (!activateKyojinbaku(turn, true, {stoneId:best.id})){
+      skillSelect.hint = "今は使えないよ";
+      tick(1, 620);
+      updateStatus();
+    }
     return;
   }
   if (id === "isagi"){
@@ -47121,7 +47164,7 @@ function drawZxFx(t){
 }
 function showHissatsu(name, kind){
   hissatsuFx = {name:name, kind:kind, t0:performance.now()};
-  hakiSound(kind === "prominence" ? "haoshoku" : "kenbun");
+  hakiSound(kind === "prominence" || kind === "kyojin" ? "haoshoku" : "kenbun");
   if (!reducedMotion){
     try{ if (navigator.vibrate) navigator.vibrate([50, 40, 90]); }catch(e){}
   }
@@ -47136,14 +47179,14 @@ function drawHissatsuFx(t){
   var cx = BOARD_W / 2, cy = BOARD_H / 2;
   ctx.save();
   ctx.globalAlpha = 0.72 * fade;
-  ctx.fillStyle = hissatsuFx.kind === "prominence" ? "#1a0505" : "#050a24";
+  ctx.fillStyle = hissatsuFx.kind !== "megathunder" ? "#1a0505" : "#050a24";
   ctx.fillRect(-2400, -2400, BOARD_W + 4800, BOARD_H + 4800);
   if (viewFlipped()){ // 白番側の画面でも技名が正しい向きに出る
     ctx.translate(cx, cy); ctx.rotate(Math.PI); ctx.translate(-cx, -cy);
   }
   ctx.globalAlpha = fade;
   /* speed lines / heat rays behind the name */
-  var hot = hissatsuFx.kind === "prominence";
+  var hot = hissatsuFx.kind !== "megathunder";
   for (var i = 0; i < 26; i++){
     var ang = i / 26 * Math.PI * 2 + age * (hot ? 0.25 : -0.4);
     var r0 = 210 + (i % 5) * 46, r1 = r0 + 190 + (i % 3) * 90;
@@ -47603,6 +47646,206 @@ function drawPromScorch(t){
     }
     ctx.restore();
   });
+}
+
+/* 巨人の大爆発: 巨大おはじきの自爆みたいなやつ。味方1個が
+   その場で巨大化してため、大爆発で周りを吹き飛ばす。爆発した
+   コマは死なないが、しぼんで小さく軽くなる。見える輪
+   (KYOJIN_R) がそのまま当たり判定。爆発の瞬間まで敵は飛ばない。 */
+var KYOJIN_R = 340;
+var kyojinFx = null; // {t, color, id, x, y, boomAt, endAt, boomed}
+function kyojinTimes(){
+  return reducedMotion
+    ? {name:0.55, grow:0.4, after:0.5}
+    : {name:1.15, grow:0.85, after:0.8};
+}
+function activateKyojinbaku(color, send, provided){
+  if (phase !== "aim" || turn !== color || renseiState) return false;
+  if (kakiSealed[color] || simulMode || zxState) return false;
+  if (skillUsesLeft(color, "kyojinbaku") <= 0) return false;
+  var mine = ownSelectable(color);
+  if (!mine.length) return false;
+  var caster = null;
+  if (provided && provided.stoneId != null)
+    caster = mine.filter(function(s){ return s.id === provided.stoneId; })[0] || null;
+  if (!caster){
+    /* 敵が一番集まっている味方 */
+    caster = mine.slice().sort(function(a, b){
+      function crowd(m){
+        var n = 0;
+        stones.forEach(function(o){
+          if (o.alive && o.color !== color &&
+              Math.hypot(o.x - m.x, o.y - m.y) <= KYOJIN_R) n++;
+        });
+        return n;
+      }
+      return crowd(b) - crowd(a);
+    })[0];
+  }
+  skillUses[color].kyojinbaku++;
+  shotsTaken[color]++; // the burst is the whole turn
+  skillSelect = null; aiming = null;
+  showHissatsu("巨人の大爆発！", "kyojin");
+  var T = kyojinTimes();
+  kyojinFx = {t:0, color:color, id:caster.id,
+              x:caster.x, y:caster.y, baseR:caster.r || R,
+              boomAt:T.name + T.grow,
+              endAt:T.name + T.grow + T.after,
+              boomed:false, bossHit:{}};
+  caster.vx = 0; caster.vy = 0;
+  acc = 0;
+  phase = "kyojinBaku";
+  if (send && conn && conn.open)
+    conn.send({type:"kyojinbaku", round:roundNum,
+               stoneId:caster.id, shots:shotsTaken[color] - 1});
+  clack(1, 0.8);
+  updateStatus();
+  return true;
+}
+function kyojinBoom(caster){
+  var struck = false;
+  stones.forEach(function(s){
+    if (!s.alive || s === caster || s.onVacation) return;
+    var dx = s.x - kyojinFx.x, dy = s.y - kyojinFx.y;
+    var d = Math.hypot(dx, dy);
+    if (d > KYOJIN_R) return;
+    if (s.boss){
+      if (kyojinFx.bossHit[s.id]) return;
+      kyojinFx.bossHit[s.id] = true; struck = true;
+      bossSkillHit(caster, s, 6, true);
+      return;
+    }
+    if (s.kaki) return; // fried stones keep their spot
+    if (s.atfield){ triggerAtField(s); struck = true; return; }
+    if (d < 20){ dx = Math.cos(s.id * 2.4); dy = Math.sin(s.id * 2.4); d = 1; }
+    var power = (s.color !== kyojinFx.color ? 1450 : 540) *
+                (1 - 0.42 * Math.min(1, d / KYOJIN_R));
+    s.vx += dx / d * power;
+    s.vy += dy / d * power;
+    s.spin = (s.spin || 0) + 3;
+    struck = true;
+  });
+  zxSound("boom", {hit:struck});
+  if (!reducedMotion){
+    shakeFx = {t0:performance.now(), mag:struck ? 1.25 : 0.6,
+               seed:Math.random() * 6.283};
+    try{ if (navigator.vibrate) navigator.vibrate(struck ? 90 : 40); }
+    catch(e){}
+  }
+  /* 死なない代わりにしぼむ */
+  if (caster && caster.alive){
+    caster.bakuSmall = true;
+    refreshStoneBody(caster);
+  }
+}
+function updateKyojinBaku(dt){
+  if (!kyojinFx){ phase = "aim"; updateStatus(); return; }
+  var T = kyojinTimes(), prev = kyojinFx.t;
+  kyojinFx.t += dt;
+  var caster = stoneById(kyojinFx.id);
+  if (prev < T.name && kyojinFx.t >= T.name)
+    zxSound("charge", {dur:T.grow});
+  if (caster && caster.alive && !kyojinFx.boomed){
+    /* 巨大化: ためるほど大きく、震えも大きく */
+    var p = zxClamp01((kyojinFx.t - T.name) / T.grow);
+    var e = p * p;
+    caster.x = kyojinFx.x; caster.y = kyojinFx.y;
+    caster.vx = 0; caster.vy = 0;
+    caster.r = kyojinFx.baseR * (1 + e * 1.7);
+  }
+  if (!kyojinFx.boomed && kyojinFx.t >= kyojinFx.boomAt){
+    kyojinFx.boomed = true;
+    kyojinBoom(caster);
+    phase = "moving"; movingT = 0;
+    updateStatus();
+  }
+  if (kyojinFx.boomed){
+    acc += dt;
+    while (acc >= 1 / 240 && phase === "moving"){
+      stepPhysics(1 / 240); acc -= 1 / 240;
+    }
+    if (kyojinFx.t >= kyojinFx.endAt) kyojinFx = null;
+  }
+}
+function drawKyojinFx(t){
+  if (!kyojinFx) return;
+  var fx = kyojinFx, T = kyojinTimes();
+  var s = stoneById(fx.id);
+  ctx.save();
+  if (!fx.boomed){
+    var p = zxClamp01((fx.t - T.name) / T.grow);
+    /* 当たり判定の輪: ためるほど濃くなる */
+    ctx.globalAlpha = 0.25 + p * 0.55;
+    ctx.strokeStyle = "#f97316"; ctx.lineWidth = 5;
+    ctx.setLineDash([18, 14]);
+    ctx.lineDashOffset = reducedMotion ? 0 : -t / 24;
+    ctx.beginPath(); ctx.arc(fx.x, fx.y, KYOJIN_R, 0, 6.29); ctx.stroke();
+    ctx.setLineDash([]);
+    if (p > 0){
+      ctx.globalCompositeOperation = "lighter";
+      promGlow(fx.x, fx.y, KYOJIN_R * (0.35 + p * 0.55),
+        ["rgba(255,251,230," + (0.35 + p * 0.45) + ")",
+         "rgba(249,115,22,.45)", "rgba(153,27,27,0)"]);
+      ctx.globalCompositeOperation = "source-over";
+      /* 火の粉が外から吸い込まれる */
+      if (!reducedMotion){
+        for (var i = 0; i < 22; i++){
+          var q = ((fx.t * (0.8 + p * 1.8) + i / 22) % 1);
+          var a = i / 22 * Math.PI * 2 + q * 1.1;
+          var d0 = KYOJIN_R * (1.15 - q * 0.85);
+          ctx.globalAlpha = Math.min(1, q * 4) * (0.4 + p * 0.6);
+          ctx.strokeStyle = i % 3 ? "#f97316" : "#fde047";
+          ctx.lineWidth = 3 + 5 * q; ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(fx.x + Math.cos(a) * d0, fx.y + Math.sin(a) * d0);
+          ctx.lineTo(fx.x + Math.cos(a - 0.1) * (d0 - 46 - 70 * p),
+                     fx.y + Math.sin(a - 0.1) * (d0 - 46 - 70 * p));
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+      }
+    }
+    if (s && s.alive) drawStone(s, t);
+  } else {
+    /* 爆発: 炎の球と衝撃波、煙が残る */
+    var age = fx.t - fx.boomAt;
+    var e = zxClamp01(age / 0.55), out = 1 - Math.pow(1 - e, 3);
+    ctx.globalAlpha = Math.max(0, 1 - age / T.after);
+    promGlow(fx.x, fx.y, KYOJIN_R * (0.4 + 0.75 * out),
+      ["rgba(255,251,230,.95)", "rgba(253,186,60,.85)",
+       "rgba(234,88,12,.55)", "rgba(153,27,27,0)"]);
+    ctx.strokeStyle = "#fdba74"; ctx.lineWidth = 4 + 16 * (1 - e);
+    ctx.beginPath(); ctx.arc(fx.x, fx.y, KYOJIN_R * out, 0, 6.29);
+    ctx.stroke();
+    for (var k = 0; k < 12; k++){
+      var aa = k / 12 * Math.PI * 2 + 0.4;
+      var len = KYOJIN_R * (0.55 + 0.45 * Math.abs(Math.sin(k * 2.7))) * out;
+      var nx = Math.cos(aa), ny = Math.sin(aa), w = 26 * (1 - e) + 4;
+      ctx.fillStyle = k % 2 ? "#f97316" : "#fde047";
+      ctx.beginPath();
+      ctx.moveTo(fx.x - ny * w, fx.y + nx * w);
+      ctx.quadraticCurveTo(fx.x + nx * len * 0.6 - ny * w,
+                           fx.y + ny * len * 0.6 + nx * w,
+                           fx.x + nx * len, fx.y + ny * len);
+      ctx.quadraticCurveTo(fx.x + nx * len * 0.4 + ny * w,
+                           fx.y + ny * len * 0.4 - nx * w,
+                           fx.x + ny * w, fx.y - nx * w);
+      ctx.fill();
+    }
+    /* 煙 */
+    ctx.globalAlpha = 0.4 * Math.max(0, 1 - age / T.after);
+    ctx.fillStyle = "#78716c";
+    for (var m = 0; m < 9; m++){
+      var ma = m / 9 * Math.PI * 2;
+      var mr = 60 + age * 320;
+      ctx.beginPath();
+      ctx.arc(fx.x + Math.cos(ma) * mr,
+              fx.y + Math.sin(ma) * mr * 0.72 - age * 60,
+              26 + age * 70, 0, 6.29);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
 }
 function activateBen(color, send, provided){
   if (phase !== "aim" || turn !== color || renseiState) return false;
@@ -49943,6 +50186,11 @@ function applyRemoteSkillAction(msg, sender){
       {stoneId:msg.stoneId, rays:msg.rays});
     return true;
   }
+  if (msg.type === "kyojinbaku"){
+    if (phase !== "aim" || turn !== sender) return false;
+    activateKyojinbaku(sender, false, {stoneId:msg.stoneId});
+    return true;
+  }
   if (msg.type === "tobari"){
     if (phase !== "aim" || turn !== sender) return false;
     activateTobari(sender, false);
@@ -50679,7 +50927,7 @@ var CPU_SKILL_VALUE = {
   fusion:87, matsuri:91, donchan:86, daiske:84, reborn:88,
   sengiri:92, ryoko:90, showtime:94, senpai:96, chipi:78, nonomura:85, sunkei:72, anzai:94,
   perfectcopy:93, long3p:86, rook:74, bishop:74, yayakoma:58,
-  zenmensenso:95, haku:52, hatsu:52, chun:52, kagebunshin:68, meishi:76, gurudi:62, oinori:58, guardrail:60, unmei:74, kaze:78, chobuku:96, hanten:92, chubukushishi:82, hungryspace:80, vacance:84, shokuun:64, dokodemo:72, frontier:82, isagi:84, ponkotsu:34, megathunder:95, prominence:94
+  zenmensenso:95, haku:52, hatsu:52, chun:52, kagebunshin:68, meishi:76, gurudi:62, oinori:58, guardrail:60, unmei:74, kaze:78, chobuku:96, hanten:92, chubukushishi:82, hungryspace:80, vacance:84, shokuun:64, dokodemo:72, frontier:82, isagi:84, ponkotsu:34, megathunder:95, prominence:94, kyojinbaku:93
 };
 function cpuSkillValue(id){
   var v = CPU_SKILL_VALUE[id] || 50;
@@ -52960,6 +53208,28 @@ function cpuShot(){
           activateProminence(cpuSide, cpuSendFlag()))
         return;
     }
+    if (avail.indexOf("kyojinbaku") >= 0){
+      /* burst where the foes crowd thickest and allies are clear */
+      var kbBest = null, kbScore = 0;
+      ownSelectable(cpuSide).forEach(function(m){
+        var sc = 0;
+        stones.forEach(function(o){
+          if (!o.alive || o === m || o.onVacation || o.kaki) return;
+          var d = Math.hypot(o.x - m.x, o.y - m.y);
+          if (d > KYOJIN_R) return;
+          if (o.color !== cpuSide)
+            sc += (fieldEdgeDist(o.x, o.y) < 360 ? 1.6 : 1) *
+                  (1.25 - d / KYOJIN_R);
+          else sc -= 0.55 * (1.25 - d / KYOJIN_R);
+        });
+        if (sc > kbScore){ kbScore = sc; kbBest = m; }
+      });
+      if (kbBest && (kbScore >= 1.5 || remainingTurns() <= 2) &&
+          Math.random() < 0.9 &&
+          activateKyojinbaku(cpuSide, cpuSendFlag(),
+                             {stoneId:kbBest.id}))
+        return;
+    }
     if (avail.indexOf("megathunder") >= 0 &&
         ownSelectable(cpuSide).length >= 3 && foes.length >= 2 &&
         Math.random() < 0.9 &&
@@ -54972,6 +55242,7 @@ function updateStatus(){
     else if (phase === "kaguya") tt = "大筒木カグヤ";
     else if (phase === "ben") tt = "ベんっ";
     else if (phase === "promRaid") tt = "プロミネンスレイド";
+    else if (phase === "kyojinBaku") tt = "巨人の大爆発";
     else if (phase === "ctrlz") tt = "Ctrl+Z";
     else if (phase === "long3p" || phase === "long3pSettle")
       tt = "超長距離3Pシュート";
@@ -55571,7 +55842,7 @@ function handleGameMessage(msg, fromSeat, fromName){
            msg.type === "godhand" ||
            msg.type === "boogie" || msg.type === "boogiekai" || msg.type === "yayakoma" || msg.type === "eclipse" || msg.type === "hecate" || msg.type === "riderkick" ||
            msg.type === "warStart" || msg.type === "tile" ||
-           msg.type === "deme" || msg.type === "gurudi" || msg.type === "oinori" || msg.type === "haoshoku" || msg.type === "megathunder" || msg.type === "prominence" || msg.type === "rail" ||
+           msg.type === "deme" || msg.type === "gurudi" || msg.type === "oinori" || msg.type === "haoshoku" || msg.type === "megathunder" || msg.type === "prominence" || msg.type === "kyojinbaku" || msg.type === "rail" ||
            msg.type === "kaguya" || msg.type === "ben" ||
            msg.type === "tobari" || msg.type === "abekobe" ||
            msg.type === "jetSwitch" || msg.type === "meishiArm" ||
@@ -57335,7 +57606,7 @@ $("btnTrialPickClear").addEventListener("click", function(){
    is its place in あいうえお順; every reading can be searched, so
    りゅうのまい finds 龍の舞. Unvoted skills go last in 強い順. */
 var TRIAL_YOMI = {};
-("jet じぇっとえんじん|mashi おーるまいと|brake つるつる|danshari だんしゃり|lifeline ひゃっきんのひも|kin ひゃっきんのじゅつ|hidden かくしご|hammer はんまーなげ|rensei じんたいれんせい|kaki かきふらい|wild わいるどすぴーど|burst ほろびのばーすとすとりーむ|gungnir ぐんぐにる|atfield えーてぃーふぃーるど|naru なる|ryu りゅうのまい|bat ばっと|suiken すいけん|hp えいちぴー|doton どとんどりゅうへき|bungee ばんじーがむ しんしゅくじざいのあい|odm りったいきどうそうち|chain じゃっじめんとちぇーん りっするこゆびのくさり|telepathy てれぱしー|slowbeam のろのろびーむ|boogie ぶぎうぎ|boogiekai ぶぎうぎかい|eclipse じいくりぷす|zenmensenso ぜんめんせんそう|deme でめちゃん|kaguya おおつつきかぐや かぐや|ben べんっ|tobari とばり|deathgame しぼうゆうぎ|abekobe あべこべ|sukuna すくなのうつわ|godhand ごっとはんど|grass くさぶろっく|goemon いしかわごえもん|conan めいたんていこなん|hecate へかーと|riderkick らいだーきっく|ctrlz こんとろーるぜっと|fusion ゆうごう|rook るーく|bishop びしょっぷ|matsuri かりのさいてん|donchan どんちゃんさわぎ|daiske だいすけほり だいすけほーり|reborn ししゃそせい|sengiri かみちぎり|showtime しょーたいむ|senpai せんぱい|anzai あきらめたらそこでしあいしゅうりょうですよ|chipi ちぴちゃぱ|nonomura ののむらりゅうたろう|sunkei すんけい|ryoko りょうこひろすえ|busoshoku ぶそうしょくのはき|haoshoku はおうしょくのはき|kenbunshoku けんぶんしょくのはき|perfectcopy ぱーふぇくとこぴー|long3p ちょうちょうきょりすりーぽいんとしゅーと|yayakoma ややこまのつつく|haku はく|hatsu はつ|chun ちゅん|kagebunshin かげぶんしんのじゅつ|oinori おいのりめーる しゅうかつ|guardrail がーどれーる|unmei うんめいのであい あかいいと|gurudi ぐるーぷでぃすかっしょん ぐるでぃす しゅうかつ|meishi めいしこうかん えいぎょう|kaze かぜ|chobuku ちょうぶくのぎ|hanten はんてん|hungryspace はんぐりーすぺーす|chubukushishi ちゅうぶくしし|vacance ばかんす|shokuun しょくうん|dokodemo どこでもどあ|frontier ふろんてぃあすぴりっと|isagi いさぎよいち|ponkotsu ぼんこつのいじ ぽんこつのいじ|megathunder めがさんだーくろす|prominence ぷろみねんすれいど").split("|").forEach(function(row){
+("jet じぇっとえんじん|mashi おーるまいと|brake つるつる|danshari だんしゃり|lifeline ひゃっきんのひも|kin ひゃっきんのじゅつ|hidden かくしご|hammer はんまーなげ|rensei じんたいれんせい|kaki かきふらい|wild わいるどすぴーど|burst ほろびのばーすとすとりーむ|gungnir ぐんぐにる|atfield えーてぃーふぃーるど|naru なる|ryu りゅうのまい|bat ばっと|suiken すいけん|hp えいちぴー|doton どとんどりゅうへき|bungee ばんじーがむ しんしゅくじざいのあい|odm りったいきどうそうち|chain じゃっじめんとちぇーん りっするこゆびのくさり|telepathy てれぱしー|slowbeam のろのろびーむ|boogie ぶぎうぎ|boogiekai ぶぎうぎかい|eclipse じいくりぷす|zenmensenso ぜんめんせんそう|deme でめちゃん|kaguya おおつつきかぐや かぐや|ben べんっ|tobari とばり|deathgame しぼうゆうぎ|abekobe あべこべ|sukuna すくなのうつわ|godhand ごっとはんど|grass くさぶろっく|goemon いしかわごえもん|conan めいたんていこなん|hecate へかーと|riderkick らいだーきっく|ctrlz こんとろーるぜっと|fusion ゆうごう|rook るーく|bishop びしょっぷ|matsuri かりのさいてん|donchan どんちゃんさわぎ|daiske だいすけほり だいすけほーり|reborn ししゃそせい|sengiri かみちぎり|showtime しょーたいむ|senpai せんぱい|anzai あきらめたらそこでしあいしゅうりょうですよ|chipi ちぴちゃぱ|nonomura ののむらりゅうたろう|sunkei すんけい|ryoko りょうこひろすえ|busoshoku ぶそうしょくのはき|haoshoku はおうしょくのはき|kenbunshoku けんぶんしょくのはき|perfectcopy ぱーふぇくとこぴー|long3p ちょうちょうきょりすりーぽいんとしゅーと|yayakoma ややこまのつつく|haku はく|hatsu はつ|chun ちゅん|kagebunshin かげぶんしんのじゅつ|oinori おいのりめーる しゅうかつ|guardrail がーどれーる|unmei うんめいのであい あかいいと|gurudi ぐるーぷでぃすかっしょん ぐるでぃす しゅうかつ|meishi めいしこうかん えいぎょう|kaze かぜ|chobuku ちょうぶくのぎ|hanten はんてん|hungryspace はんぐりーすぺーす|chubukushishi ちゅうぶくしし|vacance ばかんす|shokuun しょくうん|dokodemo どこでもどあ|frontier ふろんてぃあすぴりっと|isagi いさぎよいち|ponkotsu ぼんこつのいじ ぽんこつのいじ|megathunder めがさんだーくろす|prominence ぷろみねんすれいど|kyojinbaku きょじんのだいばくはつ").split("|").forEach(function(row){
   var p = row.split(" "); TRIAL_YOMI[p[0]] = p.slice(1);
 });
 var trialSort = "rarity";
