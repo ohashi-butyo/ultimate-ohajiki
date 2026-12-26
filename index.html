@@ -3148,12 +3148,13 @@ try{ if (localStorage.getItem("koma-otoshi-look-v1") === "pop") document.documen
    ver.YYYY.MM.DD-その日の何回目か */
 var POP_FONT = "'M PLUS Rounded 1c',sans-serif";
 var GO_FONT = "'Shippori Mincho B1','Hiragino Mincho ProN','Yu Mincho',serif";
-var GAME_VERSION = "ver.2026.12.26-56";
+var GAME_VERSION = "ver.2026.12.26-57";
 /* 更新情報: ホームの小さいボタンで見せる一覧。新しい日が上。
    バージョンを上げたら、その日の行に1行足す（なければ日付ごと足す）。
    遊ぶ人に関係あることだけ、短く。隠し要素は書かない */
 var UPDATES = [
   ["12/26", [
+    "無量空処のあと反転すると進行しなくなる不具合を修正",
     "新スキル：カスハラ（レア）",
     "へカートで狙っても影分身の本体が分からないように",
     "みんなで対戦：席を2×2に、全員準備OKで自動開始",
@@ -39182,6 +39183,33 @@ function activateHanten(color, send){
     if (simulMode && simul && simul.state === "aim"){
       turn = simulLocalColor();
       scheduleSimulCpuPlans(450);
+    } else if ((aliveCount(turn) === 0 && senpaiHasTempAway(turn)) ||
+               (aliveCount(turn) > 0 && stones.every(function(s){
+                 return s.color !== turn || !s.alive || s.asleep ||
+                        s.kasuFixed;
+               }))){
+      /* 反転 handed you a side that cannot move (e.g. 無量空処 put
+         every stone to sleep): the turn is skipped exactly as at
+         the end of finishTurn, or play would stall here forever */
+      var skipped = stones.filter(function(s){
+        return s.color === turn && s.alive;
+      })[0] || stones.filter(function(s){
+        return s.alive && senpaiHomeColor(s) === turn;
+      })[0];
+      shotsTaken[turn]++;
+      lastShooter = turn;
+      if (gungnirAutoPending === turn){
+        gungnirAutoPending = null;
+        clearTimeout(gungnirAutoTimer);
+      }
+      if (skipped)
+        conanFx.push({x:skipped.x, y:skipped.y,
+                      t0:performance.now(),
+                      text:"ターンが飛ばされた！", kind:"sleep"});
+      if (conanFx.length > 4) conanFx.shift();
+      conanSound("sleep");
+      finishTurn();
+      return;
     } else if (cpuTurnHere()){
       clearTimeout(cpuTimer);
       cpuTimer = setTimeout(cpuShot, 650);
