@@ -3121,12 +3121,13 @@ try{ if (localStorage.getItem("koma-otoshi-look-v1") === "pop") document.documen
    ver.YYYY.MM.DD-その日の何回目か */
 var POP_FONT = "'M PLUS Rounded 1c',sans-serif";
 var GO_FONT = "'Shippori Mincho B1','Hiragino Mincho ProN','Yu Mincho',serif";
-var GAME_VERSION = "ver.2026.12.26-47";
+var GAME_VERSION = "ver.2026.12.26-48";
 /* 更新情報: ホームの小さいボタンで見せる一覧。新しい日が上。
    バージョンを上げたら、その日の行に1行足す（なければ日付ごと足す）。
    遊ぶ人に関係あることだけ、短く。隠し要素は書かない */
 var UPDATES = [
   ["12/26", [
+    "ハルベルトガードを相手の番2回分に、気功弾の射程を短く、プロミネンスレイドを1試合1回に",
     "新スキル：無量空処、黒閃、呪言「吹っ飛べ」、玉犬、脱兎（呪術廻戦）",
     "超プラズマバースト、ジェットストライカー、ライトニングランス、明鏡止水の動きを作り分け",
     "グングニルを予告なしに変更：構えて弾くとその番に飛ぶ",
@@ -4087,7 +4088,7 @@ var SKILLS = [
    tag:"自分の番に発動｜1ラウンド1回｜ボス討伐報酬",
    desc:"味方3個が合体して巨大おはじきに。弾いた先で電撃の十字斬りが走り、相手を吹き飛ばして感電させる。超電導究極合体！"},
   {id:"prominence", name:"プロミネンスレイド", rarity:"legend", weight:1.75,
-   tag:"自分の番に発動｜1ラウンド1回｜ボス討伐報酬",
+   tag:"自分の番に発動｜1試合1回｜ボス討伐報酬",
    desc:"空で力をため、胸から炎を盤のあちこちに降らせて吹き飛ばす。味方も巻き込む。炎の魔神の超必殺技。"},
   {id:"kyojinbaku", name:"巨人の大爆発", rarity:"legend", weight:1.75,
    tag:"自分の番に発動｜1ラウンド1回｜ボス討伐報酬",
@@ -4127,13 +4128,13 @@ var SKILLS = [
    desc:"構えて引っ張った先に機雷を3個まく。動いている相手のコマが触れると爆発する。爆発するまで残り続ける。"},
   {id:"kikoudan", name:"気功弾", rarity:"rare", weight:6,
    tag:"自分の番に発動｜1ラウンド1回",
-   desc:"構えて引っ張ると、炎の弾を撃つ。最初に当たった相手で爆発し、近くの相手も飛ばす。"},
+   desc:"構えて引っ張ると、短い距離へ炎の弾を撃つ。最初に当たった相手で爆発し、近くの相手も飛ばす。"},
   {id:"hawkeye", name:"ホークアイドライブ", rarity:"rare", weight:6,
    tag:"自分の番に発動｜1ラウンド1回",
    desc:"構えて引っ張ると、前の相手を照準で捕らえ、光線を3発撃ち込む。遠くても当たる。"},
   {id:"halberd", name:"ハルベルトガード", rarity:"rare", weight:6,
    tag:"自分の番に発動｜1ラウンド1回",
-   desc:"光の壁を出し、相手の次の番だけ、受ける勢いを半分にする。使った後も弾ける。"},
+   desc:"光の壁を出し、相手の番2回の間、受ける勢いを半分にする。使った後も弾ける。"},
   {id:"daishinkuu", name:"大真空斬", rarity:"epic", weight:3.5,
    tag:"自分の番に発動｜1ラウンド1回",
    desc:"構えて引っ張ると、宙に浮いて巨大な剣を振り、前へ衝撃波を5発飛ばす。"},
@@ -6101,7 +6102,7 @@ var kinFalls = {black:0, white:0}; // 100禁の術: eligible falls this round, p
    spent once, it stayed spent for every later match). */
 var MATCH_ONCE_SKILLS = ["goemon", "anzai", "eclipse", "chobuku", "hanten",
                          "odm", "chain", "boogiekai", "deme", "sukuna",
-                         "dimension0", "muryoku"];
+                         "dimension0", "muryoku", "prominence"];
 var skillUses = freshSkillUses(); // uses spent, per colour (MATCH_ONCE_SKILLS: this match)
 /* パーフェクトコピー: the skill copied for this turn only
    (狩りの祭典 alone lasts the whole round), per colour.
@@ -15025,7 +15026,7 @@ function resetStones(){
   /* the MATCH_ONCE_SKILLS （石川五右衛門 / あきらめたら… /
      ジ・イクリプス / 調伏の儀 / 反転 / 立体機動装置 /
      律する小指の鎖 / 「不義遊戯」改 / デメちゃん /
-     宿儺の器 / ディメンション0） are once per match, not per round: carry
+     宿儺の器 / ディメンション0 / プロミネンスレイド） are once per match, not per round: carry
      their spent counts over the round reset — an unspent one
      stays unspent (0) however many rounds and draft picks pass
      (startGame clears them for a new match or a fresh trial).
@@ -48375,7 +48376,7 @@ function cleanAf(v){
   var out = afFresh();
   if (!v || typeof v !== "object") return out;
   ["black", "white"].forEach(function(c){
-    if (v.guard) out.guard[c] = Math.max(0, Math.min(2, v.guard[c] | 0));
+    if (v.guard) out.guard[c] = Math.max(0, Math.min(4, v.guard[c] | 0));
     if (v.mode) out.mode[c] = Math.max(0, Math.min(5, v.mode[c] | 0));
   });
   if (Array.isArray(v.mines))
@@ -48634,7 +48635,7 @@ function afPlan(id, s, ux, uy, p, seed){
       snd(m.t0, "launch", {}); snd(m.t1, "clank", {});
     });
   } else if (id === "kikoudan"){
-    var kf = first(1700, 30), kL = kf ? Math.max(0, kf.a - kf.r) : edge(1500);
+    var kf = first(620, 30), kL = kf ? Math.max(0, kf.a - kf.r) : edge(620);
     P.x = s.x + ux * kL; P.y = s.y + uy * kL; P.r = 140; P.t0 = 0.6; P.fire = P.t0 + kL / 1900; P.dur = P.fire + 0.55;
     band(ang, kL, 30); disc(P.x, P.y, P.r);
     snd(0, "charge", {dur:0.55}); snd(P.t0, "launch", {}); snd(P.fire, "boom", {hit:!!kf});
@@ -48817,7 +48818,7 @@ function afBuff(color, id, send){
   if (!afUsable(color) || skillUsesLeft(color, id) <= 0) return false;
   skillUses[color][id] = (skillUses[color][id] || 0) + 1;
   var s = ownSelectable(color)[0];
-  if (id === "halberd") afField.guard[color] = 2;
+  if (id === "halberd") afField.guard[color] = 4; // 自分と相手の番ごとに1減る: 相手の番2回分
   else afField.mode[color] = 5;
   afBegin(id, s, {hits:[], cast:null, dur:1, shape:[], ux:0, uy:-1, ang:-1.57, sx:s.x, sy:s.y,
     snd:[{t:0, k:"charge", o:{dur:0.45}}, {t:0.45, k:id === "halberd" ? "clank" : "boom", o:{last:true, hit:true}}]}, color);
