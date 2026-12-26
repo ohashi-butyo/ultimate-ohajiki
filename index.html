@@ -2696,6 +2696,31 @@ try{ if (localStorage.getItem("koma-otoshi-look-v1") === "pop") document.documen
             </div>
           </div>
         </div>
+        <div class="roomSet" id="roomSetMp">
+          <div class="roomSetHead">
+            <span class="roomSetTitle">みんなで対戦（3〜4人・同時発射）</span>
+            <span class="roomSetBadge" id="setBadgeMp">待機中</span>
+          </div>
+          <div class="roomSeats">
+            <div class="seatCard" id="seatMp1"></div>
+            <div class="seatCard whiteSeat" id="seatMp2"></div>
+            <div class="seatCard" id="seatMp3"></div>
+            <div class="seatCard" id="seatMp4"></div>
+          </div>
+          <div class="seg modeSeg" role="group" aria-label="みんなで対戦の形式">
+            <button type="button" id="mpModeFfa" class="active" aria-pressed="true">個人戦</button>
+            <button type="button" id="mpModeTeam" aria-pressed="false">2対2（4人）</button>
+          </div>
+          <p id="mpNote">参加枠に座って、ホストが開始を押すと始まるよ。3人はベンツ型、4人は十字架の盤面。最後の1人（チーム）勝ち、脱落したら観戦。</p>
+          <div class="roomSpecBtns">
+            <button type="button" class="primary" id="btnMpStart" hidden>みんなで対戦を開始</button>
+            <button type="button" id="btnMpSpec">観戦席に座る</button>
+          </div>
+          <div class="roomSection">
+            <div class="roomSectionTitle">観戦席 <span id="specCountMp"></span></div>
+            <div class="chipList" id="specListMp"></div>
+          </div>
+        </div>
         <div class="roomSection" id="standSection" hidden>
           <div class="roomSectionTitle">入室中</div>
           <div class="chipList" id="standList"></div>
@@ -3123,12 +3148,13 @@ try{ if (localStorage.getItem("koma-otoshi-look-v1") === "pop") document.documen
    ver.YYYY.MM.DD-その日の何回目か */
 var POP_FONT = "'M PLUS Rounded 1c',sans-serif";
 var GO_FONT = "'Shippori Mincho B1','Hiragino Mincho ProN','Yu Mincho',serif";
-var GAME_VERSION = "ver.2026.12.26-53";
+var GAME_VERSION = "ver.2026.12.26-54";
 /* 更新情報: ホームの小さいボタンで見せる一覧。新しい日が上。
    バージョンを上げたら、その日の行に1行足す（なければ日付ごと足す）。
    遊ぶ人に関係あることだけ、短く。隠し要素は書かない */
 var UPDATES = [
   ["12/26", [
+    "オンライン：3〜4人対戦を追加。参加／観戦、個人戦と2対2、人数で盤面が自動で変わる",
     "新しい二つ名：下剋上",
     "トップ画面をにぎやかに。畳の上のコマは弾けます",
     "覇王色の覇気が、使っていない側からも出て見えるのを修正",
@@ -3272,11 +3298,11 @@ var LEGACY_PEER_PREFIX = "ohashi-koma-pass-"; // pre-list invite links only
    sits a little outside it, exactly like the square board.
    Themes are paint only — ice does not slide, lava does not
    burn beyond the crater hole itself. */
-var FIELD_SHAPES = ["donut", "hexagon", "star", "circle", "diamond", "cross"];
+var FIELD_SHAPES = ["donut", "hexagon", "star", "circle", "diamond", "cross", "benz"];
 var FIELD_NAMES = {square:"四角形", donut:"ドーナツ型", hexagon:"六角形",
-                   star:"星形", circle:"円形", diamond:"ひし形", cross:"十字形"};
+                   star:"星形", circle:"円形", diamond:"ひし形", cross:"十字形", benz:"ベンツ型"};
 var FIELD_WORLD = {donut:"火山", hexagon:"氷の世界", star:"宇宙",
-                   circle:"花畑", diamond:"機械工場", cross:"天国"};
+                   circle:"花畑", diamond:"機械工場", cross:"天国", benz:"三叉路"};
 var fieldShape = "square";
 function fieldStarVertices(outer, inner){
   var pts = [];
@@ -3313,6 +3339,23 @@ function fieldDiamondVertices(sum){
   return [{x:c, y:c - sum}, {x:c + sum, y:c},
           {x:c, y:c + sum}, {x:c - sum, y:c}];
 }
+/* ベンツ型: three arms from the centre (up, lower-right,
+   lower-left) — the 3-player stage */
+function fieldBenzVertices(arm, ext){
+  var c = BOARD_W / 2, pts = [];
+  [-Math.PI / 2, Math.PI / 6, Math.PI * 5 / 6].forEach(function(a){
+    var ux = Math.cos(a), uy = Math.sin(a);
+    var px = -uy, py = ux;
+    pts.push({x:c + ux * ext + px * arm, y:c + uy * ext + py * arm});
+    pts.push({x:c + ux * ext - px * arm, y:c + uy * ext - py * arm});
+    /* inner corner between this arm and the next */
+    var b = a + Math.PI * 2 / 3;
+    var mx = Math.cos(a + Math.PI / 3), my = Math.sin(a + Math.PI / 3);
+    var d = arm / Math.sin(Math.PI / 3);
+    pts.push({x:c + mx * d, y:c + my * d});
+  });
+  return pts;
+}
 function fieldPolygon(shape, visual, margin){
   margin = margin || 0;
   if (shape === "hexagon")
@@ -3329,6 +3372,9 @@ function fieldPolygon(shape, visual, margin){
   if (shape === "cross")
     return fieldCrossVertices((visual ? 330 : 290) - margin,
                               (visual ? 660 : 620) - margin);
+  if (shape === "benz")
+    return fieldBenzVertices((visual ? 330 : 290) - margin,
+                             (visual ? 660 : 620) - margin);
   if (shape === "square"){
     var h = (visual ? 662 : 660) - margin, c = BOARD_W / 2;
     return [{x:c - h, y:c - h}, {x:c + h, y:c - h},
@@ -3374,8 +3420,8 @@ function fieldContains(x, y, margin, shape){
     return (Math.abs(dx) <= arm && Math.abs(dy) <= ext) ||
            (Math.abs(dy) <= arm && Math.abs(dx) <= ext);
   }
-  if (shape === "star")
-    return pointInPolygon(x, y, fieldPolygon("star", false, margin));
+  if (shape === "star" || shape === "benz")
+    return pointInPolygon(x, y, fieldPolygon(shape, false, margin));
   return true;
 }
 function fieldOutside(x, y, shape){
@@ -3778,7 +3824,9 @@ var myProfile = {name:"", color:"#26262c", design:"none", shape:"circle", art:""
 var rivalProfile = {name:"", color:"#f4efe2", design:"none", shape:"circle", art:"", face:false};
 var profiles = {
   black:{name:"", color:"#26262c", design:"none", shape:"circle", art:"", face:false},
-  white:{name:"", color:"#f4efe2", design:"none", shape:"circle", art:"", face:false}
+  white:{name:"", color:"#f4efe2", design:"none", shape:"circle", art:"", face:false},
+  red:{name:"", color:"#d94f43", design:"none", shape:"circle", art:"", face:false},
+  blue:{name:"", color:"#3a6fd8", design:"none", shape:"circle", art:"", face:false}
 };
 
 /* settings persist on this device: volume / mute / name / stone / drawn art.
@@ -13944,7 +13992,40 @@ function colorsClose(){
   return d < 70;
 }
 
-function other(c){ return c === "black" ? "white" : "black"; }
+/* ---- 3〜4人対戦 (online multi) ----
+   Players are colours: black / white / red / blue, five stones
+   each, simultaneous launches only. FFA, or 2v2 teams at four
+   (black+red vs white+blue). The stage follows the head count:
+   2 square as always, 3 benz (Y), 4 cross. `other(c)` keeps
+   its 2-player meaning; in multi it names the first living
+   opponent, so single-opponent skills still resolve while
+   area skills already touch everyone. */
+var MP_COLORS = ["black", "white", "red", "blue"];
+var mpMode = false;        // a 3-4 player match is running
+var mpPlayers = [];        // [{id, color, team, name, cpu}]
+var mpTeamMode = false;
+var mpEliminated = {};     // color -> true once out (spectating)
+function mpColorList(){
+  return mpMode ? mpPlayers.map(function(p){ return p.color; })
+                : ["black", "white"];
+}
+function mpTeamOf(color){
+  for (var i = 0; i < mpPlayers.length; i++)
+    if (mpPlayers[i].color === color) return mpPlayers[i].team;
+  return color;
+}
+function mpIsEnemy(a, b){
+  if (!mpMode) return a !== b;
+  return mpTeamMode ? mpTeamOf(a) !== mpTeamOf(b) : a !== b;
+}
+function other(c){
+  if (!mpMode) return c === "black" ? "white" : "black";
+  var foes = mpColorList().filter(function(o){
+    return mpIsEnemy(c, o) && !mpEliminated[o];
+  });
+  if (foes.length) return foes[0];
+  return c === "black" ? "white" : "black";
+}
 function isOnline(){ return mode === "host" || mode === "guest"; }
 /* Your own stones are always at the bottom of the screen. Black
    starts at the bottom in board coordinates, so the white player
@@ -23697,6 +23778,13 @@ function startSimulAim(){
   simul.state = "aim";
   simul.plans = {black:null, white:null};
   simul.ready = {black:false, white:false};
+  if (mpMode) mpColorList().forEach(function(c){
+    simul.plans[c] = null; simul.ready[c] = false;
+    if (mpEliminated[c]){
+      simul.plans[c] = {color:c, pass:true};
+      simul.ready[c] = true;
+    }
+  });
   simul.locked = null;
   simul.cpuCapture = false; simul.cpuGuide = null;
   simul.shotStones = [];
@@ -23806,9 +23894,15 @@ function simulTimeout(){
     updateStatus();
     return;
   }
-  ["black", "white"].forEach(function(color){
+  (mpMode ? mpColorList() : ["black", "white"]).forEach(function(color){
     if (!simul.ready[color]){
-      simul.plans[color] = {color:color, pass:true};
+      var p = mpMode ? mpPlayers.filter(function(x){
+        return x.color === color;
+      })[0] : null;
+      var gone = p && room && room.isHost &&
+        !memberById(p.id);
+      simul.plans[color] = gone ? mpCpuPlan(color)
+                                : {color:color, pass:true};
       simul.ready[color] = true;
     }
   });
@@ -23868,7 +23962,9 @@ function simulApplyReady(color, rawPlan){
 function simulMaybeCountdown(force){
   if (!simulMode || !simul || simul.state !== "aim") return;
   if (mode === "guest" || mode === "spectator") return;
-  if (!force && !(simul.ready.black && simul.ready.white)) return;
+  if (!force && !(mpMode
+      ? mpColorList().every(function(c){ return simul.ready[c]; })
+      : (simul.ready.black && simul.ready.white))) return;
   if (phase !== "aim"){
     /* both ready during a skill animation: count down as soon
        as the board is back to aiming */
@@ -23883,10 +23979,13 @@ function simulMaybeCountdown(force){
   aiming = null; skillSelect = null;
   if (mode === "host" && conn && conn.open){
     /* both plans are public only now, in the confirmed launch */
+    var launchPlans = {black:simul.plans.black,
+                       white:simul.plans.white};
+    if (mpMode) mpColorList().forEach(function(c){
+      launchPlans[c] = simul.plans[c];
+    });
     conn.send({type:"simulLaunch", round:roundNum,
-               count:simul.count,
-               plans:{black:simul.plans.black,
-                      white:simul.plans.white}});
+               count:simul.count, plans:launchPlans});
   }
   simulCountdown(3);
   updateStatus();
@@ -23915,8 +24014,10 @@ function simulLaunchBoth(){
   simul.shotStones = [];
   /* alternate who fires first each launch, so neither side
      keeps the first-strike edge of the instant effects */
-  var order = simul.count % 2 === 0
+  var order = mpMode ? mpColorList().slice()
+    : simul.count % 2 === 0
     ? ["black", "white"] : ["white", "black"];
+  if (mpMode && simul.count % 2) order.reverse();
   var savedBurst = null;
   order.forEach(function(color){
     var plan = simul.plans[color];
@@ -23965,6 +24066,7 @@ function simulLaunchBoth(){
 }
 function finishSimulLaunch(){
   if (!simul) return;
+  if (mpMode){ mpFinishLaunch(); return; }
   warResolving = false;
   movingT = 0;
   if (chipi && chipi.flying) landChipi();
@@ -25554,6 +25656,7 @@ var CPU_PERSONAS = [
 ];
 function startGame(newMode, color, firstTurn, opts){
   opts = opts || {};
+  mpMode = false; mpPlayers = []; mpEliminated = {};
   roundEpoch++; // any delayed action from the previous round is stale
   $("draftAward").hidden = true;
   trialSkills = (Array.isArray(opts.trialSkills) ? opts.trialSkills
@@ -58041,6 +58144,216 @@ $("stampToggle").addEventListener("click", function(){
   setStampsOpen(!$("stamps").classList.contains("open"));
 });
 
+
+/* ================= 3〜4人対戦 engine =================
+   Simultaneous launches only, five stones each, last player
+   (or team) standing wins; eliminated players spectate. The
+   host collects plans, fills disconnected seats with a simple
+   CPU plan, and broadcasts the settled stones so a rejoining
+   player (same clientId, seat kept) lands back in the match. */
+function mpEnsureColorState(){
+  MP_COLORS.forEach(function(c){
+    if (!skills[c]) skills[c] = [];
+    if (!newlyPicked[c]) newlyPicked[c] = [];
+    if (!skillUses[c]) skillUses[c] = freshSkillUses().black;
+    if (shotsTaken[c] === undefined) shotsTaken[c] = 0;
+    if (score[c] === undefined) score[c] = 0;
+  });
+}
+function mpStageFor(count){
+  return count >= 4 ? "cross" : count === 3 ? "benz" : "square";
+}
+function mpArmAngles(count){
+  if (count === 3)
+    return [Math.PI / 2, -Math.PI * 5 / 6, -Math.PI / 6];
+  return [Math.PI / 2, -Math.PI / 2, 0, Math.PI];
+}
+function mpSetupStones(){
+  stones = [];
+  var count = mpPlayers.length;
+  var angles = mpArmAngles(count);
+  var offs = [[0, 0], [-150, -70], [150, -70], [-80, 110], [80, 110]];
+  mpPlayers.forEach(function(p, pi){
+    var a = angles[pi] || 0;
+    var ux = Math.cos(a), uy = Math.sin(a);
+    var px = -uy, py = ux;
+    var bx = BOARD_W / 2 + ux * 430, by = BOARD_H / 2 + uy * 430;
+    offs.forEach(function(o, i){
+      var x = bx + px * o[0] + ux * o[1];
+      var y = by + py * o[0] + uy * o[1];
+      var pt = clampToField(x, y, 30);
+      stones.push(makeStone(p.color[0] + pi + "_" + i, p.color,
+                            pt.x, pt.y));
+    });
+  });
+}
+function hostStartMpMatch(){
+  if (!room || !room.isHost || setPlaying(3)) return;
+  var seated = [1, 2, 3, 4].map(mpSeatMember).filter(Boolean);
+  if (seated.length < 2) return;
+  if (room.mpTeam && seated.length !== 4) return;
+  room.sets[3].phase = "playing";
+  var pool = SKILLS.filter(function(sk){
+    return ["meishi", "hammer", "wild", "rensei", "tenhou",
+            "hanten", "chobuku"].indexOf(sk.id) < 0;
+  });
+  var players = seated.map(function(m, i){
+    var color = MP_COLORS[[1,2,3,4].filter(function(n){
+      return mpSeatMember(n) === m;
+    })[0] - 1];
+    return {id:m.id, color:color,
+            team:room.mpTeam ? (i % 2) : i,
+            name:memberName(m), profile:m.profile,
+            skill:pool[Math.floor(Math.random() * pool.length)].id};
+  });
+  var msg = {type:"roomMpStart", players:players,
+             teamMode:!!room.mpTeam};
+  room.members.forEach(function(m){
+    if (seatSet(m.seat) !== 3 || m.id === room.myId) return;
+    var c = roomConns[m.id];
+    if (c && c.open){ try{ c.send(msg); }catch(e){} }
+  });
+  broadcastRoomState("みんなで対戦開始！");
+  if (seatSet(myMember() && myMember().seat) === 3)
+    enterMpMatch(msg);
+}
+function enterMpMatch(msg){
+  if (!msg || !Array.isArray(msg.players) ||
+      msg.players.length < 2) return;
+  mpPlayers = msg.players.slice(0, 4).map(function(p, i){
+    return {id:String(p.id), color:MP_COLORS.indexOf(p.color) >= 0
+              ? p.color : MP_COLORS[i],
+            team:(typeof p.team === "number") ? p.team : i,
+            name:String(p.name || ""), profile:p.profile,
+            skill:SKILL_MAP[p.skill] ? p.skill : null, cpu:false};
+  });
+  mpTeamMode = !!msg.teamMode;
+  mpEliminated = {};
+  var me = myMember();
+  var mine = mpPlayers.filter(function(p){
+    return me && p.id === me.id;
+  })[0];
+  var profs = {black:null, white:null};
+  mpPlayers.forEach(function(p){
+    if (p.color === "black" || p.color === "white")
+      profs[p.color] = p.profile;
+  });
+  startGame(room && room.isHost ? "host"
+              : mine ? "guest" : "spectator",
+            mine ? mine.color : null, "black",
+            {simul:true, profiles:profs});
+  mpMode = true;
+  mpEnsureColorState();
+  mpPlayers.forEach(function(p){
+    profiles[p.color] = cleanProfile(p.profile,
+      {name:p.name, color:profiles[p.color].color, design:"none"});
+    skills[p.color] = p.skill ? [p.skill] : [];
+    newlyPicked[p.color] = skills[p.color].slice();
+  });
+  fieldShape = mpStageFor(mpPlayers.length);
+  if (mpPlayers.length > 2) mpSetupStones();
+  hideAllOverlays();
+  phase = "aim";
+  simul = newSimulState();
+  startSimulAim();
+  updateStatus();
+}
+function mpAliveColors(){
+  return mpColorList().filter(function(c){
+    return stones.some(function(s){
+      return s.color === c && (s.alive || s.onVacation);
+    });
+  });
+}
+function mpWinner(){
+  var alive = mpAliveColors();
+  if (!alive.length) return "draw";
+  if (mpTeamMode){
+    var teams = {};
+    alive.forEach(function(c){ teams[mpTeamOf(c)] = true; });
+    var keys = Object.keys(teams);
+    if (keys.length === 1) return alive[0];
+    return null;
+  }
+  return alive.length === 1 ? alive[0] : null;
+}
+/* host: a disconnected / silent seat is played by a simple CPU
+   aim at the nearest enemy stone */
+function mpCpuPlan(color){
+  var mine = stones.filter(function(s){
+    return s.alive && s.color === color && !s.asleep;
+  });
+  if (!mine.length) return {color:color, pass:true};
+  var best = null;
+  mine.forEach(function(s){
+    stones.forEach(function(o){
+      if (!o.alive || !mpIsEnemy(color, o.color)) return;
+      var d = Math.hypot(o.x - s.x, o.y - s.y);
+      if (!best || d < best.d) best = {s:s, o:o, d:d};
+    });
+  });
+  if (!best) return {color:color, pass:true};
+  var dx = best.o.x - best.s.x, dy = best.o.y - best.s.y;
+  var d = Math.hypot(dx, dy) || 1;
+  var speed = Math.min(1900, 700 + d * 1.1);
+  return {color:color, stoneId:best.s.id,
+          vx:dx / d * speed, vy:dy / d * speed,
+          flags:{}, love:null, chipiT:null, pass:false};
+}
+function mpBroadcastState(){
+  if (!mpMode || !room || !room.isHost || !conn) return;
+  try{
+    conn.send({type:"mpState",
+      stones:stones.map(function(s){
+        return {id:s.id, color:s.color, x:Math.round(s.x),
+                y:Math.round(s.y), alive:!!s.alive};
+      }),
+      eliminated:mpEliminated,
+      count:simul ? simul.count : 0});
+  }catch(e){}
+}
+function mpApplyState(msg){
+  if (!mpMode || !msg || !Array.isArray(msg.stones)) return;
+  msg.stones.forEach(function(raw){
+    var s = stoneById(raw.id);
+    if (!s) return;
+    s.x = raw.x; s.y = raw.y; s.vx = 0; s.vy = 0;
+    s.alive = !!raw.alive; s.falling = false;
+  });
+  if (msg.eliminated) mpEliminated = msg.eliminated;
+  updateStatus();
+}
+/* called from finishSimulLaunch in multi: elimination, win,
+   or the next simultaneous aim */
+function mpFinishLaunch(){
+  simul.count++;
+  var alive = mpAliveColors();
+  mpColorList().forEach(function(c){
+    if (alive.indexOf(c) < 0) mpEliminated[c] = true;
+  });
+  mpBroadcastState();
+  var win = mpWinner();
+  if (win || simul.count >= SIMUL_LIMIT){
+    if (!win){
+      /* limit reached: most stones left, then centre distance */
+      var ranked = alive.slice().sort(function(a, b){
+        var d = aliveCount(b) - aliveCount(a);
+        return d || centerDistSum(a) - centerDistSum(b);
+      });
+      win = ranked[0] || "draw";
+    }
+    winner = win;
+    phase = "over";
+    simul.state = "over";
+    stopSimulTimers();
+    if (room && room.isHost) hostBackToLobby(3);
+    showResult();
+    updateStatus();
+    return;
+  }
+  startSimulAim();
+}
+
 /* ================= online (PeerJS / WebRTC) =================
    There is no create-or-join choice: choosing online walks
    straight into the room. Rooms live at fixed PeerJS ids, one
@@ -58228,15 +58541,26 @@ function memberByClientId(cid){
 function seatSet(seat){
   if (seat === "s1black" || seat === "s1white" || seat === "spec1") return 1;
   if (seat === "s2black" || seat === "s2white" || seat === "spec2") return 2;
+  if (/^mp[1-4]$/.test(seat || "") || seat === "mpspec") return 3;
   return null;
 }
 function seatColor(seat){
-  if (seat === "s1black" || seat === "s2black") return "black";
-  if (seat === "s1white" || seat === "s2white") return "white";
+  if (seat === "s1black" || seat === "s2black" || seat === "mp1") return "black";
+  if (seat === "s1white" || seat === "s2white" || seat === "mp2") return "white";
+  if (seat === "mp3") return "red";
+  if (seat === "mp4") return "blue";
   return null;
 }
 function isBattleSeat(seat){ return !!seatColor(seat); }
-function isSpecSeat(seat){ return seat === "spec1" || seat === "spec2"; }
+function isSpecSeat(seat){
+  return seat === "spec1" || seat === "spec2" || seat === "mpspec";
+}
+function mpSeatMember(n){
+  if (!room) return null;
+  for (var i = 0; i < room.members.length; i++)
+    if (room.members[i].seat === "mp" + n) return room.members[i];
+  return null;
+}
 /* seats from before the two sets (an older client) land in set 1 */
 function normalizeSeat(seat){
   if (seat === "black") return "s1black";
@@ -58246,13 +58570,16 @@ function normalizeSeat(seat){
 }
 function freshRoomSets(){
   return {1:{phase:"lobby", matchBlack:null, matchWhite:null},
-          2:{phase:"lobby", matchBlack:null, matchWhite:null}};
+          2:{phase:"lobby", matchBlack:null, matchWhite:null},
+          3:{phase:"lobby", matchBlack:null, matchWhite:null}};
 }
 function setPlaying(setNo){
   return !!(room && room.sets && room.sets[setNo] &&
             room.sets[setNo].phase === "playing");
 }
-function anySetPlaying(){ return setPlaying(1) || setPlaying(2); }
+function anySetPlaying(){
+  return setPlaying(1) || setPlaying(2) || setPlaying(3);
+}
 function mySet(){
   var me = myMember();
   return me ? seatSet(me.seat) : null;
@@ -58321,7 +58648,9 @@ function hostRelayGame(fromId, msg){
      inside their own set — the two matches never mix */
   if (!fromSet) return;
   if (!fromColor && msg.type !== "stamp") return;
-  if (msg.type === "state" && fromColor !== "black") return;
+  if (msg.type === "state" && fromColor !== "black" &&
+      fromSet !== 3) return;
+  if (msg.type === "mpState" && !from.host) return;
   room.members.forEach(function(m){
     if (m.id === fromId) return;
     if (seatSet(m.seat) !== fromSet) return; // the other set / standing
@@ -58332,7 +58661,9 @@ function hostRelayGame(fromId, msg){
     /* 同時発射: the guest's secret plan is for the black seat
        (the launch host) alone — spectators and the white seat
        never see a plan before the confirmed launch */
-    if (msg.type === "simulReady" && seatColor(m.seat) !== "black") return;
+    if (msg.type === "simulReady" &&
+        (fromSet === 3 ? !m.host : seatColor(m.seat) !== "black"))
+      return;
     /* 全面戦争: a chosen direction is for the black seat (the
        launch host) alone — spectators never see it early */
     if (msg.type === "warAngle" && seatColor(m.seat) !== "black") return;
@@ -58371,7 +58702,7 @@ function hostRelayGame(fromId, msg){
    however it reached this terminal */
 function handleGameMessage(msg, fromSeat, fromName){
   if (!msg || !msg.type) return;
-  var senderColor = (fromSeat === "black" || fromSeat === "white")
+  var senderColor = MP_COLORS.indexOf(fromSeat) >= 0
     ? fromSeat : null;
   /* a host-decided Mahoraga action speaks for the summoner */
   var mahoragaTagged = false;
@@ -58540,13 +58871,14 @@ function handleGameMessage(msg, fromSeat, fromName){
         ? msg.angles.white : warDefaultAngle("white")};
     warCountdownStart(wAngles);
   }
+  else if (msg.type === "mpState"){ mpApplyState(msg); }
   else if (msg.type === "telepathyAim"){
     if (senderColor) applyTelepathyAim(msg, senderColor);
   }
   else if (msg.type === "simulReady"){
     /* only the black seat collects plans */
     if (mode === "host" && senderColor &&
-        senderColor !== operatedColor("black") &&
+        (mpMode || senderColor !== operatedColor("black")) &&
         msg.round === roundNum && simul &&
         msg.count === simul.count)
       simulApplyReady(senderColor, msg.plan);
@@ -58570,6 +58902,10 @@ function handleGameMessage(msg, fromSeat, fromName){
       black:cleanSimulPlan(msg.plans && msg.plans.black, "black"),
       white:cleanSimulPlan(msg.plans && msg.plans.white, "white")};
     simul.ready = {black:true, white:true};
+    if (mpMode) mpColorList().forEach(function(c){
+      simul.plans[c] = cleanSimulPlan(msg.plans && msg.plans[c], c);
+      simul.ready[c] = true;
+    });
     simul.locked = null;
     stopSimulTimers();
     simul.state = "countdown";
@@ -58844,7 +59180,9 @@ function roomStatePayload(){
                    matchWhite:room.sets[1].matchWhite},
                 2:{phase:room.sets[2].phase,
                    matchBlack:room.sets[2].matchBlack,
-                   matchWhite:room.sets[2].matchWhite}},
+                   matchWhite:room.sets[2].matchWhite},
+                3:{phase:room.sets[3] ? room.sets[3].phase : "lobby"}},
+          mpTeam:!!room.mpTeam,
           simul:!!room.simul,
           highRarity:!!room.highRarity, doubleSkill:!!room.doubleSkill, standard:!!room.standard, deck:!!room.deck,
           members:room.members.map(function(m){
@@ -58867,7 +59205,7 @@ function broadcastRoomState(notice){
 function applyRoomState(state, notice){
   if (!room || !state || !Array.isArray(state.members)) return;
   room.sets = freshRoomSets();
-  [1, 2].forEach(function(setNo){
+  [1, 2, 3].forEach(function(setNo){
     var st = state.sets && state.sets[setNo];
     if (!st && setNo === 1 && state.phase)
       st = state; // a room from before the two sets: it is set 1
@@ -58877,6 +59215,7 @@ function applyRoomState(state, notice){
     room.sets[setNo].matchBlack = st.matchBlack || null;
     room.sets[setNo].matchWhite = st.matchWhite || null;
   });
+  room.mpTeam = !!state.mpTeam;
   room.simul = !!state.simul;
   room.highRarity = !!state.highRarity;
   room.doubleSkill = !!state.doubleSkill;
@@ -59000,6 +59339,78 @@ function renderRoom(){
     $("btnWatch" + setNo).hidden =
       !(playing && mySeat === "spec" + setNo && mode === "menu");
   });
+  /* みんなで対戦 seats */
+  (function(){
+    var mpPlaying = setPlaying(3);
+    var labels = ["黒", "白", "赤", "青"];
+    var seated = 0;
+    [1, 2, 3, 4].forEach(function(n){
+      var card = $("seatMp" + n);
+      if (!card) return;
+      var m = mpSeatMember(n);
+      if (m) seated++;
+      card.className = "seatCard" + (n === 2 ? " whiteSeat" : "") +
+        (m && me && m.id === me.id ? " mine" : "");
+      var html = '<div class="seatLabel">' + labels[n - 1] + "</div>";
+      if (m){
+        html += '<div class="seatStone"></div>' +
+          '<div class="seatName">' + esc(memberName(m)) + "</div>" +
+          '<div class="seatBadges">' + badgesHtml(m) + "</div>";
+        if (me && m.id === me.id)
+          html += '<div class="seatBtns"><button type="button" class="ghost" ' +
+            'data-room-action="stand"' + (mpPlaying ? " disabled" : "") +
+            ">席を立つ</button></div>";
+      } else {
+        html += '<div class="seatStone empty" aria-hidden="true">？</div>' +
+          '<div class="seatName">空席</div><div class="seatBadges"></div>' +
+          '<div class="seatBtns"><button type="button" class="primary" ' +
+          'data-room-action="seat" data-seat="mp' + n + '"' +
+          (mpPlaying ? " disabled" : "") + ">参加する</button></div>";
+      }
+      card.innerHTML = html;
+      var stone = card.querySelector(".seatStone");
+      if (stone && m) stone.style.background = stoneBgCss(m.profile);
+    });
+    var badgeMp = $("setBadgeMp");
+    if (badgeMp){
+      badgeMp.textContent = mpPlaying ? "対戦中" : "待機中（" + seated + "人）";
+      badgeMp.className = "roomSetBadge" + (mpPlaying ? " playing" : "");
+    }
+    var specsMp = room.members.filter(function(m){
+      return m.seat === "mpspec";
+    });
+    if ($("specCountMp"))
+      $("specCountMp").textContent =
+        specsMp.length ? "（" + specsMp.length + "人）" : "";
+    if ($("specListMp"))
+      $("specListMp").innerHTML = specsMp.length
+        ? specsMp.map(chipHtml).join("")
+        : '<span class="chipEmpty">まだ誰もいないよ</span>';
+    room.members.forEach(function(m){
+      var chip = document.querySelector('[data-chip="' + m.id + '"]');
+      if (chip) chip.style.background = stoneBgCss(m.profile);
+    });
+    var ffa = $("mpModeFfa"), team = $("mpModeTeam");
+    if (ffa && team){
+      ffa.classList.toggle("active", !room.mpTeam);
+      team.classList.toggle("active", !!room.mpTeam);
+      ffa.setAttribute("aria-pressed", room.mpTeam ? "false" : "true");
+      team.setAttribute("aria-pressed", room.mpTeam ? "true" : "false");
+      ffa.disabled = team.disabled = !room.isHost || mpPlaying;
+    }
+    var startBtn = $("btnMpStart");
+    if (startBtn){
+      startBtn.hidden = !room.isHost;
+      startBtn.disabled = mpPlaying || seated < 2 ||
+        (!!room.mpTeam && seated !== 4);
+      startBtn.textContent = room.mpTeam && seated !== 4
+        ? "2対2は4人で開始" : "みんなで対戦を開始（" + seated + "人）";
+    }
+    var specBtnMp = $("btnMpSpec");
+    if (specBtnMp)
+      specBtnMp.textContent = mySeat === "mpspec"
+        ? "観戦席を立つ" : "観戦席に座る";
+  })();
   var standing = room.members.filter(function(m){ return !m.seat; });
   $("standSection").hidden = !standing.length;
   $("standList").innerHTML = standing.map(chipHtml).join("");
@@ -59116,13 +59527,18 @@ function hostSetSeat(member, seat){
     return false;
   if (isBattleSeat(seat)){
     if (setPlaying(seatSet(seat))) return false;
-    var occ = seatMember(seatSet(seat), seatColor(seat));
+    var occ = seatSet(seat) === 3
+      ? mpSeatMember(Number(seat.slice(2)))
+      : seatMember(seatSet(seat), seatColor(seat));
     if (occ && occ.id !== member.id) return false;
   }
   if (member.seat === seat) return true;
   member.seat = seat;
   member.ready = false;
-  var notice = memberName(member) + (isBattleSeat(seat)
+  var notice = memberName(member) + (seatSet(seat) === 3
+    ? (isBattleSeat(seat) ? "がみんなで対戦に参加しました。"
+                          : "がみんなで対戦の観戦席に座りました。")
+    : isBattleSeat(seat)
     ? "がセット" + seatSet(seat) + "の対戦席に座りました。"
     : isSpecSeat(seat)
       ? "がセット" + seatSet(seat) + "の観戦席に座りました。"
@@ -59615,6 +60031,7 @@ function bindMemberConn(c, epoch){
         return;
       }
       if (existing && isBattleSeat(existing.seat) &&
+          seatSet(existing.seat) !== 3 &&
           setPlaying(seatSet(existing.seat))){
         var oldConn = roomConns[existing.id];
         if (oldConn && oldConn !== c){
@@ -59645,6 +60062,19 @@ function bindMemberConn(c, epoch){
           }, 300);
         }
         broadcastRoomState(memberName(existing) + "が再接続しました。");
+        if (seatSet(existing.seat) === 3 && setPlaying(3) && mpMode){
+          /* back into the multi match: same seat, current stones */
+          try{
+            c.send({type:"roomMpStart",
+              players:mpPlayers.map(function(p){
+                return {id:p.id, color:p.color, team:p.team,
+                        name:p.name, profile:p.profile,
+                        skill:p.skill};
+              }),
+              teamMode:mpTeamMode});
+          }catch(e){}
+          setTimeout(mpBroadcastState, 600);
+        }
         if (isSpecSeat(existing.seat) &&
             setPlaying(seatSet(existing.seat)))
           requestSnapshot(memberId, seatSet(existing.seat));
@@ -59741,6 +60171,13 @@ function removeMember(id, reason){
   room.members = room.members.filter(function(x){ return x.id !== id; });
   delete roomConns[id];
   var goneSet = isBattleSeat(m.seat) ? seatSet(m.seat) : null;
+  if (goneSet === 3 && setPlaying(3) && reason === "disconnect"){
+    /* 途中抜け: seat stays for reconnect, CPU fills the plans */
+    room.members.push(m);
+    broadcastRoomState(memberName(m) +
+      "の接続が切れました。CPUが代打します（再接続できます）。");
+    return;
+  }
   var wasMatchPlayer = goneSet && setPlaying(goneSet) &&
     (room.sets[goneSet].matchBlack === id ||
      room.sets[goneSet].matchWhite === id);
@@ -59853,6 +60290,10 @@ function bindHostConn(c, epoch, autoRetries){
       room.standard = !!msg.standard;
       room.deck = !!msg.deck;
       enterMatch(startSet, msg.profiles);
+    }
+    else if (msg.type === "roomMpStart"){
+      room.sets[3].phase = "playing";
+      enterMpMatch(msg);
     }
     else if (msg.type === "roomGame")
       handleGameMessage(msg.msg, msg.fromSeat, msg.fromName);
@@ -61156,6 +61597,26 @@ $("roomOverlay").addEventListener("click", function(e){
   if (action === "seat") requestSeat(btn.getAttribute("data-seat"));
   else if (action === "stand") requestSeat(null);
   else if (action === "ready") requestReadyToggle();
+});
+$("btnMpSpec").addEventListener("click", function(){
+  var me = myMember();
+  requestSeat(me && me.seat === "mpspec" ? null : "mpspec");
+});
+$("mpModeFfa").addEventListener("click", function(){
+  audio();
+  if (!room || !room.isHost || setPlaying(3)) return;
+  room.mpTeam = false;
+  broadcastRoomState("みんなで対戦は個人戦になりました。");
+});
+$("mpModeTeam").addEventListener("click", function(){
+  audio();
+  if (!room || !room.isHost || setPlaying(3)) return;
+  room.mpTeam = true;
+  broadcastRoomState("みんなで対戦は2対2になりました。");
+});
+$("btnMpStart").addEventListener("click", function(){
+  audio();
+  hostStartMpMatch();
 });
 [1, 2].forEach(function(setNo){
   $("btnSpecSeat" + setNo).addEventListener("click", function(){
