@@ -3148,12 +3148,13 @@ try{ if (localStorage.getItem("koma-otoshi-look-v1") === "pop") document.documen
    ver.YYYY.MM.DD-その日の何回目か */
 var POP_FONT = "'M PLUS Rounded 1c',sans-serif";
 var GO_FONT = "'Shippori Mincho B1','Hiragino Mincho ProN','Yu Mincho',serif";
-var GAME_VERSION = "ver.2026.12.27-2";
+var GAME_VERSION = "ver.2026.12.27-3";
 /* 更新情報: ホームの小さいボタンで見せる一覧。新しい日が上。
    バージョンを上げたら、その日の行に1行足す（なければ日付ごと足す）。
    遊ぶ人に関係あることだけ、短く。隠し要素は書かない */
 var UPDATES = [
   ["12/27", [
+    "黒閃は当たれば15%でもう一回使えるように",
     "ライトニングランスの処理を軽く",
     "新スキル：ギア（エピック）"]],
   ["12/26", [
@@ -4221,7 +4222,7 @@ var SKILLS = [
    desc:"領域展開。相手全員が2ターン動けなくなるが、味方1個も巻き込まれる。大丈夫、僕最強だから。"},
   {id:"kuroflash", name:"黒閃", rarity:"epic", weight:3.5,
    tag:"自分の番に発動｜1ラウンド1回",
-   desc:"構えて弾くと黒い稲妻をまとって速く飛び、当たった相手を大きく吹き飛ばす。反動で自分は止まる。"},
+   desc:"構えて弾くと黒い稲妻をまとって速く飛び、当たった相手を大きく吹き飛ばす。反動で自分は止まる。当たれば15%でもう一回使える。ゾーンに入れ。"},
   {id:"jugon", name:"呪言「吹っ飛べ」", rarity:"rare", weight:6,
    tag:"自分の番に発動｜1ラウンド1回",
    desc:"端に一番近い相手を外へ吹き飛ばす。その番は終わり、反動で味方1個も後ろへ飛ぶ。吹っ飛べ。"},
@@ -22882,7 +22883,16 @@ function stepPhysics(dt){
             kuroDst.vx += knx * 560; kuroDst.vy += kny * 560;
           }
           kuroSrc.vx *= 0.3; kuroSrc.vy *= 0.3;
+          /* 黒閃: a landed hit has a 15% chance to leave the
+             skill usable again (the ゾーン) — chained hits roll
+             again each time. The roll is a hash of state every
+             terminal shares (round, score, shots, the stones),
+             so online and spectators agree without a message. */
+          var kuroAgain = kuroflashAgainRoll(kuroSrc, kuroDst);
+          if (kuroAgain && skillUses[kuroSrc.color].kuroflash > 0)
+            skillUses[kuroSrc.color].kuroflash--;
           jjkStage("kuroflash", {srcId:kuroSrc.id, dstId:kuroDst.id,
+            again:kuroAgain,
             x:(kuroSrc.x + kuroDst.x) / 2, y:(kuroSrc.y + kuroDst.y) / 2, nx:knx, ny:kny});
         }
         /* カスハラ: the first enemy struck is fixed together with
@@ -36772,6 +36782,19 @@ function drawDatto(t, F, T, H){
   jjkTitle("脱兎", H, 220, T / 0.35, fade, "#2a1a4a", "#f472b6");
   ctx.restore();
 }
+function kuroflashAgainRoll(src, dst){
+  var key = ["kuroflash", roundNum, score.black, score.white,
+             shotsTaken.black, shotsTaken.white, src.color,
+             src.id, dst.id,
+             skillUses[src.color].kuroflash].join("|");
+  var h = 2166136261;
+  for (var i = 0; i < key.length; i++){
+    h ^= key.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  h ^= h >>> 13; h = Math.imul(h, 0x5bd1e995); h ^= h >>> 15;
+  return (h >>> 0) % 1000 < 150;
+}
 function drawKokusen(t, F, T, H){ // 黒閃: 当たった瞬間を止める
   var p = jjkUp(F.x, F.y), n = jjkUp(F.x + F.nx, F.y + F.ny), ang = Math.atan2(n.y - p.y, n.x - p.x), reach = Math.hypot(H.w, H.h) * 2, i, out = zxClamp01((F.len - F.t) / 0.22), neg = !reducedMotion && T < 0.16 && Math.floor(T / 0.04) % 2 === 0;
   if (reducedMotion) out = 1;
@@ -36788,6 +36811,18 @@ function drawKokusen(t, F, T, H){ // 黒閃: 当たった瞬間を止める
   promGlow(p.x, p.y, 120, ["#ffffff", "rgba(255,120,100,.9)", "rgba(255,30,30,0)"]);
   var side = p.x < BOARD_W / 2 ? 1 : -1, y = Math.max(BOARD_H / 2 - H.h + 330, Math.min(BOARD_H / 2 + H.h - 330, p.y));
   "黒閃".split("").forEach(function(ch, m){ muryokuGlyph(ch, BOARD_W / 2 + side * 330, y - 165 + m * 330, 330, (T - 0.14 - m * 0.13) / 0.12, out, "#dc2626"); });
+  if (F.again && T > 0.55){ /* ゾーン: もう一回使える */
+    var ak = zxClamp01((T - 0.55) / 0.15);
+    ctx.save(); ctx.globalAlpha = out * ak;
+    ctx.translate(BOARD_W / 2 + side * 330, y + 400);
+    ctx.scale(0.7 + 0.3 * zxEase(ak), 0.7 + 0.3 * zxEase(ak));
+    ctx.font = "900 96px sans-serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.lineWidth = 14; ctx.strokeStyle = "#1a0208";
+    ctx.strokeText("再び！", 0, 0);
+    ctx.fillStyle = "#ffffff"; ctx.fillText("再び！", 0, 0);
+    ctx.restore();
+  }
   ctx.restore();
 }
 function jjkKuroBolts(x, y, len, n, t, w, ang, rim){ // 赤くふちどった黒い稲妻
