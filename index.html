@@ -3123,12 +3123,13 @@ try{ if (localStorage.getItem("koma-otoshi-look-v1") === "pop") document.documen
    ver.YYYY.MM.DD-その日の何回目か */
 var POP_FONT = "'M PLUS Rounded 1c',sans-serif";
 var GO_FONT = "'Shippori Mincho B1','Hiragino Mincho ProN','Yu Mincho',serif";
-var GAME_VERSION = "ver.2026.12.26-52";
+var GAME_VERSION = "ver.2026.12.26-53";
 /* 更新情報: ホームの小さいボタンで見せる一覧。新しい日が上。
    バージョンを上げたら、その日の行に1行足す（なければ日付ごと足す）。
    遊ぶ人に関係あることだけ、短く。隠し要素は書かない */
 var UPDATES = [
   ["12/26", [
+    "新しい二つ名：下剋上",
     "トップ画面をにぎやかに。畳の上のコマは弾けます",
     "覇王色の覇気が、使っていない側からも出て見えるのを修正",
     "ヤヤコマのつつくで、相手の見聞色を無駄づかいさせられるように",
@@ -3744,6 +3745,7 @@ var TITLES = [
   {id:"ifrit", name:"炎の魔神", rarity:"legend", cond:"強化ボス「暴走イフリート」を倒す"},
   {id:"ichigeki", name:"一撃必殺", rarity:"legend", cond:"相手のコマが3個以上ある状態から、1回のはじきで全部落とす"},
   {id:"zengi", name:"全技制覇", rarity:"legend", cond:"スタンダードの19技それぞれを持った試合で1回ずつ勝つ", stat:"stdSkills", goal:19},
+  {id:"gekokujo", name:"下剋上", rarity:"legend", cond:"オンラインで「開発者【公式】」に試合で勝つ"},
   {id:"sangen", name:"大三元", rarity:"legend", cond:"白・發・中を揃えて大三元を発動する"},
   {id:"tenhou", name:"天に選ばれし者", rarity:"myth", cond:"0.001%の「天鳳」を引き当てる", secret:true}
 ];
@@ -61004,6 +61006,8 @@ function achCountResult(){ // what this finished round adds to the 実績
           st.stdSkills.push(id);
       });
       if (score[opp] === 0) achUnlock("musou");
+      if (isOnline() && profiles[opp] && profiles[opp].title === DEV_TITLE.id)
+        achUnlock("gekokujo"); // 製作者の二つ名を付けた相手に勝った
       if (achMatch.trailed02 && score[opp] === MATCH_TARGET - 1) achUnlock("gyakuten");
       if (achMatch.selfDrops >= 3) achUnlock("jibaku");
     } else {
