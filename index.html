@@ -3116,12 +3116,13 @@ try{ if (localStorage.getItem("koma-otoshi-look-v1") === "pop") document.documen
    ver.YYYY.MM.DD-その日の何回目か */
 var POP_FONT = "'M PLUS Rounded 1c',sans-serif";
 var GO_FONT = "'Shippori Mincho B1','Hiragino Mincho ProN','Yu Mincho',serif";
-var GAME_VERSION = "ver.2026.12.26-34";
+var GAME_VERSION = "ver.2026.12.26-35";
 /* 更新情報: ホームの小さいボタンで見せる一覧。新しい日が上。
    バージョンを上げたら、その日の行に1行足す（なければ日付ごと足す）。
    遊ぶ人に関係あることだけ、短く。隠し要素は書かない */
 var UPDATES = [
   ["12/26", [
+    "どこでもドア：全てのコマが入れるように。反射されたコマや止まったコマ、飛んでいるコマも入る",
     "ダンボール戦機の技を17個追加：ライトスピア、ソードサイクロン、大真空斬、ホークアイドライブ、ディメンション0など",
     "メガサンダークロス：しびれの電気が見えなかった不具合を修正",
     "巨人の大爆発の演出を独自のものに",
@@ -4051,7 +4052,7 @@ var SKILLS = [
    desc:"盤のどこかに食べ物が1つ出る。先に触れた人は、次の自分の番に弾く力が20%アップ。"},
   {id:"dokodemo", name:"どこでもドア", rarity:"rare", weight:6,
    tag:"自分の番に発動｜1ラウンド1回",
-   desc:"ドアを2つ置く。入ったコマは勢いのまま反対側から出る。相手も使える。"},
+   desc:"ドアを2つ置く。全てのコマが入れて、勢いのまま反対側から出る。相手も使える。"},
   {id:"frontier", name:"フロンティアスピリット", rarity:"epic", weight:3.5,
    tag:"自分の番に発動｜1ラウンド1回",
    desc:"弾いたコマが盤の外にも土地を作って進む。作った土地は盤面と同じで、3Pシュートや設置系スキルも選べる。相手も乗れる。"},
@@ -31420,12 +31421,19 @@ function portalShift(s, dx, dy, exitKey){
 }
 function portalExitSpot(pair, side, ux, uy){
   var other = side === "a" ? pair.b : pair.a;
-  return clampToField(other.x + ux * PORTAL_EXIT,
-                      other.y + uy * PORTAL_EXIT, 6);
+  return clampGroundPoint(other.x + ux * PORTAL_EXIT,
+                          other.y + uy * PORTAL_EXIT, 6);
 }
 function portalPass(s, pair, side, fromX, fromY){
-  var sp = Math.hypot(s.vx, s.vy) || 1;
-  var ux = s.vx / sp, uy = s.vy / sp;
+  var sp = Math.hypot(s.vx, s.vy);
+  var ux, uy;
+  if (sp >= 8){ ux = s.vx / sp; uy = s.vy / sp; }
+  else { /* a stopped stone steps out toward the board centre */
+    var far = side === "a" ? pair.b : pair.a;
+    var cx = BOARD_W / 2 - far.x, cy = BOARD_H / 2 - far.y;
+    var cl = Math.hypot(cx, cy) || 1;
+    ux = cx / cl; uy = cy / cl;
+  }
   var exit = portalExitSpot(pair, side, ux, uy);
   var entry = side === "a" ? pair.a : pair.b;
   var otherSide = side === "a" ? "b" : "a";
@@ -31461,13 +31469,11 @@ function portalCdClear(holder, x, y){
 }
 function portalCheckStone(s){
   if (!portalPairs.length) return;
-  if (!s.alive || s.falling || s.airT > 0) return;
+  if (!s.alive || s.falling) return;
   if (isSkewered(s) || isRyuOrbiting(s)) return;
   portalCdClear(s, s.x, s.y);
-  var sp = Math.hypot(s.vx, s.vy);
-  /* even a stone creeping in on a taut chain or rope passes:
-     entering the doorway is entering, however slowly */
-  if (sp < 8) return;
+  /* every stone enters: ally or foe, reflected back through
+     the doorway, creeping, stopped on it, or flying over it */
   for (var i = 0; i < portalPairs.length; i++){
     var pair = portalPairs[i];
     var sides = ["a", "b"];
@@ -31477,9 +31483,6 @@ function portalCheckStone(s){
       var door = side === "a" ? pair.a : pair.b;
       var dx = door.x - s.x, dy = door.y - s.y;
       if (dx * dx + dy * dy > PORTAL_R * PORTAL_R) continue;
-      /* only a stone heading into the doorway passes: one set
-         down on a door and flicked away leaves it normally */
-      if (dx * s.vx + dy * s.vy <= 0) continue;
       portalPass(s, pair, side, s.x, s.y);
       return;
     }
@@ -31493,16 +31496,13 @@ function portalCheckClones(){
     var group = kageGroups[color];
     if (!group) return;
     var real = stoneById(group.stoneId);
-    if (!real || !real.alive || real.falling || real.airT > 0)
-      return;
+    if (!real || !real.alive || real.falling) return;
     if (isSkewered(real) || isRyuOrbiting(real)) return;
-    var sp = Math.hypot(real.vx, real.vy);
     group.clones.forEach(function(clone){
       if (!clone.alive) return;
       var spot = kageCloneSpot(real, clone);
       portalCdClear(clone, spot.x, spot.y);
     });
-    if (sp < 8) return;
     for (var ci = 0; ci < group.clones.length; ci++){
       var clone = group.clones[ci];
       if (!clone.alive) continue;
@@ -31516,7 +31516,6 @@ function portalCheckClones(){
           var door = side === "a" ? pair.a : pair.b;
           var dx = door.x - cSpot.x, dy = door.y - cSpot.y;
           if (dx * dx + dy * dy > PORTAL_R * PORTAL_R) continue;
-          if (dx * real.vx + dy * real.vy <= 0) continue;
           portalPass(real, pair, side, cSpot.x, cSpot.y);
           return;
         }
