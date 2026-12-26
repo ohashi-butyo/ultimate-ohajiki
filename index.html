@@ -3116,12 +3116,13 @@ try{ if (localStorage.getItem("koma-otoshi-look-v1") === "pop") document.documen
    ver.YYYY.MM.DD-その日の何回目か */
 var POP_FONT = "'M PLUS Rounded 1c',sans-serif";
 var GO_FONT = "'Shippori Mincho B1','Hiragino Mincho ProN','Yu Mincho',serif";
-var GAME_VERSION = "ver.2026.12.26-37";
+var GAME_VERSION = "ver.2026.12.26-38";
 /* 更新情報: ホームの小さいボタンで見せる一覧。新しい日が上。
    バージョンを上げたら、その日の行に1行足す（なければ日付ごと足す）。
    遊ぶ人に関係あることだけ、短く。隠し要素は書かない */
 var UPDATES = [
   ["12/26", [
+    "アタックファンクションの演出を元ネタに近づけて作り直し",
     "技検索：元ネタの作品名やキャラ名でも見つかるように（例：ダンボール戦機、ワンピース）",
     "マインシューター：機雷が爆発するまで消えないように",
     "アトミックランチャーを「ウルトラボム」に変更",
@@ -27651,7 +27652,7 @@ function guidanceTextInner(){
   if (phase === "ben") return "ベんっ";
   if (phase === "promRaid") return "プロミネンスレイド！";
   if (phase === "kyojinBaku") return "巨人の大爆発！";
-  if (phase === "af" && afFx) return SKILL_MAP[afFx.id].name + "！";
+  if (phase === "af" && afFx) return ""; // 技名は演出の中に出る
   if (afArmed && afArmed.color === turn && phase === "aim" && !skillSelect)
     return SKILL_MAP[afArmed.id].name + "：" + AF_HINT[afArmed.id];
   if (phase === "long3p") return "超長距離3Pシュート！全てを飛び越えて着地する";
@@ -48056,7 +48057,7 @@ function drawKyojinFx(t){
   ctx.restore();
 }
 /* ================= アタックファンクション =================
-   ダンボール戦機の技。どれも 電光掲示板 → 集中線のカットイン →
+   ダンボール戦機の技。どれも CCMの画面 → 画面いっぱいのカットイン →
    技、の順に進む。狙う技は、構えてから引っ張ると、弾く代わりに
    その方向と強さで技が出る。構えた時に見える形がそのまま当たる
    範囲で、中にいる相手には必ず当たる (afPlan がすべてを決める)。
@@ -48601,27 +48602,41 @@ function afSound(kind, o){
   else if (kind === "ice"){ [2600, 3300, 4100, 5200].forEach(function(f, i){ tone("triangle", f, f * 0.96, 0.4, 0.05, i * 0.05); }); }
 }
 /* ---- 描画 ---- */
-/* 赤い電光掲示板。文字を小さく描いてから、光る粒に置きかえる */
-var afLedCache = {};
-function afLed(text){
-  if (afLedCache[text]) return afLedCache[text];
-  var h = 26, a = document.createElement("canvas"), g = a.getContext("2d", {willReadFrequently:true});
-  var font = "900 24px 'M PLUS Rounded 1c','Hiragino Sans',sans-serif";
-  g.font = font;
-  a.width = Math.ceil(g.measureText(text).width) + 4; a.height = h;
-  g.font = font; g.fillStyle = "#fff"; g.textBaseline = "middle";
-  g.fillText(text, 2, h / 2 + 1);
-  var px = g.getImageData(0, 0, a.width, h).data, S = 5;
+/* CCMの画面の文字: 縦長のなめらかな白い字を、赤い光がべったり包む。
+   ぼかしは重いので、1回だけ描いて使い回す */
+var afSignCache = {};
+function afSign(text){
+  if (afSignCache[text]) return afSignCache[text];
   var c = document.createElement("canvas"), k = c.getContext("2d");
-  c.width = a.width * S; c.height = h * S;
-  for (var y = 0; y < h; y++) for (var x = 0; x < a.width; x++){
-    var v = px[(y * a.width + x) * 4 + 3];
-    if (v < 70) continue;
-    k.fillStyle = v > 170 ? "#ffd7d0" : "#ff5a4a";
-    k.beginPath(); k.arc((x + 0.5) * S, (y + 0.5) * S, S * 0.44, 0, 6.29); k.fill();
-  }
-  if (document.fonts && document.fonts.status === "loaded") afLedCache[text] = c;
+  var font = "800 150px 'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Yu Gothic',sans-serif";
+  var SX = 0.6, SY = 1.3, PAD = 110;
+  k.font = font;
+  var w = k.measureText(text).width;
+  c.width = Math.ceil(w * SX + PAD * 2); c.height = Math.ceil(150 * SY + PAD * 2);
+  k.setTransform(SX, 0, -0.07, SY, PAD, c.height / 2);
+  k.font = font; k.textBaseline = "middle"; k.lineJoin = "round";
+  /* 字そのものは枠の外に描き、ぼけた影だけを落とす (縁が見えない) */
+  k.strokeStyle = "#000"; k.shadowOffsetX = 6000;
+  [[80, 74, "rgba(214,24,38,.95)"], [46, 50, "#e8222f"], [24, 22, "#ff3b45"]].forEach(function(v){
+    k.shadowBlur = v[0]; k.lineWidth = v[1]; k.shadowColor = v[2];
+    k.strokeText(text, -6000 / SX, 0);
+  });
+  k.shadowOffsetX = 0;
+  k.shadowBlur = 12; k.shadowColor = "#ff9a9a"; k.fillStyle = "#ffffff"; k.fillText(text, 0, 0);
+  afSignCache[text] = c;
   return c;
+}
+/* 技名: 白い斜め文字に、右下へずれた黒い影 */
+function afNameText(name, right, y, size, alpha){
+  ctx.save(); ctx.globalAlpha = alpha;
+  ctx.translate(right, y); ctx.transform(1, 0, -0.27, 0.9, 0, 0);
+  ctx.font = "900 " + size + "px 'Hiragino Sans','Noto Sans JP'," + POP_FONT;
+  ctx.textAlign = "right"; ctx.textBaseline = "middle"; ctx.lineJoin = "miter"; ctx.miterLimit = 2;
+  var fit = Math.min(1, 1180 / ctx.measureText(name).width); ctx.scale(fit, fit);
+  ctx.strokeStyle = ctx.fillStyle = "#05070f"; ctx.lineWidth = size * 0.13;
+  for (var i = 4; i >= 0; i--) ctx.strokeText(name, i * size * 0.022, i * size * 0.03);
+  ctx.fillStyle = "#ffffff"; ctx.fillText(name, 0, 0);
+  ctx.restore();
 }
 function afBg(alpha, col){
   ctx.globalAlpha = alpha; ctx.fillStyle = col;
@@ -48630,87 +48645,93 @@ function afBg(alpha, col){
 function afUpright(){
   if (viewFlipped()){ ctx.translate(BOARD_W, BOARD_H); ctx.rotate(Math.PI); }
 }
-/* 0〜0.75秒: 掲示板。そのあと: 集中線の中にコマが大きく出る */
+/* まず CCM の画面 (赤い枠の端末) に技名が出て、画面へ寄る。
+   そのあと画面いっぱいのカットイン: 背景の中にコマが大きく出る */
+function drawAfCcm(T, len, name){
+  var cx = BOARD_W / 2, cy = BOARD_H / 2, i;
+  var o = Math.min(1, T / 0.07);
+  afBg(o, "#050908");
+  ctx.save(); ctx.globalAlpha = o; ctx.translate(cx, cy);
+  /* 奥の暗い緑の回路 */
+  ctx.fillStyle = "rgba(45,120,90,.35)";
+  for (i = 0; i < 70; i++){
+    var gx = ((i * 263) % 1800) - 900, gy = ((i * 487) % 3200) - 1600;
+    ctx.fillRect(gx, gy, 14 + i * 37 % 60, 5); if (i % 3 === 0) ctx.fillRect(gx, gy, 5, 44);
+  }
+  /* 端末ごと寄っていく */
+  var z = reducedMotion ? 1.12 : 0.94 + 0.5 * zxEase(zxClamp01((T - 0.34) / 0.2)) + T * 0.05;
+  ctx.scale(z, z);
+  function xAt(x, y){ return x * (1 + y * 0.00011); } // 下ほど手前
+  function strip(x1, x2, col){
+    ctx.fillStyle = col; ctx.beginPath();
+    ctx.moveTo(xAt(x1, -1700), -1700); ctx.lineTo(xAt(x2, -1700), -1700);
+    ctx.lineTo(xAt(x2, 1700), 1700); ctx.lineTo(xAt(x1, 1700), 1700); ctx.closePath(); ctx.fill();
+  }
+  strip(-560, 560, "#3a3a3d");
+  [-1, 1].forEach(function(d){
+    strip(d * 560, d * 648, "#e0393b"); strip(d * 560, d * 576, "#8f1d22"); strip(d * 636, d * 648, "#ff7a74");
+    strip(d * 508, d * 518, "rgba(45,140,140,.75)"); strip(d * 536, d * 541, "rgba(45,140,140,.5)");
+  });
+  /* 舞う赤い粒 */
+  for (i = 0; i < 90; i++){
+    var r1 = Math.abs(Math.sin(i * 12.98) * 43758.5) % 1, r2 = Math.abs(Math.sin(i * 78.2) * 12543.1) % 1;
+    var py = 1300 - ((r2 + (reducedMotion ? 0 : T * (0.12 + r1 * 0.3))) % 1) * 2600, sz = 4 + (i % 5) * 2.4;
+    ctx.fillStyle = i % 4 ? "rgba(240,70,80,.85)" : "rgba(255,205,205,.95)";
+    ctx.beginPath(); ctx.arc((r1 - 0.5) * 1000, py, sz, 0, 6.29); ctx.fill();
+  }
+  [["アタックファンクション", -135], [name, 135]].forEach(function(row, n){
+    var c = afSign(row[0]), w = Math.min(n ? 1060 : 1140, c.width * 1.35), h = w / c.width * c.height;
+    if (h > 400){ w *= 400 / h; h = 400; }
+    var a = reducedMotion ? 1 : zxClamp01((T - 0.05 - n * 0.13) / 0.07);
+    ctx.globalAlpha = o * a;
+    ctx.drawImage(c, -w / 2, row[1] - h / 2, w, h);
+  });
+  ctx.restore();
+  var out = zxClamp01((T - len + 0.08) / 0.08);
+  if (out > 0 && !reducedMotion) afBg(out, "#ffffff");
+}
 function drawAfCutin(t){
   var T = afFx.t, all = afStart(), led = reducedMotion ? all : 0.78, name = SKILL_MAP[afFx.id].name;
   var cx = BOARD_W / 2, cy = BOARD_H / 2, i;
   ctx.save(); afUpright();
-  if (T < led){
-    var o = Math.min(1, T / 0.1, (led - T) / 0.06 + 0.2);
-    afBg(0.6 * o, "#0a0405");
-    ctx.globalAlpha = o;
-    var open = zxEase(zxClamp01(T / 0.14)), h = 470 * open;
-    ctx.fillStyle = "#c81e1e"; ctx.fillRect(40, cy - h / 2 - 16, BOARD_W - 80, h + 32);
-    ctx.fillStyle = "#7f1111"; ctx.fillRect(40, cy + h / 2 + 4, BOARD_W - 80, 12);
-    ctx.fillStyle = "#120708"; ctx.fillRect(62, cy - h / 2, BOARD_W - 124, h);
-    ctx.beginPath(); ctx.rect(62, cy - h / 2, BOARD_W - 124, h); ctx.clip();
-    /* 消えている粒 */
-    ctx.fillStyle = "rgba(255,70,60,.10)";
-    for (i = 0; i < 58; i++) for (var j = 0; j < 22; j++)
-      ctx.fillRect(70 + i * 22, cy - 230 + j * 22, 7, 7);
-    /* 流れる光の粒 */
-    ctx.fillStyle = "rgba(255,120,100,.8)";
-    for (i = 0; i < 26; i++){
-      var fx = 70 + ((i * 197 + T * (500 + i % 5 * 160)) % 1260);
-      ctx.fillRect(fx, cy - 220 + (i * 89) % 440, 9, 9);
-    }
-    [["アタックファンクション", -112], [name, 112]].forEach(function(row, n){
-      var c = afLed(row[0]), w = Math.min(1180, c.width * (n ? 1.45 : 0.92)), hh = w / c.width * c.height;
-      if (hh > 200){ w *= 200 / hh; hh = 200; }
-      var slide = reducedMotion ? 0 : (1 - zxEase(zxClamp01((T - 0.06 - n * 0.1) / 0.2))) * 900;
-      var on = T > led - 0.2 && !reducedMotion && Math.floor((led - T) / 0.05) % 2 ? 0.55 : 1;
-      ctx.globalAlpha = o * on; ctx.shadowColor = "#ff2a1a"; ctx.shadowBlur = 26;
-      ctx.drawImage(c, cx - w / 2 + slide, cy + row[1] - hh / 2, w, hh);
-      ctx.shadowBlur = 0;
-    });
-    ctx.restore(); return;
-  }
-  /* カットイン */
+  if (T < led){ drawAfCcm(T, led, name); ctx.restore(); return; }
   var q = (T - led) / (all - led), dark = AF_DARK[afFx.id], col = AF_COL[afFx.id];
-  var gap = 640 * Math.min(1, q / 0.14, (1 - q) / 0.12);
-  afBg(0.5 * Math.min(1, (1 - q) / 0.15), "#050a1c");
-  ctx.beginPath(); ctx.rect(-600, cy - gap / 2, BOARD_W + 1200, gap); ctx.clip();
-  var g = ctx.createLinearGradient(0, cy - 320, 0, cy + 320);
-  if (dark){ g.addColorStop(0, "#1b0b4a"); g.addColorStop(0.55, "#4c1d95"); g.addColorStop(1, "#c026d3"); }
-  else { g.addColorStop(0, "#1d2f9e"); g.addColorStop(0.42, "#dbe7ff"); g.addColorStop(0.6, "#ffffff"); g.addColorStop(1, "#3148c8"); }
-  ctx.fillStyle = g; ctx.fillRect(-600, cy - 320, BOARD_W + 1200, 640);
-  for (i = 0; i < 44; i++){
+  /* 今見えている範囲の半分の高さ・幅 */
+  var hh = Math.max(700, canvas.clientHeight / Math.max(0.04, viewScale || baseViewScale()) / 2 + 60);
+  var hw = Math.max(700, canvas.clientWidth / Math.max(0.04, viewScale || baseViewScale()) / 2 + 60);
+  ctx.globalAlpha = Math.min(1, (1 - q) / 0.1);
+  var g = ctx.createLinearGradient(0, cy - hh, 0, cy + hh);
+  if (dark){ g.addColorStop(0, "#120a4a"); g.addColorStop(0.5, "#2f1fa0"); g.addColorStop(0.82, "#4a22b8"); g.addColorStop(1, "#8b2fd6"); }
+  else { g.addColorStop(0, "#1a22a8"); g.addColorStop(0.24, "#3d52cf"); g.addColorStop(0.44, "#f4f7ff"); g.addColorStop(0.6, "#ffffff"); g.addColorStop(0.8, "#4a60d6"); g.addColorStop(1, "#1a22a8"); }
+  ctx.fillStyle = g; ctx.fillRect(cx - hw - 200, cy - hh - 200, hw * 2 + 400, hh * 2 + 400);
+  var mv = reducedMotion ? 0 : T;
+  for (i = 0; i < 80; i++){
     var r1 = Math.abs(Math.sin(i * 12.98) * 43758.5) % 1, r2 = Math.abs(Math.sin(i * 78.2) * 12543.1) % 1;
-    if (dark){ // 縦に流れる光と星
-      var yy = cy + 340 - ((r2 + T * (0.9 + r1)) % 1) * 760;
-      ctx.fillStyle = i % 4 ? "rgba(196,181,253,.4)" : col[0];
-      ctx.fillRect(-300 + r1 * 2000, yy, 5 + r1 * 9, 90 + r2 * 200);
-    } else { // 横の集中線
-      ctx.fillStyle = i % 3 ? "rgba(37,56,190,.5)" : "rgba(255,255,255,.9)";
-      ctx.fillRect(1700 - ((r1 + T * (2.4 + r2)) % 1) * 2700, cy - 320 + r2 * 640, 380 + r1 * 500, 3 + r1 * 9);
+    if (dark){ // 紫の空間を昇る光の筋と、にじむ星
+      if (i % 4 === 0){
+        promGlow(cx - hw + r1 * hw * 2, cy - hh + r2 * hh * 2, 26 + r1 * 40, ["rgba(216,190,255,.8)", "rgba(150,90,255,.4)", "rgba(120,60,255,0)"]);
+        continue;
+      }
+      var len = 260 + r2 * 620, yy = cy + hh - ((r2 + mv * (0.8 + r1)) % 1) * (hh * 2 + len);
+      ctx.fillStyle = i % 5 === 1 ? "rgba(236,220,255,.55)" : "rgba(130,110,255,.32)";
+      ctx.fillRect(cx - hw + r1 * hw * 2, yy, 5 + r2 * 12, len);
+    } else { // 横へ流れる線
+      ctx.fillStyle = i % 3 ? "rgba(32,44,190,.42)" : "rgba(255,255,255,.85)";
+      ctx.fillRect(cx + hw - ((r1 + mv * (2.2 + r2)) % 1) * (hw * 2 + 1100), cy - hh + r2 * hh * 2, 420 + r1 * 700, 3 + r1 * 9);
     }
   }
-  ctx.restore();
   /* コマの大写し */
   var s = stoneById(afFx.casterId);
-  ctx.save(); afUpright();
-  ctx.beginPath(); ctx.rect(-600, cy - gap / 2, BOARD_W + 1200, gap); ctx.clip();
-  var px = cx - 170 + (reducedMotion ? 0 : (1 - zxEase(zxClamp01(q / 0.25))) * -700 + q * 46);
-  promGlow(px, cy, 380, [col[1], col[0] + "99", col[0] + "00"]);
+  var px = cx - 90 + (reducedMotion ? 0 : (1 - zxEase(zxClamp01(q / 0.25))) * -700 + q * 46), py = cy - 60;
+  promGlow(px, py, 520, [col[1], col[0] + "99", col[0] + "00"]);
   if (s){
-    ctx.save(); ctx.translate(px, cy); ctx.scale(5.6, 5.6);
+    ctx.save(); ctx.translate(px, py); ctx.scale(7.6, 7.6);
     if (viewFlipped()) ctx.rotate(Math.PI);
     ctx.translate(-s.x, -s.y); drawStone(s, t); ctx.restore();
   }
-  drawAfEmblem(px, cy, T, q, col);
-  /* 技名 */
-  ctx.globalAlpha = 1;
-  ctx.textAlign = "right"; ctx.textBaseline = "middle";
-  ctx.save();
-  ctx.translate(BOARD_W - 30 + (reducedMotion ? 0 : (1 - zxEase(zxClamp01((q - 0.12) / 0.2))) * 900), cy + 225);
-  ctx.transform(1, 0, -0.2, 1, 0, 0);
-  ctx.font = "900 100px " + POP_FONT;
-  var fit = Math.min(1, 1150 / ctx.measureText(name).width);
-  ctx.scale(fit, fit);
-  ctx.lineJoin = "round"; ctx.lineWidth = 26; ctx.strokeStyle = "#0b1022"; ctx.strokeText(name, 0, 0);
-  ctx.fillStyle = "#ffffff"; ctx.fillText(name, 0, 0);
-  ctx.restore();
-  if (q < 0.12){ ctx.fillStyle = "rgba(255,255,255," + 0.6 * (1 - q / 0.12) + ")"; ctx.fillRect(-600, cy - 320, 2600, 640); }
+  ctx.save(); ctx.translate(px, py); ctx.scale(1.35, 1.35); drawAfEmblem(0, 0, T, q, col); ctx.restore();
+  afNameText(name, BOARD_W - 50, cy + 440, 128, Math.min(1, q / 0.1, (1 - q) / 0.1));
+  if (q < 0.16 && !reducedMotion) afBg(1 - q / 0.16, "#ffffff");
   ctx.restore();
 }
 /* 大写しに重ねる、武器ごとの光 */
@@ -49178,7 +49199,18 @@ function drawAfImpacts(t){
   });
 }
 function drawAf(t){
-  if (afFx){ if (afFx.t < afStart()) drawAfCutin(t); else drawAfAct(t); }
+  if (afFx){
+    if (afFx.t < afStart()) drawAfCutin(t);
+    else {
+      drawAfAct(t);
+      var na = afFx.t - afStart(); // 技の間も、少しだけ技名を残す
+      if (na < 0.9){
+        ctx.save(); afUpright();
+        afNameText(SKILL_MAP[afFx.id].name, BOARD_W - 50, BOARD_H - 60, 92, Math.min(1, (0.9 - na) / 0.25));
+        ctx.restore();
+      }
+    }
+  }
   drawAfImpacts(t);
 }
 /* 狙っている時: 当たる範囲と、当たる相手の輪 */
