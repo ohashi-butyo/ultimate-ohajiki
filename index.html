@@ -3199,12 +3199,13 @@ try{ if (localStorage.getItem("koma-otoshi-look-v1") === "pop") document.documen
    ver.YYYY.MM.DD-その日の何回目か */
 var POP_FONT = "'M PLUS Rounded 1c',sans-serif";
 var GO_FONT = "'Shippori Mincho B1','Hiragino Mincho ProN','Yu Mincho',serif";
-var GAME_VERSION = "ver.2026.12.27-4";
+var GAME_VERSION = "ver.2026.12.27-5";
 /* 更新情報: ホームの小さいボタンで見せる一覧。新しい日が上。
    バージョンを上げたら、その日の行に1行足す（なければ日付ごと足す）。
    遊ぶ人に関係あることだけ、短く。隠し要素は書かない */
 var UPDATES = [
   ["12/27", [
+    "バカンスの島は帰ったら消えるように",
     "3〜4人の「みんなで対戦」が遊べるようになった（途中抜けはCPUが代打・戻れる）",
     "同時発射で、使えない技が選択肢に出たり技ボタンが消えたりするのを直した",
     "黒閃は当たれば15%でもう一回使えるように",
@@ -6426,8 +6427,11 @@ var hungryHoles = {black:null, white:null, red:null, blue:null};
                          // stone is caught and the hole is revealed
 var hungryFx = [];       // ハングリースペース place banner / catch pops
 var vacance = {black:null, white:null, red:null, blue:null};
-                         // バカンス: {stoneId, away} per colour — the
-                         // island stands for the round once placed
+                         // バカンス: {stoneId, away, island} per
+                         // colour — the island stands while a stone
+                         // is on it and sinks once it stands empty
+                         // (island:false; the away record itself
+                         // stays, so the jet home still works)
                          // and is real ground only for the stone
                          // away on it — plus a guest that arrived
                          // by 超長距離3Pシュート or over a
@@ -16273,11 +16277,13 @@ function viewTarget(){
   /* バカンス: the island stands well past the frame in the blue
      surround (black's to the left, white's to the right); frame
      the whole of it — sea, parasol, palm and label — for as long
-     as it stands, empty after the jet home included */
+     as it stands. Once it stands empty it sinks
+     (vacanceCleanupIslands) and the camera eases back to the
+     board alone */
   if (typeof vacance !== "undefined" &&
       phase !== "menu" && phase !== "draft"){
     mpColorList().forEach(function(color){
-      if (!vacance[color]) return;
+      if (!vacanceIslandStands(color)) return;
       var spot = vacanceIslandSpot(color);
       grow(spot.x, spot.y, 200);
     });
@@ -23597,6 +23603,7 @@ function loop(t){
   updateKageClones(dt);
   updateAimCharge(dt);
   updateTelepathyAimSend(t);
+  vacanceCleanupIslands(); // 空になったバカンスの島を消す
   if (!(goLook && !$("menuOverlay").hidden)) // 畳のメニューに隠れている間は描かない
     render(Math.max(t, performance.now())); // an effect born this frame is never younger than zero
 }
@@ -31697,7 +31704,7 @@ function grassBridgeCellOk(col, row){
   if (grassCellInsideField(col, row)) return false;
   var c = grassCellCenter(col, row);
   return mpColorList().some(function(color){
-    if (!vacance[color]) return false;
+    if (!vacanceIslandStands(color)) return false;
     var spot = vacanceIslandSpot(color);
     return Math.hypot(c.x - spot.x, c.y - spot.y) <= 640;
   });
@@ -32315,7 +32322,7 @@ function portalSpotProblem(x, y, color, pending){
   }
   for (i = 0; i < sides.length; i++){
     var vColor = sides[i];
-    if (!vacance[vColor]) continue;
+    if (!vacanceIslandStands(vColor)) continue;
     var isl = vacanceIslandSpot(vColor);
     var ex = (x - isl.x) / (VACANCE_RX + 50);
     var ey = (y - isl.y) / (VACANCE_RY + 50);
@@ -38088,8 +38095,11 @@ function drawFrontierFx(t){
    The moment every ally left behind is gone (and the
    slide has settled, and none is merely borrowed away by 先輩)
    it returns to the exact centre by private jet, a normal stone
-   again; the empty island stays for the rest of the round, sand
-   and all. A fried stone cannot go, a sealed side cannot send
+   again; once the island stands empty — the vacationer home,
+   launched back or lost, and no guest left on the sand — it
+   sinks (vacanceCleanupIslands) and the camera eases back to
+   the board alone, instead of the board staying shrunk around
+   an empty island for the rest of the round. A fried stone cannot go, a sealed side cannot send
    one, and at least one ally must stay and fight, so the return
    is never instant. Both terminals run the same physics and
    settle checks, the activation travels as one message, and the
@@ -38107,14 +38117,14 @@ function vacanceIslandSpot(color){
                            : {x:BOARD_W + 300, y:BOARD_H - 990};
 }
 /* the island's sand, geometrically: a point inside the ellipse
-   of a placed island, whoever's island it is and whether the
-   vacationer is still away or the island already stands empty.
+   of a standing island, whoever's island it is. A sunk island
+   (island:false, emptied and cleaned up) is open sea again.
    Whether that sand is footing for a given stone is groundAt's
    call — the vacationer and guests only. */
 function vacanceGroundAt(x, y){
   if (phase === "menu" || phase === "draft") return false;
   return mpColorList().some(function(color){
-    if (!vacance[color]) return false;
+    if (!vacanceIslandStands(color)) return false;
     var spot = vacanceIslandSpot(color);
     var dx = (x - spot.x) / VACANCE_RX;
     var dy = (y - spot.y) / VACANCE_RY;
@@ -38127,7 +38137,7 @@ function vacanceGroundAt(x, y){
 function vacanceNearIsland(x, y){
   var found = null;
   mpColorList().forEach(function(color){
-    if (!vacance[color] || found) return;
+    if (!vacanceIslandStands(color) || found) return;
     var spot = vacanceIslandSpot(color);
     if (Math.hypot(x - spot.x, y - spot.y) <= 540)
       found = {color:color, x:spot.x, y:spot.y};
@@ -38445,7 +38455,7 @@ function activateVacance(color, stone, send){
   stone.airT = 0; stone.carStyle = null; stone.driving = false;
   stone.comboDoomed = false; stone.kakiPower = false;
   stone.kakiShield = false; stone.chainDrag = null;
-  vacance[color] = {stoneId:stone.id, away:true};
+  vacance[color] = {stoneId:stone.id, away:true, island:true};
   /* 同時発射: a locked plan on the traveller is taken back */
   if (simulMode && simul && simul.locked &&
       simul.locked.stoneId === stone.id){
@@ -38527,10 +38537,58 @@ function vacanceCheckReturns(){
   });
   return did;
 }
+/* does the island itself still stand? The record outlives the
+   island: away / stoneId keep the jet home and the count
+   judgement working after the sand has sunk. Records from
+   before the flag existed (old snapshots) stand. */
+function vacanceIslandStands(color){
+  return typeof vacance !== "undefined" && !!vacance[color] &&
+         vacance[color].island !== false;
+}
+/* any stone resting on the sand — the vacationer, a guest that
+   reached the island, or one standing where pioneered land or
+   a grass bridge meets it. Dead stones that fell by the island
+   do not count: their resting place is the sea floor. */
+function vacanceIslandOccupied(color){
+  var spot = vacanceIslandSpot(color);
+  return stones.some(function(s){
+    if (!(s.alive || s.onVacation) || s.falling) return false;
+    var pad = (s.r || R) * 0.6;
+    var dx = (s.x - spot.x) / (VACANCE_RX + pad);
+    var dy = (s.y - spot.y) / (VACANCE_RY + pad);
+    return dx * dx + dy * dy <= 1;
+  });
+}
+/* an island nobody is on sinks, and the camera eases back to
+   the board alone (viewTarget frames only standing islands).
+   Judged only once everything has settled — never mid-flight,
+   so a stone bouncing back onto the sand still lands on it —
+   never while the jet is still flying the vacationer home,
+   and never under the player's finger mid-aim. Every terminal
+   judges the same settled board the same way, and the host's
+   settled state carries the flag for guest and spectators;
+   the round reset clears the record outright, so no island
+   is ever carried into the next round. */
+function vacanceCleanupIslands(){
+  if (phase !== "aim" && phase !== "over") return;
+  if (aiming || skillSelect) return;
+  if (!allStopped()) return;
+  var now = performance.now();
+  mpColorList().forEach(function(color){
+    if (!vacanceIslandStands(color)) return;
+    if (vacanceIslandOccupied(color)) return;
+    if (vacanceFx.some(function(fx){
+          return fx.color === color &&
+                 now - fx.t0 < vacanceFxDur(fx);
+        })) return; // the jet is still on its way
+    vacance[color].island = false;
+  });
+}
 function vacanceStateMsg(){
   function one(color){
     var v = vacance[color];
-    return v ? {stoneId:v.stoneId, away:!!v.away} : null;
+    return v ? {stoneId:v.stoneId, away:!!v.away,
+                island:v.island !== false} : null;
   }
   return {black:one("black"), white:one("white"), red:one("red"), blue:one("blue")};
 }
@@ -38542,7 +38600,8 @@ function cleanVacance(raw){
     if (!v || typeof v !== "object") return;
     var s = stoneById(v.stoneId);
     if (!s || s.color !== c) return;
-    out[c] = {stoneId:s.id, away:!!v.away};
+    out[c] = {stoneId:s.id, away:!!v.away,
+              island:v.island !== false};
   });
   return out;
 }
@@ -38648,7 +38707,7 @@ function drawVacanceIslands(t){
   if (phase === "menu" || phase === "draft") return;
   mpColorList().forEach(function(color){
     var v = vacance[color];
-    if (!v) return;
+    if (!v || v.island === false) return; // sunk: open sea again
     var spot = vacanceIslandSpot(color);
     var stone = stoneById(v.stoneId);
     var away = !!(v.away && stone && stone.onVacation &&
@@ -44720,7 +44779,7 @@ function sengiriDashLen(s, ux, uy, spd){
   /* a hard dash aimed at a バカンス island crosses the sea and
      lands on the sand: the cut reaches the island centre */
   mpColorList().forEach(function(color){
-    if (!vacance[color]) return;
+    if (!vacanceIslandStands(color)) return;
     var spot = vacanceIslandSpot(color);
     var dx = spot.x - s.x, dy = spot.y - s.y;
     var along = dx * ux + dy * uy;
