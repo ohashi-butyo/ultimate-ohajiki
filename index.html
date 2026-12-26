@@ -3116,12 +3116,13 @@ try{ if (localStorage.getItem("koma-otoshi-look-v1") === "pop") document.documen
    ver.YYYY.MM.DD-その日の何回目か */
 var POP_FONT = "'M PLUS Rounded 1c',sans-serif";
 var GO_FONT = "'Shippori Mincho B1','Hiragino Mincho ProN','Yu Mincho',serif";
-var GAME_VERSION = "ver.2026.12.26-19";
+var GAME_VERSION = "ver.2026.12.26-20";
 /* 更新情報: ホームの小さいボタンで見せる一覧。新しい日が上。
    バージョンを上げたら、その日の行に1行足す（なければ日付ごと足す）。
    遊ぶ人に関係あることだけ、短く。隠し要素は書かない */
 var UPDATES = [
   ["12/26", [
+    "開発者【公式】でボス討伐報酬の技が使えない不具合を修正",
     "碁会所の技の絵を描き直し",
     "ボスを倒すと新技がもらえるように。オハジロイド三人衆はパーフェクトZX3に改名",
     "バカンス：島のコマも発射やスキル発動ができるように",
@@ -4083,8 +4084,21 @@ function bossSkillUnlocked(id){
   var reward = BOSS_REWARD_SKILLS[id];
   if (!reward) return true;
   if (bossSkillUnlocks[id]) return true;
-  return typeof ach !== "undefined" && !!ach.unlocked &&
-    !!(ach.unlocked.dev || ach.unlocked[reward.title]);
+  /* the trial list and deck grid are built before the 実績 data
+     (ach) is loaded further down the script, so until then read
+     the saved titles straight from storage — otherwise the
+     開発者【公式】 and boss-title unlocks render as ？？？ */
+  var unlocked = (typeof ach !== "undefined" && ach && ach.unlocked) || null;
+  if (!unlocked){
+    try{
+      var savedAch = JSON.parse(
+        localStorage.getItem("koma-otoshi-achievements-v1") || "null");
+      if (savedAch && savedAch.unlocked &&
+          typeof savedAch.unlocked === "object")
+        unlocked = savedAch.unlocked;
+    }catch(e){ /* storage unavailable */ }
+  }
+  return !!unlocked && !!(unlocked.dev || unlocked[reward.title]);
 }
 function grantBossSkill(id){
   if (!BOSS_REWARD_SKILLS[id] || bossSkillUnlocked(id)) return false;
