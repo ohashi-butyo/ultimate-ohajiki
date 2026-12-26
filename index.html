@@ -2405,7 +2405,7 @@ try{ if (localStorage.getItem("koma-otoshi-look-v1") === "pop") document.documen
           </div>
           <div class="col">
             <button type="button" data-boss="giant">巨大おはじき</button>
-            <button type="button" data-boss="trio">オハジロイド三人衆</button>
+            <button type="button" data-boss="trio">パーフェクトZX3</button>
             <button type="button" data-boss="ifrit">イフリート</button>
           </div>
         </div>
@@ -3116,12 +3116,13 @@ try{ if (localStorage.getItem("koma-otoshi-look-v1") === "pop") document.documen
    ver.YYYY.MM.DD-その日の何回目か */
 var POP_FONT = "'M PLUS Rounded 1c',sans-serif";
 var GO_FONT = "'Shippori Mincho B1','Hiragino Mincho ProN','Yu Mincho',serif";
-var GAME_VERSION = "ver.2026.12.26-17";
+var GAME_VERSION = "ver.2026.12.26-18";
 /* 更新情報: ホームの小さいボタンで見せる一覧。新しい日が上。
    バージョンを上げたら、その日の行に1行足す（なければ日付ごと足す）。
    遊ぶ人に関係あることだけ、短く。隠し要素は書かない */
 var UPDATES = [
   ["12/26", [
+    "ボスを倒すと新技がもらえるように。オハジロイド三人衆はパーフェクトZX3に改名",
     "バカンス：島のコマも発射やスキル発動ができるように",
     "画面の見た目を「碁会所」に。マイルームで前の「ポップ」にも戻せる",
     "バカンス：島のコマも個数判定に数えるように、帰還時の威力アップをなくし、広末涼子は島へ行けないように",
@@ -3555,7 +3556,8 @@ function deckTrim(ids){
 }
 function deckFill(ids){
   var out = deckTrim(ids), legends = deckLegends(out);
-  var rest = SKILLS.filter(function(k){ return k.id !== "tenhou" && out.indexOf(k.id) < 0; });
+  var rest = SKILLS.filter(function(k){ return k.id !== "tenhou" && out.indexOf(k.id) < 0 &&
+    bossSkillUnlocked(k.id); });
   while (out.length < DECK_SIZE && rest.length){
     var k = rest.splice(Math.floor(Math.random() * rest.length), 1)[0];
     if (k.rarity === "legend" && ++legends > DECK_LEGENDS) continue;
@@ -3692,9 +3694,9 @@ var TITLES = [
   {id:"ishiwari", name:"石割り", rarity:"common", cond:"ボス「巨大おはじき」を倒す"},
   {id:"hagane", name:"鋼くだき", rarity:"rare", cond:"強化ボス「鋼鉄おはじき」を倒す"},
   {id:"kyojin", name:"巨人殺し", rarity:"epic", cond:"強化ボス「魔王おはじき」を倒す"},
-  {id:"sanmai", name:"三枚おろし", rarity:"rare", cond:"ボス「オハジロイド三人衆」を倒す"},
-  {id:"koeshi", name:"超えし者", rarity:"epic", cond:"強化ボス「超オハジロイド」を倒す"},
-  {id:"gattai", name:"合体破り", rarity:"legend", cond:"強化ボス「真オハジロイド」を倒す"},
+  {id:"sanmai", name:"三枚おろし", rarity:"rare", cond:"ボス「パーフェクトZX3」を倒す"},
+  {id:"koeshi", name:"超えし者", rarity:"epic", cond:"強化ボス「超パーフェクトZX3」を倒す"},
+  {id:"gattai", name:"合体破り", rarity:"legend", cond:"強化ボス「真パーフェクトZX3」を倒す"},
   {id:"hikeshi", name:"火消し", rarity:"rare", cond:"ボス「イフリート」を倒す"},
   {id:"jigoku", name:"地獄帰り", rarity:"epic", cond:"強化ボス「イフリート・インフェルノ」を倒す"},
   {id:"ifrit", name:"炎の魔神", rarity:"legend", cond:"強化ボス「暴走イフリート」を倒す"},
@@ -4042,6 +4044,12 @@ var SKILLS = [
   {id:"ponkotsu", name:"凡骨の意地", rarity:"common", weight:10,
    tag:"常時",
    desc:"この先コモンしか選べなくなる代わりに、毎ラウンド違うコモンの効果が1つ付く。"},
+  {id:"megathunder", name:"メガサンダークロス", rarity:"legend", weight:1.75,
+   tag:"自分の番に発動｜1ラウンド1回｜ボス討伐報酬",
+   desc:"味方3個が合体して巨大おはじきに。弾いた先で電撃の十字斬りが走り、相手を吹き飛ばして感電させる。超電導究極合体！"},
+  {id:"prominence", name:"プロミネンスレイド", rarity:"legend", weight:1.75,
+   tag:"自分の番に発動｜1ラウンド1回｜ボス討伐報酬",
+   desc:"空へ飛び上がって熱線を降らせ、相手全員を吹き飛ばす。味方も巻き込む。炎の魔神の超必殺技。"},
   {id:"tenhou", name:"天鳳", rarity:"legend", weight:0,
    tag:"選んだ瞬間",
    desc:"選んだ瞬間にそのラウンドを即勝利する。出現率0.001%　君はすごい。"}
@@ -4051,6 +4059,49 @@ var RARITY_LABEL = {common:"コモン", rare:"レア", epic:"エピック",
                     legend:"レジェンド"};
 var SKILL_MAP = {};
 SKILLS.forEach(function(s){ SKILL_MAP[s.id] = s; });
+/* ボス討伐報酬スキル: locked until the matching boss falls.
+   The unlock lives on this device; beating the boss before this
+   system existed still counts (its title proves it), and the
+   開発者【公式】 title carries both from the start. */
+var BOSS_REWARD_SKILLS = {
+  megathunder:{boss:"trio", title:"sanmai",
+               cond:"ボス「パーフェクトZX3」を倒す"},
+  prominence:{boss:"ifrit", title:"hikeshi",
+              cond:"ボス「イフリート」を倒す"}
+};
+var BOSS_SKILL_KEY = "koma-otoshi-boss-skills-v1";
+var bossSkillUnlocks = {};
+try{
+  var savedBossSkills = JSON.parse(localStorage.getItem(BOSS_SKILL_KEY) || "null");
+  if (savedBossSkills && typeof savedBossSkills === "object")
+    Object.keys(BOSS_REWARD_SKILLS).forEach(function(id){
+      if (savedBossSkills[id]) bossSkillUnlocks[id] = 1;
+    });
+}catch(e){ /* storage unavailable: unlocks just won't persist */ }
+function bossSkillUnlocked(id){
+  var reward = BOSS_REWARD_SKILLS[id];
+  if (!reward) return true;
+  if (bossSkillUnlocks[id]) return true;
+  return typeof ach !== "undefined" && !!ach.unlocked &&
+    !!(ach.unlocked.dev || ach.unlocked[reward.title]);
+}
+function grantBossSkill(id){
+  if (!BOSS_REWARD_SKILLS[id] || bossSkillUnlocked(id)) return false;
+  bossSkillUnlocks[id] = 1;
+  try{ localStorage.setItem(BOSS_SKILL_KEY,
+        JSON.stringify(bossSkillUnlocks)); }catch(e){}
+  return true;
+}
+function lockedSkillHtml(skill){
+  var reward = BOSS_REWARD_SKILLS[skill.id];
+  return '<span class="skillArt" aria-hidden="true"><svg viewBox="0 0 132 92" role="img">' +
+    '<rect x="3" y="3" width="126" height="86" rx="12" fill="#2b2b33" stroke="#25304a" stroke-width="3.6"/>' +
+    '<text x="66" y="58" text-anchor="middle" font-size="34" font-weight="900" fill="#8b8b96">？？？</text>' +
+    "</svg></span>" +
+    '<span class="sText"><span class="sName">？？？</span>' +
+    '<span class="sTag">ボス討伐報酬</span>' +
+    '<span class="sDesc"><b>入手条件</b>' + esc(reward.cond) + "</span></span>";
+}
 
 /* Skill illustrations: one little board scene per skill, drawn so both
    the strength and the price are visible without any explanation text.
@@ -5538,6 +5589,27 @@ function skillArt(id){
       '<rect x="4" y="4" width="124" height="84" rx="10" fill="#7a2e1d"/>' +
       '<text x="66" y="52" text-anchor="middle" font-size="19" font-weight="bold" fill="#ffe9c9">凡骨の意地</text>' +
       '<image href="data:image/jpeg;base64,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" x="4" y="4" width="124" height="84" preserveAspectRatio="xMidYMid slice" clip-path="url(#bonkotsuClip)"/>',
+    /* メガサンダークロス: three allies fuse into one giant stone,
+       union sword raised, lightning cross slashing the foes */
+    megathunder:
+      '<rect x="4" y="4" width="124" height="84" rx="10" fill="#101a3a"/>' +
+      '<path d="M66 8 L58 34 L68 34 L56 62 M40 30 L58 42 L50 48 L70 58 M92 30 L74 42 L82 48 L62 58" fill="none" stroke="#fde047" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>' +
+      me(66, 62, 21) + ally(38, 74, 10) + ally(94, 74, 10) +
+      '<path d="M66 44 L66 14 M56 24 L76 24" stroke="#e0f2fe" stroke-width="5" stroke-linecap="round"/>' +
+      '<path d="M66 14 L60 24 L72 24 Z" fill="#e0f2fe"/>' +
+      foe(22, 30, 9) + foe(110, 30, 9) +
+      arrow(16, 24, 7, 15, "#fde047", 3.4) + arrow(116, 24, 125, 15, "#fde047", 3.4) +
+      burst(66, 40, 12, "#fde047"),
+    /* プロミネンスレイド: the stone leaps skyward and rains heat
+       rays over the whole board, friend and foe alike */
+    prominence:
+      '<rect x="4" y="4" width="124" height="84" rx="10" fill="#2a0a0a"/>' +
+      '<path d="M66 22 L14 82 M66 22 L40 86 M66 22 L66 88 M66 22 L92 86 M66 22 L118 82" stroke="#f97316" stroke-width="4" stroke-linecap="round"/>' +
+      '<path d="M66 22 L26 80 M66 22 L106 80" stroke="#fde047" stroke-width="2.2" stroke-linecap="round"/>' +
+      '<circle cx="66" cy="22" r="17" fill="rgba(249,115,22,.35)"/>' +
+      me(66, 22, 13) +
+      foe(18, 78, 9) + foe(114, 78, 9) + ally(44, 82, 9) + ally(90, 82, 9) +
+      burst(18, 66, 8, "#fb923c") + burst(114, 66, 8, "#fb923c"),
     /* 天鳳: a golden phoenix spreads its wings over the board and
        the round is decided before a single stone is flicked */
     tenhou:
@@ -5914,8 +5986,8 @@ var revealTimer = null;
 var pendingShot = null;
 
 function freshSkillUses(){
-  return {black:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, boogiekai:0, eclipse:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, grass:0, goemon:0, kenbunshoku:0, conan:0, hecate:0, riderkick:0, ctrlz:0, fusion:0, donchan:0, daiske:0, reborn:0, sengiri:0, ryoko:0, showtime:0, chipi:0, nonomura:0, sunkei:0, anzai:0, perfectcopy:0, long3p:0, rook:0, bishop:0, yayakoma:0, zenmensenso:0, haku:0, hatsu:0, chun:0, kagebunshin:0, kaze:0, chobuku:0, hanten:0, chubukushishi:0, haoshoku:0, guardrail:0, unmei:0, oinori:0, gurudi:0, meishi:0, hungryspace:0, vacance:0, shokuun:0, dokodemo:0, frontier:0, isagi:0},
-          white:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, boogiekai:0, eclipse:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, grass:0, goemon:0, kenbunshoku:0, conan:0, hecate:0, riderkick:0, ctrlz:0, fusion:0, donchan:0, daiske:0, reborn:0, sengiri:0, ryoko:0, showtime:0, chipi:0, nonomura:0, sunkei:0, anzai:0, perfectcopy:0, long3p:0, rook:0, bishop:0, yayakoma:0, zenmensenso:0, haku:0, hatsu:0, chun:0, kagebunshin:0, kaze:0, chobuku:0, hanten:0, chubukushishi:0, haoshoku:0, guardrail:0, unmei:0, oinori:0, gurudi:0, meishi:0, hungryspace:0, vacance:0, shokuun:0, dokodemo:0, frontier:0, isagi:0}};
+  return {black:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, boogiekai:0, eclipse:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, grass:0, goemon:0, kenbunshoku:0, conan:0, hecate:0, riderkick:0, ctrlz:0, fusion:0, donchan:0, daiske:0, reborn:0, sengiri:0, ryoko:0, showtime:0, chipi:0, nonomura:0, sunkei:0, anzai:0, perfectcopy:0, long3p:0, rook:0, bishop:0, yayakoma:0, zenmensenso:0, haku:0, hatsu:0, chun:0, kagebunshin:0, kaze:0, chobuku:0, hanten:0, chubukushishi:0, haoshoku:0, guardrail:0, unmei:0, oinori:0, gurudi:0, meishi:0, hungryspace:0, vacance:0, shokuun:0, dokodemo:0, frontier:0, isagi:0, megathunder:0, prominence:0},
+          white:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, boogiekai:0, eclipse:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, grass:0, goemon:0, kenbunshoku:0, conan:0, hecate:0, riderkick:0, ctrlz:0, fusion:0, donchan:0, daiske:0, reborn:0, sengiri:0, ryoko:0, showtime:0, chipi:0, nonomura:0, sunkei:0, anzai:0, perfectcopy:0, long3p:0, rook:0, bishop:0, yayakoma:0, zenmensenso:0, haku:0, hatsu:0, chun:0, kagebunshin:0, kaze:0, chobuku:0, hanten:0, chubukushishi:0, haoshoku:0, guardrail:0, unmei:0, oinori:0, gurudi:0, meishi:0, hungryspace:0, vacance:0, shokuun:0, dokodemo:0, frontier:0, isagi:0, megathunder:0, prominence:0}};
 }
 function skillUsesLeft(color, id){
   /* once per round, however many stacks are held — except the
@@ -5997,6 +6069,9 @@ function drawOffers(color){
     if (standardMode && !inStandardPool(s)) return false;
     if (deckMode && color && !ponkotsuHeld && deckFor(color).indexOf(s.id) < 0) return false;
     if (bossMode && BOSS_BANNED.indexOf(s.id) >= 0) return false;
+    if (BOSS_REWARD_SKILLS[s.id] && !bossSkillUnlocked(s.id) &&
+        !(deckMode && color && deckFor(color).indexOf(s.id) >= 0))
+      return false;
     if (s.id === "ponkotsu" && roundNum !== 1) return false;
     if (ponkotsuHeld && s.rarity !== "common") return false;
     /* 同時発射: shot-replacing skills do not appear */
@@ -13464,7 +13539,7 @@ function makeStone(id, color, x, y, isChild){
           hp:null, hpHurtT:0, slowed:false, slowTrail:[], chainAnchorStep:0,
           asleep:false, sleepTurns:0, // 名探偵コナン: owner turns left asleep
           batPower:0, batLaunch:null, // set only while a バット hit is carrying this stone
-          fusion:null, fusedAway:false, // 融合: monster kind 0..3 (3 = クイーン) / swallowed material
+          fusion:null, fusedAway:false, zxGiant:false, zxAway:false, // 融合: monster kind 0..3 (3 = クイーン) / swallowed material
           chess:null, // ルーク / ビショップ / クイーン form, or null
           senpaiTemp:null, // 先輩: {owner, stage:"wait"|"use"} while borrowed
           fateLen:0, // its length, set when tied: the thread never stretches
@@ -13533,6 +13608,11 @@ function refreshStoneBody(s){
        stops its skills until adaptation breaks it) */
     s.r = Math.max(s.r, R * 1.9);
     s.mass = Math.max(s.mass, 3.4);
+  }
+  if (s.zxGiant && !s.kaki){
+    /* メガサンダークロス: three stones as one giant ohajiki */
+    s.r = Math.max(s.r, R * 2.1);
+    s.mass = Math.max(s.mass, 4.2);
   }
   if (s.boss){ s.r = s.boss.r; s.mass = s.boss.mass * (s.boss.armor > 0 ? 2 : 1); }
 }
@@ -13608,9 +13688,9 @@ var BOSS_STAGES = {
     {name:"鋼鉄おはじき", color:"#5f7186", hp:12, armor:3, r:92, mass:10, power:0.72, every:1, reach:360},
     {name:"魔王おはじき", color:"#3a1750", hp:14, armor:5, r:98, mass:11, power:0.80, every:1, reach:400}],
   trio:[
-    {name:"三人衆", color:"#d63a3a", hp:4, armor:0, r:48, mass:2.1, power:0.8},
-    {name:"超オハジロイド", color:"#6a4bc4", hp:12, armor:3, r:92, mass:10, power:0.68, fan:3, bombs:3},
-    {name:"真オハジロイド", color:"#c9302c", hp:14, armor:5, r:98, mass:11, power:0.75, fan:5, bombs:3}],
+    {name:"パーフェクトZX3", color:"#d63a3a", hp:4, armor:0, r:48, mass:2.1, power:0.8},
+    {name:"超パーフェクトZX3", color:"#6a4bc4", hp:12, armor:3, r:92, mass:10, power:0.68, fan:3, bombs:3},
+    {name:"真パーフェクトZX3", color:"#c9302c", hp:14, armor:5, r:98, mass:11, power:0.75, fan:5, bombs:3}],
   /* ダンボール戦機のラスボスLBX: ワープで間合いを消し、尻尾と
      炎で薙ぎ払う。追い詰められるとインフェルノモードで暴走する */
   ifrit:[
@@ -13650,9 +13730,22 @@ function startBoss(kind){
 var bossAward = null; // {round, text}
 function bossGiveTitle(){
   var id = BOSS_TITLES[bossKind][bossStage - 1];
-  if (!achUnlock(id)) return;
-  achNotice = achNotice.filter(function(n){ return n !== id; });
-  bossAward = {round:roundNum, text:"★ 二つ名〈" + TITLE_MAP[id].name + "〉をゲット！"};
+  var lines = [];
+  if (achUnlock(id)){
+    achNotice = achNotice.filter(function(n){ return n !== id; });
+    lines.push("★ 二つ名〈" + TITLE_MAP[id].name + "〉をゲット！");
+  }
+  /* ボス討伐報酬: felling the boss itself (first form) earns its
+     必殺ファンクション for good */
+  if (bossStage === 1){
+    Object.keys(BOSS_REWARD_SKILLS).forEach(function(sid){
+      if (BOSS_REWARD_SKILLS[sid].boss === bossKind &&
+          grantBossSkill(sid))
+        lines.push("★ 新技「" + SKILL_MAP[sid].name + "」を入手！");
+    });
+  }
+  if (lines.length)
+    bossAward = {round:roundNum, text:lines.join(" ")};
 }
 /* the next round of the same fight: skills, score and lives carry on */
 function bossNext(){
@@ -13816,7 +13909,7 @@ function bossStomp(){
   updateStatus();
   return true;
 }
-/* ---- オハジロイド三人衆 → 超オハジロイド ----
+/* ---- パーフェクトZX3 → 超パーフェクトZX3 ----
    Three little robots, each with its own job: 1号 charges, 2号 fires a
    beam, 3号 lobs bombs, and while all three stand they add a combined
    triple beam. Whatever comes next is drawn on the board for the whole
@@ -14351,7 +14444,7 @@ function drawTrioMerge(t){
       ctx.fillRect(-2000, -2000, BOARD_W + 4000, BOARD_H + 4000);
     }
   }
-  var word = T < 0.35 ? "" : T < 3.05 ? "合体！" : "超オハジロイド";
+  var word = T < 0.35 ? "" : T < 3.05 ? "合体！" : "超パーフェクトZX3";
   if (word){
     ctx.font = "900 " + (T < 3.05 ? 150 : 140) + "px " + (goLook ? GO_FONT : POP_FONT);
     ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
@@ -14587,6 +14680,7 @@ function resetStones(){
   senpaiConverted = {black:false, white:false};
   anzaiFx = null; movingT = 0;
   abekobeFx = []; abekobePairs = {}; hakiFx = [];
+  hissatsuFx = null; zxState = null; promFx = null;
   sukunaFingers = []; sukunaCollected = {black:0, white:0};
   sukunaSeed = {black:0, white:0};
   sukunaPendingShrine = null; shrineFx = null; sukunaFx = [];
@@ -20922,6 +21016,7 @@ function render(t){
   drawLong3pFx(t);
   drawNonomuraFx(t);
   drawDeathOver(t);
+  drawHissatsuFx(t);
   drawSukunaOver(t);
   // 成る: ring burst and a popping 成 where a stone just flipped
   naruFx = naruFx.filter(function(fx){ return t - fx.t0 < 780; });
@@ -23682,6 +23777,22 @@ function updateSimulBar(){
 }
 
 function onSettled(){
+  /* メガサンダークロス: where the giant stops, the lightning
+     cross slashes, then the three stones split apart again and
+     the knockbacks settle before the turn is judged */
+  if (typeof zxState !== "undefined" && zxState &&
+      shotsTaken[zxState.color] > zxState.shots){
+    var zx = zxState; zxState = null;
+    var zxMain = stoneById(zx.mainId);
+    if (zxMain && zxMain.alive && phase !== "over"){
+      zxCrossSlash(zx, zxMain);
+      zxSplit(zx, zxMain);
+      phase = "moving"; movingT = 0;
+      updateStatus();
+      return;
+    }
+    if (zxMain){ zxMain.zxGiant = false; refreshStoneBody(zxMain); }
+  }
   pullFates();
   tieFate();
   warResolving = false;
@@ -23851,7 +23962,7 @@ function buildStateMsg(extra){
       asleep:!!s.asleep, sleepTurns:s.sleepTurns || 0,
       fusion:(s.fusion === 0 || s.fusion === 1 || s.fusion === 2 || s.fusion === 3)
         ? s.fusion : null,
-      fusedAway:!!s.fusedAway,
+      fusedAway:!!s.fusedAway, zxGiant:!!s.zxGiant, zxAway:!!s.zxAway,
       chess:cleanChess(s.chess),
       senpaiTemp:senpaiTempOf(s)
         ? {owner:s.senpaiTemp.owner, stage:s.senpaiTemp.stage}
@@ -24410,6 +24521,8 @@ function applyState(msg){
     }
     if (typeof ms.fusedAway === "boolean")
       s.fusedAway = ms.fusedAway;
+    if (typeof ms.zxGiant === "boolean") s.zxGiant = ms.zxGiant;
+    if (typeof ms.zxAway === "boolean") s.zxAway = ms.zxAway;
     /* ルーク / ビショップ / クイーン: the host's form is
        authoritative, so every terminal snaps the same lines */
     s.chess = cleanChess(ms.chess);
@@ -24545,7 +24658,7 @@ function applyState(msg){
     ["black", "white"].forEach(function(c){
       var mu = msg.skillUses[c];
       if (!mu || typeof mu !== "object") return;
-      ["haoshoku", "guardrail", "unmei", "oinori", "gurudi", "meishi", "jet", "jetOn", "hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "kin", "odm", "chain", "slowbeam", "boogie", "boogiekai", "eclipse", "deme", "kaguya", "ben", "tobari", "deathgame", "sukuna", "godhand", "grass", "goemon", "kenbunshoku",  "conan", "hecate", "riderkick", "ctrlz", "fusion", "donchan", "daiske", "reborn", "sengiri", "ryoko", "showtime", "chipi", "nonomura", "sunkei", "anzai", "perfectcopy", "long3p", "rook", "bishop", "yayakoma", "zenmensenso", "haku", "hatsu", "chun", "kagebunshin", "kaze", "chobuku", "hanten", "chubukushishi", "hungryspace", "vacance", "shokuun", "dokodemo", "frontier", "isagi"].forEach(function(id){
+      ["haoshoku", "guardrail", "unmei", "oinori", "gurudi", "meishi", "jet", "jetOn", "hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "kin", "odm", "chain", "slowbeam", "boogie", "boogiekai", "eclipse", "deme", "kaguya", "ben", "tobari", "deathgame", "sukuna", "godhand", "grass", "goemon", "kenbunshoku",  "conan", "hecate", "riderkick", "ctrlz", "fusion", "donchan", "daiske", "reborn", "sengiri", "ryoko", "showtime", "chipi", "nonomura", "sunkei", "anzai", "perfectcopy", "long3p", "rook", "bishop", "yayakoma", "zenmensenso", "haku", "hatsu", "chun", "kagebunshin", "kaze", "chobuku", "hanten", "chubukushishi", "hungryspace", "vacance", "shokuun", "dokodemo", "frontier", "isagi", "megathunder", "prominence"].forEach(function(id){
         if (typeof mu[id] === "number" && isFinite(mu[id]))
           skillUses[c][id] = Math.max(0, Math.min(9, mu[id] | 0));
       });
@@ -25845,7 +25958,7 @@ function showResult(){
     sub = "両方の石が全部落ちました。このラウンドはノーカウント、スコアはそのまま。";
   } else if (bossMode){
     title = iWon ? (mw ? "ボス完全撃破！" :
-        {giant:"巨大おはじき", trio:"オハジロイド", ifrit:"イフリート"}[bossKind] + "が\u200b強化された！") :
+        {giant:"巨大おはじき", trio:"パーフェクトZX3", ifrit:"イフリート"}[bossKind] + "が\u200b強化された！") :
       winner === "draw" ? "相打ち" : "ボスの勝ち…";
     sub = iWon ? (mw ? displayName("white") + "を倒した！"
                      : "次は" + BOSS_STAGES[bossKind][bossStage].name + "。スキルを1個足そう。")
@@ -25981,7 +26094,7 @@ function showResult(){
    armed flag on the shot) is sent to the opponent and both
    terminals apply the same thing; the host's settled state then
    confirms skill uses, fried stones and the double action. */
-var ACTIVE_SKILLS = ["hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "odm", "chain", "slowbeam", "boogie", "boogiekai", "eclipse", "deme", "gurudi", "oinori", "guardrail", "unmei", "kaguya", "ben", "tobari", "deathgame", "sukuna", "godhand", "grass", "goemon", "conan", "hecate", "riderkick", "fusion", "rook", "bishop", "donchan", "daiske", "reborn", "sengiri", "ryoko", "showtime", "chipi", "nonomura", "sunkei", "perfectcopy", "long3p", "ctrlz", "yayakoma", "zenmensenso", "kagebunshin", "kaze", "chobuku", "hanten", "chubukushishi", "hungryspace", "vacance", "shokuun", "dokodemo", "frontier", "isagi", "haoshoku"]; // 白 / 發 / 中 are 常時 passives, never buttons // 狩りの祭典 is a one-round passive, never a button // あべこべ is a switch, not a once-per-round activation // バット / 龍の舞 / 酔拳 / HP / 土遁・土流壁 / 先輩 / あきらめたら… are passive; 伸縮自在の愛 is a switch like あべこべ
+var ACTIVE_SKILLS = ["hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "odm", "chain", "slowbeam", "boogie", "boogiekai", "eclipse", "deme", "gurudi", "oinori", "guardrail", "unmei", "kaguya", "ben", "tobari", "deathgame", "sukuna", "godhand", "grass", "goemon", "conan", "hecate", "riderkick", "fusion", "rook", "bishop", "donchan", "daiske", "reborn", "sengiri", "ryoko", "showtime", "chipi", "nonomura", "sunkei", "perfectcopy", "long3p", "ctrlz", "yayakoma", "zenmensenso", "kagebunshin", "kaze", "chobuku", "hanten", "chubukushishi", "hungryspace", "vacance", "shokuun", "dokodemo", "frontier", "isagi", "haoshoku", "megathunder", "prominence"]; // 白 / 發 / 中 are 常時 passives, never buttons // 狩りの祭典 is a one-round passive, never a button // あべこべ is a switch, not a once-per-round activation // バット / 龍の舞 / 酔拳 / HP / 土遁・土流壁 / 先輩 / あきらめたら… are passive; 伸縮自在の愛 is a switch like あべこべ
 var skillBarSig = "";
 /* ---- 重ねがけ (stacking activations) ----
    Every flick-riding skill arms independently: pressing one
@@ -26318,7 +26431,11 @@ function ownSelectable(color){
      owner's next turn — unless it is the only stone left */
   if (physicalCount(color) > 1)
     mine = mine.filter(function(s){ return s.ryokoRest !== 1; });
-  return mine.filter(function(s){ return !gdBusy(s); });
+  mine = mine.filter(function(s){ return !gdBusy(s); });
+  /* メガサンダークロス: the giant is this turn's flick, nothing else */
+  if (typeof zxState !== "undefined" && zxState && zxState.color === color)
+    mine = mine.filter(function(s){ return s.id === zxState.mainId; });
+  return mine;
 }
 function hammerPairExists(color){
   var mine = ownSelectable(color);
@@ -26577,6 +26694,8 @@ function runGungnirAuto(){
        Math.sin(charge.angle) * speed, false);
 }
 function availableActiveSkills(color){
+  if (typeof zxState !== "undefined" && zxState && zxState.color === color)
+    return []; // the giant flicks; no other activation this turn
   if (renseiState) return []; // no stacking activations inside a double action
   if (chubukuSeal[color] > 0) return []; // 誅伏賜死の罰: スキル封印
   return ACTIVE_SKILLS.filter(function(id){
@@ -26649,6 +26768,15 @@ function availableActiveSkills(color){
       return !kakiSealed[color];
     if (id === "haoshoku")
       /* burst from every own stone at once; not in 同時発射 */
+      return !kakiSealed[color] && !simulMode &&
+             ownSelectable(color).length >= 1;
+    if (id === "megathunder")
+      /* fuse up to three allies into the giant, then flick it;
+         one stone alone cannot fuse, and not in 同時発射 */
+      return !kakiSealed[color] && !simulMode &&
+             ownSelectable(color).length >= 2;
+    if (id === "prominence")
+      /* heat rays over the whole board; not in 同時発射 */
       return !kakiSealed[color] && !simulMode &&
              ownSelectable(color).length >= 1;
     if (id === "oinori")
@@ -27831,6 +27959,12 @@ function updateSkillBar(){
         return;
       } else if (id === "haoshoku"){
         activateHaoshoku(turn, true);
+        return;
+      } else if (id === "megathunder"){
+        activateMegathunder(turn, true);
+        return;
+      } else if (id === "prominence"){
+        activateProminence(turn, true);
         return;
       } else if (id === "tobari"){
         activateTobari(turn, true);
@@ -46064,6 +46198,271 @@ function activateHaoshoku(color, send){
   updateStatus();
   return true;
 }
+/* ---- ボス討伐報酬: 必殺ファンクション ----
+   メガサンダークロス (パーフェクトZX3) and プロミネンスレイド
+   (イフリート). Both open with the ダンボール戦機 style cut-in:
+   the board darkens, 「必殺ファンクション！」 then the technique
+   name slams in huge, lightning or heat rays behind it. */
+var hissatsuFx = null;   // {name, kind, t0}
+var zxState = null;      // {color, mainId, partIds, shots}
+var promFx = null;       // {x, y, targets:[{x,y}], t0}
+function showHissatsu(name, kind){
+  hissatsuFx = {name:name, kind:kind, t0:performance.now()};
+  hakiSound(kind === "prominence" ? "haoshoku" : "kenbun");
+  if (!reducedMotion){
+    try{ if (navigator.vibrate) navigator.vibrate([50, 40, 90]); }catch(e){}
+  }
+}
+function drawHissatsuFx(t){
+  if (!hissatsuFx) return;
+  var age = (t - hissatsuFx.t0) / 1000;
+  var dur = reducedMotion ? 0.9 : 1.7;
+  if (age > dur){ hissatsuFx = null; return; }
+  var fade = age < 0.12 ? age / 0.12
+    : age > dur - 0.35 ? Math.max(0, (dur - age) / 0.35) : 1;
+  var cx = W / 2, cy = W / 2;
+  ctx.save();
+  ctx.globalAlpha = 0.72 * fade;
+  ctx.fillStyle = hissatsuFx.kind === "prominence" ? "#1a0505" : "#050a24";
+  ctx.fillRect(-80, -80, W + 160, W + 160);
+  ctx.globalAlpha = fade;
+  /* speed lines / heat rays behind the name */
+  var hot = hissatsuFx.kind === "prominence";
+  for (var i = 0; i < 26; i++){
+    var ang = i / 26 * Math.PI * 2 + age * (hot ? 0.25 : -0.4);
+    var r0 = 210 + (i % 5) * 46, r1 = r0 + 190 + (i % 3) * 90;
+    ctx.strokeStyle = hot
+      ? (i % 3 ? "rgba(249,115,22,.75)" : "rgba(253,224,71,.9)")
+      : (i % 3 ? "rgba(96,165,250,.7)" : "rgba(253,224,71,.95)");
+    ctx.lineWidth = i % 3 ? 5 : 8;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    if (hot){
+      ctx.moveTo(cx + Math.cos(ang) * 60, cy - 330);
+      ctx.lineTo(cx + Math.cos(ang) * r1, cy + Math.sin(ang) * r1 * 0.72);
+    } else {
+      var mx = cx + Math.cos(ang) * (r0 + r1) / 2 +
+               Math.cos(ang + Math.PI / 2) * 46;
+      var my = cy + Math.sin(ang) * (r0 + r1) / 2 +
+               Math.sin(ang + Math.PI / 2) * 46;
+      ctx.moveTo(cx + Math.cos(ang) * r0, cy + Math.sin(ang) * r0);
+      ctx.lineTo(mx, my);
+      ctx.lineTo(cx + Math.cos(ang) * r1, cy + Math.sin(ang) * r1);
+    }
+    ctx.stroke();
+  }
+  /* プロミネンスレイド: beams from the leaping stone to every target */
+  if (hot && promFx && (t - promFx.t0) / 1000 < dur){
+    promFx.targets.forEach(function(p, k){
+      ctx.strokeStyle = k % 2 ? "rgba(253,224,71,.9)" : "rgba(249,115,22,.9)";
+      ctx.lineWidth = 7; ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(promFx.x, promFx.y - 240);
+      ctx.lineTo(p.x, p.y);
+      ctx.stroke();
+      burstFxDraw(p.x, p.y, 46, "#fb923c", age);
+    });
+  }
+  /* diagonal banner */
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(-0.045);
+  var pop = reducedMotion ? 1
+    : age < 0.28 ? 0.6 + 0.55 * (age / 0.28) : 1.15 - 0.15 * Math.min(1, (age - 0.28) / 0.18);
+  ctx.scale(pop, pop);
+  ctx.fillStyle = hot ? "rgba(127,29,29,.92)" : "rgba(30,27,75,.92)";
+  ctx.fillRect(-W / 2 - 60, -150, W + 120, 300);
+  ctx.fillStyle = hot ? "#f97316" : "#fde047";
+  ctx.fillRect(-W / 2 - 60, -150, W + 120, 10);
+  ctx.fillRect(-W / 2 - 60, 140, W + 120, 10);
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.font = "900 64px " + POP_FONT;
+  ctx.lineWidth = 12; ctx.strokeStyle = "#111827";
+  ctx.strokeText("必殺ファンクション！", 0, -78);
+  ctx.fillStyle = "#ffffff";
+  ctx.fillText("必殺ファンクション！", 0, -78);
+  var name = hissatsuFx.name;
+  var size = name.length > 9 ? 118 : 142;
+  ctx.font = "900 " + size + "px " + GO_FONT;
+  ctx.lineWidth = 20; ctx.strokeStyle = "#111827";
+  ctx.strokeText(name, 0, 52);
+  var grad = ctx.createLinearGradient(0, -20, 0, 120);
+  if (hot){ grad.addColorStop(0, "#fef9c3"); grad.addColorStop(0.55, "#fb923c"); grad.addColorStop(1, "#dc2626"); }
+  else { grad.addColorStop(0, "#ffffff"); grad.addColorStop(0.55, "#fde047"); grad.addColorStop(1, "#f59e0b"); }
+  ctx.fillStyle = grad;
+  ctx.fillText(name, 0, 52);
+  ctx.restore();
+  ctx.restore();
+}
+function burstFxDraw(x, y, r, color, age){
+  ctx.save();
+  ctx.globalAlpha = Math.max(0, 1 - age / 1.7);
+  ctx.fillStyle = color;
+  for (var i = 0; i < 8; i++){
+    var a = i / 8 * Math.PI * 2 + age * 2;
+    ctx.beginPath();
+    ctx.arc(x + Math.cos(a) * r * (0.5 + age * 0.4),
+            y + Math.sin(a) * r * (0.5 + age * 0.4), 9, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+/* メガサンダークロス: up to three allies fuse into one giant
+   ohajiki; flick it this turn, and where it stops the union
+   sword's lightning cross slashes. Then it splits apart. */
+function activateMegathunder(color, send, provided){
+  if (phase !== "aim" || turn !== color || renseiState) return false;
+  if (kakiSealed[color] || simulMode || zxState) return false;
+  if (skillUsesLeft(color, "megathunder") <= 0) return false;
+  var mine = ownSelectable(color);
+  if (mine.length < 2) return false; // one stone alone: fizzle, no cost
+  var foes = stones.filter(function(s){
+    return s.alive && s.color !== color; });
+  var main = null, parts = [];
+  if (provided && provided.mainId != null){
+    main = mine.filter(function(s){ return s.id === provided.mainId; })[0] || null;
+    if (main && Array.isArray(provided.partIds))
+      parts = mine.filter(function(s){
+        return s.id !== main.id && provided.partIds.indexOf(s.id) >= 0;
+      }).slice(0, 2);
+  }
+  if (!main){
+    /* fuse around the ally nearest the enemy mass */
+    var fx = 0, fy = 0;
+    foes.forEach(function(f){ fx += f.x; fy += f.y; });
+    if (foes.length){ fx /= foes.length; fy /= foes.length; }
+    else { fx = W / 2; fy = W / 2; }
+    main = mine.slice().sort(function(a, b){
+      return Math.hypot(a.x - fx, a.y - fy) - Math.hypot(b.x - fx, b.y - fy);
+    })[0];
+    parts = mine.filter(function(s){ return s.id !== main.id; })
+      .sort(function(a, b){
+        return Math.hypot(a.x - main.x, a.y - main.y) -
+               Math.hypot(b.x - main.x, b.y - main.y);
+      }).slice(0, 2);
+  }
+  skillUses[color].megathunder++;
+  skillSelect = null; aiming = null;
+  showHissatsu("メガサンダークロス！", "megathunder");
+  var cx = main.x, cy = main.y;
+  parts.forEach(function(p){ cx += p.x; cy += p.y; });
+  cx /= parts.length + 1; cy /= parts.length + 1;
+  var spot = clampGroundPoint(cx, cy, R * 2.2);
+  parts.forEach(function(p){
+    p.alive = false; p.zxAway = true; p.vx = 0; p.vy = 0;
+    severChainsFor(p);
+  });
+  main.x = spot.x; main.y = spot.y; main.vx = 0; main.vy = 0;
+  main.zxGiant = true;
+  refreshStoneBody(main);
+  zxState = {color:color, mainId:main.id,
+             partIds:parts.map(function(p){ return p.id; }),
+             shots:shotsTaken[color]};
+  hakiFx.push({x:main.x, y:main.y, x2:main.x, y2:main.y,
+               t0:performance.now(), text:"超電導究極合体！", kind:"haoshoku"});
+  if (send && conn && conn.open)
+    conn.send({type:"megathunder", round:roundNum,
+               mainId:main.id, partIds:zxState.partIds});
+  updateStatus();
+  return true;
+}
+function zxCrossSlash(zx, main){
+  showHissatsu("メガサンダークロス！", "megathunder");
+  var foes = stones.filter(function(s){
+    return s.alive && s.color !== zx.color && !s.onVacation; });
+  foes.forEach(function(f){
+    var dx = f.x - main.x, dy = f.y - main.y;
+    var inCross = (Math.abs(dx) <= 120 && Math.abs(dy) <= 580) ||
+                  (Math.abs(dy) <= 120 && Math.abs(dx) <= 580);
+    if (!inCross) return;
+    if (f.boss){
+      bossSkillHit(main, f, 5, true);
+      return;
+    }
+    if (f.kaki) return; // fried stones shrug the current off
+    var d = Math.max(1, Math.hypot(dx, dy));
+    var power = Math.max(460, 980 - d * 0.75);
+    f.vx += dx / d * power;
+    f.vy += dy / d * power;
+    /* 感電: the shocked stone cannot be chosen next turn */
+    if (!f.asleep){ f.asleep = true; f.sleepTurns = 2; }
+    hakiFx.push({x:f.x, y:f.y, x2:f.x, y2:f.y,
+                 t0:performance.now(), text:"感電！", kind:"kenbun"});
+    if (hakiFx.length > 6) hakiFx.shift();
+  });
+  clack(1, 0.8);
+}
+function zxSplit(zx, main){
+  main.zxGiant = false;
+  refreshStoneBody(main);
+  zx.partIds.forEach(function(id, k){
+    var p = stoneById(id);
+    if (!p || !p.zxAway) return;
+    var ang = Math.PI / 2 + k * Math.PI * 2 / 3 + 0.5;
+    var spot = clampGroundPoint(
+      main.x + Math.cos(ang) * (main.r + 52),
+      main.y + Math.sin(ang) * (main.r + 52), R + 4);
+    p.x = spot.x; p.y = spot.y;
+    p.alive = true; p.zxAway = false;
+    p.vx = Math.cos(ang) * 240; p.vy = Math.sin(ang) * 240;
+    refreshStoneBody(p);
+  });
+}
+/* プロミネンスレイド: leap skyward, rain heat rays on the whole
+   board. Every foe is blown outward from the centre — and so is
+   every ally except the caster, who lands near the centre. */
+function activateProminence(color, send, provided){
+  if (phase !== "aim" || turn !== color || renseiState) return false;
+  if (kakiSealed[color] || simulMode || zxState) return false;
+  if (skillUsesLeft(color, "prominence") <= 0) return false;
+  var mine = ownSelectable(color);
+  if (!mine.length) return false;
+  var caster = null;
+  if (provided && provided.stoneId != null)
+    caster = mine.filter(function(s){ return s.id === provided.stoneId; })[0] || null;
+  if (!caster)
+    caster = mine.slice().sort(function(a, b){
+      return Math.hypot(a.x - W / 2, a.y - W / 2) -
+             Math.hypot(b.x - W / 2, b.y - W / 2);
+    })[0];
+  skillUses[color].prominence++;
+  shotsTaken[color]++; // the raid is the whole turn
+  skillSelect = null; aiming = null;
+  showHissatsu("プロミネンスレイド！", "prominence");
+  var targets = [];
+  stones.forEach(function(s){
+    if (!s.alive || s === caster || s.onVacation) return;
+    targets.push({x:s.x, y:s.y});
+    if (s.boss){ bossSkillHit(caster, s, 6, true); return; }
+    if (s.kaki) return; // fried stones keep their spot
+    var dx = s.x - W / 2, dy = s.y - W / 2;
+    var d = Math.hypot(dx, dy);
+    if (d < 30){ var a = Math.random() * Math.PI * 2;
+                 dx = Math.cos(a); dy = Math.sin(a); d = 1; }
+    var foe = s.color !== color;
+    var power = foe ? 1080 : 640;
+    s.vx += dx / d * power;
+    s.vy += dy / d * power;
+  });
+  promFx = {x:W / 2, y:W / 2, targets:targets, t0:performance.now()};
+  var land = clampGroundPoint(W / 2,
+    W / 2 + (color === "black" ? 150 : -150), R + 4);
+  caster.x = land.x; caster.y = land.y;
+  caster.vx = 0; caster.vy = 0;
+  caster.airT = reducedMotion ? 0.25 : 0.8;
+  caster.airDur = caster.airT;
+  caster.airHgt = 300;
+  hakiFx.push({x:land.x, y:land.y, x2:land.x, y2:land.y,
+               t0:performance.now(), text:"プロミネンスレイド！", kind:"haoshoku"});
+  phase = "moving"; movingT = 0;
+  if (send && conn && conn.open)
+    conn.send({type:"prominence", round:roundNum,
+               stoneId:caster.id, shots:shotsTaken[color] - 1});
+  clack(1, 0.8);
+  updateStatus();
+  return true;
+}
 function activateBen(color, send, provided){
   if (phase !== "aim" || turn !== color || renseiState) return false;
   if (kakiSealed[color]) return false;
@@ -48391,6 +48790,17 @@ function applyRemoteSkillAction(msg, sender){
     activateHaoshoku(sender, false);
     return true;
   }
+  if (msg.type === "megathunder"){
+    if (phase !== "aim" || turn !== sender) return false;
+    activateMegathunder(sender, false,
+      {mainId:msg.mainId, partIds:msg.partIds});
+    return true;
+  }
+  if (msg.type === "prominence"){
+    if (phase !== "aim" || turn !== sender) return false;
+    activateProminence(sender, false, {stoneId:msg.stoneId});
+    return true;
+  }
   if (msg.type === "tobari"){
     if (phase !== "aim" || turn !== sender) return false;
     activateTobari(sender, false);
@@ -49127,7 +49537,7 @@ var CPU_SKILL_VALUE = {
   fusion:87, matsuri:91, donchan:86, daiske:84, reborn:88,
   sengiri:92, ryoko:90, showtime:94, senpai:96, chipi:78, nonomura:85, sunkei:72, anzai:94,
   perfectcopy:93, long3p:86, rook:74, bishop:74, yayakoma:58,
-  zenmensenso:95, haku:52, hatsu:52, chun:52, kagebunshin:68, meishi:76, gurudi:62, oinori:58, guardrail:60, unmei:74, kaze:78, chobuku:96, hanten:92, chubukushishi:82, hungryspace:80, vacance:84, shokuun:64, dokodemo:72, frontier:82, isagi:84, ponkotsu:34
+  zenmensenso:95, haku:52, hatsu:52, chun:52, kagebunshin:68, meishi:76, gurudi:62, oinori:58, guardrail:60, unmei:74, kaze:78, chobuku:96, hanten:92, chubukushishi:82, hungryspace:80, vacance:84, shokuun:64, dokodemo:72, frontier:82, isagi:84, ponkotsu:34, megathunder:95, prominence:94
 };
 function cpuSkillValue(id){
   var v = CPU_SKILL_VALUE[id] || 50;
@@ -51395,6 +51805,26 @@ function cpuShot(){
             ctrlzPlan.score >= 1)) &&
           Math.random() < 0.92 && activateCtrlZ(cpuSide, cpuSendFlag()))
         return;
+    }
+    if (avail.indexOf("prominence") >= 0){
+      var promEdge = foes.filter(function(f){
+        return fieldEdgeDist(f.x, f.y) < 420; }).length;
+      var promMineEdge = mine.filter(function(m){
+        return fieldEdgeDist(m.x, m.y) < 420; }).length;
+      if ((promEdge > promMineEdge ||
+           (aliveCount(cpuSide) <= aliveCount(cpuFoe()) &&
+            remainingTurns() <= 5) || remainingTurns() <= 2) &&
+          Math.random() < 0.9 &&
+          activateProminence(cpuSide, cpuSendFlag()))
+        return;
+    }
+    if (avail.indexOf("megathunder") >= 0 &&
+        ownSelectable(cpuSide).length >= 3 && foes.length >= 2 &&
+        Math.random() < 0.9 &&
+        activateMegathunder(cpuSide, cpuSendFlag())){
+      /* fused: plan again so the giant itself gets flicked */
+      cpuTimer = setTimeout(cpuShot, 1500);
+      return;
     }
     if (avail.indexOf("haoshoku") >= 0){
       /* foes the blow would slide clean off the field */
@@ -53998,7 +54428,7 @@ function handleGameMessage(msg, fromSeat, fromName){
            msg.type === "godhand" ||
            msg.type === "boogie" || msg.type === "boogiekai" || msg.type === "yayakoma" || msg.type === "eclipse" || msg.type === "hecate" || msg.type === "riderkick" ||
            msg.type === "warStart" || msg.type === "tile" ||
-           msg.type === "deme" || msg.type === "gurudi" || msg.type === "oinori" || msg.type === "haoshoku" || msg.type === "rail" ||
+           msg.type === "deme" || msg.type === "gurudi" || msg.type === "oinori" || msg.type === "haoshoku" || msg.type === "megathunder" || msg.type === "prominence" || msg.type === "rail" ||
            msg.type === "kaguya" || msg.type === "ben" ||
            msg.type === "tobari" || msg.type === "abekobe" ||
            msg.type === "jetSwitch" || msg.type === "meishiArm" ||
@@ -55693,6 +56123,11 @@ $("btnTrialPickClear").addEventListener("click", function(){
   if (rules) rules.innerHTML = SKILLS
   .filter(function(skill){ return skill.id !== "tenhou"; })
   .map(function(skill){
+    if (!bossSkillUnlocked(skill.id))
+      return "<li><span class=\"rsHead\"><span class=\"rsName\">？？？</span>" +
+        "<span class=\"rsMeta\">ボス討伐報酬</span></span>" +
+        "<span class=\"rsDesc\"><b>入手条件</b> " +
+        esc(BOSS_REWARD_SKILLS[skill.id].cond) + "</span></li>";
     return "<li><span class=\"rsHead\"><span class=\"rsName\">" +
       esc(skill.name) + "</span>" +
       /* ベんっ: name only here too, not even the rarity */
@@ -55727,8 +56162,11 @@ $("btnTrialPickClear").addEventListener("click", function(){
     var b = document.createElement("button");
     b.type = "button";
     b.className = "skillOpt trialOpt " + skill.rarity;
-    b.setAttribute("aria-label", skillAriaLabel(skill) + "。タップでお試し");
-    b.innerHTML = skillCardHtml(skill);
+    b.setAttribute("aria-label", bossSkillUnlocked(skill.id)
+      ? skillAriaLabel(skill) + "。タップでお試し"
+      : "？？？。入手条件：" + BOSS_REWARD_SKILLS[skill.id].cond + "。タップでお試し");
+    b.innerHTML = bossSkillUnlocked(skill.id)
+      ? skillCardHtml(skill) : lockedSkillHtml(skill);
     b.addEventListener("click", function(){ startTrial(skill.id); });
     var add = document.createElement("button");
     add.type = "button";
@@ -55754,7 +56192,7 @@ $("btnTrialPickClear").addEventListener("click", function(){
    is its place in あいうえお順; every reading can be searched, so
    りゅうのまい finds 龍の舞. Unvoted skills go last in 強い順. */
 var TRIAL_YOMI = {};
-("jet じぇっとえんじん|mashi おーるまいと|brake つるつる|danshari だんしゃり|lifeline ひゃっきんのひも|kin ひゃっきんのじゅつ|hidden かくしご|hammer はんまーなげ|rensei じんたいれんせい|kaki かきふらい|wild わいるどすぴーど|burst ほろびのばーすとすとりーむ|gungnir ぐんぐにる|atfield えーてぃーふぃーるど|naru なる|ryu りゅうのまい|bat ばっと|suiken すいけん|hp えいちぴー|doton どとんどりゅうへき|bungee ばんじーがむ しんしゅくじざいのあい|odm りったいきどうそうち|chain じゃっじめんとちぇーん りっするこゆびのくさり|telepathy てれぱしー|slowbeam のろのろびーむ|boogie ぶぎうぎ|boogiekai ぶぎうぎかい|eclipse じいくりぷす|zenmensenso ぜんめんせんそう|deme でめちゃん|kaguya おおつつきかぐや かぐや|ben べんっ|tobari とばり|deathgame しぼうゆうぎ|abekobe あべこべ|sukuna すくなのうつわ|godhand ごっとはんど|grass くさぶろっく|goemon いしかわごえもん|conan めいたんていこなん|hecate へかーと|riderkick らいだーきっく|ctrlz こんとろーるぜっと|fusion ゆうごう|rook るーく|bishop びしょっぷ|matsuri かりのさいてん|donchan どんちゃんさわぎ|daiske だいすけほり だいすけほーり|reborn ししゃそせい|sengiri かみちぎり|showtime しょーたいむ|senpai せんぱい|anzai あきらめたらそこでしあいしゅうりょうですよ|chipi ちぴちゃぱ|nonomura ののむらりゅうたろう|sunkei すんけい|ryoko りょうこひろすえ|busoshoku ぶそうしょくのはき|haoshoku はおうしょくのはき|kenbunshoku けんぶんしょくのはき|perfectcopy ぱーふぇくとこぴー|long3p ちょうちょうきょりすりーぽいんとしゅーと|yayakoma ややこまのつつく|haku はく|hatsu はつ|chun ちゅん|kagebunshin かげぶんしんのじゅつ|oinori おいのりめーる しゅうかつ|guardrail がーどれーる|unmei うんめいのであい あかいいと|gurudi ぐるーぷでぃすかっしょん ぐるでぃす しゅうかつ|meishi めいしこうかん えいぎょう|kaze かぜ|chobuku ちょうぶくのぎ|hanten はんてん|hungryspace はんぐりーすぺーす|chubukushishi ちゅうぶくしし|vacance ばかんす|shokuun しょくうん|dokodemo どこでもどあ|frontier ふろんてぃあすぴりっと|isagi いさぎよいち|ponkotsu ぼんこつのいじ ぽんこつのいじ").split("|").forEach(function(row){
+("jet じぇっとえんじん|mashi おーるまいと|brake つるつる|danshari だんしゃり|lifeline ひゃっきんのひも|kin ひゃっきんのじゅつ|hidden かくしご|hammer はんまーなげ|rensei じんたいれんせい|kaki かきふらい|wild わいるどすぴーど|burst ほろびのばーすとすとりーむ|gungnir ぐんぐにる|atfield えーてぃーふぃーるど|naru なる|ryu りゅうのまい|bat ばっと|suiken すいけん|hp えいちぴー|doton どとんどりゅうへき|bungee ばんじーがむ しんしゅくじざいのあい|odm りったいきどうそうち|chain じゃっじめんとちぇーん りっするこゆびのくさり|telepathy てれぱしー|slowbeam のろのろびーむ|boogie ぶぎうぎ|boogiekai ぶぎうぎかい|eclipse じいくりぷす|zenmensenso ぜんめんせんそう|deme でめちゃん|kaguya おおつつきかぐや かぐや|ben べんっ|tobari とばり|deathgame しぼうゆうぎ|abekobe あべこべ|sukuna すくなのうつわ|godhand ごっとはんど|grass くさぶろっく|goemon いしかわごえもん|conan めいたんていこなん|hecate へかーと|riderkick らいだーきっく|ctrlz こんとろーるぜっと|fusion ゆうごう|rook るーく|bishop びしょっぷ|matsuri かりのさいてん|donchan どんちゃんさわぎ|daiske だいすけほり だいすけほーり|reborn ししゃそせい|sengiri かみちぎり|showtime しょーたいむ|senpai せんぱい|anzai あきらめたらそこでしあいしゅうりょうですよ|chipi ちぴちゃぱ|nonomura ののむらりゅうたろう|sunkei すんけい|ryoko りょうこひろすえ|busoshoku ぶそうしょくのはき|haoshoku はおうしょくのはき|kenbunshoku けんぶんしょくのはき|perfectcopy ぱーふぇくとこぴー|long3p ちょうちょうきょりすりーぽいんとしゅーと|yayakoma ややこまのつつく|haku はく|hatsu はつ|chun ちゅん|kagebunshin かげぶんしんのじゅつ|oinori おいのりめーる しゅうかつ|guardrail がーどれーる|unmei うんめいのであい あかいいと|gurudi ぐるーぷでぃすかっしょん ぐるでぃす しゅうかつ|meishi めいしこうかん えいぎょう|kaze かぜ|chobuku ちょうぶくのぎ|hanten はんてん|hungryspace はんぐりーすぺーす|chubukushishi ちゅうぶくしし|vacance ばかんす|shokuun しょくうん|dokodemo どこでもどあ|frontier ふろんてぃあすぴりっと|isagi いさぎよいち|ponkotsu ぼんこつのいじ ぽんこつのいじ|megathunder めがさんだーくろす|prominence ぷろみねんすれいど").split("|").forEach(function(row){
   var p = row.split(" "); TRIAL_YOMI[p[0]] = p.slice(1);
 });
 var trialSort = "rarity";
@@ -56018,6 +56456,13 @@ function deckTell(id, why){
 }
 function toggleDeckSkill(id){
   var ids = decks[deckNow].ids, at = ids.indexOf(id), why = "";
+  if (!bossSkillUnlocked(id)){
+    audio();
+    $("deckInfo").innerHTML = "<b>？？？</b> 入手条件：" +
+      esc(BOSS_REWARD_SKILLS[id].cond);
+    tick(1, 420);
+    return;
+  }
   if (at < 0 && ids.length >= DECK_SIZE) why = "20個までだよ";
   else if (at < 0 && SKILL_MAP[id].rarity === "legend" && deckLegends(ids) >= DECK_LEGENDS)
     why = "レジェンドは3個までだよ";
@@ -56054,7 +56499,10 @@ function openDeckEditor(i){
   .forEach(function(e){
     var b = document.createElement("button");
     b.type = "button"; b.className = "deckTile " + e.k.rarity;
-    b.innerHTML = skillArt(e.k.id) + "<span>" + esc(e.k.name) + "</span>";
+    b.innerHTML = bossSkillUnlocked(e.k.id)
+      ? skillArt(e.k.id) + "<span>" + esc(e.k.name) + "</span>"
+      : skillArt(e.k.id).replace(/<svg /, '<svg style="filter:brightness(0) opacity(.55)" ') +
+        "<span>？？？</span>";
     b.addEventListener("click", function(){ toggleDeckSkill(e.k.id); });
     deckTiles[e.k.id] = b;
     $("deckGrid").appendChild(b);
