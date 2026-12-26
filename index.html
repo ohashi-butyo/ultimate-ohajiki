@@ -3116,12 +3116,14 @@ try{ if (localStorage.getItem("koma-otoshi-look-v1") === "pop") document.documen
    ver.YYYY.MM.DD-その日の何回目か */
 var POP_FONT = "'M PLUS Rounded 1c',sans-serif";
 var GO_FONT = "'Shippori Mincho B1','Hiragino Mincho ProN','Yu Mincho',serif";
-var GAME_VERSION = "ver.2026.12.26-39";
+var GAME_VERSION = "ver.2026.12.26-40";
 /* 更新情報: ホームの小さいボタンで見せる一覧。新しい日が上。
    バージョンを上げたら、その日の行に1行足す（なければ日付ごと足す）。
    遊ぶ人に関係あることだけ、短く。隠し要素は書かない */
 var UPDATES = [
   ["12/26", [
+    "グングニル、メガサンダークロス、プロミネンスレイドにもアタックファンクションの発動演出",
+    "ダンボール戦機の技を追加：超プラズマバースト、ライトニングランス、ジェットストライカー",
     "技検索の元ネタワードを修正",
     "アタックファンクションの演出を元ネタに近づけて作り直し",
     "技検索：元ネタの作品名やキャラ名でも見つかるように（例：ダンボール戦機、ワンピース）",
@@ -4079,6 +4081,15 @@ var SKILLS = [
   {id:"lightspear", name:"ライトスピア", rarity:"common", weight:10,
    tag:"自分の番に発動｜1ラウンド1回",
    desc:"構えて引っ張ると、コマの先から光の槍が伸びる。まっすぐ先の相手をまとめて貫く。"},
+  {id:"lightninglance", name:"ライトニングランス", rarity:"rare", weight:6,
+   tag:"自分の番に発動｜1ラウンド1回",
+   desc:"構えて引っ張ると、槍に雷をまとって突進する。通り道と、突いた先の相手を吹き飛ばす。"},
+  {id:"plasmaburst", name:"超プラズマバースト", rarity:"epic", weight:3.5,
+   tag:"自分の番に発動｜1ラウンド1回",
+   desc:"構えて引っ張ると、空にためた雷の塊を槍で突いて撃ち出す。盤の端まで、当たった相手をまとめて吹き飛ばす。"},
+  {id:"jetstriker", name:"ジェットストライカー", rarity:"epic", weight:3.5,
+   tag:"自分の番に発動｜1ラウンド1回",
+   desc:"構えて引っ張ると、飛行形態に変形して超高速で突撃する。盤の端まで相手をはね飛ばし、元の場所へ戻る。"},
   {id:"powerknuckle", name:"パワーナックル", rarity:"common", weight:10,
    tag:"自分の番に発動｜1ラウンド1回",
    desc:"構えて引っ張った先へ跳び、両手の力を地面で爆発させる。周りの相手を吹き飛ばす。"},
@@ -4137,7 +4148,7 @@ var RARITY_LABEL = {common:"コモン", rare:"レア", epic:"エピック",
 var SKILL_MAP = {};
 SKILLS.forEach(function(s){ SKILL_MAP[s.id] = s; });
 /* アタックファンクション (ダンボール戦機の技)。中身は afPlan */
-var AF_IDS = ["lightspear", "powerknuckle", "senpuu", "trident", "guillotine", "swordcyclone", "midareuchi", "mineshooter", "kikoudan", "hawkeye", "halberd", "daishinkuu", "meikyo", "photonblizzard", "atomiclauncher", "esperanza", "dimension0"];
+var AF_IDS = ["lightspear", "powerknuckle", "senpuu", "trident", "guillotine", "swordcyclone", "midareuchi", "mineshooter", "kikoudan", "hawkeye", "halberd", "daishinkuu", "meikyo", "photonblizzard", "atomiclauncher", "esperanza", "dimension0", "lightninglance", "plasmaburst", "jetstriker"];
 var AF_BUFF = {halberd:1, esperanza:1}; // 狙わずに使い、そのあと普通に弾ける
 /* ボス討伐報酬スキル: locked until the matching boss falls.
    The unlock lives on this device; beating the boss before this
@@ -4409,6 +4420,9 @@ var GO_ART = (function(){
     shokuun: p([26, 46, 30, 26, 48, 12, 68, 8, 88, 14, 102, 28, 106, 46], "#fffaf0", K, 3) + p([20, 46, 66, 42, 112, 46, 100, 72, 82, 84, 50, 84, 32, 72], V, K, 3) + s([28, 56, 66, 60, 104, 55], 3, W, "e") + s([78, 34, 126, 4], 4, B, "b") + s([84, 38, 130, 14], 4, B, "b") + o(64, 20, 5, V),
     dokodemo: s([14,86,120,86],5,K,"e") + q([40,4,94,4,94,86,40,86],"#2a2521") + q([40,4,86,12,86,90,40,86],"#d96a7a",K,3) + q([49,16,77,21,77,44,49,40],"none",W,2.4) + q([49,52,77,55,77,79,49,76],"none",W,2.4) + o(81,54,3.6,O,K,1.8) + s([96,30,112,24],4,O,"e") + s([98,48,116,48],4,O,"e"),
     lightspear: bg("#1d3354") + s([10,78,122,18],16,"#5fb4e8","e") + s([10,78,122,18],7,W,"e") + el(58,52,20,9,W,2.6,5.7) + el(86,37,15,7,W,2.2,5.7) + q([106,14,130,12,116,30],W) + blk(26,68,16),
+    lightninglance: bg("#123a5c") + p([128,16,44,26,26,46],"#7fd4ea",W,1.6) + p([128,16,36,44,22,64],"#4fb3d6",W,1.6) + p([128,16,52,58,38,84],"#7fd4ea",W,1.6) + p([128,16,72,60,66,90],"#4fb3d6",W,1.6) + s([14,84,120,20],6,W,"e") + s([60,4,74,14,66,22,86,30],3,"#f0c93a","b") + s([92,84,96,68,108,72,112,54],3,"#f0c93a","b") + blk(22,76,15),
+    plasmaburst: bg("#2a1c52") + o(76,34,27,"#8f6fd8") + o(76,34,18,"#d9ccff") + o(76,34,9,W) + s([76,34,62,16,72,10,58,-2],3.4,W,"b") + s([76,34,98,24,96,36,122,30],3.4,W,"b") + s([76,34,92,52,102,48,112,66],3.4,W,"b") + s([76,34,54,28,52,38,30,26],3.4,W,"b") + s([18,90,66,42],6,"#e8e2d2","e") + q([74,34,60,38,70,48],"#e8e2d2",K,2) + blk(22,82,15),
+    jetstriker: bg("#9cc4e0") + s([0,92,46,58],13,V,"e") + s([4,96,48,60],6,"#f0c93a","e") + p([58,50,8,30,2,42,46,66],I,K,2.8) + p([62,56,82,92,96,90,76,46],I,K,2.8) + s([10,33,52,51],4,"#f0c93a","b") + s([91,88,74,56],4,"#f0c93a","b") + q([72,30,122,4,90,46],"#e8e2d2",K,2.8) + blk(66,50,17) + s([112,34,130,24],3,W,"e") + s([94,18,108,2],3,W,"e"),
     powerknuckle: p([10,78,16,40,44,16,66,12,90,16,116,40,122,78],"#e0a33c",O,3) + p([28,78,34,50,54,34,66,32,80,34,98,50,104,78],"#f7e3a8") + s([4,80,128,80],4,K,"e") + s([66,80,56,90],3,K) + s([40,80,26,92],3,K) + s([92,80,106,92],3,K) + blk(66,56,19) + s([66,2,66,26],5,V,"e"),
     senpuu: s([84,86,112,70,92,54,110,40,94,26,108,8],7,V,"e") + s([72,84,96,72,80,54,98,38,84,24],4,"#e58a96","e") + s([24,40,56,36],5,K,"e") + s([20,54,54,52],5,K,"e") + s([26,68,56,68],5,K,"e") + blk(28,78,14) + wht(102,20,16) + q([102,-2,94,8,110,8],V),
     trident: bg("#3a3120") + s([24,46,120,46],9,"#f0c93a","e") + s([24,46,104,10],8,"#f0c93a","e") + s([24,46,104,82],8,"#f0c93a","e") + s([30,46,60,42,70,50,96,44,122,46],3,W,"b") + q([112,34,130,46,112,58,118,46],W) + q([94,4,114,4,104,20],W) + q([94,88,114,88,104,72],W) + blk(24,46,16),
@@ -6213,7 +6227,7 @@ var shokuPending = {black:0, white:0}; // meals eaten, power next turn
 var shokuActive = {black:0, white:0};  // meals powering this turn
 var shokuFx = [];        // 食運 spawn / ぱくっ pops
 var shokuSeq = 0;
-var windFx = [];         // 風 banner pops {x, y, ux, uy, t0, text}
+var windTextFx = [];     // 風 banner pops {x, y, ux, uy, t0, text}（グングニルの windFx とは別）
 var mahoragaActive = {black:false, white:false}; // 調伏の儀: CPU runs this side
 var mahoragaAdapt = {black:null, white:null};    // {stage, seen:{}, sealTurns, wheelT0, lastAttackKey}
 var mahoragaFx = [];     // 適応 pops / summon / slain banners {x, y, t0, text, kind}
@@ -8059,11 +8073,7 @@ function updateRyuOrbit(dt){
                ux:ryuOrbit.ux, uy:ryuOrbit.uy,
                x0:stone.x, y0:stone.y,
                victims:[], offsets:{}, targets:{}, windApplied:{}};
-      spearFx.push({x:stone.x, y:stone.y, t0:performance.now(),
-                    text:"グングニル！",
-                    big:true});
-      if (spearFx.length > 5) spearFx.shift();
-      gungnirSound();
+      afIntro("gungnir", stone, gungnirSound);
     } else {
       ryuFx.push({x:stone.x, y:stone.y, t0:performance.now(),
                   text:"飛んだ！", big:false,
@@ -15009,8 +15019,8 @@ function resetStones(){
   unmeiArmed = null; unmeiShot = null;
   kageGroups = {black:null, white:null}; kageFx = [];
   clearChubuku();
-  windState = null; windFx = [];
-  afField = afFresh(); afArmed = null; afFx = null; afImpacts = []; afMineFx = [];
+  windState = null; windTextFx = [];
+  afField = afFresh(); afArmed = null; afFx = null; afIntros = []; afTrail = null; afImpacts = []; afMineFx = [];
   hungryHoles = {black:null, white:null}; hungryFx = [];
   rails = {black:null, white:null}; railFx = [];
   portalPairs = []; portalFx = []; cpuPortalPreview = null;
@@ -21469,6 +21479,16 @@ function render(t){
   });
   drawTelepathy(t);
   if (bossMode && trioMerge) drawTrioMerge(t);
+  if (afIntros.length) drawAfCutin(t, afIntros[0]); // いちばん上
+  else if (afTrail){
+    var trail = (t - afTrail.t0) / 1000;
+    if (trail > 0.9) afTrail = null;
+    else {
+      ctx.save(); afUpright();
+      afNameText(afTrail.name, BOARD_W - 50, BOARD_H - 60, 92, Math.min(1, (0.9 - trail) / 0.25));
+      ctx.restore();
+    }
+  }
 }
 
 /* ================= physics ================= */
@@ -22704,6 +22724,7 @@ var lastT = performance.now(), acc = 0;
 function loop(t){
   requestAnimationFrame(loop);
   var dt = Math.min(0.05, (t - lastT) / 1000); lastT = t;
+  if (afIntroTick(dt)) dt = 0; // 発動演出の間は盤を止める
   /* settle watchdog: no legitimate shot resolves for anywhere
      near this long (the longest scripted flights end inside
      ~8s). If a blow cycle ever keeps the board moving, the
@@ -23361,10 +23382,7 @@ function fire(stone, vx, vy, fromRemote, opts){
     spear = {stoneId:stone.id, color:stone.color,
              ux:vx / spd, uy:vy / spd, x0:stone.x, y0:stone.y,
              victims:[], offsets:{}, targets:{}, windApplied:{}};
-    spearFx.push({x:stone.x, y:stone.y, t0:performance.now(),
-                  text:"グングニル！", big:true});
-    if (spearFx.length > 5) spearFx.shift();
-    gungnirSound();
+    afIntro("gungnir", stone, gungnirSound);
   }
   /* バカンス island reach: flying / high-speed launches (hammer
      release, 神千斬り, 死亡遊戯, グングニル, 龍の舞) and a
@@ -24432,8 +24450,8 @@ function resolveTenhou(color){
   unmeiArmed = null; unmeiShot = null;
   kageGroups = {black:null, white:null}; kageFx = [];
   clearChubuku();
-  windState = null; windFx = [];
-  afField = afFresh(); afArmed = null; afFx = null; afImpacts = []; afMineFx = [];
+  windState = null; windTextFx = [];
+  afField = afFresh(); afArmed = null; afFx = null; afIntros = []; afTrail = null; afImpacts = []; afMineFx = [];
   hungryHoles = {black:null, white:null}; hungryFx = [];
   rails = {black:null, white:null}; railFx = [];
   portalPairs = []; portalFx = []; cpuPortalPreview = null;
@@ -24477,8 +24495,8 @@ function resolveDoubleTenhou(){
   unmeiArmed = null; unmeiShot = null;
   kageGroups = {black:null, white:null}; kageFx = [];
   clearChubuku();
-  windState = null; windFx = [];
-  afField = afFresh(); afArmed = null; afFx = null; afImpacts = []; afMineFx = [];
+  windState = null; windTextFx = [];
+  afField = afFresh(); afArmed = null; afFx = null; afIntros = []; afTrail = null; afImpacts = []; afMineFx = [];
   hungryHoles = {black:null, white:null}; hungryFx = [];
   rails = {black:null, white:null}; railFx = [];
   portalPairs = []; portalFx = []; cpuPortalPreview = null;
@@ -26791,10 +26809,7 @@ function consumeArmedStack(stone, ux, uy, speed, opts){
     spear = {stoneId:stone.id, color:color, ux:ux, uy:uy,
              x0:stone.x, y0:stone.y, victims:[], offsets:{},
              targets:{}, windApplied:{}};
-    spearFx.push({x:stone.x, y:stone.y, t0:performance.now(),
-                  text:"グングニル！", big:true});
-    if (spearFx.length > 5) spearFx.shift();
-    gungnirSound();
+    afIntro("gungnir", stone, gungnirSound);
     flags.gungnir = true;
   }
   if (!exclude.odm && isArmed("odm", color)){
@@ -27448,6 +27463,7 @@ function availableActiveSkills(color){
 }
 /* one short instruction line over the board, shared with the rope */
 function guidanceText(){
+  if (afIntros.length) return ""; // 技名は演出の中に出る
   var base = guidanceTextInner();
   if (bossStompNext() && phase === "aim" && turn === "black" && !skillSelect)
     return "ドスン、そのあと突進！";
@@ -27651,7 +27667,7 @@ function guidanceTextInner(){
   if (phase === "kaguya")
     return "大筒木カグヤ：" + FIELD_NAMES[fieldShape] + "に変形！";
   if (phase === "ben") return "ベんっ";
-  if (phase === "promRaid") return "プロミネンスレイド！";
+  if (phase === "promRaid") return "";
   if (phase === "kyojinBaku") return "巨人の大爆発！";
   if (phase === "af" && afFx) return ""; // 技名は演出の中に出る
   if (afArmed && afArmed.color === turn && phase === "aim" && !skillSelect)
@@ -37069,9 +37085,9 @@ function activateWind(color, ux, uy, send){
   skillSelect = null;
   windState = {color:color, ux:ux, uy:uy,
                turnsLeft:WIND_TURNS, t0:performance.now()};
-  windFx.push({x:BOARD_W / 2, y:BOARD_H / 2, ux:ux, uy:uy,
+  windTextFx.push({x:BOARD_W / 2, y:BOARD_H / 2, ux:ux, uy:uy,
                t0:performance.now(), text:"風！"});
-  if (windFx.length > 4) windFx.shift();
+  if (windTextFx.length > 4) windTextFx.shift();
   if (send && isOnline() && conn && conn.open)
     conn.send({type:"wind", round:roundNum,
                shots:shotsTaken[color], ux:ux, uy:uy});
@@ -37090,9 +37106,9 @@ function tickWind(){
   windState.turnsLeft--;
   if (windState.turnsLeft <= 0){
     windState = null;
-    windFx.push({x:BOARD_W / 2, y:BOARD_H / 2, ux:0, uy:0,
+    windTextFx.push({x:BOARD_W / 2, y:BOARD_H / 2, ux:0, uy:0,
                  t0:performance.now(), text:"風が止んだ"});
-    if (windFx.length > 4) windFx.shift();
+    if (windTextFx.length > 4) windTextFx.shift();
   }
 }
 /* ================= 誅伏賜死 =================
@@ -38095,8 +38111,8 @@ function drawWindStreaks(t, ux, uy, alphaMul){
 /* the banner pop and the standing pill: direction arrow plus
    the turns left, at the viewer's top of the board */
 function drawWindFx(t){
-  windFx = windFx.filter(function(fx){ return t - fx.t0 < 1150; });
-  windFx.forEach(function(fx){
+  windTextFx = windTextFx.filter(function(fx){ return t - fx.t0 < 1150; });
+  windTextFx.forEach(function(fx){
     var q = Math.min(1, (t - fx.t0) / 1150);
     if (q >= 0.8) return;
     ctx.save();
@@ -47142,11 +47158,6 @@ function drawZxFx(t){
       drawZxArcs(main.x, main.y, R * (1 + grown * 1.1), t,
                  0.35 + grown * 0.55, 5);
     }
-    /* 技名は0.6秒だけ */
-    var np0 = reducedMotion ? 0.08 : 0.32;
-    var np1 = np0 + (reducedMotion ? 0.3 : 0.6);
-    if (zxFx.t >= np0 && zxFx.t <= np1)
-      drawZxNameplate(t, (zxFx.t - np0) / (np1 - np0));
     return;
   }
   /* ---- 十字斬り ---- */
@@ -47437,6 +47448,7 @@ function activateMegathunder(color, send, provided){
             return {id:p.id, x:p.x, y:p.y, landed:false};
           })};
   phase = "zxFuse";
+  afIntro("megathunder", main);
   if (!reducedMotion){
     try{ if (navigator.vibrate) navigator.vibrate([40, 60, 40, 60, 90]); }
     catch(e){}
@@ -47547,7 +47559,6 @@ function activateProminence(color, send, provided){
   skillUses[color].prominence++;
   shotsTaken[color]++; // the raid is the whole turn
   skillSelect = null; aiming = null;
-  showHissatsu("プロミネンスレイド！", "prominence");
   var T = promTimes();
   var land = clampGroundPoint(BOARD_W / 2,
     BOARD_H / 2 + (color === "black" ? 150 : -150), R + 4);
@@ -47566,11 +47577,11 @@ function activateProminence(color, send, provided){
   caster.vx = 0; caster.vy = 0;
   acc = 0;
   phase = "promRaid";
+  afIntro("prominence", caster, function(){ clack(1, 0.8); });
   if (send && conn && conn.open)
     conn.send({type:"prominence", round:roundNum,
                stoneId:caster.id, rays:rays,
                shots:shotsTaken[color] - 1});
-  clack(1, 0.8);
   updateStatus();
   return true;
 }
@@ -48068,6 +48079,9 @@ var afFx = null;         // {id, t, plan, casterId, color, ...}
 var afImpacts = [];      // 当たった所の火花 {x, y, ang, t0, c, big}
 var afMineFx = [];       // 機雷の爆発 {x, y, t0, seed}
 var AF_COL = {
+  lightninglance:["#22d3ee", "#ecfeff"], plasmaburst:["#8b5cf6", "#f5f3ff"],
+  jetstriker:["#3b82f6", "#dbeafe"], gungnir:["#e11d48", "#ffe4e6"],
+  megathunder:["#facc15", "#fefce8"], prominence:["#f97316", "#fff7ed"],
   lightspear:["#38bdf8", "#e0f2fe"], powerknuckle:["#f59e0b", "#fef3c7"],
   trident:["#facc15", "#fefce8"], guillotine:["#a855f7", "#f3e8ff"],
   swordcyclone:["#22d3ee", "#ecfeff"], midareuchi:["#fb923c", "#fff7ed"],
@@ -48078,9 +48092,11 @@ var AF_COL = {
   hawkeye:["#c084fc", "#faf5ff"], halberd:["#fbbf24", "#fffbeb"],
   esperanza:["#ef4444", "#fff7ed"]
 };
-var AF_DARK = {guillotine:1, midareuchi:1, kikoudan:1, dimension0:1,
+var AF_DARK = {plasmaburst:1, gungnir:1, prominence:1, guillotine:1, midareuchi:1, kikoudan:1, dimension0:1,
                hawkeye:1, esperanza:1, atomiclauncher:1, trident:1};
 var AF_HINT = {
+  lightninglance:"雷をまとって突進し、突き飛ばす", plasmaburst:"雷の塊を端まで撃ち出す",
+  jetstriker:"変形して端まで突撃し、戻ってくる",
   lightspear:"光の槍がまっすぐ貫く", powerknuckle:"跳んで着地した所の周りを吹き飛ばす",
   trident:"3方向へ衝撃波", guillotine:"回転しながら進んで通り道を斬る",
   swordcyclone:"竜巻が吸い寄せて、最後に吹き飛ばす", midareuchi:"前の相手へミサイル4発",
@@ -48152,6 +48168,29 @@ function afLand(x, y, margin){
   }
   return {x:x, y:y};
 }
+/* グングニル・メガサンダークロス・プロミネンスレイドにも同じ発動演出を
+   つける。流れている間は盤の時間を止め (loop で dt を 0 にする)、
+   終わったら then を呼ぶ。中身の計算には触らない */
+var afIntros = [];       // {id, t, casterId, then}
+var afTrail = null;      // 演出のあと少し残す技名 {name, t0}
+function afIntro(id, stone, then){
+  afIntros.push({id:id, t:0, casterId:stone ? stone.id : null, then:then});
+  if (afIntros.length === 1) afSound("led", {});
+}
+function afIntroTick(dt){ // 止めている間は true
+  if (!afIntros.length) return false;
+  if (phase === "menu" || phase === "draft" || phase === "over"){ afIntros = []; return false; }
+  var f = afIntros[0];
+  f.t += dt;
+  if (f.t >= afStart()){
+    afIntros.shift();
+    afTrail = {name:SKILL_MAP[f.id].name, t0:performance.now()};
+    if (afIntros.length) afSound("led", {});
+    if (f.then) f.then();
+    updateStatus();
+  }
+  return true;
+}
 /* 技のすべて: 誰に・いつ・どれだけ当たるか、コマの動き、範囲の形。
    s から (ux, uy) へ、引いた強さ p (0〜1)。盤は変えない */
 function afPlan(id, s, ux, uy, p, seed){
@@ -48195,6 +48234,46 @@ function afPlan(id, s, ux, uy, p, seed){
     foes.forEach(function(f){
       if (f.a > 0 && f.a < P.L + f.r && Math.abs(f.b) < 34 + f.r)
         hit(f.o, P.fire + 0.02 + f.a / P.L * 0.1, ux, uy, 650 * pw);
+    });
+  } else if (id === "lightninglance"){
+    var lf = first(560, 60), ld = lf ? Math.max(0, lf.a - lf.r - R - 34) : 130 + 280 * p;
+    var le = afLand(s.x + ux * ld, s.y + uy * ld, R + 10);
+    P.x = le.x; P.y = le.y; P.t0 = 0.6; P.fire = 0.74; P.dur = 1.4;
+    ld = Math.hypot(le.x - s.x, le.y - s.y); P.L = ld + 330;
+    P.cast = [{t:P.t0, x:s.x, y:s.y, h:0}, {t:P.fire, x:le.x, y:le.y, h:0.03}, {t:P.fire + 0.02, x:le.x, y:le.y, h:0}];
+    band(ang, P.L, 60);
+    snd(0, "charge", {dur:0.55}); snd(P.t0, "launch", {}); snd(P.fire, "boom", {hit:!!lf}); snd(P.fire, "slash", {second:true});
+    foes.forEach(function(f){
+      if (f.a > 0 && f.a < P.L + f.r && Math.abs(f.b) < 60 + f.r)
+        hit(f.o, P.fire + Math.max(0, f.a - ld) / 330 * 0.09, ux - uy * f.b / 420, uy + ux * f.b / 420, 840 * pw);
+    });
+  } else if (id === "plasmaburst"){
+    P.L = edge(1800) + 90; P.H = 92; P.fire = 1.3; P.dur = 2.1;
+    P.bx = s.x + ux * 122; P.by = s.y + uy * 122;
+    P.cast = [{t:1.04, x:s.x, y:s.y, h:0}, {t:1.2, x:s.x - ux * 26, y:s.y - uy * 26, h:0.02},
+              {t:P.fire, x:s.x, y:s.y, h:0.02}, {t:P.fire + 0.02, x:s.x, y:s.y, h:0}];
+    band(ang, P.L, P.H);
+    snd(0.12, "launch", {}); snd(0.3, "charge", {dur:0.75}); snd(P.fire, "slash", {second:true}); snd(P.fire, "boom", {hit:true}); snd(P.fire + 0.16, "boom", {hit:true});
+    foes.forEach(function(f){
+      if (f.a > 0 && Math.abs(f.b) < P.H + f.r * 0.5)
+        hit(f.o, P.fire + 0.02 + f.a / 3000, ux - uy * f.b / 380, uy + ux * f.b / 380, 890 * pw);
+    });
+  } else if (id === "jetstriker"){
+    var jL = edge(1800), jx = -uy, jy = ux, jo = jL + 330;
+    /* 戻りは、盤の中心がある側へ回りこむ */
+    if ((BOARD_W / 2 - s.x) * jx + (BOARD_H / 2 - s.y) * jy < 0){ jx = -jx; jy = -jy; }
+    P.L = jL; P.H = 58; P.t0 = 0.82; P.t1 = 1.08; P.fire = P.t0; P.dur = 2.12;
+    function jp(t, a, b, h){ return {t:t, x:s.x + ux * a + jx * b, y:s.y + uy * a + jy * b, h:h}; }
+    P.cast = [jp(0.1, 0, 0, 0), jp(0.45, 0, 0, 0.34), jp(0.7, -46, 0, 0.3), jp(P.t0, -58, 0, 0.12), jp(P.t1, jL, 0, 0.12),
+              jp(1.18, jo, 40, 0.3), jp(1.3, jo + 40, 190, 0.6), jp(1.42, jo - 90, 330, 0.8), jp(1.6, jL * 0.55, 320, 0.8),
+              jp(1.78, 40, 190, 0.6), jp(1.88, -90, 70, 0.4), jp(2, 0, 0, 0)];
+    band(ang, jL, P.H);
+    snd(0.1, "clank", {}); snd(0.42, "clank", {}); snd(0.4, "charge", {dur:0.4}); snd(P.t0, "boom", {hit:true}); snd(P.t0, "wind", {dur:0.6}); snd(1.9, "clank", {});
+    foes.forEach(function(f){
+      if (f.a > 0 && f.a < jL + f.r && Math.abs(f.b) < P.H + f.r){
+        var js = f.b < 0 ? -0.42 : 0.42;
+        hit(f.o, P.t0 + Math.max(0, (f.a + 20) / (jL + 58)) * (P.t1 - P.t0), ux - uy * js, uy + ux * js, 870 * k);
+      }
     });
   } else if (id === "trident"){
     P.L = 660; P.fire = 0.6; P.arms = [0, -0.6, 0.6];
@@ -48627,6 +48706,9 @@ function afSign(text){
   afSignCache[text] = c;
   return c;
 }
+/* 元のゲームと同じく、漢字の技名にはカタカナの読みが付く [読み, 頭から何文字] */
+var AF_RUBY = {"超プラズマバースト":["チョウ", 1], "旋風":["センプウ", 2], "気功弾":["キコウダン", 3],
+  "乱れ撃ち":["ミダレウチ", 4], "大真空斬":["ダイシンクウザン", 4], "明鏡止水":["メイキョウシスイ", 4]};
 /* 技名: 白い斜め文字に、右下へずれた黒い影 */
 function afNameText(name, right, y, size, alpha){
   ctx.save(); ctx.globalAlpha = alpha;
@@ -48637,6 +48719,14 @@ function afNameText(name, right, y, size, alpha){
   ctx.strokeStyle = ctx.fillStyle = "#05070f"; ctx.lineWidth = size * 0.13;
   for (var i = 4; i >= 0; i--) ctx.strokeText(name, i * size * 0.022, i * size * 0.03);
   ctx.fillStyle = "#ffffff"; ctx.fillText(name, 0, 0);
+  var ruby = AF_RUBY[name];
+  if (ruby){
+    var all = ctx.measureText(name).width, part = ctx.measureText(name.slice(0, ruby[1])).width;
+    ctx.translate(-all + part / 2, -size * 0.72);
+    ctx.font = "900 " + size * 0.3 + "px 'Hiragino Sans','Noto Sans JP'," + POP_FONT;
+    ctx.textAlign = "center"; ctx.lineWidth = size * 0.1;
+    ctx.strokeStyle = "#05070f"; ctx.strokeText(ruby[0], 0, 0); ctx.fillText(ruby[0], 0, 0);
+  }
   ctx.restore();
 }
 function afBg(alpha, col){
@@ -48691,12 +48781,12 @@ function drawAfCcm(T, len, name){
   var out = zxClamp01((T - len + 0.08) / 0.08);
   if (out > 0 && !reducedMotion) afBg(out, "#ffffff");
 }
-function drawAfCutin(t){
-  var T = afFx.t, all = afStart(), led = reducedMotion ? all : 0.78, name = SKILL_MAP[afFx.id].name;
+function drawAfCutin(t, F){ // F: 流している技 (afFx か afIntros の先頭)
+  var T = F.t, all = afStart(), led = reducedMotion ? all : 0.78, name = SKILL_MAP[F.id].name;
   var cx = BOARD_W / 2, cy = BOARD_H / 2, i;
   ctx.save(); afUpright();
   if (T < led){ drawAfCcm(T, led, name); ctx.restore(); return; }
-  var q = (T - led) / (all - led), dark = AF_DARK[afFx.id], col = AF_COL[afFx.id];
+  var q = (T - led) / (all - led), dark = AF_DARK[F.id], col = AF_COL[F.id];
   /* 今見えている範囲の半分の高さ・幅 */
   var hh = Math.max(700, canvas.clientHeight / Math.max(0.04, viewScale || baseViewScale()) / 2 + 60);
   var hw = Math.max(700, canvas.clientWidth / Math.max(0.04, viewScale || baseViewScale()) / 2 + 60);
@@ -48722,26 +48812,51 @@ function drawAfCutin(t){
     }
   }
   /* コマの大写し */
-  var s = stoneById(afFx.casterId);
+  var s = stoneById(F.casterId);
   var px = cx - 90 + (reducedMotion ? 0 : (1 - zxEase(zxClamp01(q / 0.25))) * -700 + q * 46), py = cy - 60;
   promGlow(px, py, 520, [col[1], col[0] + "99", col[0] + "00"]);
+  if (F.id === "jetstriker"){ // 翼はコマの後ろ
+    ctx.save(); ctx.translate(px, py); ctx.scale(1.35, 1.35); drawAfEmblem(F.id, T, q, col); ctx.restore();
+  }
   if (s){
     ctx.save(); ctx.translate(px, py); ctx.scale(7.6, 7.6);
     if (viewFlipped()) ctx.rotate(Math.PI);
     ctx.translate(-s.x, -s.y); drawStone(s, t); ctx.restore();
   }
-  ctx.save(); ctx.translate(px, py); ctx.scale(1.35, 1.35); drawAfEmblem(0, 0, T, q, col); ctx.restore();
+  if (F.id !== "jetstriker"){ ctx.save(); ctx.translate(px, py); ctx.scale(1.35, 1.35); drawAfEmblem(F.id, T, q, col); ctx.restore(); }
   afNameText(name, BOARD_W - 50, cy + 440, 128, Math.min(1, q / 0.1, (1 - q) / 0.1));
   if (q < 0.16 && !reducedMotion) afBg(1 - q / 0.16, "#ffffff");
   ctx.restore();
 }
 /* 大写しに重ねる、武器ごとの光 */
-function drawAfEmblem(x, y, T, q, col){
-  var id = afFx.id, i, k = zxClamp01(q * 1.6);
-  ctx.save(); ctx.translate(x, y); ctx.globalAlpha = 0.95; ctx.lineCap = "round"; ctx.lineJoin = "round";
-  if (["lightspear", "trident", "guillotine", "swordcyclone", "daishinkuu", "meikyo", "dimension0", "halberd"].indexOf(id) >= 0){
+function drawAfEmblem(id, T, q, col){
+  var i, k = zxClamp01(q * 1.6);
+  ctx.save(); ctx.globalAlpha = 0.95; ctx.lineCap = "round"; ctx.lineJoin = "round";
+  if (id === "gungnir"){ // 槍と、まわりを回る渦
+    ctx.rotate(-0.62 + (1 - k) * 0.7);
+    for (i = 0; i < 7; i++) afRing(330 + i * 62, 0, (150 - i * 17) * k, i % 2 ? "#ffffff" : col[0], 11 - i, 0.9, 0.3 + 0.05 * Math.sin(T * 20 + i), 0);
+    afBlade(0, 0, 230, 700 * k + 60, 40, col);
+  } else if (id === "megathunder"){ // 稲妻をまとう大剣
+    ctx.rotate(-0.62 + (1 - k) * 0.7);
+    afBlade(0, 0, 230, 700 * k + 60, 104, col);
+    ctx.globalAlpha = 1;
+    for (i = 0; i < 5; i++) zxStrokePts(zxBolt(210, (i - 2) * 46, 240 + 560 * k, (i - 2) * 18, Math.floor(T * 22) + i * 3, 74), i % 2 ? "#ffffff" : "#38bdf8", i % 2 ? 6 : 11, 0.95);
+  } else if (id === "prominence"){ // 胸に集まる炎
+    for (i = 0; i < 18; i++){
+      var fa = i * 0.349 + T * 1.6, fl = (170 + 120 * Math.abs(Math.sin(T * 9 + i * 2.1))) * k;
+      ctx.fillStyle = i % 3 ? "rgba(249,115,22,.85)" : "#fde047";
+      ctx.beginPath(); ctx.moveTo(Math.cos(fa - 0.2) * 70, Math.sin(fa - 0.2) * 70); ctx.lineTo(Math.cos(fa + 0.12) * fl, Math.sin(fa + 0.12) * fl);
+      ctx.lineTo(Math.cos(fa + 0.2) * 70, Math.sin(fa + 0.2) * 70); ctx.fill();
+    }
+    promGlow(0, 0, 150 * k + 30, ["#ffffff", "#fde68a", "#f97316cc", "#f9731600"]);
+  } else if (id === "jetstriker"){
+    ctx.rotate(-0.42);
+    afJet(0, 0, 0, k, 3.9, T * 1000);
+  } else if (["lightspear", "lightninglance", "plasmaburst", "trident", "guillotine", "swordcyclone", "daishinkuu", "meikyo", "dimension0", "halberd"].indexOf(id) >= 0){
     ctx.rotate(id === "halberd" ? 0.2 : -0.62 + (1 - k) * 0.7);
-    afBlade(0, 0, 230, 760 * k + 60, id === "lightspear" || id === "trident" || id === "halberd" ? 24 : 62, col, id === "trident");
+    afBlade(0, 0, 230, 760 * k + 60, id === "lightspear" || id === "trident" || id === "halberd" || id === "lightninglance" || id === "plasmaburst" ? 24 : 62, col, id === "trident");
+    if (id === "lightninglance") afShards(250, 0, 0, 320, 130, 0.9 * k, T * 1000);
+    if (id === "plasmaburst") afPlasma(440, 0, 60 + 80 * k, T * 1000, col);
   } else if (["powerknuckle", "kikoudan", "senpuu", "esperanza"].indexOf(id) >= 0){
     [[-215, 70], [235, 40]].forEach(function(p, n){
       for (i = 0; i < 9; i++){
@@ -48860,6 +48975,62 @@ function afSmoke(fn, q, n, sz){ // 通った後の煙
   }
   ctx.globalAlpha = 1;
 }
+/* 槍先を包む、尖った結晶の束。(x, y) から a の向きへ len */
+function afShards(x, y, a, len, w, alpha, t){
+  if (alpha <= 0) return;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.globalAlpha = alpha; ctx.lineJoin = "round";
+  ctx.shadowColor = "#22d3ee"; ctx.shadowBlur = 22;
+  for (var n = 0; n < 9; n++){
+    var i = [-4, 4, -3, 3, -2, 2, -1, 1, 0][n], b = i / 4;
+    var back = -60 * Math.abs(b) - (n % 3) * 26, top = b * w, wob = Math.sin(t / 45 + i * 2) * 5;
+    var g = ctx.createLinearGradient(back, 0, len, 0);
+    g.addColorStop(0, "rgba(34,211,238,.25)"); g.addColorStop(0.5, n % 2 ? "rgba(56,189,248,.8)" : "rgba(103,232,249,.8)"); g.addColorStop(1, "#ffffff");
+    ctx.fillStyle = g; ctx.strokeStyle = "rgba(240,253,255,.9)"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(back, top + wob); ctx.lineTo(len * 0.36, b * w * 0.72 - w * 0.13);
+    ctx.lineTo(len * (1 - Math.abs(b) * 0.1), b * 9); ctx.lineTo(len * 0.36, b * w * 0.72 + w * 0.13); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+  }
+  ctx.restore();
+}
+/* 雷の塊 */
+function afPlasma(x, y, r, t, col){
+  if (r < 4) return;
+  ctx.save(); ctx.globalCompositeOperation = "lighter";
+  promGlow(x, y, r * 1.9, [col[1], col[0] + "cc", col[0] + "00"]);
+  promGlow(x, y, r, ["#ffffff", "#ffffff", col[1] + "00"]);
+  ctx.restore();
+  var st = Math.floor(t / 45);
+  for (var i = 0; i < 6; i++){
+    var a = i * 1.047 + (st * 0.7) % 6.28, l = r * (1.2 + 0.5 * Math.abs(Math.sin(st * 3.3 + i * 2)));
+    zxStrokePts(zxBolt(x + Math.cos(a) * r * 0.3, y + Math.sin(a) * r * 0.3, x + Math.cos(a + 0.4) * l, y + Math.sin(a + 0.4) * l, st + i, r * 0.32), i % 2 ? "#ffffff" : col[0], i % 2 ? 3 : 6, 0.95);
+  }
+  afRing(x, y, r * 1.05, "#ffffff", 4, 0.7, 0.42, t / 300); afRing(x, y, r * 1.2, col[0], 5, 0.7, 0.42, -t / 260);
+}
+/* 飛行形態: 右向き。open 0〜1 で翼が開く。コマの下に描く */
+function afJet(x, y, a, open, sc, t){
+  ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.scale(sc, sc);
+  ctx.lineJoin = "round";
+  var fl = open * (60 + 26 * Math.sin(t / 17));
+  [-1, 1].forEach(function(d){
+    if (open > 0.6){ // 噴射
+      ctx.fillStyle = "#38bdf8"; ctx.beginPath(); ctx.moveTo(-46, d * 14 - 9); ctx.lineTo(-46 - fl * 1.5, d * 16); ctx.lineTo(-46, d * 14 + 9); ctx.fill();
+      ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.moveTo(-46, d * 14 - 5); ctx.lineTo(-46 - fl * 0.8, d * 15); ctx.lineTo(-46, d * 14 + 5); ctx.fill();
+    }
+    ctx.save(); ctx.scale(1, d); ctx.rotate((1 - open) * -1.1);
+    ctx.lineWidth = 3; ctx.strokeStyle = "#0f172a";
+    ctx.fillStyle = "#9ca3af"; ctx.beginPath(); ctx.moveTo(4, 20); ctx.lineTo(-44, 92); ctx.lineTo(-62, 92); ctx.lineTo(-42, 18); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#1d3fc4"; ctx.beginPath(); ctx.moveTo(24, 18); ctx.lineTo(-30, 104); ctx.lineTo(-48, 104); ctx.lineTo(-20, 18); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = "#facc15"; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(20, 27); ctx.lineTo(-29, 101); ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = "#374151"; ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 3; ctx.beginPath(); ctx.rect(-50, d * 14 - 11, 34, 22); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#f97316"; ctx.fillRect(-50, d * 14 - 6, 6, 12);
+  });
+  /* 機首 */
+  ctx.fillStyle = "#e5e7eb"; ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(20, -24); ctx.lineTo(34 + 52 * open, 0); ctx.lineTo(20, 24); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#1d3fc4"; ctx.beginPath(); ctx.moveTo(30 + 26 * open, -9); ctx.lineTo(34 + 52 * open, 0); ctx.lineTo(30 + 26 * open, 9); ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
 function afAt(P, T){ // コマの今の見た目の位置
   var s = stoneById(afFx.casterId);
   if (!s) return {x:P.sx, y:P.sy, r:R};
@@ -48887,6 +49058,83 @@ function drawAfAct(t){
         afRing(me.x + fx * rd, me.y + fy * rd, (46 + e * 110) * (1 - i * 0.07), i % 2 ? "#ffffff" : col[0], 7 * al + 1, al, 0.3, P.ang);
       }
     }
+  } else if (id === "lightninglance"){
+    var ld1 = Math.hypot(P.x - P.sx, P.y - P.sy), cg = zxClamp01(T / P.t0);
+    if (T < P.t0){
+      afGather(me.x, me.y, cg, col, 28);
+      for (i = 0; i < 4; i++){ var la = P.ang + (i - 1.5) * 0.5, ll = 60 + 90 * cg;
+        zxStrokePts(zxBolt(me.x + fx * 40, me.y + fy * 40, me.x + Math.cos(la) * (ll + 60), me.y + Math.sin(la) * (ll + 60), Math.floor(t / 45) + i, 30), i % 2 ? "#ffffff" : col[0], 4, cg); }
+    }
+    var lal = zxClamp01(1 - (e - 0.26) / 0.36);
+    if (T > P.t0){ // 突進の跡
+      var gone = Math.hypot(me.x - P.sx, me.y - P.sy);
+      afBeam(P.sx, P.sy, P.ang, -30, gone, 46 * lal, col, lal * 0.8);
+      for (i = 0; i < 7; i++){ ctx.globalAlpha = 0.7 * lal; ctx.fillStyle = "#ffffff"; ctx.save(); ctx.translate(P.sx, P.sy); ctx.rotate(P.ang);
+        ctx.fillRect(gone * (i * 0.37 % 1) - 60, (i - 3) * 17, 130, 3); ctx.restore(); }
+      ctx.globalAlpha = 1;
+    }
+    ctx.save(); ctx.translate(me.x, me.y); ctx.rotate(P.ang);
+    afBlade(0, 0, 34 + 26 * zxClamp01((T - P.t0) / 0.1), 170, 18, col); ctx.restore();
+    if (T < F) afShards(me.x + fx * 90, me.y + fy * 90, P.ang, 60 + 130 * cg, 20 + 34 * cg, cg * 0.85, t);
+    else {
+      var lg = zxEase(zxClamp01(e / 0.09));
+      afShards(me.x + fx * 70, me.y + fy * 70, P.ang, 120 + 190 * lg, 50 + 62 * lg, lal, t);
+      for (i = 0; i < 5; i++){ var lb = P.ang + (i - 2) * 0.24;
+        zxStrokePts(zxBolt(me.x + fx * 60, me.y + fy * 60, me.x + Math.cos(lb) * 330 * lg, me.y + Math.sin(lb) * 330 * lg, Math.floor(t / 45) + i * 3, 50), i % 2 ? "#fde047" : "#ffffff", 5, lal); }
+      afRing(P.x + fx * 200, P.y + fy * 200, 60 + e * 330, "#ffffff", 10 * lal, lal, 0.4, P.ang);
+    }
+  } else if (id === "plasmaburst"){
+    var sg = viewSign(), px0 = me.x, up = 250;
+    /* 0.12: 打ち上げ → 上でふくらむ → 1.02 から前へ降りる → 突く */
+    var rise = zxEase(zxClamp01((T - 0.12) / 0.26)), down = zxClamp01((T - 1) / 0.2); down = down * down;
+    var bx = P.sx + (P.bx - P.sx) * down, by = P.sy - sg * up * rise * (1 - down) + (P.by - P.sy) * down;
+    var br = (18 + 66 * zxClamp01((T - 0.35) / 0.6)) * (reducedMotion ? 1 : 1 + 0.05 * Math.sin(t / 30));
+    if (T < 0.12) afGather(me.x, me.y, T / 0.12, col);
+    var aim = T < 0.95 ? -sg * Math.PI / 2 : P.ang; // 空へ掲げてから、前へ
+    ctx.save(); ctx.translate(me.x, me.y); ctx.rotate(aim); afBlade(0, 0, 30 + 34 * zxClamp01(1 - Math.abs(e) / 0.1), 120, 16, col); ctx.restore();
+    if (T > 0.12 && T < F){
+      if (T < 0.6) afBeam(P.sx, P.sy, -sg * Math.PI / 2, 40, up * rise, 20, col, zxClamp01(1 - (T - 0.38) / 0.2));
+      if (down < 1){ ctx.globalAlpha = 0.3; ctx.fillStyle = "#000"; ctx.beginPath(); ctx.ellipse(bx, P.sy + (P.by - P.sy) * down, br * 0.8, br * 0.5, 0, 0, 6.29); ctx.fill(); ctx.globalAlpha = 1; }
+      for (i = 0; i < 5; i++){ // 空から雷が集まる
+        var pa = i * 1.257 + Math.floor(t / 70); if (T > 0.35 && T < 1) zxStrokePts(zxBolt(bx + Math.cos(pa) * 330, by + Math.sin(pa) * 330, bx, by, Math.floor(t / 45) + i, 60), i % 2 ? "#ffffff" : col[0], 4, 0.75); }
+      afPlasma(bx, by, br, t, col);
+    }
+    if (e > 0){
+      var pr = P.L * zxClamp01(e / 0.4), pl = zxClamp01(1 - (e - 0.36) / 0.36), pw2 = P.H * (0.45 + 0.55 * pl);
+      if (e < 0.1 && !reducedMotion) afBg(0.45 * (1 - e / 0.1), "#f5f3ff");
+      afBeam(P.sx, P.sy, P.ang, 60, pr, pw2, col, pl);
+      for (i = 0; i < 4; i++){ var po = (i - 1.5) * 44;
+        zxStrokePts(zxBolt(P.bx - fy * po * 0.3, P.by + fx * po * 0.3, P.sx + fx * pr - fy * po, P.sy + fy * pr + fx * po, Math.floor(t / 45) + i * 5, 90), i % 2 ? "#ffffff" : "#c4b5fd", i % 2 ? 4 : 8, pl); }
+      if (e < 0.4) afPlasma(P.sx + fx * pr, P.sy + fy * pr, 88, t, col);
+      afRing(P.bx, P.by, 50 + e * 480, "#ffffff", 14 * pl, pl, 0.4, P.ang); afRing(P.bx, P.by, 30 + e * 330, col[0], 18 * pl, pl, 0.4, P.ang);
+    }
+  } else if (id === "jetstriker"){
+    /* 機首の向きは進む向き。変形中は狙った向き */
+    var jc = P.cast, ja = P.ang, jn = 1;
+    if (T > P.t0){ while (jn < jc.length - 1 && T >= jc[jn].t) jn++;
+      var j0 = jc[jn - 1], j1 = jc[jn], j2 = jc[Math.min(jc.length - 1, jn + 1)], jq = zxClamp01((T - j0.t) / (j1.t - j0.t));
+      var a0 = Math.atan2(j1.y - j0.y, j1.x - j0.x), a1 = j2 === j1 ? a0 : Math.atan2(j2.y - j1.y, j2.x - j1.x);
+      ja = a0 + Math.atan2(Math.sin(a1 - a0), Math.cos(a1 - a0)) * jq; }
+    var jopen = zxEase(zxClamp01((T - 0.12) / 0.3)) * zxClamp01((P.dur - 0.06 - T) / 0.12), je = T - P.t0;
+    if (T < P.t0) afGather(me.x, me.y, zxClamp01((T - 0.4) / 0.42), col, 20);
+    if (je > 0){
+      var jl = P.L * zxClamp01(je / (P.t1 - P.t0)), jal = zxClamp01(1 - (je - 0.3) / 0.45);
+      afBeam(P.sx, P.sy, P.ang, -60, jl, P.H * jal, col, jal * 0.85);
+      for (i = 0; i < 6; i++){ var jr = 70 + i * P.L / 6; if (jr > jl) break; // 音の壁
+        var jw = je - jr / P.L * (P.t1 - P.t0); afRing(P.sx + fx * jr, P.sy + fy * jr, 34 + jw * 230, i % 2 ? "#ffffff" : col[0], 9 * jal + 1, jal, 0.3, P.ang); }
+      ctx.save(); ctx.translate(P.sx, P.sy); ctx.rotate(P.ang); ctx.fillStyle = "#ffffff"; ctx.globalAlpha = 0.8 * jal;
+      for (i = 0; i < 12; i++) ctx.fillRect(jl * ((i * 0.618 + je) % 1), (i - 5.5) * 17, 150, 3);
+      ctx.restore();
+    }
+    var jz = me.r / R;
+    afJet(me.x, me.y, ja, jopen, jz, t);
+    if (T > P.t0 && T < P.t1 + 0.06){ // 先端の空気の壁
+      ctx.save(); ctx.translate(me.x, me.y); ctx.rotate(ja); ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 8; ctx.globalAlpha = 0.85;
+      ctx.beginPath(); ctx.moveTo(-40, -110); ctx.quadraticCurveTo(170, 0, -40, 110); ctx.stroke(); ctx.restore(); }
+    if (me.s && !tobariHidden(me.s)) drawStone(me.s, t); // 翼の上にコマ
+    if (T < 0.45) for (i = 0; i < 8; i++){ var jf = i * 0.785 + 0.3, jd = 50 + 190 * T;
+      ctx.globalAlpha = 1 - T / 0.45; ctx.fillStyle = "#fde047"; ctx.fillRect(me.x + Math.cos(jf) * jd, me.y + Math.sin(jf) * jd, 9, 9); }
+    ctx.globalAlpha = 1;
   } else if (id === "trident"){
     afGather(me.x, me.y, T / F, col, 28);
     if (T < F) for (i = 0; i < 4; i++){
@@ -49201,7 +49449,7 @@ function drawAfImpacts(t){
 }
 function drawAf(t){
   if (afFx){
-    if (afFx.t < afStart()) drawAfCutin(t);
+    if (afFx.t < afStart()) drawAfCutin(t, afFx);
     else {
       drawAfAct(t);
       var na = afFx.t - afStart(); // 技の間も、少しだけ技名を残す
@@ -52321,7 +52569,7 @@ function cpuNonomura(plan){
    taken only when the whole offer is weak. A little noise keeps
    near-equal picks from being identical every match. */
 var CPU_SKILL_VALUE = {
-  lightspear:58, powerknuckle:60, senpuu:60, trident:74, guillotine:74, swordcyclone:78, midareuchi:70, mineshooter:66, kikoudan:76, hawkeye:76, halberd:68, daishinkuu:86, meikyo:84, photonblizzard:80, atomiclauncher:86, esperanza:78, dimension0:92,
+  lightninglance:76, plasmaburst:86, jetstriker:86, lightspear:58, powerknuckle:60, senpuu:60, trident:74, guillotine:74, swordcyclone:78, midareuchi:70, mineshooter:66, kikoudan:76, hawkeye:76, halberd:68, daishinkuu:86, meikyo:84, photonblizzard:80, atomiclauncher:86, esperanza:78, dimension0:92,
   tenhou:1000, hidden:96, burst:92, gungnir:90, jet:88, wild:84, lifeline:80,
   rensei:78, atfield:76, naru:74, hammer:72, ryu:74, bat:82, suiken:80, hp:72, doton:86, bungee:90, odm:89, mashi:76, kaki:56,
   brake:44, danshari:18, kin:76, chain:88, telepathy:76, slowbeam:87, boogie:88, boogiekai:95, eclipse:98, deme:90, kaguya:88, ben:84, tobari:86,
@@ -54639,7 +54887,7 @@ function cpuShot(){
         Math.random() < 0.9 &&
         activateMegathunder(cpuSide, cpuSendFlag())){
       /* fused: plan again so the giant itself gets flicked */
-      cpuTimer = setTimeout(cpuShot, 1500);
+      cpuTimer = setTimeout(cpuShot, 1500 + afStart() * 1000);
       return;
     }
     if (avail.indexOf("haoshoku") >= 0){
@@ -59011,13 +59259,13 @@ $("btnTrialPickClear").addEventListener("click", function(){
    is its place in あいうえお順; every reading can be searched, so
    りゅうのまい finds 龍の舞. Unvoted skills go last in 強い順. */
 var TRIAL_YOMI = {};
-("jet じぇっとえんじん|mashi おーるまいと|brake つるつる|danshari だんしゃり|lifeline ひゃっきんのひも|kin ひゃっきんのじゅつ|hidden かくしご|hammer はんまーなげ|rensei じんたいれんせい|kaki かきふらい|wild わいるどすぴーど|burst ほろびのばーすとすとりーむ|gungnir ぐんぐにる|atfield えーてぃーふぃーるど|naru なる|ryu りゅうのまい|bat ばっと|suiken すいけん|hp えいちぴー|doton どとんどりゅうへき|bungee ばんじーがむ しんしゅくじざいのあい|odm りったいきどうそうち|chain じゃっじめんとちぇーん りっするこゆびのくさり|telepathy てれぱしー|slowbeam のろのろびーむ|boogie ぶぎうぎ|boogiekai ぶぎうぎかい|eclipse じいくりぷす|zenmensenso ぜんめんせんそう|deme でめちゃん|kaguya おおつつきかぐや かぐや|ben べんっ|tobari とばり|deathgame しぼうゆうぎ|abekobe あべこべ|sukuna すくなのうつわ|godhand ごっとはんど|grass くさぶろっく|goemon いしかわごえもん|conan めいたんていこなん|hecate へかーと|riderkick らいだーきっく|ctrlz こんとろーるぜっと|fusion ゆうごう|rook るーく|bishop びしょっぷ|matsuri かりのさいてん|donchan どんちゃんさわぎ|daiske だいすけほり だいすけほーり|reborn ししゃそせい|sengiri かみちぎり|showtime しょーたいむ|senpai せんぱい|anzai あきらめたらそこでしあいしゅうりょうですよ|chipi ちぴちゃぱ|nonomura ののむらりゅうたろう|sunkei すんけい|ryoko りょうこひろすえ|busoshoku ぶそうしょくのはき|haoshoku はおうしょくのはき|kenbunshoku けんぶんしょくのはき|perfectcopy ぱーふぇくとこぴー|long3p ちょうちょうきょりすりーぽいんとしゅーと|yayakoma ややこまのつつく|haku はく|hatsu はつ|chun ちゅん|kagebunshin かげぶんしんのじゅつ|oinori おいのりめーる しゅうかつ|guardrail がーどれーる|unmei うんめいのであい あかいいと|gurudi ぐるーぷでぃすかっしょん ぐるでぃす しゅうかつ|meishi めいしこうかん えいぎょう|kaze かぜ|chobuku ちょうぶくのぎ|hanten はんてん|hungryspace はんぐりーすぺーす|chubukushishi ちゅうぶくしし|vacance ばかんす|shokuun しょくうん|dokodemo どこでもどあ|frontier ふろんてぃあすぴりっと|isagi いさぎよいち|ponkotsu ぼんこつのいじ ぽんこつのいじ|megathunder めがさんだーくろす|prominence ぷろみねんすれいど|kyojinbaku きょじんのだいばくはつ|lightspear らいとすぴあ だんぼーるせんき|powerknuckle ぱわーなっくる だんぼーるせんき|senpuu せんぷう だんぼーるせんき|trident とらいでんと だんぼーるせんき|guillotine ぎろちんかったー だんぼーるせんき|swordcyclone そーどさいくろん だんぼーるせんき|midareuchi みだれうち だんぼーるせんき|mineshooter まいんしゅーたー だんぼーるせんき|kikoudan きこうだん だんぼーるせんき|hawkeye ほーくあいどらいぶ だんぼーるせんき|halberd はるべるとがーど だんぼーるせんき|daishinkuu だいしんくうざん だんぼーるせんき|meikyo めいきょうしすい だんぼーるせんき|photonblizzard ふぉとんぶりざーど だんぼーるせんき|atomiclauncher うるとらぼむ だんぼーるせんき|esperanza えすぺらんざもーど だんぼーるせんき|dimension0 でぃめんしょんぜろ だんぼーるせんき").split("|").forEach(function(row){
+("jet じぇっとえんじん|mashi おーるまいと|brake つるつる|danshari だんしゃり|lifeline ひゃっきんのひも|kin ひゃっきんのじゅつ|hidden かくしご|hammer はんまーなげ|rensei じんたいれんせい|kaki かきふらい|wild わいるどすぴーど|burst ほろびのばーすとすとりーむ|gungnir ぐんぐにる|atfield えーてぃーふぃーるど|naru なる|ryu りゅうのまい|bat ばっと|suiken すいけん|hp えいちぴー|doton どとんどりゅうへき|bungee ばんじーがむ しんしゅくじざいのあい|odm りったいきどうそうち|chain じゃっじめんとちぇーん りっするこゆびのくさり|telepathy てれぱしー|slowbeam のろのろびーむ|boogie ぶぎうぎ|boogiekai ぶぎうぎかい|eclipse じいくりぷす|zenmensenso ぜんめんせんそう|deme でめちゃん|kaguya おおつつきかぐや かぐや|ben べんっ|tobari とばり|deathgame しぼうゆうぎ|abekobe あべこべ|sukuna すくなのうつわ|godhand ごっとはんど|grass くさぶろっく|goemon いしかわごえもん|conan めいたんていこなん|hecate へかーと|riderkick らいだーきっく|ctrlz こんとろーるぜっと|fusion ゆうごう|rook るーく|bishop びしょっぷ|matsuri かりのさいてん|donchan どんちゃんさわぎ|daiske だいすけほり だいすけほーり|reborn ししゃそせい|sengiri かみちぎり|showtime しょーたいむ|senpai せんぱい|anzai あきらめたらそこでしあいしゅうりょうですよ|chipi ちぴちゃぱ|nonomura ののむらりゅうたろう|sunkei すんけい|ryoko りょうこひろすえ|busoshoku ぶそうしょくのはき|haoshoku はおうしょくのはき|kenbunshoku けんぶんしょくのはき|perfectcopy ぱーふぇくとこぴー|long3p ちょうちょうきょりすりーぽいんとしゅーと|yayakoma ややこまのつつく|haku はく|hatsu はつ|chun ちゅん|kagebunshin かげぶんしんのじゅつ|oinori おいのりめーる しゅうかつ|guardrail がーどれーる|unmei うんめいのであい あかいいと|gurudi ぐるーぷでぃすかっしょん ぐるでぃす しゅうかつ|meishi めいしこうかん えいぎょう|kaze かぜ|chobuku ちょうぶくのぎ|hanten はんてん|hungryspace はんぐりーすぺーす|chubukushishi ちゅうぶくしし|vacance ばかんす|shokuun しょくうん|dokodemo どこでもどあ|frontier ふろんてぃあすぴりっと|isagi いさぎよいち|ponkotsu ぼんこつのいじ ぽんこつのいじ|megathunder めがさんだーくろす|prominence ぷろみねんすれいど|kyojinbaku きょじんのだいばくはつ|lightspear らいとすぴあ だんぼーるせんき|lightninglance らいとにんぐらんす だんぼーるせんき|plasmaburst ちょうぷらずまばーすと だんぼーるせんき|jetstriker じぇっとすとらいかー おーでぃーん だんぼーるせんき|powerknuckle ぱわーなっくる だんぼーるせんき|senpuu せんぷう だんぼーるせんき|trident とらいでんと だんぼーるせんき|guillotine ぎろちんかったー だんぼーるせんき|swordcyclone そーどさいくろん だんぼーるせんき|midareuchi みだれうち だんぼーるせんき|mineshooter まいんしゅーたー だんぼーるせんき|kikoudan きこうだん だんぼーるせんき|hawkeye ほーくあいどらいぶ だんぼーるせんき|halberd はるべるとがーど だんぼーるせんき|daishinkuu だいしんくうざん だんぼーるせんき|meikyo めいきょうしすい だんぼーるせんき|photonblizzard ふぉとんぶりざーど だんぼーるせんき|atomiclauncher うるとらぼむ だんぼーるせんき|esperanza えすぺらんざもーど だんぼーるせんき|dimension0 でぃめんしょんぜろ だんぼーるせんき").split("|").forEach(function(row){
   var p = row.split(" "); TRIAL_YOMI[p[0]] = p.slice(1);
 });
 /* 元ネタ検索: 作品名・キャラ名・関連ワードでも技が見つかるようにする
    内部データ（画面には出さない）。読みと同じく空白区切りで並べる */
 var SKILL_SOURCE = {};
-("jet 飛行機 ジェット ロケット エンジン|mashi 僕のヒーローアカデミア ヒロアカ オールマイト 緑谷出久 デク ヒーロー|brake 氷 スケート 滑る つるつる|danshari 片付け 整理整頓 ミニマリスト 捨てる|lifeline 100均 ダイソー セリア 百均 紐 縄 つなぐ|kin 100均 百均 忍術 禁術 入れ替え|hidden 子供 親子 家族|hammer 陸上 オリンピック 金メダル 投擲 ハンマー|rensei 鋼の錬金術師 ハガレン 錬金術 エドワード エルリック 生贄|kaki 牡蠣 カキ フライ 揚げ物 海鮮|wild ワイルドスピード 映画 車 ドミニク カーアクション|burst 遊戯王 青眼の白龍 ブルーアイズ 海馬瀬人 カード|gungnir ダンボール戦機 LBX 必殺ファンクション アタックファンクション アキレス 北欧神話 オーディン 槍|atfield エヴァンゲリオン エヴァ 使徒 碇シンジ 綾波レイ|naru 将棋 成り金 駒 詰み|ryu ポケモン 龍の舞 ドラゴン 竜|bat 野球 ホームラン バッター バット スポーツ|suiken ジャッキーチェン カンフー 格闘技 酒 酔っ払い|hp ゲーム ハート ライフ 体力 RPG|doton ナルト NARUTO はたけカカシ カカシ 忍術 チャクラ 忍者|bungee ハンターハンター HUNTER×HUNTER ヒソカ 念能力 ゴム|odm 進撃の巨人 エレン 調査兵団 ミカサ リヴァイ 巨人|chain ハンターハンター HUNTER×HUNTER クラピカ 念能力 鎖|telepathy スパイファミリー SPY×FAMILY アーニャ 超能力 心を読む|slowbeam ワンピース ONEPIECE フォクシー ノロノロ 悪魔の実|boogie 呪術廻戦 東堂葵 東堂 術式 入れ替え|boogiekai 呪術廻戦 東堂葵 東堂 術式 入れ替え|eclipse ソードアート・オンライン SAO キリト 二刀流 アインクラッド ソードスキル 27連撃 エリュシデーター ダークリパルサー 日食 月食|zenmensenso 戦争 全面戦争 一斉|deme ハンターハンター HUNTER×HUNTER シズク デメちゃん 掃除機 幻影旅団|kaguya ナルト NARUTO 大筒木カグヤ かぐや姫 忍者|ben ベンっ|tobari 呪術廻戦 帳 結界 術式|deathgame ブルースリー カンフー 格闘技 映画|abekobe 逆転 あべこべ 反対|sukuna 呪術廻戦 両面宿儺 宿儺 虎杖悠仁 指 斬撃|godhand イナズマイレブン 円堂守 サッカー キーパー ゴールキーパー|grass マインクラフト マイクラ Minecraft ブロック 草|goemon ルパン三世 石川五ェ門 五右衛門 斬鉄剣 盗賊|conan 名探偵コナン 江戸川コナン 麻酔銃 探偵 推理|hecate 灼眼のシャナ ヘカテー 狙撃 スナイパー|riderkick 仮面ライダー ライダー 変身 飛び蹴り 特撮|ctrlz パソコン PC ショートカット 取り消し 元に戻す キーボード|fusion 遊戯王 ドラゴンボール 合体 フュージョン カード|rook チェス ルーク 駒|bishop チェス ビショップ 駒|matsuri 狩り 祭り ハンター|donchan 太鼓の達人 太鼓 ドンちゃん リズムゲーム 音ゲー|daiske 睡眠 ショートスリーパー|reborn 遊戯王 死者蘇生 復活 カード 魔法|sengiri 剣 斬撃 侍|showtime 大谷翔平 大谷 野球 ドジャース デコピン ホームラン|senpai 先輩 後輩 学校 仲間|anzai スラムダンク 安西先生 桜木花道 バスケ バスケットボール|chipi チピチャパ 猫 ミーム ダンス|nonomura 野々村竜太郎 号泣 議員 涙|sunkei 格闘技 中国武術 カンフー 拳|ryoko 広末涼子 車 免許返納 運転|busoshoku ワンピース ONEPIECE 覇気 ルフィ 武装色|haoshoku ワンピース ONEPIECE 覇気 ルフィ 覇王色 シャンクス|kenbunshoku ワンピース ONEPIECE 覇気 ルフィ 見聞色 カタクリ|perfectcopy コピー 模倣 ものまね|long3p スラムダンク バスケ バスケットボール スリーポイント 三井寿 シュート|yayakoma ポケモン ヤヤコマ 鳥 つつく|haku 麻雀 三元牌 白 大三元 役満|hatsu 麻雀 三元牌 發 大三元 役満|chun 麻雀 三元牌 中 大三元 役満|kagebunshin ナルト NARUTO うずまきナルト 分身 忍術 忍者|oinori 就活 就職活動 お祈りメール 不採用 企業|guardrail 道路 車 柵 ガードレール|unmei 運命 赤い糸 出会い 恋愛 縁結び|gurudi 就活 就職活動 グループディスカッション 面接 選考|meishi 就活 就職活動 名刺 営業 商談 ビジネス|kaze 風 天気 自然|chobuku 呪術廻戦 魔虚羅 伏黒恵 式神 調伏 十種影法術|hanten 入れ替え 逆転 反転|hungryspace 穴 落とし穴 罠 トラップ|chubukushishi 呪術廻戦 日車寛見 裁判 ルール 誅伏賜死|vacance バカンス 休暇 島 リゾート 旅行|shokuun トリコ 食運 食べ物 グルメ|dokodemo ドラえもん どこでもドア ドア のび太 ひみつ道具|frontier 土地 開拓 フロンティア|isagi ブルーロック 潔世一 サッカー ストライカー シュート|ponkotsu 遊戯王 城之内克也 城之内 凡骨 デュエル カード|megathunder ダンボール戦機 LBX 必殺ファンクション アタックファンクション 合体 雷 電撃|prominence ダンボール戦機 LBX 必殺ファンクション アタックファンクション 炎 イフリート|kyojinbaku 進撃の巨人 巨人 爆発 ベルトルト 超大型巨人|lightspear ダンボール戦機 LBX 必殺ファンクション アタックファンクション|powerknuckle ダンボール戦機 LBX 必殺ファンクション アタックファンクション|senpuu ダンボール戦機 LBX 必殺ファンクション アタックファンクション|trident ダンボール戦機 LBX 必殺ファンクション アタックファンクション|guillotine ダンボール戦機 LBX 必殺ファンクション アタックファンクション|swordcyclone ダンボール戦機 LBX 必殺ファンクション アタックファンクション|midareuchi ダンボール戦機 LBX 必殺ファンクション アタックファンクション|mineshooter ダンボール戦機 LBX 必殺ファンクション アタックファンクション|kikoudan ダンボール戦機 LBX 必殺ファンクション アタックファンクション|hawkeye ダンボール戦機 LBX 必殺ファンクション アタックファンクション|halberd ダンボール戦機 LBX 必殺ファンクション アタックファンクション|daishinkuu ダンボール戦機 LBX 必殺ファンクション アタックファンクション|meikyo ダンボール戦機 LBX 必殺ファンクション アタックファンクション|photonblizzard ダンボール戦機 LBX 必殺ファンクション アタックファンクション|atomiclauncher ダンボール戦機 LBX 必殺ファンクション アタックファンクション|esperanza ダンボール戦機 LBX 必殺ファンクション アタックファンクション|dimension0 ダンボール戦機 LBX 必殺ファンクション アタックファンクション|tenhou 麻雀 天鳳 役満").split("|").forEach(function(row){
+("jet 飛行機 ジェット ロケット エンジン|mashi 僕のヒーローアカデミア ヒロアカ オールマイト 緑谷出久 デク ヒーロー|brake 氷 スケート 滑る つるつる|danshari 片付け 整理整頓 ミニマリスト 捨てる|lifeline 100均 ダイソー セリア 百均 紐 縄 つなぐ|kin 100均 百均 忍術 禁術 入れ替え|hidden 子供 親子 家族|hammer 陸上 オリンピック 金メダル 投擲 ハンマー|rensei 鋼の錬金術師 ハガレン 錬金術 エドワード エルリック 生贄|kaki 牡蠣 カキ フライ 揚げ物 海鮮|wild ワイルドスピード 映画 車 ドミニク カーアクション|burst 遊戯王 青眼の白龍 ブルーアイズ 海馬瀬人 カード|gungnir ダンボール戦機 LBX 必殺ファンクション アタックファンクション アキレス 北欧神話 オーディン 槍|atfield エヴァンゲリオン エヴァ 使徒 碇シンジ 綾波レイ|naru 将棋 成り金 駒 詰み|ryu ポケモン 龍の舞 ドラゴン 竜|bat 野球 ホームラン バッター バット スポーツ|suiken ジャッキーチェン カンフー 格闘技 酒 酔っ払い|hp ゲーム ハート ライフ 体力 RPG|doton ナルト NARUTO はたけカカシ カカシ 忍術 チャクラ 忍者|bungee ハンターハンター HUNTER×HUNTER ヒソカ 念能力 ゴム|odm 進撃の巨人 エレン 調査兵団 ミカサ リヴァイ 巨人|chain ハンターハンター HUNTER×HUNTER クラピカ 念能力 鎖|telepathy スパイファミリー SPY×FAMILY アーニャ 超能力 心を読む|slowbeam ワンピース ONEPIECE フォクシー ノロノロ 悪魔の実|boogie 呪術廻戦 東堂葵 東堂 術式 入れ替え|boogiekai 呪術廻戦 東堂葵 東堂 術式 入れ替え|eclipse ソードアート・オンライン SAO キリト 二刀流 アインクラッド ソードスキル 27連撃 エリュシデーター ダークリパルサー 日食 月食|zenmensenso 戦争 全面戦争 一斉|deme ハンターハンター HUNTER×HUNTER シズク デメちゃん 掃除機 幻影旅団|kaguya ナルト NARUTO 大筒木カグヤ かぐや姫 忍者|ben ベンっ|tobari 呪術廻戦 帳 結界 術式|deathgame ブルースリー カンフー 格闘技 映画|abekobe 逆転 あべこべ 反対|sukuna 呪術廻戦 両面宿儺 宿儺 虎杖悠仁 指 斬撃|godhand イナズマイレブン 円堂守 サッカー キーパー ゴールキーパー|grass マインクラフト マイクラ Minecraft ブロック 草|goemon ルパン三世 石川五ェ門 五右衛門 斬鉄剣 盗賊|conan 名探偵コナン 江戸川コナン 麻酔銃 探偵 推理|hecate 灼眼のシャナ ヘカテー 狙撃 スナイパー|riderkick 仮面ライダー ライダー 変身 飛び蹴り 特撮|ctrlz パソコン PC ショートカット 取り消し 元に戻す キーボード|fusion 遊戯王 ドラゴンボール 合体 フュージョン カード|rook チェス ルーク 駒|bishop チェス ビショップ 駒|matsuri 狩り 祭り ハンター|donchan 太鼓の達人 太鼓 ドンちゃん リズムゲーム 音ゲー|daiske 睡眠 ショートスリーパー|reborn 遊戯王 死者蘇生 復活 カード 魔法|sengiri 剣 斬撃 侍|showtime 大谷翔平 大谷 野球 ドジャース デコピン ホームラン|senpai 先輩 後輩 学校 仲間|anzai スラムダンク 安西先生 桜木花道 バスケ バスケットボール|chipi チピチャパ 猫 ミーム ダンス|nonomura 野々村竜太郎 号泣 議員 涙|sunkei 格闘技 中国武術 カンフー 拳|ryoko 広末涼子 車 免許返納 運転|busoshoku ワンピース ONEPIECE 覇気 ルフィ 武装色|haoshoku ワンピース ONEPIECE 覇気 ルフィ 覇王色 シャンクス|kenbunshoku ワンピース ONEPIECE 覇気 ルフィ 見聞色 カタクリ|perfectcopy コピー 模倣 ものまね|long3p スラムダンク バスケ バスケットボール スリーポイント 三井寿 シュート|yayakoma ポケモン ヤヤコマ 鳥 つつく|haku 麻雀 三元牌 白 大三元 役満|hatsu 麻雀 三元牌 發 大三元 役満|chun 麻雀 三元牌 中 大三元 役満|kagebunshin ナルト NARUTO うずまきナルト 分身 忍術 忍者|oinori 就活 就職活動 お祈りメール 不採用 企業|guardrail 道路 車 柵 ガードレール|unmei 運命 赤い糸 出会い 恋愛 縁結び|gurudi 就活 就職活動 グループディスカッション 面接 選考|meishi 就活 就職活動 名刺 営業 商談 ビジネス|kaze 風 天気 自然|chobuku 呪術廻戦 魔虚羅 伏黒恵 式神 調伏 十種影法術|hanten 入れ替え 逆転 反転|hungryspace 穴 落とし穴 罠 トラップ|chubukushishi 呪術廻戦 日車寛見 裁判 ルール 誅伏賜死|vacance バカンス 休暇 島 リゾート 旅行|shokuun トリコ 食運 食べ物 グルメ|dokodemo ドラえもん どこでもドア ドア のび太 ひみつ道具|frontier 土地 開拓 フロンティア|isagi ブルーロック 潔世一 サッカー ストライカー シュート|ponkotsu 遊戯王 城之内克也 城之内 凡骨 デュエル カード|megathunder ダンボール戦機 LBX 必殺ファンクション アタックファンクション 合体 雷 電撃|prominence ダンボール戦機 LBX 必殺ファンクション アタックファンクション 炎 イフリート|kyojinbaku 進撃の巨人 巨人 爆発 ベルトルト 超大型巨人|lightspear ダンボール戦機 LBX 必殺ファンクション アタックファンクション|lightninglance ダンボール戦機 LBX 必殺ファンクション アタックファンクション|plasmaburst ダンボール戦機 LBX 必殺ファンクション アタックファンクション|jetstriker ダンボール戦機 LBX 必殺ファンクション アタックファンクション|powerknuckle ダンボール戦機 LBX 必殺ファンクション アタックファンクション|senpuu ダンボール戦機 LBX 必殺ファンクション アタックファンクション|trident ダンボール戦機 LBX 必殺ファンクション アタックファンクション|guillotine ダンボール戦機 LBX 必殺ファンクション アタックファンクション|swordcyclone ダンボール戦機 LBX 必殺ファンクション アタックファンクション|midareuchi ダンボール戦機 LBX 必殺ファンクション アタックファンクション|mineshooter ダンボール戦機 LBX 必殺ファンクション アタックファンクション|kikoudan ダンボール戦機 LBX 必殺ファンクション アタックファンクション|hawkeye ダンボール戦機 LBX 必殺ファンクション アタックファンクション|halberd ダンボール戦機 LBX 必殺ファンクション アタックファンクション|daishinkuu ダンボール戦機 LBX 必殺ファンクション アタックファンクション|meikyo ダンボール戦機 LBX 必殺ファンクション アタックファンクション|photonblizzard ダンボール戦機 LBX 必殺ファンクション アタックファンクション|atomiclauncher ダンボール戦機 LBX 必殺ファンクション アタックファンクション|esperanza ダンボール戦機 LBX 必殺ファンクション アタックファンクション|dimension0 ダンボール戦機 LBX 必殺ファンクション アタックファンクション|tenhou 麻雀 天鳳 役満").split("|").forEach(function(row){
   var p = row.split(" "); SKILL_SOURCE[p[0]] = p.slice(1);
 });
 function skillSearchHit(id, q){
