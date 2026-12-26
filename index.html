@@ -3121,12 +3121,13 @@ try{ if (localStorage.getItem("koma-otoshi-look-v1") === "pop") document.documen
    ver.YYYY.MM.DD-その日の何回目か */
 var POP_FONT = "'M PLUS Rounded 1c',sans-serif";
 var GO_FONT = "'Shippori Mincho B1','Hiragino Mincho ProN','Yu Mincho',serif";
-var GAME_VERSION = "ver.2026.12.26-49";
+var GAME_VERSION = "ver.2026.12.26-50";
 /* 更新情報: ホームの小さいボタンで見せる一覧。新しい日が上。
    バージョンを上げたら、その日の行に1行足す（なければ日付ごと足す）。
    遊ぶ人に関係あることだけ、短く。隠し要素は書かない */
 var UPDATES = [
   ["12/26", [
+    "ヤヤコマのつつくで、相手の見聞色を無駄づかいさせられるように",
     "無量空処・黒閃・呪言・玉犬・脱兎に新しい演出",
     "ハルベルトガードを相手の番2回分に、気功弾の射程を短く、プロミネンスレイドを1試合1回に",
     "新スキル：無量空処、黒閃、呪言「吹っ飛べ」、玉犬、脱兎（呪術廻戦）",
@@ -4022,7 +4023,7 @@ var SKILLS = [
    desc:"コマ1個を好きな場所へ飛ばし、着地の衝撃で周りを吹き飛ばす。その番は弾けない。"},
   {id:"yayakoma", name:"ヤヤコマのつつく", rarity:"common", weight:10,
    tag:"自分の番に発動｜1ラウンド1回",
-   desc:"敵1個を好きな方向へ少しだけ動かし、そのあと普通に弾ける。やや困る"},
+   desc:"敵1個を好きな方向へ少しだけ動かし、そのあと普通に弾ける。見聞色も無駄づかいさせられる。やや困る"},
   {id:"haku", name:"白", rarity:"common", weight:10,
    tag:"常時",
    desc:"自分のコマが白になる。能力は通常のコマと変わらない。"},
@@ -11919,6 +11920,46 @@ function kenbunReady(color){
     !(skillUses[color].kenbunshoku || 0) &&
     aliveCount(color) < aliveCount(other(color));
 }
+/* よける側: 攻撃 (ux, uy) の横のうち、端・裂け目・混雑を避けた方 */
+function kenbunSide(vic, ux, uy, lean, shift){
+  var best = null;
+  [1, -1].forEach(function(side){
+    var px = -uy * side, py = ux * side;
+    var tx = vic.x + px * shift, ty = vic.y + py * shift;
+    var score = fieldEdgeDist(tx, ty);
+    if (!fieldContains(tx, ty, 6)) score -= 4000;
+    if (riftAt(tx, ty)) score -= 2500;
+    stones.forEach(function(o){
+      if (o === vic || !o.alive) return;
+      var od = Math.hypot(o.x - tx, o.y - ty);
+      var omin = (o.r || R) + (vic.r || R);
+      if (od < omin) score -= (omin - od) * 6 + 300;
+    });
+    if (side === (lean >= 0 ? 1 : -1)) score += 90;
+    if (!best || score > best.score)
+      best = {side:side, px:px, py:py, tx:tx, ty:ty, score:score};
+  });
+  return best;
+}
+/* ヤヤコマのつつくにも反応してしまう: 横へ小さくよけて、このラウンドの
+   見聞色を使い切る。本命の一撃はもう避けられない */
+function kenbunWasted(vic){
+  return kenbunReady(vic.color) && !vic.kaki && !isOdmStone(vic) &&
+         chainComponent(vic).stones.length <= 1;
+}
+function wasteKenbun(vic, ux, uy){
+  var best = kenbunSide(vic, ux, uy, 0, 56), fromX = vic.x, fromY = vic.y;
+  if (best.score > -1000){ // 行き場がなければその場でかわす
+    vic.x = best.tx; vic.y = best.ty;
+  }
+  skillUses[vic.color].kenbunshoku++;
+  vic.spin = (vic.spin || 0) + best.side * 4;
+  if (!tobariHidden(vic))
+    hakiFx.push({x:fromX, y:fromY, x2:vic.x, y2:vic.y, t0:performance.now(),
+                 text:"見聞色・無駄づかい！", kind:"kenbun"});
+  if (hakiFx.length > 5) hakiFx.shift();
+  hakiSound("kenbun");
+}
 /* the last-moment dodge, judged just before contact each physics
    step: an enemy stone closing fast on a holder stone, on the
    enemy's own turn, while the holder is outnumbered. The stone
@@ -11964,23 +12005,7 @@ function tryKenbunDodge(){
       var perpSigned = dx * -uy + dy * ux;
       var need = minD + 24 - Math.abs(perpSigned) + 12;
       var shift = Math.max(78, need);
-      var best = null;
-      [1, -1].forEach(function(side){
-        var px = -uy * side, py = ux * side;
-        var tx = vic.x + px * shift, ty = vic.y + py * shift;
-        var score = fieldEdgeDist(tx, ty);
-        if (!fieldContains(tx, ty, 6)) score -= 4000;
-        if (riftAt(tx, ty)) score -= 2500;
-        stones.forEach(function(o){
-          if (o === vic || !o.alive) return;
-          var od = Math.hypot(o.x - tx, o.y - ty);
-          var omin = (o.r || R) + (vic.r || R);
-          if (od < omin) score -= (omin - od) * 6 + 300;
-        });
-        if (side === (perpSigned >= 0 ? 1 : -1)) score += 90;
-        if (!best || score > best.score)
-          best = {side:side, px:px, py:py, tx:tx, ty:ty, score:score};
-      });
+      var best = kenbunSide(vic, ux, uy, perpSigned, shift);
       skillUses[vic.color].kenbunshoku++;
       var fromX = vic.x, fromY = vic.y;
       vic.x = best.tx; vic.y = best.ty;
@@ -27749,7 +27774,8 @@ function guidanceTextInner(){
   if (phase === "boogie") return "不義遊戯：パンッ！";
   if (phase === "yayakoma")
     return yayakomaFx && yayakomaFx.pecked
-      ? "ヤヤコマのつつく：つんっ。やや困る"
+      ? (yayakomaFx.dodged ? "ヤヤコマのつつく：見聞色を無駄づかいさせた"
+                           : "ヤヤコマのつつく：つんっ。やや困る")
       : "ヤヤコマのつつく：飛んでくるよ";
   if (phase === "fusion") return "融合召喚！";
   if (phase === "donchan")
@@ -32463,6 +32489,12 @@ function yayakomaPeck(){
     godHandBlockFx(s); // the golden hand parries the beak
     return;
   }
+  if (kenbunWasted(s)){ // 見聞色がくちばしを避けてしまう
+    fx.dodged = true;
+    wasteKenbun(s, fx.ux, fx.uy);
+    updateStatus();
+    return;
+  }
   /* gentle: solve the speed that slides this stone about half
      a stone against its own friction, then let the ordinary
      blow rules (武装色 / あべこべ) have their say */
@@ -32714,16 +32746,17 @@ function drawYayakomaFx(t){
       var pop = reducedMotion ? 1 : 0.7 + Math.min(1, q2 * 6) * 0.45;
       ctx.translate(fx.x0 - fx.ux * (r + 10),
                     fx.y0 - fx.uy * (r + 10) -
-                    viewSign() * (52 + q2 * 44));
+                    viewSign() * (fx.dodged ? -70 : 52 + q2 * 44));
       if (viewFlipped()) ctx.rotate(Math.PI);
       ctx.scale(pop, pop);
       ctx.globalAlpha = Math.min(1, (0.55 - q2) * 3.2);
       ctx.font = "900 44px " + (goLook ? GO_FONT : POP_FONT);
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
       ctx.lineWidth = 9; ctx.strokeStyle = "rgba(255,244,214,.95)";
-      ctx.strokeText("つんっ", 0, 0);
+      var tsun = fx.dodged ? "すかっ" : "つんっ";
+      ctx.strokeText(tsun, 0, 0);
       ctx.fillStyle = "#c2571b";
-      ctx.fillText("つんっ", 0, 0);
+      ctx.fillText(tsun, 0, 0);
       ctx.restore();
     }
   }
@@ -54332,6 +54365,7 @@ function cpuYayakomaPlan(){
       : Math.max(0, (300 - edge) / 130) +
         (aliveCount(cpuFoe()) <= 2 ? 0.35 : 0) +
         Math.random() * 0.25;
+    if (kenbunWasted(f)) score = 3; // 落とせないが、見聞色を使わせられる
     if (!best || score > best.score)
       best = {stone:f, ux:n.x, uy:n.y, score:score};
   });
