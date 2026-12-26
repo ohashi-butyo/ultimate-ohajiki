@@ -3116,12 +3116,13 @@ try{ if (localStorage.getItem("koma-otoshi-look-v1") === "pop") document.documen
    ver.YYYY.MM.DD-その日の何回目か */
 var POP_FONT = "'M PLUS Rounded 1c',sans-serif";
 var GO_FONT = "'Shippori Mincho B1','Hiragino Mincho ProN','Yu Mincho',serif";
-var GAME_VERSION = "ver.2026.12.26-21";
+var GAME_VERSION = "ver.2026.12.26-22";
 /* 更新情報: ホームの小さいボタンで見せる一覧。新しい日が上。
    バージョンを上げたら、その日の行に1行足す（なければ日付ごと足す）。
    遊ぶ人に関係あることだけ、短く。隠し要素は書かない */
 var UPDATES = [
   ["12/26", [
+    "メガサンダークロスの演出を作り直し、プロミネンスレイドがお試しで使えない不具合を修正",
     "フロンティアスピリット：作った土地は盤面と同じ扱いに。3Pシュートや設置系スキルも選べる",
     "開発者【公式】でボス討伐報酬の技が使えない不具合を修正",
     "碁会所の技の絵を描き直し",
@@ -14918,6 +14919,7 @@ function resetStones(){
   anzaiFx = null; movingT = 0;
   abekobeFx = []; abekobePairs = {}; hakiFx = [];
   hissatsuFx = null; zxState = null; promFx = null;
+  if (typeof zxFx !== "undefined"){ zxFx = null; zxScorch = null; }
   sukunaFingers = []; sukunaCollected = {black:0, white:0};
   sukunaSeed = {black:0, white:0};
   sukunaPendingShrine = null; shrineFx = null; sukunaFx = [];
@@ -21109,6 +21111,7 @@ function render(t){
   drawFrontierGround(t); // フロンティアスピリット: the pioneered road
   drawHungryHoles(t); // ハングリースペース: faint for the owner, invisible to the foe
   drawVacanceIslands(t); // バカンス: the elegant island out in the blue
+  if (typeof drawZxScorch === "function") drawZxScorch(t);
   drawShokuItems(t); // 食運: the dish, in plain sight of both sides
   drawPortalPairs(t); // どこでもドア: the pink pair, under the stones
   drawSukunaUnder(t); // cursed fingers lie on the board, no collision
@@ -21251,6 +21254,7 @@ function render(t){
   drawLong3pFx(t);
   drawNonomuraFx(t);
   drawDeathOver(t);
+  if (typeof drawZxFx === "function") drawZxFx(t);
   drawHissatsuFx(t);
   drawSukunaOver(t);
   // 成る: ring burst and a popping 成 where a stone just flipped
@@ -22595,6 +22599,8 @@ function loop(t){
     if (phase === "shrine") updateShrine(dt);
     if (phase !== "over" && phase !== "shrine" && !batSwings.length && !odm &&
         !ryokoShot && !sengiriShot && !conanNeedle && !pendingBurst &&
+        !(typeof zxFx !== "undefined" && zxFx &&
+          zxFx.kind === "cross" && !zxFx.splitDone) &&
         allStopped()){
       /* バット: the shot is over without a swing — before the turn
          passes, the stone that was shot swings at any enemy still
@@ -22688,6 +22694,9 @@ function loop(t){
       (phase === "conan" || phase === "drive" ||
        phase === "moving" || phase === "sync"))
     updateBurstCharge(dt);
+  if (phase === "zxFuse") updateZxFuse(dt);
+  if (typeof zxFx !== "undefined" && zxFx && zxFx.kind === "cross")
+    updateZxCross(dt);
   if (phase === "boogie") updateBoogie(dt);
   if (phase === "meishi") updateMeishiDeal(dt);
   if (phase === "mahoraga") updateMahoragaSummon(dt);
@@ -24020,10 +24029,8 @@ function onSettled(){
     var zx = zxState; zxState = null;
     var zxMain = stoneById(zx.mainId);
     if (zxMain && zxMain.alive && phase !== "over"){
-      zxCrossSlash(zx, zxMain);
-      zxSplit(zx, zxMain);
-      phase = "moving"; movingT = 0;
-      updateStatus();
+      /* ため→十字斬り→静止→爆発。敵が飛ぶのは爆発の瞬間 */
+      startZxCross(zx, zxMain);
       return;
     }
     if (zxMain){ zxMain.zxGiant = false; refreshStoneBody(zxMain); }
@@ -46483,6 +46490,583 @@ function activateHaoshoku(color, send){
 var hissatsuFx = null;   // {name, kind, t0}
 var zxState = null;      // {color, mainId, partIds, shots}
 var promFx = null;       // {x, y, targets:[{x,y}], t0}
+/* ---- メガサンダークロス演出 ----
+   合体 (カン、カン、ガシャン) → 計器風の技名 → 弾く →
+   ため → 一の太刀 → 二の太刀 → 静止の「間」 → 爆発で初めて
+   敵が飛ぶ → 余韻で3個に戻る。十字の見た目 (太さ240・
+   長さ±580) は当たり判定そのもの。 */
+var zxFx = null;      // {kind:"fuse"|"cross", t, ...}
+var zxScorch = null;  // {x, y, t0} 焦げ跡の十字
+var ZX_HALF_W = 120, ZX_LEN = 580; // 当たり判定 = 見える十字
+function zxTimes(){
+  return reducedMotion
+    ? {fuse:0.45, charge:0.22, slash:0.13, still:0.07, after:0.45}
+    : {fuse:1.25, charge:0.6, slash:0.2, still:0.2, after:0.75};
+}
+function zxSound(kind, opt){
+  if (!soundOn) return;
+  var ac = audio(); if (!ac) return;
+  var t = ac.currentTime;
+  function tone(type, f0, f1, dur, vol, delay){
+    var o = ac.createOscillator(), g = ac.createGain();
+    var st = t + (delay || 0);
+    o.type = type;
+    o.frequency.setValueAtTime(Math.max(20, f0), st);
+    o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), st + dur);
+    g.gain.setValueAtTime(0.0001, st);
+    g.gain.exponentialRampToValueAtTime(vol, st + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.001, st + dur);
+    o.connect(g); g.connect(masterGain);
+    o.start(st); o.stop(st + dur + 0.05);
+  }
+  function noise(dur, vol, fType, f0, f1, q){
+    var len = Math.floor(ac.sampleRate * dur);
+    var buf = ac.createBuffer(1, len, ac.sampleRate);
+    var d = buf.getChannelData(0);
+    for (var i = 0; i < len; i++)
+      d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    var src = ac.createBufferSource(); src.buffer = buf;
+    var f = ac.createBiquadFilter(); f.type = fType; f.Q.value = q || 1;
+    f.frequency.setValueAtTime(f0, t);
+    f.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur);
+    var g = ac.createGain(); g.gain.value = vol;
+    src.connect(f); f.connect(g); g.connect(masterGain); src.start(t);
+  }
+  if (kind === "clank"){ // 重い金属。最後の1個が一番重い
+    var last = opt && opt.last;
+    tone("square", last ? 210 : 330, last ? 70 : 130, last ? 0.34 : 0.2,
+         last ? 0.22 : 0.13);
+    tone("triangle", last ? 1180 : 1560, 420, 0.16, 0.08);
+    noise(0.09, last ? 0.2 : 0.11, "bandpass", 2400, 700, 1.4);
+    if (last) tone("sine", 150, 48, 0.4, 0.3);
+  } else if (kind === "charge"){ // 低い音がだんだん高くなる
+    var dur = (opt && opt.dur) || 0.6;
+    tone("sawtooth", 62, 540, dur, 0.055);
+    tone("sine", 124, 1080, dur, 0.05);
+  } else if (kind === "slash"){ // 2回目が低くて重い
+    var second = opt && opt.second;
+    noise(second ? 0.3 : 0.2, second ? 0.34 : 0.24, "bandpass",
+          second ? 3200 : 4600, second ? 380 : 700, 2.2);
+    tone("triangle", second ? 880 : 1320, second ? 160 : 300,
+         second ? 0.26 : 0.17, 0.1);
+  } else if (kind === "boom"){ // ドン + 雷。当たらなければ小さく
+    var hit = opt && opt.hit;
+    tone("sine", hit ? 170 : 130, 38, hit ? 0.55 : 0.35, hit ? 0.5 : 0.24);
+    noise(hit ? 0.5 : 0.3, hit ? 0.34 : 0.16, "lowpass",
+          hit ? 2600 : 1400, 90, 0.8);
+    noise(0.16, hit ? 0.16 : 0.07, "highpass", 3200, 5200, 1);
+  }
+}
+function zxEase(p){ return p * p * (3 - 2 * p); }
+function zxClamp01(v){ return Math.max(0, Math.min(1, v)); }
+/* 合体の進行: 部品コマが順番に吸い寄せられ、最後で巨大化 */
+function updateZxFuse(dt){
+  if (!zxFx || zxFx.kind !== "fuse") return;
+  var T = zxTimes();
+  zxFx.t += dt;
+  var main = stoneById(zxFx.mainId);
+  if (!main){ zxFx = null; if (phase === "zxFuse") phase = "aim"; return; }
+  var step = reducedMotion ? 0.1 : 0.3;
+  zxFx.parts.forEach(function(pp, k){
+    var p = stoneById(pp.id);
+    if (!p) return;
+    var start = 0.06 + k * step, dur = reducedMotion ? 0.16 : 0.34;
+    var prog = zxClamp01((zxFx.t - start) / dur);
+    var e = prog * prog; // 吸い込まれる加速
+    p.x = pp.x + (zxFx.x - pp.x) * e;
+    p.y = pp.y + (zxFx.y - pp.y) * e;
+    if (prog >= 1 && !pp.landed){
+      pp.landed = true;
+      zxSound("clank", {last:k === zxFx.parts.length - 1});
+      if (k === zxFx.parts.length - 1 && !reducedMotion)
+        shakeFx = {t0:performance.now(), mag:0.55,
+                   seed:Math.random() * 6.283};
+    }
+  });
+  /* くっつくたびに一回り大きく、重く */
+  var landed = zxFx.parts.filter(function(pp){ return pp.landed; }).length;
+  main.r = R * (1 + landed * 0.42);
+  var mp = zxClamp01(zxFx.t / (T.fuse * 0.72));
+  main.x = zxFx.mainX + (zxFx.x - zxFx.mainX) * zxEase(mp);
+  main.y = zxFx.mainY + (zxFx.y - zxFx.mainY) * zxEase(mp);
+  if (zxFx.t >= T.fuse){
+    zxFx.parts.forEach(function(pp){
+      var p = stoneById(pp.id);
+      if (!p) return;
+      p.alive = false; p.zxAway = true; p.vx = 0; p.vy = 0;
+      severChainsFor(p);
+    });
+    main.x = zxFx.x; main.y = zxFx.y; main.vx = 0; main.vy = 0;
+    main.zxGiant = true;
+    refreshStoneBody(main);
+    zxFx = null;
+    if (phase === "zxFuse") phase = "aim";
+    updateStatus();
+  }
+}
+function startZxCross(zx, main){
+  var T = zxTimes();
+  var hits = [];
+  stones.forEach(function(f){
+    if (!f.alive || f.color === zx.color || f.onVacation) return;
+    var dx = f.x - main.x, dy = f.y - main.y;
+    var inCross = (Math.abs(dx) <= ZX_HALF_W && Math.abs(dy) <= ZX_LEN) ||
+                  (Math.abs(dy) <= ZX_HALF_W && Math.abs(dx) <= ZX_LEN);
+    if (inCross) hits.push({id:f.id, dx:dx, dy:dy,
+                            d:Math.hypot(dx, dy), done:false});
+  });
+  hits.sort(function(a, b){ return a.d - b.d; });
+  zxFx = {kind:"cross", t:0, zx:zx, mainId:main.id,
+          x:main.x, y:main.y, hits:hits,
+          boomAt:T.charge + T.slash * 2 + T.still,
+          splitAt:T.charge + T.slash * 2 + T.still + T.after * 0.55,
+          endAt:T.charge + T.slash * 2 + T.still + T.after,
+          sounded:{}, boomed:false, splitDone:false,
+          seed:Math.random() * 1000};
+  phase = "zxCross";
+  zxSound("charge", {dur:T.charge});
+  updateStatus();
+}
+function zxApplyHit(zx, main, h){
+  var f = stoneById(h.id);
+  if (!f || !f.alive) return;
+  if (f.boss){ bossSkillHit(main, f, 5, true); return; }
+  if (f.kaki) return; // fried stones shrug the current off
+  var d = Math.max(1, Math.hypot(h.dx, h.dy));
+  var power = Math.max(460, 980 - d * 0.75);
+  f.vx += h.dx / d * power;
+  f.vy += h.dy / d * power;
+  /* 感電: the shocked stone cannot be chosen next turn */
+  if (!f.asleep){ f.asleep = true; f.sleepTurns = 2; }
+  f.zxShock = true;
+  hakiFx.push({x:f.x, y:f.y, x2:f.x, y2:f.y,
+               t0:performance.now(), text:"感電！", kind:"kenbun"});
+  if (hakiFx.length > 6) hakiFx.shift();
+}
+function updateZxCross(dt){
+  if (!zxFx || zxFx.kind !== "cross") return;
+  var T = zxTimes();
+  var prev = zxFx.t;
+  zxFx.t += dt;
+  var main = stoneById(zxFx.mainId);
+  function crossed(at){ return prev < at && zxFx.t >= at; }
+  if (crossed(T.charge)) zxSound("slash", {second:false});
+  if (crossed(T.charge + T.slash)) zxSound("slash", {second:true});
+  /* 静止の間は無音。爆発の瞬間に初めて敵が飛ぶ */
+  if (!zxFx.boomed && zxFx.t >= zxFx.boomAt){
+    zxFx.boomed = true;
+    var anyHit = zxFx.hits.length > 0;
+    zxSound("boom", {hit:anyHit});
+    if (!reducedMotion){
+      shakeFx = {t0:performance.now(), mag:anyHit ? 1.35 : 0.5,
+                 seed:Math.random() * 6.283};
+      try{ if (navigator.vibrate) navigator.vibrate(anyHit ? 90 : 30); }
+      catch(e){}
+    }
+    zxScorch = {x:zxFx.x, y:zxFx.y, t0:performance.now()};
+    if (phase === "zxCross"){ phase = "moving"; movingT = 0; }
+  }
+  if (zxFx.boomed && main){
+    zxFx.hits.forEach(function(h){
+      /* 中心に近い敵から順に飛ぶ */
+      var at = zxFx.boomAt + Math.min(0.12, h.d / ZX_LEN * 0.12);
+      if (!h.done && zxFx.t >= at){
+        h.done = true;
+        zxApplyHit(zxFx.zx, main, h);
+      }
+    });
+  }
+  if (!zxFx.splitDone && zxFx.t >= zxFx.splitAt){
+    zxFx.splitDone = true;
+    if (main && main.alive) zxSplit(zxFx.zx, main);
+    else if (main){ main.zxGiant = false; refreshStoneBody(main); }
+    if (phase === "zxCross"){ phase = "moving"; movingT = 0; }
+    updateStatus();
+  }
+  if (zxFx.t >= zxFx.endAt && zxFx.splitDone) zxFx = null;
+}
+function zxBolt(x0, y0, x1, y1, seed, amp){
+  /* ギザギザの稲妻。seedで毎回少し違う形 */
+  var pts = [[x0, y0]];
+  var n = 7;
+  for (var i = 1; i < n; i++){
+    var p = i / n;
+    var off = Math.sin(seed * 12.9898 + i * 78.233) * amp *
+              Math.sin(p * Math.PI);
+    var dx = x1 - x0, dy = y1 - y0;
+    var len = Math.max(1, Math.hypot(dx, dy));
+    pts.push([x0 + dx * p - dy / len * off,
+              y0 + dy * p + dx / len * off]);
+  }
+  pts.push([x1, y1]);
+  return pts;
+}
+function zxStrokePts(pts, color, width, alpha){
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.lineJoin = "round"; ctx.lineCap = "round";
+  ctx.beginPath();
+  pts.forEach(function(p, i){
+    if (i) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]);
+  });
+  ctx.stroke();
+  ctx.restore();
+}
+/* 十字の一辺。外側の青が当たり判定の太さそのもの (240) */
+function zxSlashBand(cx, cy, vertical, prog, coreScale, glow){
+  var L = ZX_LEN, H = ZX_HALF_W;
+  var layers = [
+    {s:1, c:"rgba(59,130,246,.55)"},
+    {s:0.58 * coreScale, c:"rgba(253,224,71,.85)"},
+    {s:0.3 * coreScale, c:"rgba(255,255,255,.98)"}
+  ];
+  ctx.save();
+  /* 端から端へ一気に走る: 進行方向にクリップ */
+  ctx.beginPath();
+  if (vertical) ctx.rect(cx - H - 30, cy - L, (H + 30) * 2, L * 2 * prog);
+  else ctx.rect(cx - L, cy - H - 30, L * 2 * prog, (H + 30) * 2);
+  ctx.clip();
+  layers.forEach(function(lay){
+    var h = H * lay.s;
+    ctx.beginPath();
+    if (vertical){
+      ctx.moveTo(cx, cy - L);
+      ctx.lineTo(cx + h, cy - L * 0.55);
+      ctx.lineTo(cx + h, cy + L * 0.55);
+      ctx.lineTo(cx, cy + L);
+      ctx.lineTo(cx - h, cy + L * 0.55);
+      ctx.lineTo(cx - h, cy - L * 0.55);
+    } else {
+      ctx.moveTo(cx - L, cy);
+      ctx.lineTo(cx - L * 0.55, cy - h);
+      ctx.lineTo(cx + L * 0.55, cy - h);
+      ctx.lineTo(cx + L, cy);
+      ctx.lineTo(cx + L * 0.55, cy + h);
+      ctx.lineTo(cx - L * 0.55, cy + h);
+    }
+    ctx.closePath();
+    ctx.fillStyle = lay.c;
+    if (glow){ ctx.shadowColor = "rgba(147,197,253,.9)";
+                ctx.shadowBlur = 34; }
+    ctx.fill();
+  });
+  ctx.restore();
+}
+function drawZxScorch(t){
+  if (!zxScorch) return;
+  var age = (t - zxScorch.t0) / 1000;
+  if (age > 2.2){ zxScorch = null; return; }
+  var a = 0.34 * Math.max(0, 1 - age / 2.2);
+  ctx.save();
+  ctx.fillStyle = "rgba(24,18,12," + a.toFixed(3) + ")";
+  ctx.fillRect(zxScorch.x - ZX_LEN, zxScorch.y - ZX_HALF_W * 0.72,
+               ZX_LEN * 2, ZX_HALF_W * 1.44);
+  ctx.fillRect(zxScorch.x - ZX_HALF_W * 0.72, zxScorch.y - ZX_LEN,
+               ZX_HALF_W * 1.44, ZX_LEN * 2);
+  ctx.restore();
+}
+function drawZxSword(x, y, scale, chargeP, t){
+  /* 頭上の雷の大剣 (おはじき用に新しく描く) */
+  ctx.save();
+  ctx.translate(x, y);
+  if (viewFlipped()) ctx.rotate(Math.PI);
+  ctx.scale(scale, scale);
+  var bob = reducedMotion ? 0 : Math.sin(t / 160) * 5;
+  ctx.translate(0, -150 + bob);
+  var glowC = chargeP < 0.5 ? "#f97316" : "#fde047";
+  ctx.shadowColor = glowC; ctx.shadowBlur = 26 + chargeP * 30;
+  /* 刃 */
+  var grad = ctx.createLinearGradient(0, -190, 0, 40);
+  grad.addColorStop(0, "#ffffff");
+  grad.addColorStop(0.45, "#fde68a");
+  grad.addColorStop(1, "#f59e0b");
+  ctx.beginPath();
+  ctx.moveTo(0, -205);
+  ctx.lineTo(30, -120); ctx.lineTo(22, 30);
+  ctx.lineTo(-22, 30); ctx.lineTo(-30, -120);
+  ctx.closePath();
+  ctx.fillStyle = grad; ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = "#1e3a8a"; ctx.lineWidth = 5; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0, -190); ctx.lineTo(0, 28);
+  ctx.strokeStyle = "rgba(59,130,246,.85)"; ctx.lineWidth = 6; ctx.stroke();
+  /* 鍔と柄 */
+  ctx.fillStyle = "#1e293b";
+  ctx.fillRect(-62, 30, 124, 20);
+  ctx.fillStyle = "#f59e0b";
+  ctx.fillRect(-62, 30, 124, 6);
+  ctx.fillStyle = "#334155";
+  ctx.fillRect(-13, 50, 26, 62);
+  ctx.beginPath(); ctx.arc(0, 126, 17, 0, 6.29);
+  ctx.fillStyle = "#38bdf8"; ctx.fill();
+  ctx.strokeStyle = "#1e3a8a"; ctx.lineWidth = 4; ctx.stroke();
+  ctx.restore();
+}
+function drawZxArcs(x, y, r, t, alpha, count){
+  var bucket = reducedMotion ? 0 : Math.floor(t / 85);
+  for (var i = 0; i < count; i++){
+    var a0 = (i / count) * Math.PI * 2 + bucket * 0.7 + i * 1.3;
+    var a1 = a0 + 0.9 + ((bucket + i) % 3) * 0.35;
+    var pts = zxBolt(x + Math.cos(a0) * r * 0.55,
+                     y + Math.sin(a0) * r * 0.55,
+                     x + Math.cos(a1) * r * 1.18,
+                     y + Math.sin(a1) * r * 1.18,
+                     bucket * 3 + i * 7, r * 0.22);
+    zxStrokePts(pts, i % 2 ? "#fde047" : "#60a5fa", 4.5, alpha);
+  }
+}
+function drawZxNameplate(t, prog){
+  /* 計器のような暗い画面に技名が光る */
+  var cx = BOARD_W / 2, cy = BOARD_H / 2;
+  var fade = Math.min(1, prog / 0.18, (1 - prog) / 0.22);
+  ctx.save();
+  ctx.globalAlpha = 0.62 * fade;
+  ctx.fillStyle = "#04070f";
+  ctx.fillRect(-160, -160, BOARD_W + 320, BOARD_H + 320);
+  ctx.globalAlpha = fade;
+  ctx.translate(cx, cy);
+  if (viewFlipped()) ctx.rotate(Math.PI);
+  var w = 980, h = 270;
+  ctx.fillStyle = "rgba(6,14,28,.94)";
+  ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 4;
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(-w / 2, -h / 2, w, h, 26);
+  else ctx.rect(-w / 2, -h / 2, w, h);
+  ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = "rgba(56,189,248,.4)"; ctx.lineWidth = 2;
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(-w / 2 + 14, -h / 2 + 14, w - 28, h - 28, 18);
+  else ctx.rect(-w / 2 + 14, -h / 2 + 14, w - 28, h - 28);
+  ctx.stroke();
+  /* 計器の目盛り */
+  ctx.strokeStyle = "rgba(125,211,252,.75)"; ctx.lineWidth = 3;
+  for (var i = 0; i <= 20; i++){
+    var x = -w / 2 + 40 + i * (w - 80) / 20;
+    var len = i % 5 === 0 ? 26 : 13;
+    ctx.beginPath();
+    ctx.moveTo(x, -h / 2 + 24); ctx.lineTo(x, -h / 2 + 24 + len);
+    ctx.moveTo(x, h / 2 - 24); ctx.lineTo(x, h / 2 - 24 - len);
+    ctx.stroke();
+  }
+  /* ゲージが満ちる */
+  ctx.fillStyle = "rgba(30,58,138,.8)";
+  ctx.fillRect(-w / 2 + 40, h / 2 - 58, w - 80, 14);
+  ctx.fillStyle = "#fde047";
+  ctx.shadowColor = "#f59e0b"; ctx.shadowBlur = 16;
+  ctx.fillRect(-w / 2 + 40, h / 2 - 58, (w - 80) * zxClamp01(prog * 1.15), 14);
+  ctx.shadowBlur = 0;
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.font = "700 40px " + POP_FONT;
+  ctx.fillStyle = "#7dd3fc";
+  ctx.fillText("必殺ファンクション", 0, -72);
+  ctx.font = "900 104px " + GO_FONT;
+  ctx.lineWidth = 14; ctx.strokeStyle = "#082f49";
+  ctx.strokeText("メガサンダークロス", 0, 22);
+  var grad = ctx.createLinearGradient(0, -30, 0, 80);
+  grad.addColorStop(0, "#ffffff");
+  grad.addColorStop(0.55, "#fde047");
+  grad.addColorStop(1, "#f59e0b");
+  ctx.fillStyle = grad;
+  ctx.shadowColor = "rgba(245,158,11,.85)"; ctx.shadowBlur = 24;
+  ctx.fillText("メガサンダークロス", 0, 22);
+  ctx.restore();
+}
+function drawZxFx(t){
+  var T = zxTimes();
+  /* 感電中のコマは小さくパチパチ */
+  stones.forEach(function(s){
+    if (s.alive && s.zxShock && s.asleep)
+      drawZxArcs(s.x, s.y, s.r || R, t, 0.75, 3);
+    else if (s.zxShock && !s.asleep) s.zxShock = false;
+  });
+  /* 合体後の巨大コマは電気をまとう */
+  if (zxState && (!zxFx || zxFx.kind !== "cross")){
+    var gm = stoneById(zxState.mainId);
+    if (gm && gm.alive && gm.zxGiant)
+      drawZxArcs(gm.x, gm.y, gm.r, t, 0.8, 5);
+  }
+  if (!zxFx) return;
+  if (zxFx.kind === "fuse"){
+    var main = stoneById(zxFx.mainId);
+    /* 土ぼこりと着地のつぶれ */
+    zxFx.parts.forEach(function(pp, k){
+      if (!pp.landed) return;
+      var landT = 0.06 + k * (reducedMotion ? 0.1 : 0.3) +
+                  (reducedMotion ? 0.16 : 0.34);
+      var age = zxFx.t - landT;
+      if (age < 0 || age > 0.45) return;
+      ctx.save();
+      ctx.globalAlpha = 0.35 * (1 - age / 0.45);
+      ctx.fillStyle = goLook ? "#c9a86a" : "#e7e5e4";
+      for (var i = 0; i < 7; i++){
+        var a = i / 7 * Math.PI * 2 + k;
+        var rr = 40 + age * 190;
+        ctx.beginPath();
+        ctx.arc(zxFx.x + Math.cos(a) * rr,
+                zxFx.y + Math.sin(a) * rr * 0.55,
+                13 + age * 30, 0, 6.29);
+        ctx.fill();
+      }
+      ctx.restore();
+    });
+    if (main){
+      var grown = zxClamp01(zxFx.t / T.fuse);
+      drawZxArcs(main.x, main.y, R * (1 + grown * 1.1), t,
+                 0.35 + grown * 0.55, 5);
+    }
+    /* 技名は0.6秒だけ */
+    var np0 = reducedMotion ? 0.08 : 0.32;
+    var np1 = np0 + (reducedMotion ? 0.3 : 0.6);
+    if (zxFx.t >= np0 && zxFx.t <= np1)
+      drawZxNameplate(t, (zxFx.t - np0) / (np1 - np0));
+    return;
+  }
+  /* ---- 十字斬り ---- */
+  var fx = zxFx, cx = fx.x, cy = fx.y;
+  var chargeEnd = T.charge;
+  var slashHEnd = chargeEnd + T.slash;
+  var slashVEnd = slashHEnd + T.slash;
+  var main2 = stoneById(fx.mainId);
+  var gr = main2 ? main2.r : R * 2.1;
+  if (fx.t < chargeEnd){
+    /* ため: 周りを暗くし、電気が外から吸い込まれる */
+    var p = fx.t / chargeEnd;
+    ctx.save();
+    var dark = ctx.createRadialGradient(cx, cy, gr * 0.8,
+                                        cx, cy, 780);
+    dark.addColorStop(0, "rgba(4,6,16,0)");
+    dark.addColorStop(0.45, "rgba(4,6,16," + (0.42 * p).toFixed(3) + ")");
+    dark.addColorStop(1, "rgba(4,6,16," + (0.66 * p).toFixed(3) + ")");
+    ctx.fillStyle = dark;
+    ctx.fillRect(-160, -160, BOARD_W + 320, BOARD_H + 320);
+    ctx.restore();
+    /* 暗い赤 → オレンジ → 白に近い黄色 */
+    var cols = [[153, 27, 27], [249, 115, 22], [254, 240, 138]];
+    var seg = p < 0.5 ? 0 : 1, sp = p < 0.5 ? p * 2 : (p - 0.5) * 2;
+    var rgb = cols[seg].map(function(v, i){
+      return Math.round(v + (cols[seg + 1][i] - v) * sp);
+    });
+    ctx.save();
+    ctx.globalAlpha = 0.22 + p * 0.34;
+    var glow = ctx.createRadialGradient(cx, cy, gr * 0.2, cx, cy, gr * 2.3);
+    glow.addColorStop(0, "rgba(" + rgb.join(",") + ",.95)");
+    glow.addColorStop(1, "rgba(" + rgb.join(",") + ",0)");
+    ctx.fillStyle = glow;
+    ctx.beginPath(); ctx.arc(cx, cy, gr * 2.3, 0, 6.29); ctx.fill();
+    ctx.restore();
+    /* 吸い込まれる電気: だんだん速く */
+    var bucket = Math.floor(t / 60);
+    for (var i = 0; i < 14; i++){
+      var ph = ((fx.t * (0.7 + p * 2.2) + i / 14) % 1);
+      var rr = gr * (3.4 - ph * 2.5);
+      var ang = i / 14 * Math.PI * 2 + ph * 1.4;
+      var pts = zxBolt(cx + Math.cos(ang) * rr, cy + Math.sin(ang) * rr,
+                       cx + Math.cos(ang + 0.35) * gr * 0.95,
+                       cy + Math.sin(ang + 0.35) * gr * 0.95,
+                       bucket + i * 11, 26);
+      zxStrokePts(pts, i % 2 ? "#fde047" : "#60a5fa", 4,
+                  0.25 + ph * 0.65);
+    }
+    /* 敵コマの小刻みな震え */
+    if (!reducedMotion){
+      stones.forEach(function(s, si){
+        if (!s.alive || s.color === fx.zx.color) return;
+        var jx = Math.sin(t / 26 + si * 7) * 3.2 * p;
+        var jy = Math.cos(t / 31 + si * 5) * 3.2 * p;
+        ctx.save();
+        ctx.globalAlpha = 0.5 * p;
+        ctx.strokeStyle = "#93c5fd"; ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(s.x + jx, s.y + jy, (s.r || R) + 7, 0, 6.29);
+        ctx.stroke();
+        ctx.restore();
+      });
+    }
+    drawZxSword(cx, cy, 0.55 + p * 0.5, p, t);
+    return;
+  }
+  /* 一の太刀 (横) → 二の太刀 (縦、二の方が芯が太い) */
+  var hProg = zxClamp01((fx.t - chargeEnd) / T.slash);
+  var vProg = zxClamp01((fx.t - slashHEnd) / T.slash);
+  var still = fx.t >= slashVEnd && fx.t < fx.boomAt;
+  if (fx.t < fx.boomAt){
+    ctx.save();
+    ctx.globalAlpha = still ? 0.34 : 0.22;
+    ctx.fillStyle = "#04070f";
+    ctx.fillRect(-160, -160, BOARD_W + 320, BOARD_H + 320);
+    ctx.restore();
+    if (hProg > 0) zxSlashBand(cx, cy, false, hProg, 1, still);
+    if (vProg > 0) zxSlashBand(cx, cy, true, vProg, 1.45, still);
+    /* 通った後に残る細い稲妻 */
+    if (!still && !reducedMotion){
+      var bk = Math.floor(t / 70);
+      if (hProg >= 1)
+        zxStrokePts(zxBolt(cx - ZX_LEN, cy, cx + ZX_LEN, cy,
+                           bk, 34), "#93c5fd", 3.5, 0.7);
+      if (vProg > 0)
+        zxStrokePts(zxBolt(cx, cy - ZX_LEN, cx, cy + ZX_LEN,
+                           bk + 5, 34), "#fde047", 3.5, 0.7);
+    }
+    if (still){
+      /* 静止: 白く光ったまま止まる「間」 */
+      ctx.save();
+      ctx.globalAlpha = 0.5;
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(cx - ZX_LEN, cy - 26, ZX_LEN * 2, 52);
+      ctx.fillRect(cx - 26, cy - ZX_LEN, 52, ZX_LEN * 2);
+      ctx.restore();
+    }
+    drawZxSword(cx, cy, 1.05, 1, t);
+    return;
+  }
+  /* 爆発: 雷が十字に沿って落ちる。光は1回だけ弱めに */
+  var bAge = fx.t - fx.boomAt;
+  if (bAge < 0.14 && !reducedMotion){
+    ctx.save();
+    ctx.globalAlpha = 0.16 * (1 - bAge / 0.14);
+    ctx.fillStyle = "#fef9c3";
+    ctx.fillRect(-160, -160, BOARD_W + 320, BOARD_H + 320);
+    ctx.restore();
+  }
+  if (bAge < 0.42){
+    var fade = 1 - bAge / 0.42;
+    zxSlashBand(cx, cy, false, 1, 1, false);
+    zxSlashBand(cx, cy, true, 1, 1.45, false);
+    var bk2 = Math.floor(t / 65);
+    var arms = [[cx - ZX_LEN, cy], [cx + ZX_LEN, cy],
+                [cx, cy - ZX_LEN], [cx, cy + ZX_LEN]];
+    arms.forEach(function(a, i){
+      var reach = zxClamp01(bAge / 0.16);
+      var ex = cx + (a[0] - cx) * reach, ey = cy + (a[1] - cy) * reach;
+      zxStrokePts(zxBolt(cx, cy, ex, ey, bk2 * 3 + i * 13, 52),
+                  "#60a5fa", 9, 0.75 * fade);
+      zxStrokePts(zxBolt(cx, cy, ex, ey, bk2 * 5 + i * 17, 36),
+                  "#fde047", 5, 0.9 * fade);
+      zxStrokePts(zxBolt(cx, cy, ex, ey, bk2 * 7 + i * 19, 22),
+                  "#ffffff", 2.6, fade);
+    });
+  }
+  /* 分離の煙 */
+  if (fx.splitDone){
+    var sAge = fx.t - fx.splitAt;
+    if (sAge >= 0 && sAge < 0.5){
+      ctx.save();
+      ctx.globalAlpha = 0.4 * (1 - sAge / 0.5);
+      ctx.fillStyle = "#e7e5e4";
+      for (var i2 = 0; i2 < 9; i2++){
+        var a2 = i2 / 9 * Math.PI * 2;
+        var rr2 = 50 + sAge * 260;
+        ctx.beginPath();
+        ctx.arc(cx + Math.cos(a2) * rr2, cy + Math.sin(a2) * rr2 * 0.7,
+                20 + sAge * 46, 0, 6.29);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+}
 function showHissatsu(name, kind){
   hissatsuFx = {name:name, kind:kind, t0:performance.now()};
   hakiSound(kind === "prominence" ? "haoshoku" : "kenbun");
@@ -46497,11 +47081,11 @@ function drawHissatsuFx(t){
   if (age > dur){ hissatsuFx = null; return; }
   var fade = age < 0.12 ? age / 0.12
     : age > dur - 0.35 ? Math.max(0, (dur - age) / 0.35) : 1;
-  var cx = W / 2, cy = W / 2;
+  var cx = BOARD_W / 2, cy = BOARD_H / 2;
   ctx.save();
   ctx.globalAlpha = 0.72 * fade;
   ctx.fillStyle = hissatsuFx.kind === "prominence" ? "#1a0505" : "#050a24";
-  ctx.fillRect(-80, -80, W + 160, W + 160);
+  ctx.fillRect(-80, -80, BOARD_W + 160, BOARD_H + 160);
   ctx.globalAlpha = fade;
   /* speed lines / heat rays behind the name */
   var hot = hissatsuFx.kind === "prominence";
@@ -46548,10 +47132,10 @@ function drawHissatsuFx(t){
     : age < 0.28 ? 0.6 + 0.55 * (age / 0.28) : 1.15 - 0.15 * Math.min(1, (age - 0.28) / 0.18);
   ctx.scale(pop, pop);
   ctx.fillStyle = hot ? "rgba(127,29,29,.92)" : "rgba(30,27,75,.92)";
-  ctx.fillRect(-W / 2 - 60, -150, W + 120, 300);
+  ctx.fillRect(-BOARD_W / 2 - 60, -150, BOARD_W + 120, 300);
   ctx.fillStyle = hot ? "#f97316" : "#fde047";
-  ctx.fillRect(-W / 2 - 60, -150, W + 120, 10);
-  ctx.fillRect(-W / 2 - 60, 140, W + 120, 10);
+  ctx.fillRect(-BOARD_W / 2 - 60, -150, BOARD_W + 120, 10);
+  ctx.fillRect(-BOARD_W / 2 - 60, 140, BOARD_W + 120, 10);
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.font = "900 64px " + POP_FONT;
@@ -46609,7 +47193,7 @@ function activateMegathunder(color, send, provided){
     var fx = 0, fy = 0;
     foes.forEach(function(f){ fx += f.x; fy += f.y; });
     if (foes.length){ fx /= foes.length; fy /= foes.length; }
-    else { fx = W / 2; fy = W / 2; }
+    else { fx = BOARD_W / 2; fy = BOARD_H / 2; }
     main = mine.slice().sort(function(a, b){
       return Math.hypot(a.x - fx, a.y - fy) - Math.hypot(b.x - fx, b.y - fy);
     })[0];
@@ -46621,54 +47205,30 @@ function activateMegathunder(color, send, provided){
   }
   skillUses[color].megathunder++;
   skillSelect = null; aiming = null;
-  showHissatsu("メガサンダークロス！", "megathunder");
   var cx = main.x, cy = main.y;
   parts.forEach(function(p){ cx += p.x; cy += p.y; });
   cx /= parts.length + 1; cy /= parts.length + 1;
   var spot = clampGroundPoint(cx, cy, R * 2.2);
-  parts.forEach(function(p){
-    p.alive = false; p.zxAway = true; p.vx = 0; p.vy = 0;
-    severChainsFor(p);
-  });
-  main.x = spot.x; main.y = spot.y; main.vx = 0; main.vy = 0;
-  main.zxGiant = true;
-  refreshStoneBody(main);
   zxState = {color:color, mainId:main.id,
              partIds:parts.map(function(p){ return p.id; }),
              shots:shotsTaken[color]};
-  hakiFx.push({x:main.x, y:main.y, x2:main.x, y2:main.y,
-               t0:performance.now(), text:"超電導究極合体！", kind:"haoshoku"});
+  /* 合体演出: カン、カン、ガシャンと順番にくっつく。
+     終わるまで弾けない (phase zxFuse) */
+  zxFx = {kind:"fuse", t:0, mainId:main.id,
+          mainX:main.x, mainY:main.y, x:spot.x, y:spot.y,
+          parts:parts.map(function(p){
+            return {id:p.id, x:p.x, y:p.y, landed:false};
+          })};
+  phase = "zxFuse";
+  if (!reducedMotion){
+    try{ if (navigator.vibrate) navigator.vibrate([40, 60, 40, 60, 90]); }
+    catch(e){}
+  }
   if (send && conn && conn.open)
     conn.send({type:"megathunder", round:roundNum,
                mainId:main.id, partIds:zxState.partIds});
   updateStatus();
   return true;
-}
-function zxCrossSlash(zx, main){
-  showHissatsu("メガサンダークロス！", "megathunder");
-  var foes = stones.filter(function(s){
-    return s.alive && s.color !== zx.color && !s.onVacation; });
-  foes.forEach(function(f){
-    var dx = f.x - main.x, dy = f.y - main.y;
-    var inCross = (Math.abs(dx) <= 120 && Math.abs(dy) <= 580) ||
-                  (Math.abs(dy) <= 120 && Math.abs(dx) <= 580);
-    if (!inCross) return;
-    if (f.boss){
-      bossSkillHit(main, f, 5, true);
-      return;
-    }
-    if (f.kaki) return; // fried stones shrug the current off
-    var d = Math.max(1, Math.hypot(dx, dy));
-    var power = Math.max(460, 980 - d * 0.75);
-    f.vx += dx / d * power;
-    f.vy += dy / d * power;
-    /* 感電: the shocked stone cannot be chosen next turn */
-    if (!f.asleep){ f.asleep = true; f.sleepTurns = 2; }
-    hakiFx.push({x:f.x, y:f.y, x2:f.x, y2:f.y,
-                 t0:performance.now(), text:"感電！", kind:"kenbun"});
-    if (hakiFx.length > 6) hakiFx.shift();
-  });
-  clack(1, 0.8);
 }
 function zxSplit(zx, main){
   main.zxGiant = false;
@@ -46700,8 +47260,8 @@ function activateProminence(color, send, provided){
     caster = mine.filter(function(s){ return s.id === provided.stoneId; })[0] || null;
   if (!caster)
     caster = mine.slice().sort(function(a, b){
-      return Math.hypot(a.x - W / 2, a.y - W / 2) -
-             Math.hypot(b.x - W / 2, b.y - W / 2);
+      return Math.hypot(a.x - BOARD_W / 2, a.y - BOARD_H / 2) -
+             Math.hypot(b.x - BOARD_W / 2, b.y - BOARD_H / 2);
     })[0];
   skillUses[color].prominence++;
   shotsTaken[color]++; // the raid is the whole turn
@@ -46713,7 +47273,7 @@ function activateProminence(color, send, provided){
     targets.push({x:s.x, y:s.y});
     if (s.boss){ bossSkillHit(caster, s, 6, true); return; }
     if (s.kaki) return; // fried stones keep their spot
-    var dx = s.x - W / 2, dy = s.y - W / 2;
+    var dx = s.x - BOARD_W / 2, dy = s.y - BOARD_H / 2;
     var d = Math.hypot(dx, dy);
     if (d < 30){ var a = Math.random() * Math.PI * 2;
                  dx = Math.cos(a); dy = Math.sin(a); d = 1; }
@@ -46722,9 +47282,9 @@ function activateProminence(color, send, provided){
     s.vx += dx / d * power;
     s.vy += dy / d * power;
   });
-  promFx = {x:W / 2, y:W / 2, targets:targets, t0:performance.now()};
-  var land = clampGroundPoint(W / 2,
-    W / 2 + (color === "black" ? 150 : -150), R + 4);
+  promFx = {x:BOARD_W / 2, y:BOARD_H / 2, targets:targets, t0:performance.now()};
+  var land = clampGroundPoint(BOARD_W / 2,
+    BOARD_H / 2 + (color === "black" ? 150 : -150), R + 4);
   caster.x = land.x; caster.y = land.y;
   caster.vx = 0; caster.vy = 0;
   caster.airT = reducedMotion ? 0.25 : 0.8;
