@@ -3121,12 +3121,13 @@ try{ if (localStorage.getItem("koma-otoshi-look-v1") === "pop") document.documen
    ver.YYYY.MM.DD-その日の何回目か */
 var POP_FONT = "'M PLUS Rounded 1c',sans-serif";
 var GO_FONT = "'Shippori Mincho B1','Hiragino Mincho ProN','Yu Mincho',serif";
-var GAME_VERSION = "ver.2026.12.26-46";
+var GAME_VERSION = "ver.2026.12.26-47";
 /* 更新情報: ホームの小さいボタンで見せる一覧。新しい日が上。
    バージョンを上げたら、その日の行に1行足す（なければ日付ごと足す）。
    遊ぶ人に関係あることだけ、短く。隠し要素は書かない */
 var UPDATES = [
   ["12/26", [
+    "新スキル：無量空処、黒閃、呪言「吹っ飛べ」、玉犬、脱兎（呪術廻戦）",
     "超プラズマバースト、ジェットストライカー、ライトニングランス、明鏡止水の動きを作り分け",
     "グングニルを予告なしに変更：構えて弾くとその番に飛ぶ",
     "超プラズマバーストの色を黄色とオレンジに",
@@ -4151,6 +4152,21 @@ var SKILLS = [
   {id:"dimension0", name:"ディメンション0", rarity:"legend", weight:1.75,
    tag:"自分の番に発動｜1試合1回",
    desc:"構えて引っ張ると、宙に描いた「0」ごと空間を切り裂く。前にいる相手を端まで吹き飛ばす。"},
+  {id:"muryoku", name:"無量空処", rarity:"legend", weight:1.75,
+   tag:"自分の番に発動｜1試合1回",
+   desc:"領域展開。相手全員が2ターン動けなくなるが、味方1個も巻き込まれる。大丈夫、僕最強だから。"},
+  {id:"kuroflash", name:"黒閃", rarity:"epic", weight:3.5,
+   tag:"自分の番に発動｜1ラウンド1回",
+   desc:"構えて弾くと黒い稲妻をまとって速く飛び、当たった相手を大きく吹き飛ばす。反動で自分は止まる。"},
+  {id:"jugon", name:"呪言「吹っ飛べ」", rarity:"rare", weight:6,
+   tag:"自分の番に発動｜1ラウンド1回",
+   desc:"端に一番近い相手を外へ吹き飛ばす。その番は終わり、反動で味方1個も後ろへ飛ぶ。吹っ飛べ。"},
+  {id:"gyokuken", name:"玉犬", rarity:"rare", weight:6,
+   tag:"自分の番に発動｜1ラウンド1回",
+   desc:"影の犬2匹が相手2個を味方の方へ引きずる。1匹は味方も引っ張る。玉犬。"},
+  {id:"datto", name:"脱兎", rarity:"common", weight:10,
+   tag:"自分の番に発動｜1ラウンド1回",
+   desc:"うさぎが大量に跳ね回り、全てのコマが少しずつずれる。味方もずれる。脱兎。"},
   {id:"tenhou", name:"天鳳", rarity:"legend", weight:0,
    tag:"選んだ瞬間",
    desc:"選んだ瞬間にそのラウンドを即勝利する。出現率0.001%　君はすごい。"}
@@ -4432,6 +4448,11 @@ var GO_ART = (function(){
     vacance: bg("#e6c98c") + o(98, 26, 17, V) + p([-6, 62, 30, 58, 66, 64, 100, 58, 138, 62, 138, 98, -6, 98], I) + p([16, 72, 30, 60, 56, 56, 80, 62, 92, 72, 56, 78], O) + s([50, 62, 46, 38, 54, 18], 6, B, "b") + s([54, 18, 34, 10, 20, 24], 8, G) + s([54, 18, 42, 24, 36, 40], 7, G) + s([54, 18, 72, 8, 86, 20], 8, G) + s([54, 18, 66, 26, 70, 40], 7, G) + s([90, 82, 124, 78], 3, W, "e"),
     shokuun: p([26, 46, 30, 26, 48, 12, 68, 8, 88, 14, 102, 28, 106, 46], "#fffaf0", K, 3) + p([20, 46, 66, 42, 112, 46, 100, 72, 82, 84, 50, 84, 32, 72], V, K, 3) + s([28, 56, 66, 60, 104, 55], 3, W, "e") + s([78, 34, 126, 4], 4, B, "b") + s([84, 38, 130, 14], 4, B, "b") + o(64, 20, 5, V),
     dokodemo: s([14,86,120,86],5,K,"e") + q([40,4,94,4,94,86,40,86],"#2a2521") + q([40,4,86,12,86,90,40,86],"#d96a7a",K,3) + q([49,16,77,21,77,44,49,40],"none",W,2.4) + q([49,52,77,55,77,79,49,76],"none",W,2.4) + o(81,54,3.6,O,K,1.8) + s([96,30,112,24],4,O,"e") + s([98,48,116,48],4,O,"e"),
+    muryoku: bg(K) + o(66,46,34,"#1d3354") + o(66,46,24,"#7fd4ea") + o(66,46,11,W) + o(66,46,5,K) + s([10,10,34,30],3,W,"e") + s([122,10,98,30],3,W,"e") + s([10,82,34,62],3,W,"e") + s([122,82,98,62],3,W,"e") + t("無",66,90,20,W),
+    kuroflash: bg(K) + s([66,4,44,44,64,44,40,90],13,V,"b") + s([66,4,44,44,64,44,40,90],6,"#3a0d0d","b") + s([92,14,74,40,90,40,70,76],7,V,"b") + s([34,20,46,42,32,42,48,70],6,V,"b") + blk(104,74,14),
+    jugon: p([18,24,92,16,104,42,92,66,44,66,34,84,30,64,16,58],W,K,3) + t("吹っ飛べ",58,50,19,V) + s([104,34,126,28],5,V,"e") + s([106,52,128,52],5,V,"e") + wht(116,76,12),
+    gyokuken: bg("#2b2140") + p([26,78,34,48,52,34,74,36,92,52,104,78,84,70,66,76,48,70],K) + p([38,40,34,16,54,28],K) + p([82,40,90,16,70,28],K) + o(52,52,4,V) + o(76,52,4,V) + p([58,66,66,60,74,66,66,74],W) + s([14,88,118,88],4,"#7a5aa0","e"),
+    datto: o(40,58,20,W,K,3) + p([30,44,26,10,40,34],W,K,2.6) + p([50,44,56,10,44,36],W,K,2.6) + o(34,56,3,K) + o(94,64,15,"#e8e2d2",K,2.6) + p([86,54,84,28,94,48],W,K,2.2) + p([102,54,108,28,98,50],W,K,2.2) + o(90,62,2.6,K) + s([8,88,124,88],4,G,"e"),
     lightspear: bg("#1d3354") + s([10,78,122,18],16,"#5fb4e8","e") + s([10,78,122,18],7,W,"e") + el(58,52,20,9,W,2.6,5.7) + el(86,37,15,7,W,2.2,5.7) + q([106,14,130,12,116,30],W) + blk(26,68,16),
     lightninglance: bg("#123a5c") + p([128,16,44,26,26,46],"#7fd4ea",W,1.6) + p([128,16,36,44,22,64],"#4fb3d6",W,1.6) + p([128,16,52,58,38,84],"#7fd4ea",W,1.6) + p([128,16,72,60,66,90],"#4fb3d6",W,1.6) + s([14,84,120,20],6,W,"e") + s([60,4,74,14,66,22,86,30],3,"#f0c93a","b") + s([92,84,96,68,108,72,112,54],3,"#f0c93a","b") + blk(22,76,15),
     plasmaburst: bg("#5a2408") + o(76,34,27,"#ee8a1d") + o(76,34,18,"#ffd45c") + o(76,34,9,W) + s([76,34,62,16,72,10,58,-2],3.4,W,"b") + s([76,34,98,24,96,36,122,30],3.4,W,"b") + s([76,34,92,52,102,48,112,66],3.4,W,"b") + s([76,34,54,28,52,38,30,26],3.4,W,"b") + s([18,90,66,42],6,"#e8e2d2","e") + q([74,34,60,38,70,48],"#e8e2d2",K,2) + blk(22,82,15),
@@ -5624,6 +5645,38 @@ function skillArt(id){
       '<circle cx="88" cy="86" r="7"/></g>',
     /* 風: three gusting swirls carry leaves across the board and
        shove the foe stone along; the grass bends with it */
+    /* 無量空処: the domain eye, foes frozen inside it */
+    muryoku:
+      '<circle cx="66" cy="46" r="34" fill="#1d3354" stroke="' + ink + '" stroke-width="3.4"/>' +
+      '<circle cx="66" cy="46" r="20" fill="#7fd4ea"/>' +
+      '<circle cx="66" cy="46" r="8" fill="#ffffff"/>' +
+      foe(24, 78, 11) + foe(108, 78, 11) + me(66, 84, 10),
+    /* 黒閃: black-red lightning around the fist */
+    kuroflash:
+      '<path d="M70 4 L44 44 L62 44 L38 90" fill="none" stroke="#d9352c" stroke-width="11" stroke-linejoin="round"/>' +
+      '<path d="M70 4 L44 44 L62 44 L38 90" fill="none" stroke="#2a1214" stroke-width="5" stroke-linejoin="round"/>' +
+      '<path d="M96 14 L76 42 L90 42 L70 78" fill="none" stroke="#d9352c" stroke-width="6" stroke-linejoin="round"/>' +
+      foe(112, 72, 13),
+    /* 呪言「吹っ飛べ」: the speech bubble blows the foe away */
+    jugon:
+      '<path d="M10 18 h76 v40 h-30 l-8 14 -4 -14 h-34z" fill="#ffffff" stroke="' + ink + '" stroke-width="3.2" stroke-linejoin="round"/>' +
+      '<text x="48" y="46" text-anchor="middle" font-size="19" font-weight="900" fill="#d9352c" font-family="sans-serif">吹っ飛べ</text>' +
+      foe(112, 62, 14) +
+      '<path d="M92 52 h18 M96 68 h20" stroke="#94a3b8" stroke-width="4" stroke-linecap="round"/>',
+    /* 玉犬: the shadow dog drags the foe in */
+    gyokuken:
+      '<path d="M30 78 L38 48 L56 34 L80 38 L96 56 L104 78 L84 68 L64 74 L46 68Z" fill="#2b2140" stroke="' + ink + '" stroke-width="3.2" stroke-linejoin="round"/>' +
+      '<path d="M42 40 L38 16 L56 30 M84 42 L92 18 L72 32" fill="#2b2140" stroke="' + ink + '" stroke-width="3" stroke-linejoin="round"/>' +
+      '<circle cx="54" cy="52" r="4" fill="#e5484d"/><circle cx="76" cy="52" r="4" fill="#e5484d"/>' +
+      foe(114, 80, 11) + me(18, 82, 11),
+    /* 脱兎: rabbits everywhere, every stone shuffled */
+    datto:
+      '<ellipse cx="42" cy="62" rx="20" ry="16" fill="#ffffff" stroke="' + ink + '" stroke-width="3.2"/>' +
+      '<path d="M32 50 L28 14 L42 42 M52 50 L58 14 L46 44" fill="#ffffff" stroke="' + ink + '" stroke-width="3" stroke-linejoin="round"/>' +
+      '<circle cx="36" cy="60" r="3" fill="' + ink + '"/>' +
+      '<ellipse cx="94" cy="68" rx="15" ry="12" fill="#f7e3ee" stroke="' + ink + '" stroke-width="2.8"/>' +
+      '<path d="M86 58 L82 30 L94 52 M102 58 L108 30 L98 54" fill="#ffffff" stroke="' + ink + '" stroke-width="2.6" stroke-linejoin="round"/>' +
+      me(16, 84, 9) + foe(120, 40, 9),
     /* お祈りメール: the notification every job hunter knows, and its reader */
     oinori:
       foe(104, 62, 17) +
@@ -6048,7 +6101,7 @@ var kinFalls = {black:0, white:0}; // 100禁の術: eligible falls this round, p
    spent once, it stayed spent for every later match). */
 var MATCH_ONCE_SKILLS = ["goemon", "anzai", "eclipse", "chobuku", "hanten",
                          "odm", "chain", "boogiekai", "deme", "sukuna",
-                         "dimension0"];
+                         "dimension0", "muryoku"];
 var skillUses = freshSkillUses(); // uses spent, per colour (MATCH_ONCE_SKILLS: this match)
 /* パーフェクトコピー: the skill copied for this turn only
    (狩りの祭典 alone lasts the whole round), per colour.
@@ -6190,7 +6243,9 @@ var hecateArmed = null;  // へカート {color, stoneId} chosen, awaiting the p
 var hecateFx = [];       // sniper shots: {x, y, ux, uy, len, hits:[{x,y}], t0}
 var hecateSettleColor = null; // whose sniper shot is settling (同時発射)
 var cpuHecatePreview = null;  // テレパシー telegraph {stoneId, ux, uy}
-var sunkeiArmed = null;  // 寸勁 {color} armed, next flick must stop touching
+var sunkeiArmed = null;
+var kuroflashArmed = null; // 黒閃 {color} armed, next flick flies faster
+var jjkFx = []; // 呪術廻戦 pops {x,y,t0,text,color}  // 寸勁 {color} armed, next flick must stop touching
 var sunkeiShot = null;   // 寸勁 in flight {stoneId, color}
 var unmeiArmed = null;   // 運命の出会い {color} armed, tied where the flick stops
 var unmeiShot = null;    // 運命の出会い in flight {stoneId, color}
@@ -6362,8 +6417,8 @@ var revealTimer = null;
 var pendingShot = null;
 
 function freshSkillUses(){
-  return {black:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, boogiekai:0, eclipse:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, grass:0, goemon:0, kenbunshoku:0, conan:0, hecate:0, riderkick:0, ctrlz:0, fusion:0, donchan:0, daiske:0, reborn:0, sengiri:0, ryoko:0, showtime:0, chipi:0, nonomura:0, sunkei:0, anzai:0, perfectcopy:0, long3p:0, rook:0, bishop:0, yayakoma:0, zenmensenso:0, haku:0, hatsu:0, chun:0, kagebunshin:0, kaze:0, chobuku:0, hanten:0, chubukushishi:0, haoshoku:0, guardrail:0, unmei:0, oinori:0, gurudi:0, meishi:0, hungryspace:0, vacance:0, shokuun:0, dokodemo:0, frontier:0, isagi:0, megathunder:0, prominence:0, kyojinbaku:0},
-          white:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, boogiekai:0, eclipse:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, grass:0, goemon:0, kenbunshoku:0, conan:0, hecate:0, riderkick:0, ctrlz:0, fusion:0, donchan:0, daiske:0, reborn:0, sengiri:0, ryoko:0, showtime:0, chipi:0, nonomura:0, sunkei:0, anzai:0, perfectcopy:0, long3p:0, rook:0, bishop:0, yayakoma:0, zenmensenso:0, haku:0, hatsu:0, chun:0, kagebunshin:0, kaze:0, chobuku:0, hanten:0, chubukushishi:0, haoshoku:0, guardrail:0, unmei:0, oinori:0, gurudi:0, meishi:0, hungryspace:0, vacance:0, shokuun:0, dokodemo:0, frontier:0, isagi:0, megathunder:0, prominence:0, kyojinbaku:0}};
+  return {black:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, boogiekai:0, eclipse:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, grass:0, goemon:0, kenbunshoku:0, conan:0, hecate:0, riderkick:0, ctrlz:0, fusion:0, donchan:0, daiske:0, reborn:0, sengiri:0, ryoko:0, showtime:0, chipi:0, nonomura:0, sunkei:0, anzai:0, perfectcopy:0, long3p:0, rook:0, bishop:0, yayakoma:0, zenmensenso:0, haku:0, hatsu:0, chun:0, kagebunshin:0, kaze:0, chobuku:0, hanten:0, chubukushishi:0, haoshoku:0, guardrail:0, unmei:0, oinori:0, gurudi:0, meishi:0, hungryspace:0, vacance:0, shokuun:0, dokodemo:0, frontier:0, isagi:0, megathunder:0, prominence:0, kyojinbaku:0, muryoku:0, kuroflash:0, jugon:0, gyokuken:0, datto:0},
+          white:{hammer:0, rensei:0, kaki:0, wild:0, burst:0, gungnir:0, atfield:0, naru:0, kin:0, odm:0, chain:0, slowbeam:0, boogie:0, boogiekai:0, eclipse:0, deme:0, kaguya:0, ben:0, tobari:0, deathgame:0, sukuna:0, godhand:0, grass:0, goemon:0, kenbunshoku:0, conan:0, hecate:0, riderkick:0, ctrlz:0, fusion:0, donchan:0, daiske:0, reborn:0, sengiri:0, ryoko:0, showtime:0, chipi:0, nonomura:0, sunkei:0, anzai:0, perfectcopy:0, long3p:0, rook:0, bishop:0, yayakoma:0, zenmensenso:0, haku:0, hatsu:0, chun:0, kagebunshin:0, kaze:0, chobuku:0, hanten:0, chubukushishi:0, haoshoku:0, guardrail:0, unmei:0, oinori:0, gurudi:0, meishi:0, hungryspace:0, vacance:0, shokuun:0, dokodemo:0, frontier:0, isagi:0, megathunder:0, prominence:0, kyojinbaku:0, muryoku:0, kuroflash:0, jugon:0, gyokuken:0, datto:0}};
 }
 function skillUsesLeft(color, id){
   /* once per round, however many stacks are held — except the
@@ -15029,7 +15084,7 @@ function resetStones(){
   senpaiFx = [];
   chipi = null; chipiFx = [];
   nonomuraArmed = null; nonomuraShot = null; kakiArmed = null;
-  sunkeiArmed = null; sunkeiShot = null;
+  sunkeiArmed = null; sunkeiShot = null; kuroflashArmed = null;
   unmeiArmed = null; unmeiShot = null;
   kageGroups = {black:null, white:null}; kageFx = [];
   clearChubuku();
@@ -21380,6 +21435,7 @@ function render(t){
   drawHungryFx(t);
   drawVacanceFx(t); // バカンス departure / private-jet return
   drawShokuFx(t); // 食運 spawn / ぱくっ pops
+  drawJjkFx(t); // 呪術廻戦 pops
   drawFrontierFx(t); // フロンティアスピリット launch / 開拓 pops
   drawRiderFx(t);
   drawRiderSelect(t);
@@ -22553,6 +22609,29 @@ function stepPhysics(dt){
         if (kakiSrc)
           fryStone(kakiSrc, kakiDst,
                    !!(kakiSrc.driving || isChainStone(kakiSrc)));
+        /* 黒閃: the first enemy struck is blown along the contact
+           normal and the recoil stops the shooter */
+        var kuroSrc = null, kuroDst = null;
+        if (a.kuroflash && b.color !== a.color && !b.kaki &&
+            aApproach > 40){ kuroSrc = a; kuroDst = b; }
+        else if (b.kuroflash && a.color !== b.color && !a.kaki &&
+            bApproach > 40){ kuroSrc = b; kuroDst = a; }
+        if (kuroSrc){
+          kuroSrc.kuroflash = false;
+          var knx = kuroSrc === a ? nx : -nx;
+          var kny = kuroSrc === a ? ny : -ny;
+          if (!kuroDst.atfield && !kuroDst.boss){
+            kuroDst.vx += knx * 560; kuroDst.vy += kny * 560;
+          }
+          kuroSrc.vx *= 0.3; kuroSrc.vy *= 0.3;
+          jjkFx.push({x:kuroDst.x, y:kuroDst.y,
+                      t0:performance.now(), text:"黒閃！",
+                      color:"#e5484d"});
+          if (jjkFx.length > 8) jjkFx.shift();
+          jjkSound("kuroflash");
+          try{ if (navigator.vibrate) navigator.vibrate(45); }
+          catch(e){}
+        }
         /* 断捨離コンボ: the strong flick connects with an enemy and
            both stones are blown away together along the contact
            normal, far too fast for friction to save either of them.
@@ -23142,6 +23221,26 @@ function fire(stone, vx, vy, fromRemote, opts){
   if (sunkeiFired){
     skillUses[stone.color].sunkei++;
     sunkeiShot = {stoneId:stone.id, color:stone.color};
+  }
+  /* 黒閃: armed, then the flick flies faster wrapped in black
+     lightning; the first enemy it strikes is blown away and
+     the recoil stops the shooter */
+  var kuroFired = !!((opts.kuroflash ||
+      (kuroflashArmed && kuroflashArmed.color === stone.color)) &&
+    !stone.kaki && !kakiSealed[stone.color] &&
+    hasSkill(stone.color, "kuroflash") &&
+    skillUsesLeft(stone.color, "kuroflash") > 0 &&
+    Math.hypot(vx, vy) > 0);
+  if (kuroflashArmed && kuroflashArmed.color === stone.color)
+    kuroflashArmed = null;
+  if (kuroFired){
+    skillUses[stone.color].kuroflash++;
+    vx *= 1.8; vy *= 1.8;
+    stone.kuroflash = true;
+    jjkFx.push({x:stone.x, y:stone.y, t0:performance.now(),
+                text:"黒閃！", color:"#e5484d"});
+    if (jjkFx.length > 8) jjkFx.shift();
+    jjkSound("kuroflash");
   }
   /* 運命の出会い: armed, then tied to the nearest foe where it stops */
   var unmeiFired = !!((opts.unmei ||
@@ -23843,6 +23942,7 @@ function finishSimulLaunch(){
   else { clearArmedStack("black"); clearArmedStack("white"); }
   nonomuraShot = null; sengiriShot = null; sengiriBanner = null;
   sunkeiShot = null; frontierShots = []; frontierShots = [];
+  stones.forEach(function(s){ s.kuroflash = false; });
   unmeiShot = null;
   shotStone = null; odm = null; chainShots = [];
   deathShot = null; spearGuard = null; abekobePairs = {};
@@ -24460,7 +24560,7 @@ function resolveTenhou(color){
   deathArmed = null; deathShot = null; spearGuard = null; abekobePairs = {};
   conanArmed = null; conanNeedle = null; hecateArmed = null; cpuHecatePreview = null;
   chipi = null; nonomuraArmed = null; nonomuraShot = null; kakiArmed = null;
-  sunkeiArmed = null; sunkeiShot = null;
+  sunkeiArmed = null; sunkeiShot = null; kuroflashArmed = null;
   unmeiArmed = null; unmeiShot = null;
   kageGroups = {black:null, white:null}; kageFx = [];
   clearChubuku();
@@ -24505,7 +24605,7 @@ function resolveDoubleTenhou(){
   deathArmed = null; deathShot = null; spearGuard = null; abekobePairs = {};
   conanArmed = null; conanNeedle = null; hecateArmed = null; cpuHecatePreview = null;
   chipi = null; nonomuraArmed = null; nonomuraShot = null; kakiArmed = null;
-  sunkeiArmed = null; sunkeiShot = null;
+  sunkeiArmed = null; sunkeiShot = null; kuroflashArmed = null;
   unmeiArmed = null; unmeiShot = null;
   kageGroups = {black:null, white:null}; kageFx = [];
   clearChubuku();
@@ -25086,7 +25186,7 @@ function applyState(msg){
     ["black", "white"].forEach(function(c){
       var mu = msg.skillUses[c];
       if (!mu || typeof mu !== "object") return;
-      ["haoshoku", "guardrail", "unmei", "oinori", "gurudi", "meishi", "jet", "jetOn", "hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "kin", "odm", "chain", "slowbeam", "boogie", "boogiekai", "eclipse", "deme", "kaguya", "ben", "tobari", "deathgame", "sukuna", "godhand", "grass", "goemon", "kenbunshoku",  "conan", "hecate", "riderkick", "ctrlz", "fusion", "donchan", "daiske", "reborn", "sengiri", "ryoko", "showtime", "chipi", "nonomura", "sunkei", "anzai", "perfectcopy", "long3p", "rook", "bishop", "yayakoma", "zenmensenso", "haku", "hatsu", "chun", "kagebunshin", "kaze", "chobuku", "hanten", "chubukushishi", "hungryspace", "vacance", "shokuun", "dokodemo", "frontier", "isagi", "megathunder", "prominence", "kyojinbaku"].concat(AF_IDS).forEach(function(id){
+      ["haoshoku", "guardrail", "unmei", "oinori", "gurudi", "meishi", "jet", "jetOn", "hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "kin", "odm", "chain", "slowbeam", "boogie", "boogiekai", "eclipse", "deme", "kaguya", "ben", "tobari", "deathgame", "sukuna", "godhand", "grass", "goemon", "kenbunshoku",  "conan", "hecate", "riderkick", "ctrlz", "fusion", "donchan", "daiske", "reborn", "sengiri", "ryoko", "showtime", "chipi", "nonomura", "sunkei", "anzai", "perfectcopy", "long3p", "rook", "bishop", "yayakoma", "zenmensenso", "haku", "hatsu", "chun", "kagebunshin", "kaze", "chobuku", "hanten", "chubukushishi", "hungryspace", "vacance", "shokuun", "dokodemo", "frontier", "isagi", "megathunder", "prominence", "kyojinbaku", "muryoku", "kuroflash", "jugon", "gyokuken", "datto"].concat(AF_IDS).forEach(function(id){
         if (typeof mu[id] === "number" && isFinite(mu[id]))
           skillUses[c][id] = Math.max(0, Math.min(9, mu[id] | 0));
       });
@@ -25176,7 +25276,7 @@ function applyState(msg){
     if (tr.id > nonomuraTrailSeq) nonomuraTrailSeq = tr.id;
   });
   nonomuraArmed = null; nonomuraShot = null; kakiArmed = null;
-  sunkeiArmed = null; sunkeiShot = null;
+  sunkeiArmed = null; sunkeiShot = null; kuroflashArmed = null;
   unmeiArmed = null; unmeiShot = null;
   applyKageState(msg.kage); // the host's clones are authoritative
   applyChubukuState(msg.chubuku); // sentence + penalties agree
@@ -26523,7 +26623,7 @@ function showResult(){
    armed flag on the shot) is sent to the opponent and both
    terminals apply the same thing; the host's settled state then
    confirms skill uses, fried stones and the double action. */
-var ACTIVE_SKILLS = ["hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "odm", "chain", "slowbeam", "boogie", "boogiekai", "eclipse", "deme", "gurudi", "oinori", "guardrail", "unmei", "kaguya", "ben", "tobari", "deathgame", "sukuna", "godhand", "grass", "goemon", "conan", "hecate", "riderkick", "fusion", "rook", "bishop", "donchan", "daiske", "reborn", "sengiri", "ryoko", "showtime", "chipi", "nonomura", "sunkei", "perfectcopy", "long3p", "ctrlz", "yayakoma", "zenmensenso", "kagebunshin", "kaze", "chobuku", "hanten", "chubukushishi", "hungryspace", "vacance", "shokuun", "dokodemo", "frontier", "isagi", "haoshoku", "megathunder", "prominence", "kyojinbaku"].concat(AF_IDS); // 白 / 發 / 中 are 常時 passives, never buttons // 狩りの祭典 is a one-round passive, never a button // あべこべ is a switch, not a once-per-round activation // バット / 龍の舞 / 酔拳 / HP / 土遁・土流壁 / 先輩 / あきらめたら… are passive; 伸縮自在の愛 is a switch like あべこべ
+var ACTIVE_SKILLS = ["hammer", "rensei", "kaki", "wild", "burst", "gungnir", "atfield", "naru", "odm", "chain", "slowbeam", "boogie", "boogiekai", "eclipse", "deme", "gurudi", "oinori", "guardrail", "unmei", "kaguya", "ben", "tobari", "deathgame", "sukuna", "godhand", "grass", "goemon", "conan", "hecate", "riderkick", "fusion", "rook", "bishop", "donchan", "daiske", "reborn", "sengiri", "ryoko", "showtime", "chipi", "nonomura", "sunkei", "perfectcopy", "long3p", "ctrlz", "yayakoma", "zenmensenso", "kagebunshin", "kaze", "chobuku", "hanten", "chubukushishi", "hungryspace", "vacance", "shokuun", "dokodemo", "frontier", "isagi", "haoshoku", "megathunder", "prominence", "kyojinbaku", "muryoku", "kuroflash", "jugon", "gyokuken", "datto"].concat(AF_IDS); // 白 / 發 / 中 are 常時 passives, never buttons // 狩りの祭典 is a one-round passive, never a button // あべこべ is a switch, not a once-per-round activation // バット / 龍の舞 / 酔拳 / HP / 土遁・土流壁 / 先輩 / あきらめたら… are passive; 伸縮自在の愛 is a switch like あべこべ
 var skillBarSig = "";
 /* ---- 重ねがけ (stacking activations) ----
    Every flick-riding skill arms independently: pressing one
@@ -26539,7 +26639,8 @@ var skillBarSig = "";
    one again disarms only that skill. */
 var ARMED_SKILL_IDS = ["burst", "odm", "chain", "slowbeam",
   "deathgame", "conan", "sengiri", "ryoko", "showtime",
-  "nonomura", "kaki", "sunkei", "unmei", "frontier", "gungnir"].concat(
+  "nonomura", "kaki", "sunkei", "unmei", "frontier", "gungnir",
+  "kuroflash"].concat(
   AF_IDS.filter(function(id){ return !AF_BUFF[id]; }));
 function getArmed(id){
   if (AF_IDS.indexOf(id) >= 0) return afArmed && afArmed.id === id ? afArmed : null;
@@ -26559,6 +26660,7 @@ function getArmed(id){
   if (id === "frontier") return frontierArmed;
   if (id === "kaki") return kakiArmed;
   if (id === "gungnir") return gungnirArmed;
+  if (id === "kuroflash") return kuroflashArmed;
   return null;
 }
 function setArmed(id, val){
@@ -26582,6 +26684,7 @@ function setArmed(id, val){
   else if (id === "frontier") frontierArmed = val;
   else if (id === "kaki") kakiArmed = val;
   else if (id === "gungnir") gungnirArmed = val;
+  else if (id === "kuroflash") kuroflashArmed = val;
 }
 function isArmed(id, color){
   var a = getArmed(id);
@@ -26678,6 +26781,7 @@ function applyStackFlags(flags, color, stoneId){
   if (flags.showtime) showtimeArmed = {color:color};
   if (flags.nonomura) nonomuraArmed = {color:color};
   if (flags.sunkei) sunkeiArmed = {color:color};
+  if (flags.kuroflash) kuroflashArmed = {color:color};
   if (flags.unmei) unmeiArmed = {color:color};
   if (flags.frontier) frontierArmed = {color:color};
   if (flags.kaki) kakiArmed = {color:color};
@@ -27391,6 +27495,15 @@ function availableActiveSkills(color){
              !(simulMode && simul && simul.ready[color]) &&
              physicalCount(color) >= 2 &&
              vacanceSelectable(color).length >= 1;
+    if (id === "muryoku" || id === "jugon" || id === "gyokuken" ||
+        id === "datto")
+      return !kakiSealed[color] && !(id === "jugon" && simulMode) &&
+             !(simulMode && simul && simul.ready[color]) &&
+             stones.some(function(s){
+               return s.alive && s.color === other(color) && !s.kaki;
+             });
+    if (id === "kuroflash")
+      return !kakiSealed[color] && ownSelectable(color).length >= 1;
     if (id === "shokuun")
       /* lay one dish on the board at random, in plain sight;
          whoever's stone touches it first eats it and flicks
@@ -28426,6 +28539,12 @@ function updateSkillBar(){
         /* no choice at all: the fingers scatter, then the
            normal flick turn, unspent */
         activateSukuna(turn, true);
+        return;
+      } else if (id === "kuroflash"){
+        kuroflashArmed = {color:turn};
+      } else if (id === "muryoku" || id === "jugon" ||
+                 id === "gyokuken" || id === "datto"){
+        activateJjk(turn, id, true, null);
         return;
       } else if (id === "shokuun"){
         /* no choice at all: a dish appears somewhere on the
@@ -35378,6 +35497,192 @@ function shokuSound(eat){
     g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.09 + 0.24);
     o.connect(g); g.connect(masterGain);
     o.start(t + i * 0.09); o.stop(t + i * 0.09 + 0.3);
+  });
+}
+
+/* ---- 呪術廻戦 (とまの案) ----
+   無量空処 / 呪言「吹っ飛べ」/ 玉犬 / 脱兎 are instant: fired on
+   your own turn, then the flick goes ahead as usual. 黒閃 arms
+   like 寸勁 and rides the flick. Every one carries a demerit
+   that bites in use: the domain catches an ally, the cursed
+   speech recoils, a dog drags an ally too, the rabbits shuffle
+   everyone, and the black flash stops its own shooter. */
+function jjkSound(id){
+  if (!soundOn) return;
+  var ac = audio(); if (!ac) return;
+  var t = ac.currentTime;
+  var notes = id === "muryoku" ? [196, 147, 98]
+            : id === "kuroflash" ? [880, 1320, 660]
+            : id === "jugon" ? [392, 784]
+            : id === "gyokuken" ? [262, 330, 262]
+            : [523, 659, 784, 659];
+  notes.forEach(function(freq, i){
+    var o = ac.createOscillator(), g = ac.createGain();
+    o.type = id === "kuroflash" ? "sawtooth" : "triangle";
+    o.frequency.setValueAtTime(freq, t + i * 0.08);
+    g.gain.setValueAtTime(0.0001, t + i * 0.08);
+    g.gain.exponentialRampToValueAtTime(0.18, t + i * 0.08 + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.08 + 0.3);
+    o.connect(g); g.connect(masterGain);
+    o.start(t + i * 0.08); o.stop(t + i * 0.08 + 0.36);
+  });
+}
+function jjkPop(x, y, text, color){
+  jjkFx.push({x:x, y:y, t0:performance.now(), text:text,
+              color:color});
+  if (jjkFx.length > 8) jjkFx.shift();
+}
+function activateJjk(color, id, send, given){
+  if (["muryoku", "jugon", "gyokuken", "datto"].indexOf(id) < 0)
+    return false;
+  if (phase !== "aim" || renseiState) return false;
+  if (simulMode && simul){
+    if (simul.state !== "aim" || simul.ready[color]) return false;
+  } else if (turn !== color) return false;
+  if (kakiSealed[color]) return false;
+  if (chubukuSeal[color] > 0) return false;
+  if (id === "jugon" && simulMode) return false;
+  if (skillUsesLeft(color, id) <= 0) return false;
+  var foes = stones.filter(function(s){
+    return s.alive && s.color === other(color) && !s.kaki;
+  });
+  var mine = stones.filter(function(s){
+    return s.alive && s.color === color && !s.kaki;
+  });
+  if (!foes.length) return false;
+  var seed = (given && typeof given.seed === "number" &&
+              isFinite(given.seed))
+    ? (given.seed >>> 0)
+    : Math.floor(Math.random() * 4294967296) >>> 0;
+  skillUses[color][id]++;
+  skillSelect = null; // the turn is not spent: flick as usual
+  if (id === "muryoku"){
+    foes.forEach(function(s){
+      s.asleep = true;
+      s.sleepTurns = Math.max(s.sleepTurns || 0,
+                              s.mahoraga ? 1 : 2);
+      jjkPop(s.x, s.y, "無量空処", "#7fd4ea");
+    });
+    var caught = mine.slice().sort(function(a, b){
+      return Math.hypot(a.x - BOARD_W / 2, a.y - BOARD_H / 2) -
+             Math.hypot(b.x - BOARD_W / 2, b.y - BOARD_H / 2);
+    })[0];
+    if (caught){
+      caught.asleep = true;
+      caught.sleepTurns = Math.max(caught.sleepTurns || 0, 1);
+      jjkPop(caught.x, caught.y, "巻き込まれた！", "#7fd4ea");
+    }
+    jjkPop(BOARD_W / 2, BOARD_H / 2, "領域展開「無量空処」",
+           "#7fd4ea");
+  } else if (id === "jugon"){
+    var target = foes.slice().sort(function(a, b){
+      return fieldEdgeDist(a.x, a.y) - fieldEdgeDist(b.x, b.y);
+    })[0];
+    var n = fieldNormalAt(target.x, target.y);
+    target.vx += n.x * 620; target.vy += n.y * 620;
+    target.vacanceReach = true;
+    jjkPop(target.x, target.y, "吹っ飛べ！", "#e5484d");
+    var recoil = mine.slice().sort(function(a, b){
+      return Math.hypot(a.x - target.x, a.y - target.y) -
+             Math.hypot(b.x - target.x, b.y - target.y);
+    })[0];
+    if (recoil){
+      var dx = recoil.x - target.x, dy = recoil.y - target.y;
+      var d = Math.hypot(dx, dy) || 1;
+      recoil.vx += dx / d * 300; recoil.vy += dy / d * 300;
+      jjkPop(recoil.x, recoil.y, "反動！", "#e5484d");
+    }
+    shotsTaken[color]++; // the cursed speech is the whole turn
+    lastShooter = color;
+    aiming = null;
+    phase = "moving"; movingT = 0;
+  } else if (id === "gyokuken"){
+    var pairs = foes.map(function(f){
+      var best = null, bd = 1e18;
+      mine.forEach(function(m){
+        var d = Math.hypot(m.x - f.x, m.y - f.y);
+        if (d < bd){ bd = d; best = m; }
+      });
+      return {foe:f, ally:best, d:bd};
+    }).sort(function(a, b){ return a.d - b.d; }).slice(0, 2);
+    pairs.forEach(function(pr){
+      if (!pr.ally) return;
+      var dx = pr.ally.x - pr.foe.x, dy = pr.ally.y - pr.foe.y;
+      var d = Math.hypot(dx, dy) || 1;
+      var pull = Math.min(130, Math.max(0, d - 90));
+      var pt = clampToField(pr.foe.x + dx / d * pull,
+                            pr.foe.y + dy / d * pull, 10);
+      pr.foe.x = pt.x; pr.foe.y = pt.y;
+      jjkPop(pr.foe.x, pr.foe.y, "玉犬！", "#b58ae0");
+    });
+    var dragged = mine.slice().sort(function(a, b){
+      var da = Math.min.apply(null, foes.map(function(f){
+        return Math.hypot(f.x - a.x, f.y - a.y); }));
+      var db = Math.min.apply(null, foes.map(function(f){
+        return Math.hypot(f.x - b.x, f.y - b.y); }));
+      return da - db;
+    })[0];
+    if (dragged && foes.length){
+      var near = foes.slice().sort(function(a, b){
+        return Math.hypot(a.x - dragged.x, a.y - dragged.y) -
+               Math.hypot(b.x - dragged.x, b.y - dragged.y);
+      })[0];
+      var ddx = near.x - dragged.x, ddy = near.y - dragged.y;
+      var dd = Math.hypot(ddx, ddy) || 1;
+      var dpt = clampToField(dragged.x + ddx / dd * 70,
+                             dragged.y + ddy / dd * 70, 10);
+      dragged.x = dpt.x; dragged.y = dpt.y;
+      jjkPop(dragged.x, dragged.y, "引っ張られた！", "#b58ae0");
+    }
+  } else if (id === "datto"){
+    var rng = seed || 1;
+    function rnd(){
+      rng = (rng * 1664525 + 1013904223) >>> 0;
+      return rng / 4294967296;
+    }
+    stones.forEach(function(s){
+      if (!s.alive || s.kaki || s.onVacation) return;
+      if (!fieldContains(s.x, s.y, 0)) return;
+      var ang = rnd() * Math.PI * 2;
+      var dist = 26 + rnd() * 34;
+      var pt = clampToField(s.x + Math.cos(ang) * dist,
+                            s.y + Math.sin(ang) * dist, 10);
+      s.x = pt.x; s.y = pt.y;
+    });
+    jjkPop(BOARD_W / 2, BOARD_H / 2, "脱兎！", "#f2a7c3");
+  }
+  if (send && isOnline() && conn && conn.open)
+    conn.send({type:"jjk", round:roundNum,
+               shots:shotsTaken[color] - (id === "jugon" ? 1 : 0),
+               id:id, seed:seed});
+  jjkSound(id);
+  if (mode === "local" || controllerOf(color) === myColor ||
+      (mode === "cpu" && controllerOf(color) === "black")){
+    try{ if (navigator.vibrate) navigator.vibrate(35); }catch(e){}
+  }
+  updateStatus();
+  return true;
+}
+function drawJjkFx(t){
+  jjkFx = jjkFx.filter(function(fx){ return t - fx.t0 < 1500; });
+  jjkFx.forEach(function(fx){
+    var q = Math.min(1, (t - fx.t0) / 1500);
+    var fade = Math.min(1, q * 6) * Math.min(1, (1 - q) * 3);
+    ctx.save();
+    ctx.globalAlpha = fade;
+    ctx.translate(Math.max(220, Math.min(BOARD_W - 220, fx.x)),
+                  Math.max(90, Math.min(BOARD_H - 90,
+                    fx.y - viewSign() * 90 - q * 40)));
+    if (viewFlipped()) ctx.rotate(Math.PI);
+    var pop = reducedMotion ? 1 : 0.7 + Math.min(1, q * 4) * 0.4;
+    ctx.scale(pop, pop);
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.font = "900 46px " + (goLook ? GO_FONT : POP_FONT);
+    ctx.lineWidth = 10; ctx.strokeStyle = "rgba(20,16,28,.92)";
+    ctx.strokeText(fx.text, 0, 0);
+    ctx.fillStyle = fx.color || "#ffffff";
+    ctx.fillText(fx.text, 0, 0);
+    ctx.restore();
   });
 }
 function activateShokuun(color, send, given){
@@ -46102,6 +46407,7 @@ function firePendingShot(){
   if (ps.gungnir) gungnirArmed = {color:turn};
   if (ps.nonomura) nonomuraArmed = {color:turn};
   if (ps.sunkei) sunkeiArmed = {color:turn};
+  if (ps.kuroflash) kuroflashArmed = {color:turn};
   if (ps.unmei) unmeiArmed = {color:turn};
   if (ps.conan){
     var cnSpdP = Math.hypot(ps.vx || 0, ps.vy || 0);
@@ -46119,7 +46425,7 @@ function firePendingShot(){
         sengiri:!!ps.sengiri, ryoko:!!ps.ryoko,
         showtime:!!ps.showtime,
         nonomura:!!ps.nonomura, kaki:!!ps.kaki,
-        sunkei:!!ps.sunkei, unmei:!!ps.unmei, frontier:!!ps.frontier,
+        sunkei:!!ps.sunkei, unmei:!!ps.unmei, frontier:!!ps.frontier, kuroflash:!!ps.kuroflash,
         chipiT:ps.chipiT,
         death:!!ps.death, deathTargetId:ps.death});
   return true;
@@ -50637,7 +50943,7 @@ function applyUndoSnapshot(snap, color){
   if (chipi) syncChipiStone();
   chipiFx = []; nonomuraFx = [];
   nonomuraArmed = null; nonomuraShot = null; kakiArmed = null;
-  sunkeiArmed = null; sunkeiShot = null;
+  sunkeiArmed = null; sunkeiShot = null; kuroflashArmed = null;
   unmeiArmed = null; unmeiShot = null;
   kageFx = [];
   applyKageState(snap.kage); // the clones rewind with the board
@@ -51963,6 +52269,11 @@ function applyRemoteSkillAction(msg, sender){
       return false;
     return activateShokuun(sender, false, msg.item);
   }
+  if (msg.type === "jjk"){
+    if (phase !== "aim" || (!simulMode && turn !== sender))
+      return false;
+    return activateJjk(sender, msg.id, false, msg);
+  }
   if (msg.type === "ctrlz"){
     if (phase !== "aim" || turn !== sender) return false;
     /* each terminal rewinds its own recording of the turn;
@@ -52596,7 +52907,7 @@ var CPU_SKILL_VALUE = {
   fusion:87, matsuri:91, donchan:86, daiske:84, reborn:88,
   sengiri:92, ryoko:90, showtime:94, senpai:96, chipi:78, nonomura:85, sunkei:72, anzai:94,
   perfectcopy:93, long3p:86, rook:74, bishop:74, yayakoma:58,
-  zenmensenso:95, haku:52, hatsu:52, chun:52, kagebunshin:68, meishi:76, gurudi:62, oinori:58, guardrail:60, unmei:74, kaze:78, chobuku:96, hanten:92, chubukushishi:82, hungryspace:80, vacance:84, shokuun:64, dokodemo:72, frontier:82, isagi:84, ponkotsu:34, megathunder:95, prominence:94, kyojinbaku:93
+  zenmensenso:95, haku:52, hatsu:52, chun:52, kagebunshin:68, meishi:76, gurudi:62, oinori:58, guardrail:60, unmei:74, kaze:78, chobuku:96, hanten:92, chubukushishi:82, hungryspace:80, vacance:84, shokuun:64, dokodemo:72, frontier:82, isagi:84, ponkotsu:34, megathunder:95, prominence:94, kyojinbaku:93, muryoku:96, kuroflash:84, jugon:72, gyokuken:70, datto:56
 };
 function cpuSkillValue(id){
   var v = CPU_SKILL_VALUE[id] || 50;
@@ -55278,6 +55589,15 @@ function cpuShot(){
        itself, and if the player gets there first, so be it */
     if (avail.indexOf("shokuun") >= 0 && Math.random() < 0.9)
       activateShokuun(cpuSide, cpuSendFlag(), null);
+    if (avail.indexOf("jugon") >= 0 && Math.random() < 0.85 &&
+        activateJjk(cpuSide, "jugon", cpuSendFlag(), null))
+      return; // the cursed speech spends the turn
+    ["muryoku", "gyokuken", "datto"].forEach(function(jid){
+      if (avail.indexOf(jid) >= 0 && Math.random() < 0.85)
+        activateJjk(cpuSide, jid, cpuSendFlag(), null);
+    });
+    if (avail.indexOf("kuroflash") >= 0 && Math.random() < 0.8)
+      kuroflashArmed = {color:cpuSide};
   }
   /* 断捨離コンボ: ahead or level on stones (and never down to its
      last one), the CPU happily trades one-for-one — the target's
@@ -57530,7 +57850,7 @@ function handleGameMessage(msg, fromSeat, fromName){
            msg.type === "hungry" ||
            msg.type === "hungryCaught" ||
            msg.type === "vacance" ||
-           msg.type === "shokuun" ||
+           msg.type === "shokuun" || msg.type === "jjk" ||
            msg.type === "hanten" ||
            msg.type === "wildDrive"){
     if (senderColor) queueOrApplyRemoteAction(msg, senderColor);
@@ -59270,13 +59590,13 @@ $("btnTrialPickClear").addEventListener("click", function(){
    is its place in あいうえお順; every reading can be searched, so
    りゅうのまい finds 龍の舞. Unvoted skills go last in 強い順. */
 var TRIAL_YOMI = {};
-("jet じぇっとえんじん|mashi おーるまいと|brake つるつる|danshari だんしゃり|lifeline ひゃっきんのひも|kin ひゃっきんのじゅつ|hidden かくしご|hammer はんまーなげ|rensei じんたいれんせい|kaki かきふらい|wild わいるどすぴーど|burst ほろびのばーすとすとりーむ|gungnir ぐんぐにる|atfield えーてぃーふぃーるど|naru なる|ryu りゅうのまい|bat ばっと|suiken すいけん|hp えいちぴー|doton どとんどりゅうへき|bungee ばんじーがむ しんしゅくじざいのあい|odm りったいきどうそうち|chain じゃっじめんとちぇーん りっするこゆびのくさり|telepathy てれぱしー|slowbeam のろのろびーむ|boogie ぶぎうぎ|boogiekai ぶぎうぎかい|eclipse じいくりぷす|zenmensenso ぜんめんせんそう|deme でめちゃん|kaguya おおつつきかぐや かぐや|ben べんっ|tobari とばり|deathgame しぼうゆうぎ|abekobe あべこべ|sukuna すくなのうつわ|godhand ごっとはんど|grass くさぶろっく|goemon いしかわごえもん|conan めいたんていこなん|hecate へかーと|riderkick らいだーきっく|ctrlz こんとろーるぜっと|fusion ゆうごう|rook るーく|bishop びしょっぷ|matsuri かりのさいてん|donchan どんちゃんさわぎ|daiske だいすけほり だいすけほーり|reborn ししゃそせい|sengiri かみちぎり|showtime しょーたいむ|senpai せんぱい|anzai あきらめたらそこでしあいしゅうりょうですよ|chipi ちぴちゃぱ|nonomura ののむらりゅうたろう|sunkei すんけい|ryoko りょうこひろすえ|busoshoku ぶそうしょくのはき|haoshoku はおうしょくのはき|kenbunshoku けんぶんしょくのはき|perfectcopy ぱーふぇくとこぴー|long3p ちょうちょうきょりすりーぽいんとしゅーと|yayakoma ややこまのつつく|haku はく|hatsu はつ|chun ちゅん|kagebunshin かげぶんしんのじゅつ|oinori おいのりめーる しゅうかつ|guardrail がーどれーる|unmei うんめいのであい あかいいと|gurudi ぐるーぷでぃすかっしょん ぐるでぃす しゅうかつ|meishi めいしこうかん えいぎょう|kaze かぜ|chobuku ちょうぶくのぎ|hanten はんてん|hungryspace はんぐりーすぺーす|chubukushishi ちゅうぶくしし|vacance ばかんす|shokuun しょくうん|dokodemo どこでもどあ|frontier ふろんてぃあすぴりっと|isagi いさぎよいち|ponkotsu ぼんこつのいじ ぽんこつのいじ|megathunder めがさんだーくろす|prominence ぷろみねんすれいど|kyojinbaku きょじんのだいばくはつ|lightspear らいとすぴあ だんぼーるせんき|lightninglance らいとにんぐらんす だんぼーるせんき|plasmaburst ちょうぷらずまばーすと だんぼーるせんき|jetstriker じぇっとすとらいかー おーでぃーん だんぼーるせんき|powerknuckle ぱわーなっくる だんぼーるせんき|senpuu つむじかぜ だんぼーるせんき|trident とらいでんと だんぼーるせんき|guillotine ぎろちんかったー だんぼーるせんき|swordcyclone そーどさいくろん だんぼーるせんき|midareuchi みだれうち だんぼーるせんき|mineshooter まいんしゅーたー だんぼーるせんき|kikoudan きこうだん だんぼーるせんき|hawkeye ほーくあいどらいぶ だんぼーるせんき|halberd はるべるとがーど だんぼーるせんき|daishinkuu だいしんくうざん だんぼーるせんき|meikyo めいきょうしすい だんぼーるせんき|photonblizzard ふぉとんぶりざーど だんぼーるせんき|atomiclauncher うるとらぼむ だんぼーるせんき|esperanza えすぺらんざもーど だんぼーるせんき|dimension0 でぃめんしょんぜろ だんぼーるせんき").split("|").forEach(function(row){
+("jet じぇっとえんじん|mashi おーるまいと|brake つるつる|danshari だんしゃり|lifeline ひゃっきんのひも|kin ひゃっきんのじゅつ|hidden かくしご|hammer はんまーなげ|rensei じんたいれんせい|kaki かきふらい|wild わいるどすぴーど|burst ほろびのばーすとすとりーむ|gungnir ぐんぐにる|atfield えーてぃーふぃーるど|naru なる|ryu りゅうのまい|bat ばっと|suiken すいけん|hp えいちぴー|doton どとんどりゅうへき|bungee ばんじーがむ しんしゅくじざいのあい|odm りったいきどうそうち|chain じゃっじめんとちぇーん りっするこゆびのくさり|telepathy てれぱしー|slowbeam のろのろびーむ|boogie ぶぎうぎ|boogiekai ぶぎうぎかい|eclipse じいくりぷす|zenmensenso ぜんめんせんそう|deme でめちゃん|kaguya おおつつきかぐや かぐや|ben べんっ|tobari とばり|deathgame しぼうゆうぎ|abekobe あべこべ|sukuna すくなのうつわ|godhand ごっとはんど|grass くさぶろっく|goemon いしかわごえもん|conan めいたんていこなん|hecate へかーと|riderkick らいだーきっく|ctrlz こんとろーるぜっと|fusion ゆうごう|rook るーく|bishop びしょっぷ|matsuri かりのさいてん|donchan どんちゃんさわぎ|daiske だいすけほり だいすけほーり|reborn ししゃそせい|sengiri かみちぎり|showtime しょーたいむ|senpai せんぱい|anzai あきらめたらそこでしあいしゅうりょうですよ|chipi ちぴちゃぱ|nonomura ののむらりゅうたろう|sunkei すんけい|ryoko りょうこひろすえ|busoshoku ぶそうしょくのはき|haoshoku はおうしょくのはき|kenbunshoku けんぶんしょくのはき|perfectcopy ぱーふぇくとこぴー|long3p ちょうちょうきょりすりーぽいんとしゅーと|yayakoma ややこまのつつく|haku はく|hatsu はつ|chun ちゅん|kagebunshin かげぶんしんのじゅつ|oinori おいのりめーる しゅうかつ|guardrail がーどれーる|unmei うんめいのであい あかいいと|gurudi ぐるーぷでぃすかっしょん ぐるでぃす しゅうかつ|meishi めいしこうかん えいぎょう|kaze かぜ|chobuku ちょうぶくのぎ|hanten はんてん|hungryspace はんぐりーすぺーす|chubukushishi ちゅうぶくしし|vacance ばかんす|shokuun しょくうん|dokodemo どこでもどあ|frontier ふろんてぃあすぴりっと|isagi いさぎよいち|ponkotsu ぼんこつのいじ ぽんこつのいじ|megathunder めがさんだーくろす|prominence ぷろみねんすれいど|kyojinbaku きょじんのだいばくはつ|lightspear らいとすぴあ だんぼーるせんき|lightninglance らいとにんぐらんす だんぼーるせんき|plasmaburst ちょうぷらずまばーすと だんぼーるせんき|jetstriker じぇっとすとらいかー おーでぃーん だんぼーるせんき|powerknuckle ぱわーなっくる だんぼーるせんき|senpuu つむじかぜ だんぼーるせんき|trident とらいでんと だんぼーるせんき|guillotine ぎろちんかったー だんぼーるせんき|swordcyclone そーどさいくろん だんぼーるせんき|midareuchi みだれうち だんぼーるせんき|mineshooter まいんしゅーたー だんぼーるせんき|kikoudan きこうだん だんぼーるせんき|hawkeye ほーくあいどらいぶ だんぼーるせんき|halberd はるべるとがーど だんぼーるせんき|daishinkuu だいしんくうざん だんぼーるせんき|meikyo めいきょうしすい だんぼーるせんき|photonblizzard ふぉとんぶりざーど だんぼーるせんき|atomiclauncher うるとらぼむ だんぼーるせんき|esperanza えすぺらんざもーど だんぼーるせんき|dimension0 でぃめんしょんぜろ だんぼーるせんき|muryoku むりょうくうしょ じゅじゅつかいせん|kuroflash こくせん じゅじゅつかいせん|jugon じゅごん ふっとべ じゅじゅつかいせん|gyokuken ぎょくけん じゅじゅつかいせん|datto だっと じゅじゅつかいせん").split("|").forEach(function(row){
   var p = row.split(" "); TRIAL_YOMI[p[0]] = p.slice(1);
 });
 /* 元ネタ検索: 作品名・キャラ名・関連ワードでも技が見つかるようにする
    内部データ（画面には出さない）。読みと同じく空白区切りで並べる */
 var SKILL_SOURCE = {};
-("jet 飛行機 ジェット ロケット エンジン|mashi 僕のヒーローアカデミア ヒロアカ オールマイト 緑谷出久 デク ヒーロー|brake 氷 スケート 滑る つるつる|danshari 片付け 整理整頓 ミニマリスト 捨てる|lifeline 100均 ダイソー セリア 百均 紐 縄 つなぐ|kin 100均 百均 忍術 禁術 入れ替え|hidden 子供 親子 家族|hammer 陸上 オリンピック 金メダル 投擲 ハンマー|rensei 鋼の錬金術師 ハガレン 錬金術 エドワード エルリック 生贄|kaki 牡蠣 カキ フライ 揚げ物 海鮮|wild ワイルドスピード 映画 車 ドミニク カーアクション|burst 遊戯王 青眼の白龍 ブルーアイズ 海馬瀬人 カード|gungnir ダンボール戦機 LBX 必殺ファンクション アタックファンクション アキレス 北欧神話 オーディン 槍|atfield エヴァンゲリオン エヴァ 使徒 碇シンジ 綾波レイ|naru 将棋 成り金 駒 詰み|ryu ポケモン 龍の舞 ドラゴン 竜|bat 野球 ホームラン バッター バット スポーツ|suiken ジャッキーチェン カンフー 格闘技 酒 酔っ払い|hp ゲーム ハート ライフ 体力 RPG|doton ナルト NARUTO はたけカカシ カカシ 忍術 チャクラ 忍者|bungee ハンターハンター HUNTER×HUNTER ヒソカ 念能力 ゴム|odm 進撃の巨人 エレン 調査兵団 ミカサ リヴァイ 巨人|chain ハンターハンター HUNTER×HUNTER クラピカ 念能力 鎖|telepathy スパイファミリー SPY×FAMILY アーニャ 超能力 心を読む|slowbeam ワンピース ONEPIECE フォクシー ノロノロ 悪魔の実|boogie 呪術廻戦 東堂葵 東堂 術式 入れ替え|boogiekai 呪術廻戦 東堂葵 東堂 術式 入れ替え|eclipse ソードアート・オンライン SAO キリト 二刀流 アインクラッド ソードスキル 27連撃 エリュシデーター ダークリパルサー 日食 月食|zenmensenso 戦争 全面戦争 一斉|deme ハンターハンター HUNTER×HUNTER シズク デメちゃん 掃除機 幻影旅団|kaguya ナルト NARUTO 大筒木カグヤ かぐや姫 忍者|ben ベンっ|tobari 呪術廻戦 帳 結界 術式|deathgame ブルースリー カンフー 格闘技 映画|abekobe 逆転 あべこべ 反対|sukuna 呪術廻戦 両面宿儺 宿儺 虎杖悠仁 指 斬撃|godhand イナズマイレブン 円堂守 サッカー キーパー ゴールキーパー|grass マインクラフト マイクラ Minecraft ブロック 草|goemon ルパン三世 石川五ェ門 五右衛門 斬鉄剣 盗賊|conan 名探偵コナン 江戸川コナン 麻酔銃 探偵 推理|hecate 灼眼のシャナ ヘカテー 狙撃 スナイパー|riderkick 仮面ライダー ライダー 変身 飛び蹴り 特撮|ctrlz パソコン PC ショートカット 取り消し 元に戻す キーボード|fusion 遊戯王 ドラゴンボール 合体 フュージョン カード|rook チェス ルーク 駒|bishop チェス ビショップ 駒|matsuri 狩り 祭り ハンター|donchan 太鼓の達人 太鼓 ドンちゃん リズムゲーム 音ゲー|daiske 睡眠 ショートスリーパー|reborn 遊戯王 死者蘇生 復活 カード 魔法|sengiri 剣 斬撃 侍|showtime 大谷翔平 大谷 野球 ドジャース デコピン ホームラン|senpai 先輩 後輩 学校 仲間|anzai スラムダンク 安西先生 桜木花道 バスケ バスケットボール|chipi チピチャパ 猫 ミーム ダンス|nonomura 野々村竜太郎 号泣 議員 涙|sunkei 格闘技 中国武術 カンフー 拳|ryoko 広末涼子 車 免許返納 運転|busoshoku ワンピース ONEPIECE 覇気 ルフィ 武装色|haoshoku ワンピース ONEPIECE 覇気 ルフィ 覇王色 シャンクス|kenbunshoku ワンピース ONEPIECE 覇気 ルフィ 見聞色 カタクリ|perfectcopy コピー 模倣 ものまね|long3p スラムダンク バスケ バスケットボール スリーポイント 三井寿 シュート|yayakoma ポケモン ヤヤコマ 鳥 つつく|haku 麻雀 三元牌 白 大三元 役満|hatsu 麻雀 三元牌 發 大三元 役満|chun 麻雀 三元牌 中 大三元 役満|kagebunshin ナルト NARUTO うずまきナルト 分身 忍術 忍者|oinori 就活 就職活動 お祈りメール 不採用 企業|guardrail 道路 車 柵 ガードレール|unmei 運命 赤い糸 出会い 恋愛 縁結び|gurudi 就活 就職活動 グループディスカッション 面接 選考|meishi 就活 就職活動 名刺 営業 商談 ビジネス|kaze 風 天気 自然|chobuku 呪術廻戦 魔虚羅 伏黒恵 式神 調伏 十種影法術|hanten 入れ替え 逆転 反転|hungryspace 穴 落とし穴 罠 トラップ|chubukushishi 呪術廻戦 日車寛見 裁判 ルール 誅伏賜死|vacance バカンス 休暇 島 リゾート 旅行|shokuun トリコ 食運 食べ物 グルメ|dokodemo ドラえもん どこでもドア ドア のび太 ひみつ道具|frontier 土地 開拓 フロンティア|isagi ブルーロック 潔世一 サッカー ストライカー シュート|ponkotsu 遊戯王 城之内克也 城之内 凡骨 デュエル カード|megathunder ダンボール戦機 LBX 必殺ファンクション アタックファンクション 合体 雷 電撃|prominence ダンボール戦機 LBX 必殺ファンクション アタックファンクション 炎 イフリート|kyojinbaku 進撃の巨人 巨人 爆発 ベルトルト 超大型巨人|lightspear ダンボール戦機 LBX 必殺ファンクション アタックファンクション|lightninglance ダンボール戦機 LBX 必殺ファンクション アタックファンクション|plasmaburst ダンボール戦機 LBX 必殺ファンクション アタックファンクション|jetstriker ダンボール戦機 LBX 必殺ファンクション アタックファンクション|powerknuckle ダンボール戦機 LBX 必殺ファンクション アタックファンクション|senpuu ダンボール戦機 LBX 必殺ファンクション アタックファンクション|trident ダンボール戦機 LBX 必殺ファンクション アタックファンクション|guillotine ダンボール戦機 LBX 必殺ファンクション アタックファンクション|swordcyclone ダンボール戦機 LBX 必殺ファンクション アタックファンクション|midareuchi ダンボール戦機 LBX 必殺ファンクション アタックファンクション|mineshooter ダンボール戦機 LBX 必殺ファンクション アタックファンクション|kikoudan ダンボール戦機 LBX 必殺ファンクション アタックファンクション|hawkeye ダンボール戦機 LBX 必殺ファンクション アタックファンクション|halberd ダンボール戦機 LBX 必殺ファンクション アタックファンクション|daishinkuu ダンボール戦機 LBX 必殺ファンクション アタックファンクション|meikyo ダンボール戦機 LBX 必殺ファンクション アタックファンクション|photonblizzard ダンボール戦機 LBX 必殺ファンクション アタックファンクション|atomiclauncher ダンボール戦機 LBX 必殺ファンクション アタックファンクション|esperanza ダンボール戦機 LBX 必殺ファンクション アタックファンクション|dimension0 ダンボール戦機 LBX 必殺ファンクション アタックファンクション|tenhou 麻雀 天鳳 役満").split("|").forEach(function(row){
+("jet 飛行機 ジェット ロケット エンジン|mashi 僕のヒーローアカデミア ヒロアカ オールマイト 緑谷出久 デク ヒーロー|brake 氷 スケート 滑る つるつる|danshari 片付け 整理整頓 ミニマリスト 捨てる|lifeline 100均 ダイソー セリア 百均 紐 縄 つなぐ|kin 100均 百均 忍術 禁術 入れ替え|hidden 子供 親子 家族|hammer 陸上 オリンピック 金メダル 投擲 ハンマー|rensei 鋼の錬金術師 ハガレン 錬金術 エドワード エルリック 生贄|kaki 牡蠣 カキ フライ 揚げ物 海鮮|wild ワイルドスピード 映画 車 ドミニク カーアクション|burst 遊戯王 青眼の白龍 ブルーアイズ 海馬瀬人 カード|gungnir ダンボール戦機 LBX 必殺ファンクション アタックファンクション アキレス 北欧神話 オーディン 槍|atfield エヴァンゲリオン エヴァ 使徒 碇シンジ 綾波レイ|naru 将棋 成り金 駒 詰み|ryu ポケモン 龍の舞 ドラゴン 竜|bat 野球 ホームラン バッター バット スポーツ|suiken ジャッキーチェン カンフー 格闘技 酒 酔っ払い|hp ゲーム ハート ライフ 体力 RPG|doton ナルト NARUTO はたけカカシ カカシ 忍術 チャクラ 忍者|bungee ハンターハンター HUNTER×HUNTER ヒソカ 念能力 ゴム|odm 進撃の巨人 エレン 調査兵団 ミカサ リヴァイ 巨人|chain ハンターハンター HUNTER×HUNTER クラピカ 念能力 鎖|telepathy スパイファミリー SPY×FAMILY アーニャ 超能力 心を読む|slowbeam ワンピース ONEPIECE フォクシー ノロノロ 悪魔の実|boogie 呪術廻戦 東堂葵 東堂 術式 入れ替え|boogiekai 呪術廻戦 東堂葵 東堂 術式 入れ替え|eclipse ソードアート・オンライン SAO キリト 二刀流 アインクラッド ソードスキル 27連撃 エリュシデーター ダークリパルサー 日食 月食|zenmensenso 戦争 全面戦争 一斉|deme ハンターハンター HUNTER×HUNTER シズク デメちゃん 掃除機 幻影旅団|kaguya ナルト NARUTO 大筒木カグヤ かぐや姫 忍者|ben ベンっ|tobari 呪術廻戦 帳 結界 術式|deathgame ブルースリー カンフー 格闘技 映画|abekobe 逆転 あべこべ 反対|sukuna 呪術廻戦 両面宿儺 宿儺 虎杖悠仁 指 斬撃|godhand イナズマイレブン 円堂守 サッカー キーパー ゴールキーパー|grass マインクラフト マイクラ Minecraft ブロック 草|goemon ルパン三世 石川五ェ門 五右衛門 斬鉄剣 盗賊|conan 名探偵コナン 江戸川コナン 麻酔銃 探偵 推理|hecate 灼眼のシャナ ヘカテー 狙撃 スナイパー|riderkick 仮面ライダー ライダー 変身 飛び蹴り 特撮|ctrlz パソコン PC ショートカット 取り消し 元に戻す キーボード|fusion 遊戯王 ドラゴンボール 合体 フュージョン カード|rook チェス ルーク 駒|bishop チェス ビショップ 駒|matsuri 狩り 祭り ハンター|donchan 太鼓の達人 太鼓 ドンちゃん リズムゲーム 音ゲー|daiske 睡眠 ショートスリーパー|reborn 遊戯王 死者蘇生 復活 カード 魔法|sengiri 剣 斬撃 侍|showtime 大谷翔平 大谷 野球 ドジャース デコピン ホームラン|senpai 先輩 後輩 学校 仲間|anzai スラムダンク 安西先生 桜木花道 バスケ バスケットボール|chipi チピチャパ 猫 ミーム ダンス|nonomura 野々村竜太郎 号泣 議員 涙|sunkei 格闘技 中国武術 カンフー 拳|ryoko 広末涼子 車 免許返納 運転|busoshoku ワンピース ONEPIECE 覇気 ルフィ 武装色|haoshoku ワンピース ONEPIECE 覇気 ルフィ 覇王色 シャンクス|kenbunshoku ワンピース ONEPIECE 覇気 ルフィ 見聞色 カタクリ|perfectcopy コピー 模倣 ものまね|long3p スラムダンク バスケ バスケットボール スリーポイント 三井寿 シュート|yayakoma ポケモン ヤヤコマ 鳥 つつく|haku 麻雀 三元牌 白 大三元 役満|hatsu 麻雀 三元牌 發 大三元 役満|chun 麻雀 三元牌 中 大三元 役満|kagebunshin ナルト NARUTO うずまきナルト 分身 忍術 忍者|oinori 就活 就職活動 お祈りメール 不採用 企業|guardrail 道路 車 柵 ガードレール|unmei 運命 赤い糸 出会い 恋愛 縁結び|gurudi 就活 就職活動 グループディスカッション 面接 選考|meishi 就活 就職活動 名刺 営業 商談 ビジネス|kaze 風 天気 自然|chobuku 呪術廻戦 魔虚羅 伏黒恵 式神 調伏 十種影法術|hanten 入れ替え 逆転 反転|hungryspace 穴 落とし穴 罠 トラップ|chubukushishi 呪術廻戦 日車寛見 裁判 ルール 誅伏賜死|vacance バカンス 休暇 島 リゾート 旅行|shokuun トリコ 食運 食べ物 グルメ|dokodemo ドラえもん どこでもドア ドア のび太 ひみつ道具|frontier 土地 開拓 フロンティア|isagi ブルーロック 潔世一 サッカー ストライカー シュート|ponkotsu 遊戯王 城之内克也 城之内 凡骨 デュエル カード|megathunder ダンボール戦機 LBX 必殺ファンクション アタックファンクション 合体 雷 電撃|prominence ダンボール戦機 LBX 必殺ファンクション アタックファンクション 炎 イフリート|kyojinbaku 進撃の巨人 巨人 爆発 ベルトルト 超大型巨人|lightspear ダンボール戦機 LBX 必殺ファンクション アタックファンクション|lightninglance ダンボール戦機 LBX 必殺ファンクション アタックファンクション|plasmaburst ダンボール戦機 LBX 必殺ファンクション アタックファンクション|jetstriker ダンボール戦機 LBX 必殺ファンクション アタックファンクション|powerknuckle ダンボール戦機 LBX 必殺ファンクション アタックファンクション|senpuu ダンボール戦機 LBX 必殺ファンクション アタックファンクション|trident ダンボール戦機 LBX 必殺ファンクション アタックファンクション|guillotine ダンボール戦機 LBX 必殺ファンクション アタックファンクション|swordcyclone ダンボール戦機 LBX 必殺ファンクション アタックファンクション|midareuchi ダンボール戦機 LBX 必殺ファンクション アタックファンクション|mineshooter ダンボール戦機 LBX 必殺ファンクション アタックファンクション|kikoudan ダンボール戦機 LBX 必殺ファンクション アタックファンクション|hawkeye ダンボール戦機 LBX 必殺ファンクション アタックファンクション|halberd ダンボール戦機 LBX 必殺ファンクション アタックファンクション|daishinkuu ダンボール戦機 LBX 必殺ファンクション アタックファンクション|meikyo ダンボール戦機 LBX 必殺ファンクション アタックファンクション|photonblizzard ダンボール戦機 LBX 必殺ファンクション アタックファンクション|atomiclauncher ダンボール戦機 LBX 必殺ファンクション アタックファンクション|esperanza ダンボール戦機 LBX 必殺ファンクション アタックファンクション|dimension0 ダンボール戦機 LBX 必殺ファンクション アタックファンクション|muryoku 呪術廻戦 五条悟 五条 領域展開|kuroflash 呪術廻戦 虎杖悠仁 虎杖 黒閃|jugon 呪術廻戦 狗巻棘 狗巻 呪言|gyokuken 呪術廻戦 伏黒恵 伏黒 玉犬 式神|datto 呪術廻戦 伏黒恵 伏黒 脱兎 うさぎ 式神|tenhou 麻雀 天鳳 役満").split("|").forEach(function(row){
   var p = row.split(" "); SKILL_SOURCE[p[0]] = p.slice(1);
 });
 function skillSearchHit(id, q){
