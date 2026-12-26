@@ -1208,6 +1208,7 @@ try{ if (localStorage.getItem("koma-otoshi-look-v1") === "pop") document.documen
   .rankVote button.on.vS{background:#e4573d; color:#fff;}
   .rankVote button.on.vN{background:#f2c641; color:#25304a;}
   .rankVote button.on.vW{background:#4a90d9; color:#fff;}
+  #recHeading,#roomHeading{touch-action:manipulation; -webkit-user-select:none; user-select:none;}
   /* 記録: 二つ名 */
   .titleBand{display:inline-block; max-width:100%; overflow:hidden; text-overflow:ellipsis;
     white-space:nowrap; font-size:.78rem; font-weight:900; line-height:1.35;
@@ -2417,7 +2418,7 @@ try{ if (localStorage.getItem("koma-otoshi-look-v1") === "pop") document.documen
         <!-- settings -->
         <div class="menuView" id="viewSettings" hidden>
           <div class="settingsHead">
-            <span class="settingsTitle">マイルーム</span>
+            <span class="settingsTitle" id="roomHeading">マイルーム</span>
             <button type="button" class="ghost" data-goto="viewMain">← もどる</button>
           </div>
           <div class="profileBox">
@@ -3120,7 +3121,7 @@ try{ if (localStorage.getItem("koma-otoshi-look-v1") === "pop") document.documen
    ver.YYYY.MM.DD-その日の何回目か */
 var POP_FONT = "'M PLUS Rounded 1c',sans-serif";
 var GO_FONT = "'Shippori Mincho B1','Hiragino Mincho ProN','Yu Mincho',serif";
-var GAME_VERSION = "ver.2026.12.26-41";
+var GAME_VERSION = "ver.2026.12.26-42";
 /* 更新情報: ホームの小さいボタンで見せる一覧。新しい日が上。
    バージョンを上げたら、その日の行に1行足す（なければ日付ごと足す）。
    遊ぶ人に関係あることだけ、短く。隠し要素は書かない */
@@ -60116,7 +60117,10 @@ function renderTitles(){
   });
 }
 var devTaps = 0, devTapTimer = 0;
-$("recHeading").addEventListener("click", function(){
+/* 「マイルーム」「みんなの声」の文字を5回押すと合言葉を聞く */
+$("recHeading").addEventListener("click", devTap);
+$("roomHeading").addEventListener("click", devTap);
+function devTap(){
   devTaps++;
   clearTimeout(devTapTimer);
   devTapTimer = setTimeout(function(){ devTaps = 0; }, 1500);
@@ -60140,7 +60144,7 @@ $("recHeading").addEventListener("click", function(){
       achSave(); saveSettings(); renderTitles();
       alert("「" + got.name + "」を解除して装備しました");
     }, function(){ alert("このブラウザでは確かめられませんでした"); });
-});
+}
 $("btnMyRoom").addEventListener("click", function(){
   openTitles(false);
 });
