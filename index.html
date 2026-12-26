@@ -3116,12 +3116,13 @@ try{ if (localStorage.getItem("koma-otoshi-look-v1") === "pop") document.documen
    ver.YYYY.MM.DD-その日の何回目か */
 var POP_FONT = "'M PLUS Rounded 1c',sans-serif";
 var GO_FONT = "'Shippori Mincho B1','Hiragino Mincho ProN','Yu Mincho',serif";
-var GAME_VERSION = "ver.2026.12.26-32";
+var GAME_VERSION = "ver.2026.12.26-33";
 /* 更新情報: ホームの小さいボタンで見せる一覧。新しい日が上。
    バージョンを上げたら、その日の行に1行足す（なければ日付ごと足す）。
    遊ぶ人に関係あることだけ、短く。隠し要素は書かない */
 var UPDATES = [
   ["12/26", [
+    "巨人の大爆発の演出を独自のものに",
     "巨人の大爆発の演出を修正",
     "巨大おはじきを倒すと新技「巨人の大爆発」がもらえるように",
     "メガサンダークロスの感電を麻痺らしく",
@@ -47165,7 +47166,7 @@ function drawZxFx(t){
 }
 function showHissatsu(name, kind){
   hissatsuFx = {name:name, kind:kind, t0:performance.now()};
-  hakiSound(kind === "prominence" || kind === "kyojin" ? "haoshoku" : "kenbun");
+  hakiSound(kind === "prominence" ? "haoshoku" : "kenbun");
   if (!reducedMotion){
     try{ if (navigator.vibrate) navigator.vibrate([50, 40, 90]); }catch(e){}
   }
@@ -47180,8 +47181,7 @@ function drawHissatsuFx(t){
   var cx = BOARD_W / 2, cy = BOARD_H / 2;
   ctx.save();
   ctx.globalAlpha = 0.72 * fade;
-  ctx.fillStyle = hissatsuFx.kind === "prominence" ? "#1a0505"
-    : hissatsuFx.kind === "kyojin" ? "#170f05" : "#050a24";
+  ctx.fillStyle = hissatsuFx.kind === "prominence" ? "#1a0505" : "#050a24";
   ctx.fillRect(-2400, -2400, BOARD_W + 4800, BOARD_H + 4800);
   if (viewFlipped()){ // 白番側の画面でも技名が正しい向きに出る
     ctx.translate(cx, cy); ctx.rotate(Math.PI); ctx.translate(-cx, -cy);
@@ -47189,14 +47189,11 @@ function drawHissatsuFx(t){
   ctx.globalAlpha = fade;
   /* speed lines / heat rays behind the name */
   var hot = hissatsuFx.kind === "prominence";
-  var giant = hissatsuFx.kind === "kyojin";
   for (var i = 0; i < 26; i++){
     var ang = i / 26 * Math.PI * 2 + age * (hot ? 0.25 : -0.4);
     var r0 = 210 + (i % 5) * 46, r1 = r0 + 190 + (i % 3) * 90;
     ctx.strokeStyle = hot
       ? (i % 3 ? "rgba(249,115,22,.75)" : "rgba(253,224,71,.9)")
-      : giant
-      ? (i % 3 ? "rgba(217,119,6,.8)" : "rgba(254,243,199,.95)")
       : (i % 3 ? "rgba(96,165,250,.7)" : "rgba(253,224,71,.95)");
     ctx.lineWidth = i % 3 ? 5 : 8;
     ctx.lineCap = "round";
@@ -47204,9 +47201,6 @@ function drawHissatsuFx(t){
     if (hot){
       ctx.moveTo(cx + Math.cos(ang) * 60, cy - 330);
       ctx.lineTo(cx + Math.cos(ang) * r1, cy + Math.sin(ang) * r1 * 0.72);
-    } else if (giant){
-      ctx.moveTo(cx + Math.cos(ang) * r0, cy + Math.sin(ang) * r0);
-      ctx.lineTo(cx + Math.cos(ang) * r1, cy + Math.sin(ang) * r1);
     } else {
       var mx = cx + Math.cos(ang) * (r0 + r1) / 2 +
                Math.cos(ang + Math.PI / 2) * 46;
@@ -47225,10 +47219,9 @@ function drawHissatsuFx(t){
   var pop = reducedMotion ? 1
     : age < 0.28 ? 0.6 + 0.55 * (age / 0.28) : 1.15 - 0.15 * Math.min(1, (age - 0.28) / 0.18);
   ctx.scale(pop, pop);
-  ctx.fillStyle = hot ? "rgba(127,29,29,.92)"
-    : giant ? "rgba(69,39,15,.94)" : "rgba(30,27,75,.92)";
+  ctx.fillStyle = hot ? "rgba(127,29,29,.92)" : "rgba(30,27,75,.92)";
   ctx.fillRect(-BOARD_W / 2 - 60, -150, BOARD_W + 120, 300);
-  ctx.fillStyle = hot ? "#f97316" : giant ? "#d97706" : "#fde047";
+  ctx.fillStyle = hot ? "#f97316" : "#fde047";
   ctx.fillRect(-BOARD_W / 2 - 60, -150, BOARD_W + 120, 10);
   ctx.fillRect(-BOARD_W / 2 - 60, 140, BOARD_W + 120, 10);
   ctx.textAlign = "center";
@@ -47245,7 +47238,6 @@ function drawHissatsuFx(t){
   ctx.strokeText(name, 0, 52);
   var grad = ctx.createLinearGradient(0, -20, 0, 120);
   if (hot){ grad.addColorStop(0, "#fef9c3"); grad.addColorStop(0.55, "#fb923c"); grad.addColorStop(1, "#dc2626"); }
-  else if (giant){ grad.addColorStop(0, "#fff7e0"); grad.addColorStop(0.55, "#fbbf24"); grad.addColorStop(1, "#b45309"); }
   else { grad.addColorStop(0, "#ffffff"); grad.addColorStop(0.55, "#fde047"); grad.addColorStop(1, "#f59e0b"); }
   ctx.fillStyle = grad;
   ctx.fillText(name, 0, 52);
@@ -47695,7 +47687,6 @@ function activateKyojinbaku(color, send, provided){
   skillUses[color].kyojinbaku++;
   shotsTaken[color]++; // the burst is the whole turn
   skillSelect = null; aiming = null;
-  showHissatsu("巨人の大爆発！", "kyojin");
   var T = kyojinTimes();
   kyojinFx = {t:0, color:color, id:caster.id,
               x:caster.x, y:caster.y, baseR:caster.r || R,
@@ -47780,6 +47771,73 @@ function drawKyojinFx(t){
   var fx = kyojinFx, T = kyojinTimes();
   var s = stoneById(fx.id);
   ctx.save();
+  /* 技名は必殺ファンクション形式ではなく、和紙の掛け軸に
+     墨で書いた札として出す（ダンボール戦機の技と差別化） */
+  if (fx.t < T.name + 0.25){
+    var np = zxClamp01(fx.t / 0.32);
+    var nfade = fx.t > T.name - 0.2
+      ? Math.max(0, 1 - (fx.t - (T.name - 0.2)) / 0.45) : 1;
+    ctx.save();
+    ctx.globalAlpha = nfade;
+    ctx.translate(BOARD_W / 2, 210);
+    if (viewFlipped()) ctx.rotate(Math.PI);
+    var drop = reducedMotion ? 0 : (1 - np) * -160;
+    ctx.translate(0, drop);
+    /* 紐と軸 */
+    ctx.strokeStyle = "#5c4632"; ctx.lineWidth = 6; ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(-330, -150); ctx.lineTo(0, -215); ctx.lineTo(330, -150);
+    ctx.stroke();
+    ctx.fillStyle = "#6b4a2b";
+    ctx.fillRect(-380, -158, 760, 18);
+    ctx.fillRect(-380, 96, 760, 22);
+    ctx.beginPath(); ctx.arc(-392, -149, 14, 0, 6.29);
+    ctx.arc(392, -149, 14, 0, 6.29);
+    ctx.arc(-392, 107, 16, 0, 6.29); ctx.arc(392, 107, 16, 0, 6.29);
+    ctx.fill();
+    /* 和紙 */
+    ctx.fillStyle = "#f6ecd7";
+    ctx.fillRect(-352, -140, 704, 236);
+    ctx.strokeStyle = "#b39b72"; ctx.lineWidth = 4;
+    ctx.strokeRect(-352, -140, 704, 236);
+    ctx.strokeStyle = "rgba(179,155,114,.45)"; ctx.lineWidth = 2;
+    ctx.strokeRect(-330, -120, 660, 196);
+    /* 墨文字 */
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.font = "900 104px " + GO_FONT;
+    ctx.fillStyle = "#2b2118";
+    ctx.fillText("巨人の大爆発", -24, -24);
+    /* 落款 */
+    ctx.fillStyle = "#b3352b";
+    ctx.fillRect(268, 18, 56, 56);
+    ctx.font = "900 40px " + GO_FONT;
+    ctx.fillStyle = "#f6ecd7";
+    ctx.fillText("巨", 296, 48);
+    ctx.restore();
+  }
+  /* ためるほど地面にひびが走る */
+  if (!fx.boomed && fx.t > T.name){
+    var cp = zxClamp01((fx.t - T.name) / T.grow);
+    ctx.save();
+    ctx.strokeStyle = "rgba(59,42,28," + (0.25 + cp * 0.6) + ")";
+    ctx.lineCap = "round";
+    for (var ci = 0; ci < 9; ci++){
+      var ca = ci / 9 * Math.PI * 2 + 0.4 * Math.sin(ci * 2.3);
+      var clen = KYOJIN_R * (0.35 + 0.6 * Math.abs(Math.sin(ci * 1.9))) * cp;
+      ctx.lineWidth = 3 + cp * 5;
+      ctx.beginPath();
+      ctx.moveTo(fx.x, fx.y);
+      var seg = 4;
+      for (var cj = 1; cj <= seg; cj++){
+        var cd = clen * cj / seg;
+        var co = Math.sin(ci * 7.1 + cj * 2.6) * 26 * (cj / seg);
+        ctx.lineTo(fx.x + Math.cos(ca) * cd - Math.sin(ca) * co,
+                   fx.y + Math.sin(ca) * cd + Math.cos(ca) * co);
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
   if (!fx.boomed){
     var p = zxClamp01((fx.t - T.name) / T.grow);
     /* 当たり判定の輪: ためるほど濃くなる */
