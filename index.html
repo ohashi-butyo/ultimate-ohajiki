@@ -3116,12 +3116,13 @@ try{ if (localStorage.getItem("koma-otoshi-look-v1") === "pop") document.documen
    ver.YYYY.MM.DD-その日の何回目か */
 var POP_FONT = "'M PLUS Rounded 1c',sans-serif";
 var GO_FONT = "'Shippori Mincho B1','Hiragino Mincho ProN','Yu Mincho',serif";
-var GAME_VERSION = "ver.2026.12.26-16";
+var GAME_VERSION = "ver.2026.12.26-17";
 /* 更新情報: ホームの小さいボタンで見せる一覧。新しい日が上。
    バージョンを上げたら、その日の行に1行足す（なければ日付ごと足す）。
    遊ぶ人に関係あることだけ、短く。隠し要素は書かない */
 var UPDATES = [
   ["12/26", [
+    "バカンス：島のコマも発射やスキル発動ができるように",
     "画面の見た目を「碁会所」に。マイルームで前の「ポップ」にも戻せる",
     "バカンス：島のコマも個数判定に数えるように、帰還時の威力アップをなくし、広末涼子は島へ行けないように",
     "ポンコツの意地を凡骨の意地に改名、イラスト変更",
@@ -4025,7 +4026,7 @@ var SKILLS = [
    desc:"相手の次の番にルールを2つ押し付ける。破ると重い罰、守っても軽い罰。"},
   {id:"vacance", name:"バカンス", rarity:"epic", weight:3.5,
    tag:"自分の番に発動｜1ラウンド1回",
-   desc:"味方1個を盤の外の島で休ませる。個数判定には数え、最後の1個になると盤の中央に帰ってくる。"},
+   desc:"味方1個を盤の外の島で休ませる。個数判定には数え、島から発射やスキル発動もできる。最後の1個になると盤の中央に帰ってくる。"},
   {id:"shokuun", name:"食運", rarity:"rare", weight:6,
    tag:"自分の番に発動｜1ラウンド1回",
    desc:"盤のどこかに食べ物が1つ出る。先に触れた人は、次の自分の番に弾く力が20%アップ。"},
@@ -6872,7 +6873,7 @@ function chessProtected(s){
 function stoneWeight(s){
   /* バカンス: the island stone counts in the count judgement
      and every outnumbered check, exactly as it stands */
-  return (s && (s.alive || s.onVacation))
+  return (s && (s.alive || (s.onVacation && !s.falling)))
     ? (s.fusion != null ? 2 : 1) : 0;
 }
 /* 名刺交換. Two moves on two turns. First the switch is on and a flick
@@ -16507,6 +16508,9 @@ function drawMashiBangs(s, r, x, y, t){
 }
 function drawStone(s, t){
   if (!s.alive && !s.falling) return;
+  /* lounging on the island sand: drawVacanceIslands draws it */
+  if (s.onVacation && !s.falling && vacanceGroundAt(s.x, s.y) &&
+      Math.hypot(s.vx, s.vy) < 8) return;
   if (vacanceJetCarrying(s, t)) return; // riding the private jet home
   if (tobariHidden(s)) return; // under the veil: simply not there
   /* 融合: before the merge the two materials are drawn spiralling
@@ -21101,6 +21105,12 @@ function stepPhysics(dt){
      teleported there) is an ordinary stone again: the island
      footing never carries over to a fresh crossing attempt */
   stones.forEach(function(s){
+    if (s.onVacation && s.alive && fieldContains(s.x, s.y, 0)){
+      /* launched or knocked back onto the board: vacation over */
+      if (vacance[s.color]) vacance[s.color].away = false;
+      s.onVacation = false; s.vacanceGuest = false;
+      checkSangen();
+    }
     if (s.vacanceGuest && fieldContains(s.x, s.y, 0))
       s.vacanceGuest = false;
     if (s.vacanceReach && fieldContains(s.x, s.y, 0) &&
@@ -22415,7 +22425,7 @@ function remainingTurns(){
 }
 function centerDistSum(c){
   return stones.reduce(function(sum, st){
-    return st.color === c && st.alive
+    return st.color === c && st.alive && !st.onVacation
       ? sum + stoneWeight(st) *
           Math.hypot(st.x - BOARD_W / 2, st.y - BOARD_H / 2) : sum;
   }, 0);
@@ -26830,9 +26840,9 @@ function availableActiveSkills(color){
       return !kakiSealed[color] &&
              !(simulMode && simul && simul.ready[color]);
     if (id === "vacance")
-      /* send one ally to the island off the board; it is not
-         counted and cannot be touched until every ally left
-         behind is gone, when it jets back to the centre. A
+      /* send one ally to the island off the board; it counts,
+         can launch and use skills from the island, and jets
+         back to the centre when it is the last stone. A
          sealed side stays home, a borrowed or Mahoraga stone
          cannot go, one island per side, and at least one ally
          must stay and fight — in 同時発射 a readied launch
@@ -35802,7 +35812,7 @@ function vacanceReserve(color){
   var v = vacance[color];
   if (!v || !v.away) return false;
   var s = stoneById(v.stoneId);
-  return !!(s && s.onVacation && s.color === color);
+  return !!(s && s.onVacation && !s.falling && s.color === color);
 }
 function vacanceSelectable(color){
   return ownSelectable(color).filter(function(s){
@@ -35896,30 +35906,17 @@ function activateVacance(color, stone, send){
   });
   if (kageGroups[color] && kageGroups[color].stoneId === stone.id)
     clearKageGroup(color, true);
-  /* a stone-choice skill armed on the traveller rides the next
-     ally instead, so the stack can always be flicked; へカート
-     has no retarget and simply disarms, its use unspent */
-  var armedOnStone = ["odm", "slowbeam", "deathgame", "conan"]
-    .some(function(id){
-      var a = getArmed(id);
-      return a && a.color === color && a.stoneId === stone.id;
-    });
-  if (hecateArmed && hecateArmed.color === color &&
-      hecateArmed.stoneId === stone.id)
-    hecateArmed = null;
-  stone.alive = false; stone.onVacation = true;
-  stone.vacanceGuest = false;
+  /* the island is generated land and the stone stands on it as a
+     living stone: it can be launched from the island and skills
+     armed on it stay armed, ready to fire from there */
+  stone.alive = true; stone.onVacation = true;
+  stone.vacanceGuest = true;
   stone.falling = false; stone.fallT = 0;
   stone.x = land.x; stone.y = land.y; stone.vx = 0; stone.vy = 0;
   stone.airT = 0; stone.carStyle = null; stone.driving = false;
   stone.comboDoomed = false; stone.kakiPower = false;
   stone.kakiShield = false; stone.chainDrag = null;
   vacance[color] = {stoneId:stone.id, away:true};
-  if (armedOnStone){
-    var next = vacanceSelectable(color)[0] ||
-               ownSelectable(color)[0];
-    if (next) retargetArmedStone(color, next);
-  }
   /* 同時発射: a locked plan on the traveller is taken back */
   if (simulMode && simul && simul.locked &&
       simul.locked.stoneId === stone.id){
@@ -35992,7 +35989,9 @@ function vacanceCheckReturns(){
   var did = false;
   ["black", "white"].forEach(function(color){
     if (!vacanceReserve(color)) return;
-    if (physicalCount(color) > 0) return; // board allies remain
+    if (stones.some(function(s){
+          return s.color === color && s.alive && !s.onVacation;
+        })) return; // board allies remain
     if (senpaiHasTempAway(color)) return;
     if (!allStopped()) return;
     if (vacanceReturn(color)) did = true;
@@ -36123,7 +36122,9 @@ function drawVacanceIslands(t){
     if (!v) return;
     var spot = vacanceIslandSpot(color);
     var stone = stoneById(v.stoneId);
-    var away = !!(v.away && stone && stone.onVacation);
+    var away = !!(v.away && stone && stone.onVacation &&
+                  !stone.falling && vacanceGroundAt(stone.x, stone.y) &&
+                  Math.hypot(stone.vx, stone.vy) < 8);
     var going = vacanceFx.some(function(fx){
       return fx.kind === "go" && fx.stoneId === v.stoneId &&
              t - fx.t0 < vacanceFxDur(fx);
@@ -51758,7 +51759,9 @@ function cpuShot(){
           return fieldEdgeDist(a.x, a.y) - fieldEdgeDist(b.x, b.y);
         });
         if (activateVacance(cpuSide, vacCands[0], cpuSendFlag()))
-          mine = mine.filter(function(s){ return s.alive; });
+          mine = mine.filter(function(s){
+            return s.alive && !s.onVacation;
+          });
       }
     }
     /* 食運: lay the dish, then flick as usual — it may eat it
