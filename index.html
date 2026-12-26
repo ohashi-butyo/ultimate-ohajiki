@@ -2168,7 +2168,9 @@ try{ if (localStorage.getItem("koma-otoshi-look-v1") === "pop") document.documen
   html.go .card h1{color:#1a130b; transform:none; -webkit-text-stroke:0; text-shadow:none; font-size:1.5rem;}
   html.go .card h2{font-size:1.45rem;}
   html.go #menuOverlay{background:#a5a566 var(--tatami,none);}
-  html.go .homeCard{background:none; border:none; box-shadow:none; max-width:400px;}
+  #homeDeco{display:none;}
+  html.go #menuOverlay:has(#viewMain:not([hidden])) #homeDeco{display:block; position:fixed; inset:0; width:100%; height:100%; touch-action:none;}
+  html.go .homeCard{position:relative; z-index:1; background:none; border:none; box-shadow:none; max-width:400px;}
   html.go .homeCard h1{background:#d9b271 var(--ita2,none); border:4px solid #5c3d1c; padding:14px 10px 16px;
     box-shadow:0 5px 12px rgba(35,22,6,.45); line-height:1.1;}
   html.go .homeCard h1 span{display:block; font-size:1.55rem; letter-spacing:.12em; text-indent:.12em;}
@@ -3121,12 +3123,13 @@ try{ if (localStorage.getItem("koma-otoshi-look-v1") === "pop") document.documen
    ver.YYYY.MM.DD-その日の何回目か */
 var POP_FONT = "'M PLUS Rounded 1c',sans-serif";
 var GO_FONT = "'Shippori Mincho B1','Hiragino Mincho ProN','Yu Mincho',serif";
-var GAME_VERSION = "ver.2026.12.26-51";
+var GAME_VERSION = "ver.2026.12.26-52";
 /* 更新情報: ホームの小さいボタンで見せる一覧。新しい日が上。
    バージョンを上げたら、その日の行に1行足す（なければ日付ごと足す）。
    遊ぶ人に関係あることだけ、短く。隠し要素は書かない */
 var UPDATES = [
   ["12/26", [
+    "トップ画面をにぎやかに。畳の上のコマは弾けます",
     "覇王色の覇気が、使っていない側からも出て見えるのを修正",
     "ヤヤコマのつつくで、相手の見聞色を無駄づかいさせられるように",
     "無量空処・黒閃・呪言・玉犬・脱兎に新しい演出",
@@ -23020,7 +23023,8 @@ function loop(t){
   updateKageClones(dt);
   updateAimCharge(dt);
   updateTelepathyAimSend(t);
-  render(Math.max(t, performance.now())); // an effect born this frame is never younger than zero
+  if (!(goLook && !$("menuOverlay").hidden)) // 畳のメニューに隠れている間は描かない
+    render(Math.max(t, performance.now())); // an effect born this frame is never younger than zero
 }
 requestAnimationFrame(loop);
 
@@ -61703,6 +61707,328 @@ $("btnRandomProfile").addEventListener("click", function(){
   if (!prof.name.trim()) prof.name = names[Math.floor(Math.random() * names.length)];
   refreshEditor();
 });
+
+/* ---- トップ画面の畳の上 (碁会所の見た目だけ) ----
+   左の碁盤ではコマが勝手に対戦し、右では猫が寝ている。せまい画面では
+   看板の上下に小物とコマだけ置く。コマは引っぱって弾ける。ゲーム本体の
+   盤や計算とは別物で、長さの単位は画面の px */
+(function(){
+  var cv = document.createElement("canvas"), c = cv.getContext("2d");
+  cv.id = "homeDeco"; cv.setAttribute("aria-hidden", "true");
+  $("menuOverlay").insertBefore(cv, $("menuOverlay").firstChild);
+  var W = 0, H = 0, D = 1, wide = false, card = null, board = null, props = [], koma = [], back = null;
+  var last = 0, next = 0, turnOf = 0, over = 0, drag = null, loud = 0, cat = null, catAwake = 0, drawn = 0, sig = "";
+  function shown(){
+    return goLook && !$("menuOverlay").hidden && !$("viewMain").hidden && !document.hidden;
+  }
+  function rivals(){
+    var l = CPU_PERSONAS.slice(); // 相手はコンピュータの面々から
+    return l.sort(function(){ return Math.random() - 0.5; });
+  }
+  function layout(){
+    var b = document.querySelector("#menuOverlay .card").getBoundingClientRect();
+    W = window.innerWidth; H = window.innerHeight; D = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = W * D; cv.height = H * D;
+    var tp = document.querySelector("#menuOverlay h1").getBoundingClientRect(), bt = document.querySelector("#viewMain .homeSurveyWrap").getBoundingClientRect();
+    card = {x0:Math.min(b.left, tp.left) - 4, y0:tp.top - 4, x1:Math.max(b.right, tp.right) + 4, y1:bt.bottom + 6};
+    var side = card.x0, B = Math.min(H * 0.62, side - 76, 560), u;
+    wide = B >= (W > H ? 95 : 200); props = []; koma = []; board = null; over = 0; drag = null;
+    if (wide){
+      u = B / 450;
+      board = {x:side / 2 + 6, y:H * 0.5, s:B, a:-0.09};
+      var rx = W - side / 2 - 4;
+      cat = {kind:"cat", x:rx, y:H * 0.5 - 118 * u, r:112 * u, u:u};
+      props = [cat, {kind:"tray", x:rx + 12 * u, y:H * 0.5 + 158 * u, r:104 * u, u:u}];
+      if (H * 0.5 - B * 0.5 > 74 * u + 20)
+        props.push({kind:"bowl", x:board.x + B * 0.33, y:H * 0.5 + B * 0.5 + 72 * u, r:48 * u, u:u, dark:true},
+                   {kind:"bowl", x:board.x - B * 0.33, y:H * 0.5 - B * 0.5 - 68 * u, r:48 * u, u:u, dark:false});
+      lineUp();
+      var foe = rivals()[1];
+      put(foe, W - side + 46 * u, H * 0.5 + 30 * u, B * 0.036, -1, false);
+      put(myProfile, W - 60 * u, H * 0.5 + 18 * u, B * 0.036, -1, false);
+    } else {
+      var top = card.y0, low = H - card.y1, z = Math.min(2.2, Math.max(1, Math.min(W / 390, top / 80)));
+      cat = null;
+      if (low > 48){ var cz = z * Math.min(1, low / 84); cat = {kind:"cat", x:58 * cz, y:H - Math.min(low / 2, 52 * cz), r:48 * cz, u:0.41 * cz}; props.push(cat); }
+      if (top > 44) props.push({kind:"cup", x:W - 44 * z, y:Math.min(top / 2, 46 * z), r:25 * z, u:0.62 * z}, {kind:"bowl", x:42 * z, y:Math.min(top / 2, 44 * z), r:28 * z, u:0.58 * z, dark:true});
+      var l = rivals(), r = 14 * Math.min(1.7, z);
+      if (top > 40){ put(myProfile, W * 0.36, top * 0.5, r, -1, false); put(l[0], W * 0.52, top * 0.4, r, -1, false); put(l[1], W * 0.68, top * 0.6, r, -1, false); }
+      if (low > 40){ put(l[2], W * 0.44, H - low * 0.6, r, -1, false); put(l[3], W * 0.56, H - low * 0.42, r, -1, false); }
+    }
+    paintBack(); next = performance.now() + 1400;
+  }
+  function put(prof, x, y, r, team, on){
+    var s = {p:prof, x:x, y:y, r:r, team:team, on:on, vx:0, vy:0, a:0, drop:0, home:null, me:prof === myProfile};
+    koma.push(s); return s;
+  }
+  function toWorld(px, py){ // 盤の中の割合 → 画面
+    var x = px * board.s, y = py * board.s, k = Math.cos(board.a), n = Math.sin(board.a);
+    return {x:board.x + x * k - y * n, y:board.y + x * n + y * k};
+  }
+  function toBoard(x, y){
+    var dx = x - board.x, dy = y - board.y, k = Math.cos(board.a), n = Math.sin(board.a);
+    return {x:dx * k + dy * n, y:-dx * n + dy * k};
+  }
+  var START = [[-0.26, 0.24], [0, 0.2], [0.26, 0.24], [-0.13, 0.36], [0.13, 0.36]];
+  function lineUp(){ // 5対5に並べる。2回目からは今いる所から戻ってくる
+    var foe = rivals()[0], old = koma.filter(function(s){ return s.team >= 0; });
+    [0, 1].forEach(function(team){
+      START.forEach(function(q, i){
+        var w = toWorld(q[0] * (team ? -1 : 1), q[1] * (team ? -1 : 1)), s = old[team * 5 + i];
+        if (!s){ s = put(null, w.x, w.y, board.s * 0.036, team, true); }
+        else { s.home = {x:s.x, y:s.y, tx:w.x, ty:w.y, t:0}; s.vx = s.vy = 0; }
+        s.p = team ? foe : myProfile; s.me = !team;
+      });
+    });
+    over = 0;
+  }
+  /* ---- 絵 ---- */
+  function shadow(g, x, y, rx, ry, a){
+    for (var i = 3; i >= 1; i--){ g.fillStyle = "rgba(35,24,6," + a / 3 + ")"; g.beginPath(); g.ellipse(x + 3, y + 5, rx + i * 2.4, ry + i * 2.4, 0, 0, 6.29); g.fill(); }
+  }
+  function disc(g, x, y, r, col, line, w){
+    g.beginPath(); g.arc(x, y, r, 0, 6.29); g.fillStyle = col; g.fill();
+    if (line){ g.strokeStyle = line; g.lineWidth = w || 2; g.stroke(); }
+  }
+  function rnd(i){ return Math.abs(Math.sin(i * 12.9898) * 43758.5453) % 1; }
+  function cup(g, u){ // 湯のみ (上から)
+    shadow(g, 0, 0, 40 * u, 40 * u, 0.4);
+    disc(g, 0, 0, 40 * u, "#4d6a62", "#2c403b", 2.5 * u);
+    disc(g, 0, 0, 33 * u, "#d8d3bd", "#2c403b", 1.5 * u);
+    var t = g.createRadialGradient(-8 * u, -8 * u, 3 * u, 0, 0, 29 * u); t.addColorStop(0, "#a9b84e"); t.addColorStop(1, "#6f8430");
+    disc(g, 0, 2 * u, 28 * u, t);
+    g.strokeStyle = "rgba(255,255,230,.55)"; g.lineWidth = 2.4 * u; g.beginPath(); g.arc(0, 2 * u, 22 * u, 3.5, 4.6); g.stroke();
+  }
+  function bowl(g, u, dark){ // 碁笥
+    shadow(g, 0, 0, 48 * u, 48 * u, 0.45);
+    var w = g.createRadialGradient(-14 * u, -16 * u, 6 * u, 0, 0, 48 * u); w.addColorStop(0, "#a5642f"); w.addColorStop(1, "#5e3315");
+    disc(g, 0, 0, 48 * u, w, "#3a1e0b", 2 * u); disc(g, 0, 0, 38 * u, "#2c1608");
+    g.save(); g.beginPath(); g.arc(0, 0, 38 * u, 0, 6.29); g.clip();
+    for (var i = 0; i < 26; i++){
+      var a = i * 2.4, d = Math.sqrt(1 - i / 26) * 32 * u, x = Math.cos(a) * d, y = Math.sin(a) * d, r = 11 * u;
+      var s = g.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r);
+      s.addColorStop(0, dark ? "#6a6a70" : "#ffffff"); s.addColorStop(0.5, dark ? "#26262a" : "#f1ecdf"); s.addColorStop(1, dark ? "#0c0c0f" : "#c4bba6");
+      disc(g, x, y, r, s, dark ? "#000000" : "#8f8670", 1 * u);
+    }
+    g.restore();
+  }
+  function tray(g, u){ // お盆に湯のみと団子とせんべい
+    shadow(g, 0, 0, 104 * u, 104 * u, 0.45);
+    var l = g.createRadialGradient(-30 * u, -40 * u, 10 * u, 0, 0, 104 * u); l.addColorStop(0, "#a3301f"); l.addColorStop(1, "#6f1a10");
+    disc(g, 0, 0, 104 * u, "#24110c"); disc(g, 0, 0, 94 * u, l);
+    g.strokeStyle = "rgba(255,210,170,.25)"; g.lineWidth = 3 * u; g.beginPath(); g.arc(0, 0, 87 * u, 3.4, 4.9); g.stroke();
+    g.save(); g.translate(-34 * u, -30 * u); cup(g, u * 0.92); g.restore();
+    [[38, -34], [58, -12]].forEach(function(q, n){ // せんべい
+      g.save(); g.translate(q[0] * u, q[1] * u); shadow(g, 0, 0, 25 * u, 25 * u, 0.35); disc(g, 0, 0, 26 * u, "#c98a3d", "#7f4d18", 2 * u);
+      for (var i = 0; i < 14; i++) disc(g, (rnd(i + n * 20) - 0.5) * 36 * u, (rnd(i + 7 + n * 20) - 0.5) * 36 * u, (1.5 + rnd(i + 3) * 2.6) * u, i % 3 ? "#e3b064" : "#8a531c");
+      g.save(); g.beginPath(); g.arc(0, 0, 25 * u, 0, 6.29); g.clip(); g.rotate(0.5 + n); g.fillStyle = "#1e2a1e"; g.fillRect(-9 * u, -30 * u, 18 * u, 60 * u); g.restore();
+      g.restore();
+    });
+    g.save(); g.translate(2 * u, 44 * u); g.rotate(-0.16); // 三色団子
+    g.strokeStyle = "#e9d3a0"; g.lineCap = "round"; g.lineWidth = 5 * u; g.beginPath(); g.moveTo(-66 * u, 0); g.lineTo(58 * u, 0); g.stroke();
+    ["#8fae55", "#fbf6e8", "#f0a3ae"].forEach(function(col, i){
+      var x = (-8 + i * 30) * u, s = g.createRadialGradient(x - 5 * u, -6 * u, 1 * u, x, 0, 17 * u); s.addColorStop(0, "#ffffff"); s.addColorStop(0.45, col); s.addColorStop(1, col);
+      disc(g, x, 0, 16 * u, s, "rgba(70,30,10,.55)", 1.8 * u);
+    });
+    g.restore();
+  }
+  function cushion(g, u){ // 座布団
+    g.save(); g.rotate(0.1);
+    function path(k){ var q = 118 * k * u, n = 106 * k * u; g.beginPath(); g.moveTo(-q, -q); g.quadraticCurveTo(0, -n, q, -q); g.quadraticCurveTo(n, 0, q, q); g.quadraticCurveTo(0, n, -q, q); g.quadraticCurveTo(-n, 0, -q, -q); g.closePath(); }
+    for (var i = 1; i <= 3; i++){ g.save(); g.translate(4 * u, 7 * u); path(1 + i * 0.018); g.fillStyle = "rgba(35,24,6,.14)"; g.fill(); g.restore(); }
+    path(1); var f = g.createRadialGradient(-20 * u, -30 * u, 10 * u, 0, 0, 150 * u); f.addColorStop(0, "#3f5f92"); f.addColorStop(1, "#1f3357"); g.fillStyle = f; g.fill();
+    g.save(); path(1); g.clip(); g.strokeStyle = "rgba(230,236,250,.24)"; g.lineWidth = 2.2 * u; // 青海波
+    for (var y = -6; y <= 6; y++) for (var x = -5; x <= 5; x++) [18, 11, 4].forEach(function(r){ g.beginPath(); g.arc((x * 40 + (y % 2 ? 20 : 0)) * u, y * 20 * u, r * u, Math.PI, 0); g.stroke(); });
+    g.restore(); path(1); g.strokeStyle = "#14233f"; g.lineWidth = 3 * u; g.stroke();
+    g.strokeStyle = "#e6ddc4"; g.lineWidth = 3.4 * u; g.lineCap = "round";
+    [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(function(q){ for (var k = -1; k <= 1; k++){ g.beginPath(); g.moveTo(q[0] * 115 * u, q[1] * 115 * u); g.lineTo((q[0] * 131 + k * 6 * q[1]) * u, (q[1] * 131 - k * 6 * q[0]) * u); g.stroke(); } });
+    g.restore();
+  }
+  function drawCat(g, u, t, awake){ // 丸くなって寝る三毛
+    var br = reducedMotion ? 0 : Math.sin(t / 900) * 0.018, line = "#4a2f1a";
+    g.save(); g.lineJoin = g.lineCap = "round"; g.lineWidth = 3.4 * u;
+    g.fillStyle = "rgba(10,18,36,.35)"; g.beginPath(); g.ellipse(4 * u, 9 * u, 86 * u, 74 * u, 0, 0, 6.29); g.fill();
+    g.save(); g.scale(1 + br, 1 + br);
+    function body(){ g.beginPath(); g.ellipse(0, 0, 84 * u, 72 * u, 0, 0, 6.29); }
+    body(); g.fillStyle = "#fbf5e6"; g.fill(); g.save(); body(); g.clip();
+    g.fillStyle = "#d98a3a"; g.beginPath(); g.ellipse(-36 * u, -54 * u, 48 * u, 34 * u, -0.4, 0, 6.29); g.fill(); g.beginPath(); g.ellipse(78 * u, 26 * u, 34 * u, 40 * u, 0.3, 0, 6.29); g.fill();
+    g.fillStyle = "#3c3230"; g.beginPath(); g.ellipse(38 * u, -52 * u, 34 * u, 26 * u, 0.5, 0, 6.29); g.fill();
+    g.restore(); body(); g.strokeStyle = line; g.stroke();
+    g.strokeStyle = "rgba(74,47,26,.5)"; g.beginPath(); g.arc(24 * u, 6 * u, 40 * u, -1.5, 0.5); g.stroke(); // 後ろ足
+    /* しっぽ */
+    var wag = awake && !reducedMotion ? Math.sin(t / 110) * 5 * u : 0;
+    [[line, 27], ["#d98a3a", 20]].forEach(function(k){ g.strokeStyle = k[0]; g.lineWidth = k[1] * u; g.beginPath(); g.moveTo(72 * u, 28 * u); g.bezierCurveTo(58 * u, 74 * u, 6 * u, 80 * u, -20 * u + wag, 62 * u); g.stroke(); });
+    g.strokeStyle = "#3c3230"; g.lineWidth = 20 * u; g.beginPath(); g.moveTo(-4 * u, 70 * u); g.lineTo(-20 * u + wag, 62 * u); g.stroke();
+    g.restore();
+    /* 頭 */
+    g.save(); g.translate(-40 * u, 16 * u); g.rotate(awake ? -0.05 : 0.2); g.lineWidth = 3.4 * u; g.strokeStyle = line;
+    [-1, 1].forEach(function(d){ var tw = awake && d > 0 && !reducedMotion ? Math.sin(t / 60) * 2 * u : 0; g.beginPath(); g.moveTo(d * 40 * u, -12 * u); g.lineTo(d * 37 * u + tw, -52 * u); g.lineTo(d * 9 * u, -35 * u); g.closePath(); g.fillStyle = d < 0 ? "#d98a3a" : "#3c3230"; g.fill(); g.stroke();
+      g.beginPath(); g.moveTo(d * 33 * u, -22 * u); g.lineTo(d * 32 * u + tw, -42 * u); g.lineTo(d * 17 * u, -33 * u); g.closePath(); g.fillStyle = "#eab0a4"; g.fill(); });
+    function head(){ g.beginPath(); g.ellipse(0, 0, 46 * u, 38 * u, 0, 0, 6.29); }
+    head(); g.fillStyle = "#fbf5e6"; g.fill(); g.save(); head(); g.clip(); g.fillStyle = "#d98a3a"; g.beginPath(); g.ellipse(-32 * u, -26 * u, 26 * u, 24 * u, 0.3, 0, 6.29); g.fill(); g.fillStyle = "#3c3230"; g.beginPath(); g.ellipse(32 * u, -27 * u, 24 * u, 22 * u, -0.3, 0, 6.29); g.fill(); g.restore();
+    head(); g.stroke();
+    [-1, 1].forEach(function(d){
+      if (awake){ disc(g, d * 18 * u, 0, 8 * u, "#e8c84a", line, 2.4 * u); g.fillStyle = "#1d130c"; g.beginPath(); g.ellipse(d * 18 * u, 0, 2.6 * u, 6.4 * u, 0, 0, 6.29); g.fill(); }
+      else { g.beginPath(); g.arc(d * 18 * u, -3 * u, 8 * u, 0.35, 2.8); g.lineWidth = 3 * u; g.stroke(); }
+      g.lineWidth = 1.6 * u; [4, 11].forEach(function(y){ g.beginPath(); g.moveTo(d * 30 * u, (y + 3) * u); g.lineTo(d * 56 * u, (y - 1 + (y > 5 ? 6 : 0)) * u); g.stroke(); });
+    });
+    g.fillStyle = "#e08a80"; g.beginPath(); g.moveTo(-4.5 * u, 8 * u); g.lineTo(4.5 * u, 8 * u); g.lineTo(0, 13 * u); g.fill();
+    g.lineWidth = 2.4 * u; g.beginPath(); g.arc(-5 * u, 14 * u, 5 * u, 0, 2.6); g.stroke(); g.beginPath(); g.arc(5 * u, 14 * u, 5 * u, 0.5, 3.14); g.stroke();
+    g.restore();
+    g.restore();
+  }
+  function paintBack(){ // 動かない物は1枚に描いておく
+    back = document.createElement("canvas"); back.width = cv.width; back.height = cv.height;
+    var g = back.getContext("2d"); g.scale(D, D);
+    if (board){
+      var B = board.s, th = B * 0.045, i;
+      g.save(); g.translate(board.x, board.y); g.rotate(board.a);
+      for (i = 5; i >= 1; i--){ g.fillStyle = "rgba(30,20,4,.09)"; g.fillRect(-B / 2 + 4 - i * 2.5, -B / 2 + 8 - i * 2.5, B + i * 5, B + th + i * 5); }
+      g.fillStyle = "#8d6130"; g.fillRect(-B / 2, -B / 2, B, B + th); g.fillStyle = "rgba(60,36,10,.35)"; g.fillRect(-B / 2, B / 2 + th * 0.6, B, th * 0.4);
+      g.drawImage(kayaCanvas, -B / 2, -B / 2, B, B);
+      g.strokeStyle = "rgba(43,26,11,.85)"; g.lineWidth = Math.max(1, B / 420); g.beginPath();
+      var m = B * 0.44, st = m / 6;
+      for (i = -6; i <= 6; i++){ g.moveTo(-m, i * st); g.lineTo(m, i * st); g.moveTo(i * st, -m); g.lineTo(i * st, m); }
+      g.stroke(); g.fillStyle = "#2b1a0b"; [[-3, -3], [3, -3], [0, 0], [-3, 3], [3, 3]].forEach(function(q){ g.beginPath(); g.arc(q[0] * st, q[1] * st, B * 0.0075, 0, 6.29); g.fill(); });
+      g.restore();
+    }
+    props.forEach(function(p){
+      g.save(); g.translate(p.x, p.y);
+      if (p.kind === "bowl") bowl(g, p.u, p.dark); else if (p.kind === "tray") tray(g, p.u); else if (p.kind === "cup") cup(g, p.u); else cushion(g, p.u);
+      g.restore();
+    });
+  }
+  function steam(x, y, u, t){
+    if (reducedMotion) return;
+    c.save(); c.lineCap = "round";
+    for (var i = 0; i < 3; i++){
+      var q = (t / 3200 + i / 3) % 1, yy = y - q * 62 * u; c.globalAlpha = Math.sin(q * 3.14) * 0.42; c.strokeStyle = "#ffffff"; c.lineWidth = (5 + q * 5) * u;
+      c.beginPath(); c.moveTo(x + (i - 1) * 11 * u + Math.sin(q * 6 + i) * 5 * u, yy); c.quadraticCurveTo(x + (i - 1) * 11 * u + Math.sin(q * 6 + i + 1.2) * 13 * u, yy - 12 * u, x + (i - 1) * 11 * u + Math.sin(q * 6 + i + 2) * 6 * u, yy - 25 * u); c.stroke();
+    }
+    c.restore();
+  }
+  function draw(t){
+    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); c.drawImage(back, 0, 0); c.setTransform(D, 0, 0, D, 0, 0);
+    props.forEach(function(p){
+      if (p.kind === "cat"){ c.save(); c.translate(p.x, p.y); drawCat(c, p.u, t, t < catAwake); c.restore(); }
+      if (p.kind === "tray") steam(p.x - 34 * p.u, p.y - 34 * p.u, p.u, t); if (p.kind === "cup") steam(p.x, p.y, p.u, t);
+    });
+    koma.slice().sort(function(a, b){ return a.on - b.on; }).forEach(function(s){
+      var hop = s.home ? Math.sin(Math.min(1, s.home.t) * 3.14) * 26 : 0, r = s.r * (1 + s.drop * 0.16 + hop / 130), lift = s.on ? 1 : 0.7;
+      c.fillStyle = "rgba(45,28,6,.34)"; c.beginPath(); c.ellipse(s.x + 3 * lift + hop * 0.3, s.y + 4 * lift + hop, s.r, s.r * 0.94, 0, 0, 6.29); c.fill();
+      drawStoneBody(c, s.x, s.y - hop, r, s.p, false, s.a);
+    });
+    if (drag && drag.s){ // 引っぱった分だけ点線
+      var dx = drag.s.x - drag.x, dy = drag.s.y - drag.y, L = Math.hypot(dx, dy);
+      if (L > 6){ var k = Math.min(L, 120) / L; c.strokeStyle = "rgba(168,50,31,.9)"; c.lineWidth = 4; c.lineCap = "round"; c.setLineDash([1, 10]); c.beginPath(); c.moveTo(drag.s.x, drag.s.y); c.lineTo(drag.s.x + dx * k * 1.5, drag.s.y + dy * k * 1.5); c.stroke(); c.setLineDash([]); }
+    }
+    if (cat && t < catAwake){ c.save(); c.globalAlpha = Math.min(1, (catAwake - t) / 300); c.font = "900 " + Math.max(20, 34 * cat.u) + "px " + GO_FONT; c.textAlign = "center"; c.lineJoin = "round"; c.lineWidth = 6; c.strokeStyle = "#f3ead3"; c.strokeText("にゃ", cat.x - 8 * cat.u, cat.y - 66 * cat.u); c.fillStyle = "#231a10"; c.fillText("にゃ", cat.x - 8 * cat.u, cat.y - 66 * cat.u); c.restore(); }
+  }
+  /* ---- 動き ---- */
+  function hit(v){ if (performance.now() < loud && v > 40) clack(Math.min(1, v / 500), Math.min(1, v / 700)); }
+  function boxHit(s, x0, y0, x1, y1){ // 箱の外へ押し出してはね返す
+    var qx = Math.max(x0, Math.min(x1, s.x)), qy = Math.max(y0, Math.min(y1, s.y)), dx = s.x - qx, dy = s.y - qy, d = Math.hypot(dx, dy);
+    if (d >= s.r) return null;
+    if (d < 0.01){ var e = [s.x - x0, x1 - s.x, s.y - y0, y1 - s.y], m = e.indexOf(Math.min.apply(null, e)); return {nx:[-1, 1, 0, 0][m], ny:[0, 0, -1, 1][m], push:e[m] + s.r}; }
+    return {nx:dx / d, ny:dy / d, push:s.r - d};
+  }
+  function bounce(s, h){
+    s.x += h.nx * h.push; s.y += h.ny * h.push; var v = s.vx * h.nx + s.vy * h.ny;
+    if (v < 0){ s.vx -= h.nx * v * 1.6; s.vy -= h.ny * v * 1.6; hit(-v); }
+  }
+  function step(h){
+    koma.forEach(function(s){
+      if (s.home) return;
+      var sp = Math.hypot(s.vx, s.vy); if (sp > 0){ var k = Math.max(0, sp - 330 * h) / sp; s.vx *= k; s.vy *= k; }
+      s.x += s.vx * h; s.y += s.vy * h; s.a += sp * h * 0.004;
+      if (s.drop > 0) s.drop = Math.max(0, s.drop - h * 6);
+      if (board){
+        var q = toBoard(s.x, s.y), m = board.s / 2;
+        if (s.on){ if (Math.abs(q.x) > m || Math.abs(q.y) > m){ s.on = false; s.drop = 1; hit(260); // 盤から落ちたら畳の上
+          var dn = Math.abs(q.x) > Math.abs(q.y) ? [Math.sign(q.x), 0] : [0, Math.sign(q.y)], ka = Math.cos(board.a), na = Math.sin(board.a); s.vx += (dn[0] * ka - dn[1] * na) * 60; s.vy += (dn[0] * na + dn[1] * ka) * 60; } }
+        else { var saved = [s.x, s.y], b = (s.x = q.x, s.y = q.y, boxHit(s, -m, -m, m, m * 1.09)); s.x = saved[0]; s.y = saved[1];
+          if (b){ var kc = Math.cos(board.a), ks = Math.sin(board.a); bounce(s, {nx:b.nx * kc - b.ny * ks, ny:b.nx * ks + b.ny * kc, push:Math.min(b.push, s.drop > 0 ? 160 * h : b.push)}); } }
+      }
+      if (s.on) return;
+      var bx = boxHit(s, card.x0, card.y0, card.x1, card.y1); if (bx) bounce(s, bx);
+      props.forEach(function(p){
+        var dx = s.x - p.x, dy = s.y - p.y, d = Math.hypot(dx, dy) || 1, R0 = p.r + s.r; if (d >= R0) return;
+        var fast = Math.hypot(s.vx, s.vy); bounce(s, {nx:dx / d, ny:dy / d, push:R0 - d}); if (p === cat && fast > 60) wake();
+      });
+      if (s.x < s.r) bounce(s, {nx:1, ny:0, push:s.r - s.x}); if (s.x > W - s.r) bounce(s, {nx:-1, ny:0, push:s.x - W + s.r});
+      if (s.y < s.r) bounce(s, {nx:0, ny:1, push:s.r - s.y}); if (s.y > H - s.r) bounce(s, {nx:0, ny:-1, push:s.y - H + s.r});
+    });
+    for (var i = 0; i < koma.length; i++) for (var j = i + 1; j < koma.length; j++){
+      var a = koma[i], b = koma[j]; if (a.on !== b.on || a.home || b.home) continue;
+      var dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, over2 = a.r + b.r - d; if (over2 <= 0) continue;
+      dx /= d; dy /= d; a.x -= dx * over2 / 2; a.y -= dy * over2 / 2; b.x += dx * over2 / 2; b.y += dy * over2 / 2;
+      var v = (a.vx - b.vx) * dx + (a.vy - b.vy) * dy; if (v <= 0) continue;
+      v *= 0.95; a.vx -= dx * v; a.vy -= dy * v; b.vx += dx * v; b.vy += dy * v; hit(v);
+    }
+  }
+  function still(){ return koma.every(function(s){ return !s.home && s.vx === 0 && s.vy === 0; }); }
+  function autoPlay(t){
+    if (reducedMotion || drag || t < next || !still()) return;
+    next = t + 1300 + Math.random() * 900;
+    if (!board){ // せまい画面: ときどき1個だけ転がる
+      var z = koma[Math.floor(Math.random() * koma.length)], w = Math.random() * 6.28; next = t + 3200 + Math.random() * 2500;
+      if (z){ z.vx = Math.cos(w) * 190; z.vy = Math.sin(w) * 90; } return;
+    }
+    var on = [0, 1].map(function(k){ return koma.filter(function(s){ return s.on && s.team === k; }); });
+    if (!on[0].length || !on[1].length){ if (!over) over = t + 1500; else if (t > over) lineUp(); next = t + 300; return; }
+    var mine = on[turnOf], foes = on[1 - turnOf], best = null; turnOf = 1 - turnOf;
+    mine.forEach(function(m){ foes.forEach(function(f){ var d = Math.hypot(f.x - m.x, f.y - m.y) * (0.7 + Math.random() * 0.6); if (!best || d < best.d) best = {m:m, f:f, d:d}; }); });
+    var a = Math.atan2(best.f.y - best.m.y, best.f.x - best.m.x) + (Math.random() - 0.5) * 0.12, v = Math.sqrt(2 * 330 * board.s) * (0.72 + Math.random() * 0.32);
+    best.m.vx = Math.cos(a) * v; best.m.vy = Math.sin(a) * v;
+  }
+  function wake(){
+    var t = performance.now(); if (t < catAwake - 300) return;
+    catAwake = t + 1500; if (t > loud || !soundOn) return;
+    var ac = audio(); if (!ac) return;
+    var n = ac.currentTime, o = ac.createOscillator(), f = ac.createBiquadFilter(), g = ac.createGain(); // にゃ
+    o.type = "sawtooth"; o.frequency.setValueAtTime(520, n); o.frequency.linearRampToValueAtTime(780, n + 0.12); o.frequency.linearRampToValueAtTime(480, n + 0.42);
+    f.type = "bandpass"; f.Q.value = 3; f.frequency.setValueAtTime(900, n); f.frequency.linearRampToValueAtTime(2200, n + 0.14); f.frequency.linearRampToValueAtTime(800, n + 0.42);
+    g.gain.setValueAtTime(0.0001, n); g.gain.exponentialRampToValueAtTime(0.16, n + 0.06); g.gain.exponentialRampToValueAtTime(0.001, n + 0.45);
+    o.connect(f); f.connect(g); g.connect(masterGain); o.start(n); o.stop(n + 0.5);
+  }
+  function tick(t){
+    requestAnimationFrame(tick);
+    if (!shown()){ last = 0; return; }
+    var b = document.querySelector("#menuOverlay .card").getBoundingClientRect(), now = [window.innerWidth, window.innerHeight, Math.round(b.top), Math.round(b.left), Math.round(b.height), document.documentElement.clientWidth].join();
+    if (now !== sig){ // 文字を打つ時のキーボードで並べ直さない
+      if (!(sig && document.activeElement === $("homeNameInput"))){ sig = now; layout(); }
+    }
+    if (!last){ last = t; koma.forEach(function(s){ if (s.me) s.p = myProfile; }); }
+    var dt = Math.min(0.05, (t - last) / 1000); last = t;
+    autoPlay(t);
+    var busy = !!drag || t < catAwake || !still();
+    if (!busy && t - drawn < 45) return; // 止まっている間は描く回数を減らす
+    for (var i = 0; i < 4; i++) step(dt / 4);
+    koma.forEach(function(s){
+      if (!s.home) return;
+      var h = s.home; h.t += dt / 0.7; var q = Math.min(1, h.t); q = q * q * (3 - 2 * q); s.x = h.x + (h.tx - h.x) * q; s.y = h.y + (h.ty - h.y) * q;
+      if (h.t >= 1){ s.home = null; s.on = true; s.drop = 0; }
+    });
+    drawn = t; draw(t);
+  }
+  cv.addEventListener("pointerdown", function(e){
+    var x = e.clientX, y = e.clientY, best = null, bd = 1e9;
+    koma.forEach(function(s){ var d = Math.hypot(s.x - x, s.y - y); if (!s.home && d < Math.max(28, s.r + 10) && d < bd){ bd = d; best = s; } });
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    loud = performance.now() + 4000;
+    if (best){ best.vx = best.vy = 0; drag = {s:best, x:x, y:y, id:e.pointerId}; try{ cv.setPointerCapture(e.pointerId); }catch(er){} audio(); }
+    else if (cat && Math.hypot(cat.x - x, cat.y - y) < cat.r) wake();
+  });
+  cv.addEventListener("pointermove", function(e){ if (drag && e.pointerId === drag.id){ drag.x = e.clientX; drag.y = e.clientY; } });
+  function up(e){
+    if (!drag || e.pointerId !== drag.id) return;
+    var s = drag.s, dx = s.x - drag.x, dy = s.y - drag.y, L = Math.hypot(dx, dy); drag = null;
+    if (e.type === "pointercancel" || L < 8) return;
+    var v = Math.min(L, 120) * 7.5; s.vx = dx / L * v; s.vy = dy / L * v; loud = performance.now() + 4000; next = performance.now() + 2200; clack(0.35, 0.3);
+  }
+  cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+  requestAnimationFrame(tick);
+})();
 
 /* ================= init ================= */
 resize();
