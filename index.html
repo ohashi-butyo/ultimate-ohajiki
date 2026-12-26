@@ -3116,12 +3116,13 @@ try{ if (localStorage.getItem("koma-otoshi-look-v1") === "pop") document.documen
    ver.YYYY.MM.DD-その日の何回目か */
 var POP_FONT = "'M PLUS Rounded 1c',sans-serif";
 var GO_FONT = "'Shippori Mincho B1','Hiragino Mincho ProN','Yu Mincho',serif";
-var GAME_VERSION = "ver.2026.12.26-20";
+var GAME_VERSION = "ver.2026.12.26-21";
 /* 更新情報: ホームの小さいボタンで見せる一覧。新しい日が上。
    バージョンを上げたら、その日の行に1行足す（なければ日付ごと足す）。
    遊ぶ人に関係あることだけ、短く。隠し要素は書かない */
 var UPDATES = [
   ["12/26", [
+    "フロンティアスピリット：作った土地は盤面と同じ扱いに。3Pシュートや設置系スキルも選べる",
     "開発者【公式】でボス討伐報酬の技が使えない不具合を修正",
     "碁会所の技の絵を描き直し",
     "ボスを倒すと新技がもらえるように。オハジロイド三人衆はパーフェクトZX3に改名",
@@ -4039,7 +4040,7 @@ var SKILLS = [
    desc:"ドアを2つ置く。入ったコマは勢いのまま反対側から出る。相手も使える。"},
   {id:"frontier", name:"フロンティアスピリット", rarity:"epic", weight:3.5,
    tag:"自分の番に発動｜1ラウンド1回",
-   desc:"弾いたコマが盤の外にも道を作って進む。道はラウンド中残り、相手も乗れる。"},
+   desc:"弾いたコマが盤の外にも土地を作って進む。作った土地は盤面と同じで、3Pシュートや設置系スキルも選べる。相手も乗れる。"},
   {id:"isagi", name:"潔世一", rarity:"epic", weight:3.5,
    tag:"自分の番に発動｜1ラウンド1回",
    desc:"味方1個をイサギにする。味方がぶつかると、そのコマが敵へダイレクトシュートされる。"},
@@ -6790,8 +6791,9 @@ function activateLong3p(color, stone, x, y, send){
       stone.kaki || stone.asleep || isChipiDancer(stone)) return false;
   if (typeof x !== "number" || typeof y !== "number" ||
       !isFinite(x) || !isFinite(y)) return false;
-  if (!fieldContains(x, y, 12) && !vacanceGroundAt(x, y))
-    return false; // the field, or a バカンス island's sand
+  if (!fieldContains(x, y, 12) && !vacanceGroundAt(x, y) &&
+      !frontierGroundAt(x, y))
+    return false; // the field, an island's sand, or pioneered land
   skillUses[color].long3p++;
   countShotStone(stone); // the shot is the whole turn
   skillSelect = null; aiming = null;
@@ -30409,8 +30411,10 @@ function grassCellProblem(col, row){
       col !== Math.floor(col) || row !== Math.floor(row) ||
       col < -5 || col > 16 || row < -5 || row > 16)
     return "盤外には置けないよ";
+  var cc = grassCellCenter(col, row);
   if (!grassCellInsideField(col, row) &&
-      !grassBridgeCellOk(col, row))
+      !grassBridgeCellOk(col, row) &&
+      !frontierGroundAt(cc.x, cc.y))
     return "フィールドの外には置けないよ（バカンスの島へは橋にできるよ）";
   var i, r = grassCellRect(col, row);
   for (i = 0; i < grassBlocks.length; i++)
@@ -30965,7 +30969,9 @@ function portalSpotProblem(x, y, color, pending){
   if (typeof x !== "number" || typeof y !== "number" ||
       !isFinite(x) || !isFinite(y))
     return "盤面の中に置いてね";
-  if (!fieldContains(x, y, 46))
+  if (!fieldContains(x, y, 46) &&
+      !(frontierGroundAt(x, y) &&
+        frontierNearest(x, y).d <= FRONTIER_HALF - 26))
     return "盤面の中に置いてね";
   var i, d;
   pending = pending || [];
@@ -31016,7 +31022,7 @@ function portalSpotProblem(x, y, color, pending){
     var isl = vacanceIslandSpot(vColor);
     var ex = (x - isl.x) / (VACANCE_RX + 50);
     var ey = (y - isl.y) / (VACANCE_RY + 50);
-    if (ex * ex + ey * ey <= 1)
+    if (ex * ex + ey * ey <= 1 && !frontierGroundAt(x, y))
       return "バカンスの島と重なってるよ";
   }
   for (i = 0; i < 2; i++){
@@ -31037,12 +31043,15 @@ function portalSpotProblem(x, y, color, pending){
         Math.hypot(x - finger.x, y - finger.y) < 56)
       return "宿儺の指と重なってるよ";
   }
-  for (i = 0; i < frontierGround.length; i++){
-    var seg = frontierGround[i];
-    if (segDist(x, y, {x:seg.x1, y:seg.y1},
-                {x:seg.x2, y:seg.y2}).d < 64)
-      return "フロンティアの道と重なってるよ";
-  }
+  /* a door standing on pioneered land is on the board; only a
+     door beside the land (not on it) clashes with it */
+  if (!frontierGroundAt(x, y))
+    for (i = 0; i < frontierGround.length; i++){
+      var seg = frontierGround[i];
+      if (segDist(x, y, {x:seg.x1, y:seg.y1},
+                  {x:seg.x2, y:seg.y2}).d < 64)
+        return "フロンティアの道と重なってるよ";
+    }
   for (i = 0; i < frontierFlags.length; i++)
     if (Math.hypot(x - frontierFlags[i].x,
                    y - frontierFlags[i].y) < 56)
@@ -34874,7 +34883,7 @@ function activateHungry(color, x, y, send){
   if (hungryHoles[color]) return false; // one hole per side
   var known = typeof x === "number" && isFinite(x) &&
               typeof y === "number" && isFinite(y);
-  var pt = known ? clampToField(x, y, 16) : {x:null, y:null};
+  var pt = known ? clampSkillPoint(x, y, 16, 0.92) : {x:null, y:null};
   skillUses[color].hungryspace++;
   skillSelect = null;
   hungryHoles[color] = {x:pt.x, y:pt.y, revealed:false, inside:{}};
@@ -35541,24 +35550,42 @@ function drawShokuFx(t){
    snapshots carry them too. */
 var FRONTIER_HALF = 72; // half of the two-stone-wide road
 var FRONTIER_LIMIT = 520; // how far past the frame new land reaches
+/* pioneered land is board: the nearest point on it, so chosen
+   skill points can stand / snap on it like on the field */
+function frontierNearest(x, y){
+  if (!frontierGround.length) return null;
+  var best = null;
+  for (var i = 0; i < frontierGround.length; i++){
+    var g = frontierGround[i];
+    var q = segDist(x, y, {x:g.x1, y:g.y1}, {x:g.x2, y:g.y2});
+    if (!best || q.d < best.d) best = q;
+  }
+  return best; // {d, x, y} closest point on a centreline
+}
 function frontierGroundAt(x, y){
-  if (!frontierGround.length) return false;
   if (x < -FRONTIER_LIMIT || x > BOARD_W + FRONTIER_LIMIT ||
       y < -FRONTIER_LIMIT || y > BOARD_H + FRONTIER_LIMIT)
     return false;
-  for (var i = 0; i < frontierGround.length; i++){
-    var g = frontierGround[i];
-    if (segDist(x, y, {x:g.x1, y:g.y1}, {x:g.x2, y:g.y2}).d <=
-        FRONTIER_HALF)
-      return true;
-  }
-  return false;
+  var q = frontierNearest(x, y);
+  return !!q && q.d <= FRONTIER_HALF;
+}
+/* pull a point onto pioneered land, inset from its edge */
+function clampToFrontier(x, y, inset){
+  var q = frontierNearest(x, y);
+  if (!q) return {x:x, y:y};
+  var lim = Math.max(0, FRONTIER_HALF - (inset || 0));
+  if (q.d <= lim) return {x:x, y:y};
+  if (q.d < 0.001) return {x:q.x, y:q.y};
+  return {x:q.x + (x - q.x) / q.d * lim,
+          y:q.y + (y - q.y) / q.d * lim};
 }
 /* 草ブロック laid off the field toward a バカンス island is a
    bridge platform, not a wall: its top is footing for anyone.
    On-field blocks stay walls (grassCircleHit). */
 function isGrassBridgeBlock(b){
-  return !!b && !grassCellInsideField(b.col, b.row);
+  if (!b || grassCellInsideField(b.col, b.row)) return false;
+  var c = grassCellCenter(b.col, b.row);
+  return !frontierGroundAt(c.x, c.y); // on pioneered land: a wall
 }
 function grassBridgeGroundAt(x, y){
   if (!grassBlocks.length) return false;
@@ -35595,13 +35622,29 @@ function clampToIsland(x, y, scale){
    anywhere else onto the field — dragging out to the island
    lands the point there instead of snapping back to the edge */
 function clampSkillPoint(x, y, margin, scale){
-  return vacanceNearIsland(x, y) && !fieldContains(x, y, 0)
-    ? clampToIsland(x, y, scale || 0.92)
-    : clampToField(x, y, margin || 0);
+  if (frontierGroundAt(x, y))
+    return clampToFrontier(x, y, Math.min(margin || 0, 24));
+  if (vacanceNearIsland(x, y) && !fieldContains(x, y, 0))
+    return clampToIsland(x, y, scale || 0.92);
+  /* dragging off the field toward pioneered land snaps onto it,
+     so the deformed board (field + land + island) is one board */
+  if (!fieldContains(x, y, 0)){
+    var q = frontierNearest(x, y);
+    if (q && q.d <= FRONTIER_HALF + 110)
+      return clampToFrontier(x, y, Math.min(margin || 0, 24));
+  }
+  return clampToField(x, y, margin || 0);
 }
 function clampGroundPoint(x, y, margin){
-  return vacanceGroundAt(x, y) ? clampToIsland(x, y, 0.92)
-                               : clampToField(x, y, margin || 0);
+  if (frontierGroundAt(x, y))
+    return clampToFrontier(x, y, Math.min(margin || 0, 24));
+  if (vacanceGroundAt(x, y)) return clampToIsland(x, y, 0.92);
+  if (!fieldContains(x, y, 0)){
+    var q = frontierNearest(x, y);
+    if (q && q.d <= FRONTIER_HALF + 70)
+      return clampToFrontier(x, y, Math.min(margin || 0, 24));
+  }
+  return clampToField(x, y, margin || 0);
 }
 /* a stone teleported / gathered / swapped to rest: on the sand
    it is a guest, back on the field an ordinary stone, and a
@@ -45575,7 +45618,8 @@ function gatherPicking(){
   return !!skillSelect && (skillSelect.skillId === "deme" || skillSelect.skillId === "gurudi");
 }
 function gatherClamp(id, x, y){ // never right beside the fall line
-  return id === "gurudi" ? clampToField(x, y, 130) : demeClampPoint(x, y);
+  return id === "gurudi" ? clampSkillPoint(x, y, 130, 0.92)
+                         : demeClampPoint(x, y);
 }
 function gurudiJoins(s){
   return s.alive && !s.onVacation && !s.kaki && !s.boss && !s.mahoraga;
@@ -52929,7 +52973,7 @@ canvas.addEventListener("pointerdown", function(e){
     } else if (skillSelect.skillId === "hungryspace"){
       /* tap sets the hole, drag adjusts it, release lays it;
          clamped inside the board like the gather spot */
-      skillSelect.point = clampToField(toBoard(e).x, toBoard(e).y, 16);
+      skillSelect.point = clampSkillPoint(toBoard(e).x, toBoard(e).y, 16, 0.92);
       skillSelect.dragging = true;
       skillSelect.pointerId = e.pointerId;
       skillSelect.hint = "";
@@ -53125,7 +53169,7 @@ canvas.addEventListener("pointermove", function(e){
   if (skillSelect && skillSelect.skillId === "hungryspace" &&
       skillSelect.dragging && e.pointerId === skillSelect.pointerId){
     var hp = toBoard(e);
-    skillSelect.point = clampToField(hp.x, hp.y, 16);
+    skillSelect.point = clampSkillPoint(hp.x, hp.y, 16, 0.92);
     e.preventDefault();
     return;
   }
