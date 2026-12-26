@@ -1,21 +1,34 @@
 <!doctype html>
-<html lang="ja">
+<html lang="ja" class="go">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
 <meta name="color-scheme" content="light" />
 <link rel="icon" href="data:," />
 <title>アルティメットおはじき</title>
+<script>/* 見た目 is set before the first paint */
+try{ if (localStorage.getItem("koma-otoshi-look-v1") === "pop") document.documentElement.className = ""; }catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@600;800&family=Yuji+Syuku&display=swap" rel="stylesheet" />
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script data-goatcounter="https://ohashi-butyo.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 <style>
+  /* the two 見た目 share one stylesheet: everything that differs is
+     one of these. ポップ is the default set, html.go the 碁会所 one */
+  :root{
+    --font:"M PLUS Rounded 1c",system-ui,sans-serif;
+    --bk:1; --dk:1; --db:0px; --ok:1; --rk:1; --pill:999px;
+    --edge:var(--ink); --drop:var(--ink); --veil:rgba(37,48,74,.38); --c-paper:#ffffff;
+    --r-rare:#3b82f6; --r-epic:#8b5cf6; --r-legend:#d99a22; --r-common:#9aa3b2; --r-gold:#f0b429; --r-gold2:#b5761f;
+    --c-sky:#dff3ff; --c-yel:#ffd23f; --c-grn:#17b26a; --c-cream:#fff8e1; --c-cream2:#fffdf4; --c-cream3:#fff3cf; --c-cream4:#fff3c4; --c-mine:#ffe9a8; --c-mist:#e8eef7; --c-mist2:#e8f6ff; --c-win:#fff3b0; --c-mint:#d9f7e3; --c-lgd:#ffe14d; --c-rarebg:#eaf4ff; --c-epicbg:#f3eaff; --c-board:#f9d98c;
+  }
+
   :root{
     --bg:#232733; --bg2:#171a22; --panel:#2b3040; --panel2:#343a4d;
     --ink:#f2eee3; --sub:#a9adbc; --accent:#e0a83c; --accent-ink:#241a05;
-    --secondary:#3f5d86; --secondary-ink:#eef3fa; --select:#17b26a; --select-ink:#ffffff;
+    --secondary:#3f5d86; --secondary-ink:#eef3fa; --select:var(--c-grn); --select-ink:#ffffff;
     --skill-bg:#333d57;
     --line:rgba(255,255,255,.12); --danger:#e0655a;
     --shadow:0 18px 50px rgba(0,0,0,.45);
@@ -34,7 +47,7 @@
   html,body{height:100%;}
   body{
     margin:0; overflow:hidden; overscroll-behavior:none; touch-action:none;
-    font-family:"M PLUS Rounded 1c",system-ui,sans-serif;
+    font-family:var(--font);
     background:
       repeating-linear-gradient(90deg, rgba(255,255,255,.016) 0 2px, transparent 2px 110px),
       radial-gradient(130% 105% at 50% 0%, #3d2d1e 0%, #261b11 55%, #150e07 100%);
@@ -43,14 +56,14 @@
     user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;
   }
   button,input{font:inherit; min-height:2.75rem; touch-action:manipulation;}
-  button{cursor:pointer; border:none; border-radius:14px; font-weight:700; padding:.6rem 1rem;
+  button{cursor:pointer; border:none; border-radius:calc(14px * var(--rk)); font-weight:700; padding:.6rem 1rem;
     background:var(--secondary); color:var(--secondary-ink); border:1px solid transparent;
     transition:transform .08s ease, filter .15s ease;}
   button:active{transform:scale(.97);}
   button:disabled{opacity:.45; cursor:default;}
   button.primary{background:var(--accent); color:var(--accent-ink); border-color:transparent;}
   button.ghost{background:transparent; color:var(--sub); border-color:var(--line);}
-  input{border-radius:14px; border:1px solid var(--line); background:var(--bg2); color:var(--ink);
+  input{border-radius:calc(14px * var(--rk)); border:1px solid var(--line); background:var(--bg2); color:var(--ink);
     padding:.6rem .9rem; text-transform:uppercase; letter-spacing:.35em; text-align:center; font-weight:900; width:100%;}
   input::placeholder{letter-spacing:.1em; color:var(--sub); font-weight:500;}
 
@@ -67,7 +80,7 @@
   body.menuMode #topBar{display:none;}
   .playerSide{display:flex; flex-direction:column; align-items:flex-start; gap:3px;
     min-width:0; width:max-content; max-width:min(280px, 100%); justify-self:start;
-    padding:5px 10px; border-radius:16px; border:1px solid transparent;}
+    padding:5px 10px; border-radius:calc(16px * var(--rk)); border:1px solid transparent;}
   .playerSide.right{justify-self:end; align-items:flex-end;}
   .playerMain{display:flex; align-items:center; gap:7px; min-width:0; max-width:100%;}
   /* held skills: always visible under each name, rarity frame kept,
@@ -77,13 +90,13 @@
     min-height:19px; max-width:100%;}
   .playerSide.right .heldSkills{justify-content:flex-end;}
   .heldSkill{position:relative; width:27px; aspect-ratio:132 / 92; flex:none;
-    border-radius:5px; overflow:hidden; border:2px solid #9aa3b2;
+    border-radius:calc(5px * var(--rk)); overflow:hidden; border:2px solid var(--r-common);
     background:#e8c078; line-height:0;}
-  .heldSkill.rare{border-color:#3b82f6;
+  .heldSkill.rare{border-color:var(--r-rare);
     box-shadow:0 0 0 1px rgba(59,130,246,.55);}
-  .heldSkill.epic{border-color:#8b5cf6; box-shadow:0 0 0 1.5px #f0b429;}
+  .heldSkill.epic{border-color:var(--r-epic); box-shadow:0 0 0 1.5px var(--r-gold);}
   .heldSkill.legend{border-color:#ffd34d;
-    box-shadow:0 0 0 1.5px #b5761f, 0 0 9px rgba(255,190,40,.95);}
+    box-shadow:0 0 0 1.5px var(--r-gold2), 0 0 9px rgba(255,190,40,.95);}
   .heldSkill .skillArt{width:100%; display:block;}
   .heldSkill svg{width:100%; height:100%; display:block;}
   .heldSkill.used{opacity:.34; filter:grayscale(.85);}
@@ -104,14 +117,14 @@
     .copyList .copyChoice{flex:1 1 190px; max-width:260px;}
   }
   .copyCancel{margin:12px auto 0; display:block; padding:10px 28px;
-    border-radius:999px; font-weight:900; font-size:.95rem;
-    background:#e8eef7; color:var(--sub);
+    border-radius:var(--pill); font-weight:900; font-size:.95rem;
+    background:var(--c-mist); color:var(--sub);
     border:2px solid rgba(90,70,40,.35); cursor:pointer;}
   /* グングニル予告中: the spear icon throbs orange and wears a
      予告 sash until the noticed turn comes (and passes), so the
      warning stays readable through the opponent's whole turn */
   .heldSkill.noticePulse{border-color:#e8843c;
-    box-shadow:0 0 0 1.5px #f0b429, 0 0 7px rgba(232,132,60,.75);}
+    box-shadow:0 0 0 1.5px var(--r-gold), 0 0 7px rgba(232,132,60,.75);}
   .heldSkill.noticePulse::after{content:"予告"; position:absolute;
     left:0; right:0; bottom:0; z-index:1; text-align:center;
     background:#d94f1e; color:#fff6e0; font-size:8px; font-weight:900;
@@ -121,11 +134,11 @@
   }
   @keyframes noticePulse{
     from{box-shadow:0 0 0 1.5px rgba(240,180,41,.55), 0 0 3px rgba(232,132,60,.45);}
-    to{box-shadow:0 0 0 2.5px #f0b429, 0 0 16px rgba(232,132,60,1);}}
+    to{box-shadow:0 0 0 2.5px var(--r-gold), 0 0 16px rgba(232,132,60,1);}}
   /* 断捨離コンボ: the two partner icons get a red/gold frame and a
      badge sits beside them, so both players can see it is live */
   .heldSkill.comboPart{border-color:#d9352c;
-    box-shadow:0 0 0 1.5px #f0b429, 0 0 8px rgba(217,53,44,.8);}
+    box-shadow:0 0 0 1.5px var(--r-gold), 0 0 8px rgba(217,53,44,.8);}
   /* あべこべ: the icon carries the switch state for its owner
      only — dim and grey while off, teal-lit with an ON sash
      while live. The opponent's icon stays plain: holding the
@@ -147,12 +160,12 @@
     box-shadow:0 0 0 1.5px #fdba74, 0 0 10px rgba(234,88,12,.9);}
   /* 宿儺の器: fingers collected so far, pinned to the icon */
   .heldSkill .sukunaCount{position:absolute; right:1px; bottom:1px; z-index:2;
-    padding:0 4px; border-radius:999px; background:#7f1d1d; color:#fecaca;
+    padding:0 4px; border-radius:var(--pill); background:#7f1d1d; color:#fecaca;
     border:1px solid #ef4444; font-size:9px; font-weight:900; line-height:1.3;}
   .comboBadge{display:inline-flex; align-items:center; flex:none;
-    padding:2px 7px; border-radius:999px; white-space:nowrap;
+    padding:2px 7px; border-radius:var(--pill); white-space:nowrap;
     background:linear-gradient(180deg,#c0271b,#8f1a10); color:#fff3d6;
-    border:1px solid #f0b429; font-size:.62rem; font-weight:900;
+    border:1px solid var(--r-gold); font-size:.62rem; font-weight:900;
     letter-spacing:.04em; line-height:1.35;
     box-shadow:0 0 8px rgba(217,53,44,.55);}
   @media (prefers-reduced-motion:no-preference){
@@ -161,7 +174,7 @@
   @keyframes comboPulse{from{box-shadow:0 0 4px rgba(217,53,44,.4);}
     to{box-shadow:0 0 11px rgba(217,53,44,.9);}}
   .heldSkill .heldCount{position:absolute; right:1px; bottom:1px;
-    padding:0 3px; border-radius:999px; background:rgba(22,16,10,.82);
+    padding:0 3px; border-radius:var(--pill); background:rgba(22,16,10,.82);
     color:#f7f1e3; font-size:9px; font-weight:900; line-height:1.3;}
   .heldEmpty{font-size:.64rem; font-weight:700; letter-spacing:.06em;
     color:rgba(242,238,227,.48); white-space:nowrap;}
@@ -177,7 +190,7 @@
   .playerSide .pips .on{color:#e8b93c;}
   .playerSide .pips .off{color:rgba(255,255,255,.28);}
   #remainText{display:inline-block; margin-top:3px; padding:1px 9px;
-    border-radius:999px; border:2px solid rgba(255,226,170,.4);
+    border-radius:var(--pill); border:2px solid rgba(255,226,170,.4);
     font-size:.7rem; font-weight:900; letter-spacing:.05em;
     color:#f2d492; white-space:nowrap; line-height:1.45;}
   #remainText:empty{display:none;}
@@ -191,18 +204,18 @@
   #turnStone{width:15px; height:15px; border-radius:50%; flex:none;
     box-shadow:inset -2px -3px 5px rgba(0,0,0,.35), 0 1px 2px rgba(0,0,0,.5);}
   #topActions{display:flex; gap:5px;}
-  #topActions button{min-height:36px; width:38px; padding:0; border-radius:10px;
+  #topActions button{min-height:36px; width:38px; padding:0; border-radius:calc(10px * var(--rk));
     background:rgba(255,255,255,.08); color:#f2eee3;
     border:1px solid rgba(255,255,255,.16); font-size:1rem; line-height:1;}
   #btnSound.off{opacity:.45; text-decoration:line-through;}
 
   .resultScore{display:flex; align-items:center; justify-content:space-between; gap:10px;
-    background:var(--panel2); border:1px solid var(--line); border-radius:16px;
+    background:var(--panel2); border:1px solid var(--line); border-radius:calc(16px * var(--rk));
     padding:10px 14px; margin:12px 0 2px; font-weight:900; font-size:.92rem;}
   .resultScore .pips{letter-spacing:.14em;}
   .resultScore .pips .on{color:var(--accent);}
   .resultScore .pips .off{color:var(--sub); opacity:.45;}
-  .resultScore strong{font-family:"M PLUS Rounded 1c",sans-serif; font-size:1.5rem; white-space:nowrap;}
+  .resultScore strong{font-family:var(--font); font-size:1.5rem; white-space:nowrap;}
   .resultScore .rSide{min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
 
   /* ---- board: as large as the screen allows ---- */
@@ -218,10 +231,10 @@
   #donJudge.miss{color:#cbd5e1;} #donJudge.empty{color:#fda4af;}
   #donCount{font-size:19px; font-weight:900; color:#fff6e0;
     background:rgba(122,52,18,.92); border:2.5px solid #ffd9a8;
-    border-radius:999px; padding:3px 18px;}
+    border-radius:var(--pill); padding:3px 18px;}
   #donBtn{pointer-events:auto; touch-action:none; user-select:none;
     -webkit-user-select:none; cursor:pointer;
-    width:min(300px, 72vw); height:104px; border-radius:52px;
+    width:min(300px, 72vw); height:104px; border-radius:calc(52px * var(--rk));
     border:5px solid #7f1d1d; background:radial-gradient(circle at 50% 32%, #f26a5b, #d93a2e 62%, #b91c1c);
     color:#fff6e0; font-size:46px; font-weight:900; letter-spacing:.08em;
     box-shadow:0 10px 0 #7f1d1d, 0 18px 28px rgba(0,0,0,.4);}
@@ -232,7 +245,7 @@
     right:calc(10px + env(safe-area-inset-right,0px));
     bottom:calc(26px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
     max-width:72%;}
-  #stamps button{border-radius:999px; font-size:.8rem; padding:.35rem .75rem; min-height:2.2rem;
+  #stamps button{border-radius:var(--pill); font-size:.8rem; padding:.35rem .75rem; min-height:2.2rem;
     background:rgba(22,16,10,.78); color:#f2eee3; border:1px solid rgba(255,226,170,.28);}
   /* the 煽り toggle only exists on phones (see the narrow-screen
      rules): there the four stamps collapse into it so they never
@@ -248,7 +261,7 @@
     bottom:calc(26px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
     max-width:calc(100% - 20px);}
   body.trial #trialActions{display:flex;}
-  #trialActions button{border-radius:999px; font-size:.85rem; font-weight:900;
+  #trialActions button{border-radius:var(--pill); font-size:.85rem; font-weight:900;
     padding:.45rem .8rem; min-height:2.75rem;
     background:rgba(22,16,10,.82); color:#f2eee3; border:1px solid rgba(255,226,170,.4);}
   #btnTrialReset{border-color:rgba(255,226,170,.78);}
@@ -257,7 +270,7 @@
     left:50%; transform:translateX(-50%); width:max-content; max-width:94%;
     text-align:center; line-height:1.35;
     top:calc(10px + env(safe-area-inset-top,0px));
-    padding:.5rem 1.05rem; border-radius:999px;
+    padding:.5rem 1.05rem; border-radius:var(--pill);
     background:rgba(22,16,10,.86); color:#f7f1e3; font-weight:900; font-size:.95rem;
     border:1px solid rgba(255,226,170,.42); box-shadow:0 8px 22px rgba(0,0,0,.35);}
   #ropeHint[hidden]{display:none;}
@@ -266,7 +279,7 @@
   #hammerMeter{position:absolute; z-index:4; pointer-events:none;
     left:50%; transform:translateX(-50%); width:min(520px,88%);
     top:calc(60px + env(safe-area-inset-top,0px));
-    padding:.45rem .8rem .6rem; border-radius:16px;
+    padding:.45rem .8rem .6rem; border-radius:calc(16px * var(--rk));
     background:rgba(22,16,10,.86); color:#f7f1e3;
     border:1px solid rgba(255,226,170,.42); box-shadow:0 8px 22px rgba(0,0,0,.35);}
   #hammerMeter[hidden]{display:none;}
@@ -275,15 +288,15 @@
     white-space:nowrap;}
   #hammerMeter .hmLeft{overflow:hidden; text-overflow:ellipsis;}
   #hammerMeter .hmRight{color:#f2c14e; flex:none;}
-  #hammerMeter .hmTrack{position:relative; height:16px; border-radius:999px;
+  #hammerMeter .hmTrack{position:relative; height:16px; border-radius:var(--pill);
     overflow:hidden; background:rgba(247,241,227,.16);
     box-shadow:inset 0 1px 3px rgba(0,0,0,.55);}
   /* last rotation: the danger zone where it flies off by itself */
   #hammerMeter .hmTrack::before{content:""; position:absolute; top:0; bottom:0;
     right:0; width:12.5%; background:rgba(217,53,44,.34);}
-  #hammerMeter .hmFill{position:absolute; inset:0; border-radius:999px;
+  #hammerMeter .hmFill{position:absolute; inset:0; border-radius:var(--pill);
     transform-origin:left center; transform:scaleX(0);
-    background:linear-gradient(90deg,#17b26a 0%,#7fb069 38%,#e8b93c 62%,
+    background:linear-gradient(90deg,var(--c-grn) 0%,#7fb069 38%,#e8b93c 62%,
       #e8843c 82%,#d9352c 100%);}
   #hammerMeter .hmTicks{position:absolute; inset:0;
     background:repeating-linear-gradient(90deg,
@@ -308,14 +321,14 @@
   body.trial #skillBar{
     bottom:calc(80px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
     max-width:calc(100% - 20px);}
-  #skillBar button{border-radius:999px; font-size:.85rem; font-weight:900;
+  #skillBar button{border-radius:var(--pill); font-size:.85rem; font-weight:900;
     padding:.45rem .95rem; min-height:2.5rem;
     background:rgba(22,16,10,.86); color:#f7f1e3;
     border:1px solid rgba(255,226,170,.55); box-shadow:0 8px 22px rgba(0,0,0,.35);}
-  #skillBar button.rare{border-color:#3b82f6; box-shadow:0 0 0 1.5px rgba(59,130,246,.45), 0 8px 22px rgba(0,0,0,.35);}
-  #skillBar button.epic{border-color:#8b5cf6; box-shadow:0 0 0 2px #f0b429, 0 8px 22px rgba(0,0,0,.35);}
+  #skillBar button.rare{border-color:var(--r-rare); box-shadow:0 0 0 1.5px rgba(59,130,246,.45), 0 8px 22px rgba(0,0,0,.35);}
+  #skillBar button.epic{border-color:var(--r-epic); box-shadow:0 0 0 2px var(--r-gold), 0 8px 22px rgba(0,0,0,.35);}
   #skillBar button.legend{border-color:#ffd34d;
-    box-shadow:0 0 0 2px #b5761f, 0 0 18px rgba(255,190,40,.8), 0 8px 22px rgba(0,0,0,.35);}
+    box-shadow:0 0 0 2px var(--r-gold2), 0 0 18px rgba(255,190,40,.8), 0 8px 22px rgba(0,0,0,.35);}
   #skillBar button.cancel{color:#cbbfa8; border-color:rgba(255,226,170,.28);}
   /* 草ブロック placement: やめる and 決定 stack in the corner so
      neither slides under the trial buttons on a phone */
@@ -324,7 +337,7 @@
      with the state; teal for あべこべ, gum pink for the love */
   #skillBar button.abekobeSwitch,#skillBar button.bungeeSwitch{display:inline-flex; align-items:center; gap:.5rem;}
   #skillBar button.abekobeSwitch .swTrack,#skillBar button.bungeeSwitch .swTrack{position:relative; flex:none;
-    width:2.5rem; height:1.35rem; border-radius:999px;
+    width:2.5rem; height:1.35rem; border-radius:var(--pill);
     background:rgba(255,244,214,.22); border:2px solid rgba(255,244,214,.55);
     transition:background .18s ease;}
   #skillBar button.abekobeSwitch .swKnob,#skillBar button.bungeeSwitch .swKnob{position:absolute; top:50%; left:2px;
@@ -352,21 +365,21 @@
   #simulBar[hidden]{display:none;}
   #simulInfo{background:rgba(22,16,10,.86); color:#f7f1e3; font-weight:900;
     font-size:.85rem; line-height:1.35; text-align:right;
-    border:1px solid rgba(255,226,170,.42); border-radius:14px;
+    border:1px solid rgba(255,226,170,.42); border-radius:calc(14px * var(--rk));
     padding:.4rem .8rem; box-shadow:0 8px 22px rgba(0,0,0,.35);}
   #simulInfo .simulTime{color:#f2c14e; font-size:1.05rem;}
   #simulInfo .simulTime.low{color:#ff8a7a;}
-  #btnSimulReady{border-radius:999px; font-size:1rem; font-weight:900;
+  #btnSimulReady{border-radius:var(--pill); font-size:1rem; font-weight:900;
     padding:.65rem 1.3rem; min-height:3rem; color:#fff6e0;
     background:linear-gradient(180deg,#e8590c,#c2410c);
     border:2px solid #ffd9a8; box-shadow:0 6px 0 #7c2d12, 0 12px 26px rgba(0,0,0,.4);}
   #btnSimulReady:active{transform:translateY(4px); box-shadow:0 2px 0 #7c2d12, 0 8px 18px rgba(0,0,0,.4);}
   #btnSimulReady:disabled{opacity:.45; filter:grayscale(.6);}
-  #btnSimulReady.done{background:linear-gradient(180deg,#17b26a,#0f766e);
+  #btnSimulReady.done{background:linear-gradient(180deg,var(--c-grn),#0f766e);
     box-shadow:0 6px 0 #064e3b, 0 12px 26px rgba(0,0,0,.4); opacity:1; filter:none;}
   #simulCount{position:absolute; z-index:6; inset:0; display:flex;
     align-items:center; justify-content:center; pointer-events:none;
-    font-family:"M PLUS Rounded 1c",sans-serif; font-weight:900;
+    font-family:var(--font); font-weight:900;
     font-size:min(34vw,190px); color:#fff6e0;
     text-shadow:0 6px 0 rgba(124,45,18,.9), 0 14px 44px rgba(0,0,0,.55);}
   #simulCount[hidden]{display:none;}
@@ -385,11 +398,11 @@
   #warBar[hidden]{display:none;}
   #warInfo{background:rgba(22,16,10,.88); color:#f7f1e3; font-weight:900;
     font-size:.85rem; line-height:1.4; text-align:left;
-    border:1px solid rgba(255,211,77,.6); border-radius:14px;
+    border:1px solid rgba(255,211,77,.6); border-radius:calc(14px * var(--rk));
     padding:.45rem .8rem; box-shadow:0 8px 22px rgba(0,0,0,.35);}
   #warInfo .warTime{color:#ffd34d; font-size:1.05rem;}
   #warInfo .warTime.low{color:#ff8a7a;}
-  #btnWarDecide,#btnWarHandoff{border-radius:999px; font-size:1rem; font-weight:900;
+  #btnWarDecide,#btnWarHandoff{border-radius:var(--pill); font-size:1rem; font-weight:900;
     padding:.65rem 1.3rem; min-height:3rem; color:#fff6e0;
     background:linear-gradient(180deg,#d9352c,#a51f16);
     border:2px solid #ffd34d; box-shadow:0 6px 0 #5f0f0a, 0 12px 26px rgba(0,0,0,.4);}
@@ -420,7 +433,7 @@
   /* while a グングニル notice is live the guidance pill itself
      turns warning-orange, through the opponent's turn too */
   #ropeHint.noticeGuide{background:#d94f1e; color:#fff6e0;
-    border-color:#f0b429;}
+    border-color:var(--r-gold);}
   @media (prefers-reduced-motion:no-preference){
     #ropeHint.noticeGuide{animation:noticePulse .55s ease-in-out infinite alternate;}
   }
@@ -447,7 +460,7 @@
     .playerSide{gap:2px; padding:4px;}
     .playerMain{gap:2px;}
     .heldSkills{gap:2px; min-height:15px;}
-    .heldSkill{width:21px; border-width:1.5px; border-radius:4px;}
+    .heldSkill{width:21px; border-width:1.5px; border-radius:calc(4px * var(--rk));}
     .heldEmpty{font-size:.55rem;}
     .comboBadge{font-size:.54rem; padding:1px 5px;}
     /* sized to the viewport so 8 full-width characters still fit
@@ -475,12 +488,12 @@
   #pauseOverlay{z-index:9; background:rgba(18,12,6,.45);}
   .card .col[hidden]{display:none;}
   button.danger{background:var(--danger); color:#fff; border-color:transparent;}
-  .card{background:var(--panel); border:1px solid var(--line); border-radius:22px; box-shadow:var(--shadow);
+  .card{background:var(--panel); border:1px solid var(--line); border-radius:calc(22px * var(--rk)); box-shadow:var(--shadow);
     padding:22px 20px; width:min(94vw,400px); overflow-y:auto; text-align:center;
     max-height:calc(100dvh - 36px - max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
     touch-action:pan-y; overscroll-behavior:contain;}
-  .card h1{font-family:"M PLUS Rounded 1c",sans-serif; font-size:1.55rem; margin:0 0 4px; letter-spacing:.06em;}
-  .card h2{font-family:"M PLUS Rounded 1c",sans-serif; font-size:1.3rem; margin:0 0 6px;}
+  .card h1{font-family:var(--font); font-size:1.55rem; margin:0 0 4px; letter-spacing:.06em;}
+  .card h2{font-family:var(--font); font-size:1.3rem; margin:0 0 6px;}
   .card p{color:var(--sub); font-size:.9rem; line-height:1.65; margin:.4rem 0;}
   .card .col{display:flex; flex-direction:column; gap:9px; margin-top:14px;}
   .card .row{display:flex; gap:9px;}
@@ -489,21 +502,21 @@
   /* ---- home: two big squares (battle / settings), rules wide below ---- */
   .homeGrid{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:16px auto 0;
     width:min(100%, 380px, max(240px, calc((100dvh - 310px) * 2 + 12px)));}
-  .homeSquare{aspect-ratio:1 / 1; min-height:0; border-radius:22px; padding:14px 10px;
+  .homeSquare{aspect-ratio:1 / 1; min-height:0; border-radius:calc(22px * var(--rk)); padding:14px 10px;
     display:flex; flex-direction:column; align-items:center; justify-content:center; gap:7px;
     text-align:center;}
   .homeSquare svg{width:52px; height:52px; flex:none;}
-  .homeSquare .homeLabel{font-family:"M PLUS Rounded 1c",sans-serif; font-weight:800;
+  .homeSquare .homeLabel{font-family:var(--font); font-weight:800;
     font-size:1.65rem; letter-spacing:.14em; text-indent:.14em; line-height:1.15;}
   .homeSquare .homeSub{font-size:.76rem; font-weight:700; line-height:1.45; opacity:.82;}
-  .homeRules{grid-column:1 / -1; min-height:3rem; border-radius:14px; padding:.55rem 1rem;
+  .homeRules{grid-column:1 / -1; min-height:3rem; border-radius:calc(14px * var(--rk)); padding:.55rem 1rem;
     display:flex; align-items:center; justify-content:center; gap:9px;
     background:var(--panel2); color:var(--ink); border-color:var(--line);
     font-size:1rem; letter-spacing:.18em; text-indent:.18em;}
   .homeRules svg{width:21px; height:21px; flex:none; color:var(--sub);}
   .homeSurveyWrap{text-align:center; margin-top:12px;}
   .homeSurvey{display:inline-flex; align-items:center; gap:6px;
-    padding:.48rem 1.15rem; border-radius:999px; text-decoration:none;
+    padding:.48rem 1.15rem; border-radius:var(--pill); text-decoration:none;
     background:var(--panel2); color:var(--sub); border:1px solid var(--line);
     font-size:.85rem; font-weight:900; letter-spacing:.08em;
     transition:filter .15s ease, transform .08s ease;}
@@ -526,7 +539,7 @@
   .rulesSkills .rsFlavor{font-size:.74rem; font-weight:700;}
   #roomCode{font-size:2rem; font-weight:900; letter-spacing:.04em; margin:10px 0 2px;
     line-height:1.35; overflow-wrap:anywhere;
-    font-family:"M PLUS Rounded 1c",sans-serif;}
+    font-family:var(--font);}
   .spinner{width:34px;height:34px;margin:14px auto 4px;border-radius:50%;
     border:4px solid var(--line); border-top-color:var(--accent); animation:spin 0.9s linear infinite;}
   @keyframes spin{to{transform:rotate(360deg);}}
@@ -563,12 +576,12 @@
     background:repeating-conic-gradient(from 0deg,
       rgba(255,205,80,.38) 0deg 8deg, rgba(255,140,60,.10) 8deg 14deg,
       rgba(255,205,80,0) 14deg 22deg);}
-  .winKicker{position:relative; padding:.32rem 1.1rem; border-radius:999px;
+  .winKicker{position:relative; padding:.32rem 1.1rem; border-radius:var(--pill);
     background:rgba(22,16,10,.88); color:#f7d98a; font-weight:900;
     font-size:.95rem; letter-spacing:.22em; text-indent:.22em;
     border:1px solid rgba(255,210,100,.65);
     box-shadow:0 8px 22px rgba(0,0,0,.4);}
-  .winBannerText{position:relative; font-family:"M PLUS Rounded 1c",sans-serif;
+  .winBannerText{position:relative; font-family:var(--font);
     font-weight:800; line-height:1.08; letter-spacing:.04em;
     font-size:clamp(2.7rem, 13vmin, 6.2rem);
     background:linear-gradient(180deg,#fff8dc 0%,#ffe27a 34%,#f5b93c 58%,
@@ -577,7 +590,7 @@
     filter:drop-shadow(0 3px 0 rgba(96,52,0,.55))
            drop-shadow(0 10px 22px rgba(0,0,0,.5));}
   .winBanner.match .winBannerText{font-size:clamp(3.6rem, 18vmin, 8.6rem);}
-  .winBannerSub{position:relative; padding:.4rem 1.25rem; border-radius:999px;
+  .winBannerSub{position:relative; padding:.4rem 1.25rem; border-radius:var(--pill);
     background:rgba(22,16,10,.88); color:#f7f1e3; font-weight:900;
     font-size:1.05rem; border:1px solid rgba(255,226,170,.45);
     box-shadow:0 8px 22px rgba(0,0,0,.4);}
@@ -629,7 +642,7 @@
   .winBanner.tenhou .winBannerText{z-index:3;
     font-size:clamp(4rem, 17vmin, 9rem); letter-spacing:.16em;
     text-indent:.16em;
-    background:linear-gradient(180deg,#fffdf0 0%,#fff3b0 26%,#ffd34d 48%,
+    background:linear-gradient(180deg,#fffdf0 0%,var(--c-win) 26%,#ffd34d 48%,
       #f59e0b 68%,#b45309 86%,#ffe89a 100%);
     -webkit-background-clip:text; background-clip:text;
     filter:drop-shadow(0 0 18px rgba(255,190,40,.75))
@@ -742,7 +755,7 @@
     box-shadow:0 0 0 3px rgba(240,180,41,.28), 0 0 44px rgba(240,180,41,.4),
       var(--shadow);
     animation:resultPop .5s cubic-bezier(.16,1.35,.3,1) both;}
-  #resultCard.matchCard{border:3px solid #f0b429;
+  #resultCard.matchCard{border:3px solid var(--r-gold);
     background:linear-gradient(180deg, rgba(240,180,41,.22),
       rgba(240,180,41,.04) 55%), var(--panel);
     box-shadow:0 0 0 4px rgba(240,180,41,.35), 0 0 70px rgba(240,180,41,.55),
@@ -784,7 +797,7 @@
     100%{opacity:1; transform:translateX(-50%) rotate(-7deg);}}
   /* the star just earned flies in and lands with a glow */
   .resultScore .pips .justEarned{position:relative; display:inline-block;
-    color:#f0b429; animation:starEarned .85s cubic-bezier(.16,1.4,.3,1) .5s both;}
+    color:var(--r-gold); animation:starEarned .85s cubic-bezier(.16,1.4,.3,1) .5s both;}
   .resultScore .pips .justEarned::after{content:"\2726"; position:absolute;
     right:-.85em; top:-.75em; font-size:.72em; color:#ffd34d;
     animation:sparklePop .85s ease .5s both;}
@@ -824,11 +837,11 @@
 
   /* ---- profile editor ---- */
   .menuView[hidden]{display:none;}
-  .profileBox{background:var(--panel2); border:1px solid var(--line); border-radius:16px;
+  .profileBox{background:var(--panel2); border:1px solid var(--line); border-radius:calc(16px * var(--rk));
     padding:12px; margin-top:14px; text-align:left;}
   .fieldLabel{font-size:.74rem; font-weight:900; color:var(--sub); letter-spacing:.14em; margin:12px 2px 0;}
-  .seg{display:flex; gap:4px; background:var(--bg2); border-radius:999px; padding:4px; margin-bottom:12px;}
-  .seg button{flex:1; min-height:2.3rem; border-radius:999px; border:none; background:transparent;
+  .seg{display:flex; gap:4px; background:var(--bg2); border-radius:var(--pill); padding:4px; margin-bottom:12px;}
+  .seg button{flex:1; min-height:2.3rem; border-radius:var(--pill); border:none; background:transparent;
     color:var(--sub); font-size:.9rem; padding:.35rem .5rem;}
   .seg button.active{background:var(--select); color:var(--select-ink);}
   .profileMain{display:flex; gap:12px; align-items:center;}
@@ -848,7 +861,7 @@
     background:conic-gradient(#e05252,#e8b93c,#5fae5f,#4fb6c9,#3a6fd8,#7d5fc0,#e87fa8,#e05252);}
   .swatch.custom input{position:absolute; inset:0; opacity:0; cursor:pointer; min-height:0;}
   .designRow{display:flex; flex-wrap:wrap; gap:6px; margin-top:6px;}
-  .designRow button{min-height:2.4rem; padding:.3rem .75rem; border-radius:999px; font-size:.84rem;
+  .designRow button{min-height:2.4rem; padding:.3rem .75rem; border-radius:var(--pill); font-size:.84rem;
     background:var(--panel); color:var(--ink); border-color:var(--line);}
   .designRow button.selected{background:var(--select); color:var(--select-ink); border-color:transparent;}
   .designRow .randomBtn{margin-left:auto; background:transparent; border-style:dashed; color:var(--sub);}
@@ -867,7 +880,7 @@
     letter-spacing:.14em; flex:none;}
   .homeName input{flex:1; min-width:0;}
   /* ---- sound settings ---- */
-  .soundBox{background:var(--panel2); border:1px solid var(--line); border-radius:16px;
+  .soundBox{background:var(--panel2); border:1px solid var(--line); border-radius:calc(16px * var(--rk));
     padding:12px; margin-top:12px; text-align:left;}
   .soundRow{display:flex; align-items:center; gap:10px; margin-top:8px;}
   .soundRow .volIcon{font-size:1.15rem; flex:none; width:1.4em; text-align:center;}
@@ -877,19 +890,19 @@
     border:none; background:transparent; letter-spacing:normal;
     -webkit-appearance:none; appearance:none; cursor:pointer;}
   input[type="range"].volSlider::-webkit-slider-runnable-track{height:8px;
-    border-radius:999px; background:var(--bg2); border:1px solid var(--line);}
+    border-radius:var(--pill); background:var(--bg2); border:1px solid var(--line);}
   input[type="range"].volSlider::-webkit-slider-thumb{-webkit-appearance:none;
     width:26px; height:26px; margin-top:-10px; border-radius:50%;
     background:var(--accent); border:2px solid rgba(0,0,0,.25);
     box-shadow:0 2px 6px rgba(0,0,0,.35);}
-  input[type="range"].volSlider::-moz-range-track{height:8px; border-radius:999px;
+  input[type="range"].volSlider::-moz-range-track{height:8px; border-radius:var(--pill);
     background:var(--bg2); border:1px solid var(--line);}
   input[type="range"].volSlider::-moz-range-thumb{width:24px; height:24px;
     border-radius:50%; background:var(--accent); border:2px solid rgba(0,0,0,.25);}
   .muteRow{display:flex; align-items:center; justify-content:space-between; gap:10px;
     margin-top:6px;}
   .muteRow .muteLabel{font-weight:900; font-size:.92rem;}
-  #btnMute{min-height:2.6rem; padding:.45rem 1.2rem; border-radius:999px;
+  #btnMute{min-height:2.6rem; padding:.45rem 1.2rem; border-radius:var(--pill);
     background:var(--panel); color:var(--sub); border-color:var(--line);}
   #btnMute[aria-pressed="true"]{background:var(--danger); color:#fff; border-color:transparent;}
   /* ---- hand-drawn stone art ---- */
@@ -920,7 +933,7 @@
     filter:drop-shadow(0 10px 16px rgba(0,0,0,.4));}
 
   /* stamp bubbles */
-  .bubble{position:absolute; z-index:6; padding:.5rem 1rem; border-radius:999px; font-weight:900;
+  .bubble{position:absolute; z-index:6; padding:.5rem 1rem; border-radius:var(--pill); font-weight:900;
     background:var(--panel); border:1px solid var(--line); box-shadow:var(--shadow);
     animation:floatUp 2.2s ease forwards; pointer-events:none; white-space:nowrap;}
   @keyframes floatUp{
@@ -936,43 +949,43 @@
     max-height:calc(100dvh - 16px); overflow-y:auto; touch-action:pan-y;
     overscroll-behavior:contain; scrollbar-width:none;}
   #draftOverlay .card::-webkit-scrollbar{display:none;}
-  #draftTitle{display:table; margin:0 auto; padding:.35rem 1.1rem; border-radius:999px;
+  #draftTitle{display:table; margin:0 auto; padding:.35rem 1.1rem; border-radius:var(--pill);
     background:rgba(22,16,10,.85); color:#f7f1e3; font-size:1.15rem;}
   .draftWho{display:flex; align-items:center; justify-content:center; gap:8px; width:fit-content;
-    margin:8px auto 0; padding:.3rem .95rem; border-radius:999px;
+    margin:8px auto 0; padding:.3rem .95rem; border-radius:var(--pill);
     background:rgba(22,16,10,.85); color:#f7f1e3; font-weight:900; font-size:.98rem;}
   .draftWho .stone{width:19px;height:19px;border-radius:50%;flex:none;
     box-shadow:inset -2px -3px 5px rgba(0,0,0,.35), 0 1px 2px rgba(0,0,0,.4);}
-  #draftSub{display:table; margin:8px auto 0; padding:.25rem .9rem; border-radius:999px;
+  #draftSub{display:table; margin:8px auto 0; padding:.25rem .9rem; border-radius:var(--pill);
     background:rgba(22,16,10,.72); color:#e8dfca; font-size:.84rem;}
   #draftSub:empty{display:none;}
   .skillList{display:flex; flex-direction:row; gap:12px; margin-top:16px;}
   .skillOpt{flex:1; min-width:0; display:flex; flex-direction:column; align-items:center; justify-content:flex-start;
     text-align:center; gap:8px;
-    min-height:20.5rem; padding:14px 13px 16px; border-radius:18px;
-    background:var(--panel); color:var(--ink); border:4px solid #9aa3b2;
+    min-height:20.5rem; padding:14px 13px 16px; border-radius:calc(18px * var(--rk));
+    background:var(--panel); color:var(--ink); border:4px solid var(--r-common);
     box-shadow:var(--shadow);
     animation:dealIn .38s ease both;}
   .skillOpt:hover{filter:brightness(1.06); transform:translateY(-2px);}
   /* rarity is read from the frame: silver-grey common, blue rare,
      violet-and-gold double frame epic, solid glowing gold legend
      (the same gold frame 天鳳 wears) */
-  .skillOpt.common,.vsSide.common,.pickedName.common{border-color:#9aa3b2;
+  .skillOpt.common,.vsSide.common,.pickedName.common{border-color:var(--r-common);
     background:linear-gradient(180deg, rgba(154,163,178,.16), rgba(154,163,178,.03)), var(--panel);}
-  .skillOpt.rare,.vsSide.rare,.pickedName.rare{border-color:#3b82f6;
+  .skillOpt.rare,.vsSide.rare,.pickedName.rare{border-color:var(--r-rare);
     background:linear-gradient(180deg, rgba(59,130,246,.20), rgba(59,130,246,.04)), var(--panel);
     box-shadow:0 0 0 2px rgba(59,130,246,.35), var(--shadow);}
-  .skillOpt.epic,.vsSide.epic,.pickedName.epic{border-color:#8b5cf6;
+  .skillOpt.epic,.vsSide.epic,.pickedName.epic{border-color:var(--r-epic);
     background:linear-gradient(180deg, rgba(240,180,41,.24), rgba(139,92,246,.10)), var(--panel);
-    box-shadow:0 0 0 3px #f0b429, 0 0 18px rgba(240,180,41,.45), var(--shadow);}
+    box-shadow:0 0 0 3px var(--r-gold), 0 0 18px rgba(240,180,41,.45), var(--shadow);}
   /* legend sits above epic: a solid gold frame on a dark, glowing card */
   .skillOpt.legend,.vsSide.legend,.pickedName.legend{border-color:#ffd34d;
-    color:#fff3c4;
+    color:var(--c-cream4);
     background:
       radial-gradient(90% 90% at 50% 8%, rgba(255,211,77,.42),
         rgba(255,150,30,.12) 48%, transparent 76%),
       linear-gradient(180deg, #3a2a08, #171106 72%);
-    box-shadow:0 0 0 3px #b5761f, 0 0 0 6px #ffe89a,
+    box-shadow:0 0 0 3px var(--r-gold2), 0 0 0 6px #ffe89a,
       0 0 34px rgba(255,190,40,.82), var(--shadow);}
   .skillOpt.legend .sName,.vsSide.legend .vsSkill,.pickedName.legend{
     text-shadow:0 0 14px rgba(255,190,40,.9), 0 2px 3px rgba(0,0,0,.65);}
@@ -982,10 +995,10 @@
     tenhouGlow 1.15s ease-in-out .38s infinite alternate;}
   @keyframes tenhouGlow{
     from{filter:brightness(1);
-      box-shadow:0 0 0 3px #b5761f, 0 0 0 6px #ffe89a,
+      box-shadow:0 0 0 3px var(--r-gold2), 0 0 0 6px #ffe89a,
         0 0 24px rgba(255,190,40,.65), var(--shadow);}
     to{filter:brightness(1.14);
-      box-shadow:0 0 0 3px #d99a22, 0 0 0 7px #fff3b0,
+      box-shadow:0 0 0 3px var(--r-legend), 0 0 0 7px var(--c-win),
         0 0 46px rgba(255,190,40,.98), var(--shadow);}}
   .skillOpt .sName{font-weight:900; font-size:1.18rem; letter-spacing:.03em; line-height:1.4;
     overflow-wrap:anywhere;}
@@ -996,7 +1009,7 @@
   /* when it triggers, what it does, and what it costs: readable before
      picking, left-aligned so the sentences are easy to follow */
   .sTag{font-size:.68rem; font-weight:900; letter-spacing:.06em; color:var(--sub);
-    background:var(--panel2); border:1px solid var(--line); border-radius:999px;
+    background:var(--panel2); border:1px solid var(--line); border-radius:var(--pill);
     padding:.14rem .6rem; line-height:1.35; white-space:nowrap;}
   .sTag.bossChip{color:#fff; background:#d63a3a; border-color:#25304a; font-size:.78rem;}
   .sDesc,.sRisk{align-self:stretch; text-align:left; font-size:.83rem; font-weight:500;
@@ -1041,18 +1054,18 @@
   }
   @keyframes dealIn{from{opacity:.3; transform:translateY(10px) scale(.98);} to{opacity:1; transform:none;}}
   .pickedName{display:flex; flex-direction:column; align-items:center; gap:8px; width:fit-content;
-    margin:16px auto 2px; padding:14px 22px 16px; border-radius:20px;
+    margin:16px auto 2px; padding:14px 22px 16px; border-radius:calc(20px * var(--rk));
     background:var(--panel); color:var(--ink); box-shadow:var(--shadow);
-    border:4px solid #9aa3b2;
+    border:4px solid var(--r-common);
     font-weight:900; font-size:1.3rem; letter-spacing:.04em;}
   .pickedName .skillArt{width:148px;}
   .pickedRow{display:flex; flex-wrap:wrap; justify-content:center; gap:10px;}
   .pickedRow .pickedName{margin:16px 0 2px;}
   .vsSide.double .skillArt{width:min(92px,72%);}
-  #draftBody > p{display:table; margin:12px auto 0; padding:.35rem 1rem; border-radius:999px;
+  #draftBody > p{display:table; margin:12px auto 0; padding:.35rem 1rem; border-radius:var(--pill);
     background:rgba(22,16,10,.85); color:#f7f1e3;}
   #draftBody .col{max-width:340px; margin:14px auto 0;}
-  .vsMark{font-family:"M PLUS Rounded 1c",sans-serif; font-weight:800; color:var(--accent);
+  .vsMark{font-family:var(--font); font-weight:800; color:var(--accent);
     font-size:1.05rem; letter-spacing:.2em; margin:2px 0;}
   .vsPlayers{display:grid; grid-template-columns:1fr auto 1fr; align-items:start;
     gap:10px; margin:16px auto 0; max-width:560px;}
@@ -1060,7 +1073,7 @@
     text-shadow:0 2px 8px rgba(0,0,0,.6);}
   .vsSide{display:flex; flex-direction:column; align-items:center; gap:5px;
     min-width:0; text-align:center; background:var(--panel);
-    border:4px solid #9aa3b2; border-radius:17px; padding:14px 8px 12px;
+    border:4px solid var(--r-common); border-radius:calc(17px * var(--rk)); padding:14px 8px 12px;
     box-shadow:var(--shadow);}
   .vsSide .stone{width:34px; height:34px; border-radius:50%; flex:none;
     box-shadow:inset -3px -5px 9px rgba(0,0,0,.35), 0 3px 8px rgba(0,0,0,.3);}
@@ -1070,13 +1083,13 @@
   /* ---- skill trial list ---- */
   .rarityLegend{display:flex; justify-content:center; gap:8px; flex-wrap:wrap; margin-top:10px;}
   .rarityLegend span{font-size:.78rem; font-weight:900; padding:.22rem .7rem;
-    border-radius:999px; background:var(--panel2); color:var(--ink);}
-  .rarityLegend .common{border:3px solid #9aa3b2;}
-  .rarityLegend .rare{border:3px solid #3b82f6; box-shadow:0 0 0 1.5px rgba(59,130,246,.4);}
-  .rarityLegend .epic{border:3px solid #8b5cf6; box-shadow:0 0 0 2px #f0b429;}
-  .rarityLegend .legend{border:3px solid #ffd34d; color:#fff3c4;
+    border-radius:var(--pill); background:var(--panel2); color:var(--ink);}
+  .rarityLegend .common{border:3px solid var(--r-common);}
+  .rarityLegend .rare{border:3px solid var(--r-rare); box-shadow:0 0 0 1.5px rgba(59,130,246,.4);}
+  .rarityLegend .epic{border:3px solid var(--r-epic); box-shadow:0 0 0 2px var(--r-gold);}
+  .rarityLegend .legend{border:3px solid #ffd34d; color:var(--c-cream4);
     background:linear-gradient(180deg,#3a2a08,#171106);
-    box-shadow:0 0 0 2px #b5761f, 0 0 16px rgba(255,190,40,.8);}
+    box-shadow:0 0 0 2px var(--r-gold2), 0 0 16px rgba(255,190,40,.8);}
   /* one wide row per skill, picture left and explanation right,
      so the text stays readable without towering cards */
   .trialList{display:flex; flex-direction:column; gap:10px; margin-top:14px;}
@@ -1084,23 +1097,23 @@
   #segStandardOn,#segStandardOff,#segDeck,#roomStandardOn,#roomStandardOff,#roomDeckOn{
     white-space:nowrap; font-size:.8rem; padding-left:.2rem; padding-right:.2rem;}
   /* デッキケース: a flat box with a flap, a window and its picture */
-  .dcase{position:relative; display:block; width:100%; aspect-ratio:3/3.7; box-sizing:border-box; border:3px solid var(--ink);
+  .dcase{position:relative; display:block; width:100%; aspect-ratio:3/3.7; box-sizing:border-box; border:calc(3px * var(--bk)) solid var(--edge);
     border-radius:9% 9% 11% 11%; background:var(--c); overflow:hidden; line-height:0;}
   .dcase::before{content:""; position:absolute; left:0; right:0; top:0; height:27%; background:var(--d);
-    border-bottom:3px solid var(--ink);}
+    border-bottom:calc(3px * var(--bk)) solid var(--edge);}
   .dcase::after{content:""; position:absolute; left:50%; top:27%; width:26%; height:13%; transform:translate(-50%,-50%);
-    box-sizing:border-box; border:3px solid var(--ink); border-radius:999px; background:#ffd34d;}
-  .dcase .win{position:absolute; left:9%; right:9%; bottom:8%; height:48%; box-sizing:border-box; border:2.5px solid var(--ink);
-    border-radius:7px; background:#fffdf5; overflow:hidden; display:flex; align-items:center; justify-content:center;
+    box-sizing:border-box; border:calc(3px * var(--bk)) solid var(--edge); border-radius:var(--pill); background:#ffd34d;}
+  .dcase .win{position:absolute; left:9%; right:9%; bottom:8%; height:48%; box-sizing:border-box; border:calc(2.5px * var(--bk)) solid var(--edge);
+    border-radius:calc(7px * var(--rk)); background:#fffdf5; overflow:hidden; display:flex; align-items:center; justify-content:center;
     font:900 1.5rem/1 inherit; color:var(--ink);}
   .dcase .win .skillArt{width:100%;} .dcase .win .skillArt svg{border:0; border-radius:0; box-shadow:none;}
   .dcase .win b{font-size:1.4em; line-height:1;}
   .dcase.empty{border-style:dashed; opacity:.55;} .dcase.empty::after{background:#e5e7eb;}
   .dcase.mini{border-width:2px;} .dcase.mini::before{border-bottom-width:2px;} .dcase.mini::after{border-width:2px;}
-  .dcase.mini .win{border-width:1.5px; border-radius:4px; font-size:.8rem;}
-  .homeDeck{background:#fff3c4 !important; width:100%; margin:14px 0;}
+  .dcase.mini .win{border-width:1.5px; border-radius:calc(4px * var(--rk)); font-size:.8rem;}
+  .homeDeck{background:var(--c-cream4) !important; width:100%; margin:14px 0;}
   #btnTitle{display:flex; align-items:center; justify-content:center; gap:8px; width:100%; min-height:2.9rem; padding:.3rem .9rem;
-    background:#fff; color:var(--ink); margin-bottom:12px;}
+    background:var(--c-paper); color:var(--ink); margin-bottom:12px;}
   #btnTitle .titleBand{font-size:.95rem; padding:3px 14px;}
   #btnTitle .arr{font-size:.7rem; color:var(--sub);}
   #btnTitle[aria-expanded="true"] .arr{transform:rotate(180deg);}
@@ -1109,41 +1122,41 @@
   #homeDeckCase{width:30px; flex:none;}
   .deckShelf{display:grid; grid-template-columns:repeat(3,1fr); gap:16px 12px; margin-top:12px;}
   .deckShelf button,.caseRow button{position:relative; display:block; min-width:0; min-height:0; padding:7px; background:none;
-    border:3px solid transparent; border-radius:14px; box-shadow:none; color:var(--ink); text-align:center;}
-  .deckShelf button.use{background:#dcfce7; border-color:#17b26a;}
+    border:3px solid transparent; border-radius:calc(14px * var(--rk)); box-shadow:none; color:var(--ink); text-align:center;}
+  .deckShelf button.use{background:#dcfce7; border-color:var(--c-grn);}
   .deckShelf strong{display:block; font-size:.8rem; line-height:1.3; margin-top:6px; overflow-wrap:anywhere;}
   .deckShelf small{display:block; font-size:.7rem; color:var(--sub);}
   .deckShelf em{position:absolute; top:-9px; left:50%; transform:translateX(-50%); z-index:1; white-space:nowrap;
-    font:900 .66rem/1 inherit; font-style:normal; font-size:.66rem; background:#17b26a; color:#fff; border-radius:999px; padding:.3rem .6rem;}
+    font:900 .66rem/1 inherit; font-style:normal; font-size:.66rem; background:var(--c-grn); color:#fff; border-radius:var(--pill); padding:.3rem .6rem;}
   .caseRow{display:grid; grid-template-columns:repeat(6,1fr); gap:4px;}
-  .caseRow button{padding:4px 3px; border-radius:11px;}
-  .caseRow button.active{background:#dcfce7; border-color:#17b26a;}
+  .caseRow button{padding:4px 3px; border-radius:calc(11px * var(--rk));}
+  .caseRow button.active{background:#dcfce7; border-color:var(--c-grn);}
   .caseRow span.nm{display:block; font-size:.6rem; font-weight:800; line-height:1.2; margin-top:4px; overflow-wrap:anywhere;}
   #btnLookEdit{width:100%; margin-top:8px; min-height:2.4rem; padding:.3rem; font-size:.85rem;}
   .deckTop{display:grid; grid-template-columns:92px 1fr; gap:14px; align-items:center; margin:8px 0;}
   .deckTop .nameInput{width:100%; box-sizing:border-box;}
   .deckTop button{width:100%; margin-top:8px; min-height:2.4rem; padding:.3rem; font-size:.85rem;}
   .caseColors{display:grid; grid-template-columns:repeat(10,1fr); gap:5px; margin:6px 0 10px;}
-  .caseColors button{min-width:0; min-height:0; padding:0; aspect-ratio:1; border:2.5px solid var(--ink); border-radius:8px; box-shadow:none;}
+  .caseColors button{min-width:0; min-height:0; padding:0; aspect-ratio:1; border:calc(2.5px * var(--bk)) solid var(--edge); border-radius:calc(8px * var(--rk)); box-shadow:none;}
   .caseColors button.active{outline:3px solid #e8483f; outline-offset:1px;}
   .caseCovers{display:flex; gap:6px; overflow-x:auto; padding:3px 3px 8px;}
-  .caseCovers button{flex:0 0 68px; min-height:0; padding:3px; background:#fff; border:2.5px solid #9aa3b2; border-radius:9px; box-shadow:none;}
+  .caseCovers button{flex:0 0 68px; min-height:0; padding:3px; background:var(--c-paper); border:2.5px solid var(--r-common); border-radius:calc(9px * var(--rk)); box-shadow:none;}
   .caseCovers button.active{border-color:#e8483f;}
   .caseCovers .skillArt{width:100%;}
   .deckTray{display:grid; grid-template-columns:repeat(10,1fr); gap:3px; margin-bottom:6px;}
   .deckTray button,.deckTray i{display:block; min-width:0; min-height:0; aspect-ratio:1/1.12; padding:0; box-sizing:border-box;
-    border:2px dashed #b8c0cc; border-radius:5px; background:none; box-shadow:none; overflow:hidden;}
-  .deckTray button{border:2px solid #9aa3b2; background:#fff; display:flex; align-items:center;}
-  .deckTray .rare{border-color:#3b82f6;} .deckTray .epic{border-color:#8b5cf6;} .deckTray .legend{border-color:#e0a800; background:#fff3c4;}
+    border:2px dashed #b8c0cc; border-radius:calc(5px * var(--rk)); background:none; box-shadow:none; overflow:hidden;}
+  .deckTray button{border:2px solid var(--r-common); background:var(--c-paper); display:flex; align-items:center;}
+  .deckTray .rare{border-color:var(--r-rare);} .deckTray .epic{border-color:var(--r-epic);} .deckTray .legend{border-color:#e0a800; background:var(--c-cream4);}
   .deckTray .skillArt{width:100%;} .deckTray .skillArt svg{border:0; border-radius:0; box-shadow:none;}
   .deckPick{display:grid; gap:8px; margin:4px 0 10px;}
   .deckPick[hidden]{display:none;}
   .deckPick label{display:grid; grid-template-columns:4em 1fr; align-items:center; font-weight:900; font-size:.9rem;}
-  .deckPick select{font:inherit; font-size:16px; font-weight:800; color:var(--ink); background:#fff; min-width:0;
-    border:3px solid var(--ink); border-radius:12px; padding:.5rem .7rem; width:100%;}
+  .deckPick select{font:inherit; font-size:16px; font-weight:800; color:var(--ink); background:var(--c-paper); min-width:0;
+    border:calc(3px * var(--bk)) solid var(--edge); border-radius:calc(12px * var(--rk)); padding:.5rem .7rem; width:100%;}
   .deckBtns{display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin:8px 0;}
   .deckBtns button{padding:.4rem .2rem; font-size:.8rem; min-height:2.5rem;}
-  .deckHead{position:sticky; top:-22px; z-index:4; background:var(--panel); border-bottom:3px solid var(--ink);
+  .deckHead{position:sticky; top:-22px; z-index:4; background:var(--panel); border-bottom:calc(3px * var(--bk)) solid var(--edge);
     margin:0 -20px 8px; padding:8px 20px;}
   .deckCount{display:flex; align-items:center; gap:10px; font-size:.82rem; color:var(--sub);}
   .deckCount strong{font-size:1.15rem; color:var(--ink);}
@@ -1158,39 +1171,39 @@
   .deckTray button.pick{outline:3px solid #e8483f; outline-offset:0;}
   .deckInfo{height:3.1em; overflow-y:auto; font-size:.78rem; line-height:1.5; text-align:left; margin-top:4px;}
   .deckSave{position:sticky; bottom:-22px; z-index:4; display:flex; align-items:center; gap:10px;
-    background:var(--panel); border-top:3px solid var(--ink); margin:10px -20px -22px; padding:10px 20px 14px;}
+    background:var(--panel); border-top:calc(3px * var(--bk)) solid var(--edge); margin:10px -20px -22px; padding:10px 20px 14px;}
   .deckSave span{flex:1; font-size:.8rem; font-weight:800; color:#17a05f;}
   .deckSave span.bad{color:#d9352c;}
   .deckSave button{flex:0 0 auto; min-height:2.8rem; padding:.4rem 1.3rem;}
   #deckSearch{width:100%; box-sizing:border-box; font-size:16px; margin:4px 0 8px; padding:.4rem .9rem;}
   .deckGrid{display:grid; grid-template-columns:repeat(auto-fill,minmax(96px,1fr)); gap:7px;}
   .deckTile{position:relative; display:flex; flex-direction:column; align-items:center; gap:4px; min-width:0; min-height:0;
-    padding:6px 5px 7px; border:3px solid #9aa3b2; border-radius:12px; background:#fff; color:var(--ink); box-shadow:none; opacity:.72;}
+    padding:6px 5px 7px; border:3px solid var(--r-common); border-radius:calc(12px * var(--rk)); background:var(--c-paper); color:var(--ink); box-shadow:none; opacity:.72;}
   .deckTile[hidden]{display:none;}
-  .deckTile.rare{border-color:#3b82f6;} .deckTile.epic{border-color:#8b5cf6;} .deckTile.legend{border-color:#e0a800;}
+  .deckTile.rare{border-color:var(--r-rare);} .deckTile.epic{border-color:var(--r-epic);} .deckTile.legend{border-color:#e0a800;}
   .deckTile .skillArt{width:100%;}
   .deckTile span{font-size:.68rem; font-weight:800; line-height:1.25; overflow-wrap:anywhere;}
   .deckTile.on{opacity:1; background:#dcfce7;}
   .deckTile.on::after{content:"✓"; position:absolute; top:-7px; right:-5px; width:24px; height:24px; border-radius:50%;
-    background:#17b26a; color:#fff; font-weight:900; font-size:15px; line-height:24px; text-align:center;}
+    background:var(--c-grn); color:#fff; font-weight:900; font-size:15px; line-height:24px; text-align:center;}
   #trialSearch{width:100%; box-sizing:border-box; font-size:16px; margin:10px 0 8px; padding:.4rem .9rem;}
   #trialNote{text-align:center; font-size:.85rem; color:var(--sub); margin:12px 0 0;}
   /* みんなの強さランキング */
   #rankStatus{font-size:.8rem; line-height:1.5; margin:.2rem 0 .4rem; color:var(--sub); text-align:center;}
   .rankList{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px;}
   .rankRow{display:grid; grid-template-columns:2.1em 64px 1fr; gap:4px 10px; align-items:center;
-    background:var(--panel); border:3px solid var(--ink); border-radius:12px; padding:8px 10px;}
+    background:var(--panel); border:calc(3px * var(--bk)) solid var(--edge); border-radius:calc(12px * var(--rk)); padding:8px 10px;}
   .rankNo{font-weight:900; font-size:1.15rem; text-align:center; grid-row:1 / span 2;}
   .rankRow .skillArt{width:64px; grid-row:1 / span 2;}
   .rankName{font-weight:800; font-size:.95rem; line-height:1.25; min-width:0;
     overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
   .rankName small{font-weight:600; color:var(--sub); margin-left:.4em; font-size:.72rem;}
-  .rankBar{display:flex; height:10px; border-radius:6px; overflow:hidden; background:#e3e7ee;}
+  .rankBar{display:flex; height:10px; border-radius:calc(6px * var(--rk)); overflow:hidden; background:#e3e7ee;}
   .rankBar span{display:block; height:100%;}
   .rankBar .bS{background:#e4573d;} .rankBar .bN{background:#f2c641;} .rankBar .bW{background:#4a90d9;}
   .rankVote{grid-column:1 / -1; display:flex; gap:6px;}
-  .rankVote button{flex:1; min-height:2.1rem; border-radius:10px; border:2px solid var(--ink);
-    background:#fff; color:var(--ink); font-weight:800; font-size:.85rem; padding:0 .3rem;}
+  .rankVote button{flex:1; min-height:2.1rem; border-radius:calc(10px * var(--rk)); border:calc(2px * var(--bk)) solid var(--edge);
+    background:var(--c-paper); color:var(--ink); font-weight:800; font-size:.85rem; padding:0 .3rem;}
   .rankVote button .cnt{font-weight:600; font-size:.75rem; margin-left:.25em; opacity:.8;}
   .rankVote button.on.vS{background:#e4573d; color:#fff;}
   .rankVote button.on.vN{background:#f2c641; color:#25304a;}
@@ -1198,11 +1211,11 @@
   /* 記録: 二つ名 */
   .titleBand{display:inline-block; max-width:100%; overflow:hidden; text-overflow:ellipsis;
     white-space:nowrap; font-size:.78rem; font-weight:900; line-height:1.35;
-    padding:2px 10px; border-radius:999px; border:2px solid #9aa3b2;
+    padding:2px 10px; border-radius:var(--pill); border:2px solid var(--r-common);
     background:#eef0f4; color:#4b5563;}
-  .titleBand.tb-rare{background:#dbeafe; color:#1d4ed8; border-color:#3b82f6;}
-  .titleBand.tb-epic{background:#ede9fe; color:#6d28d9; border-color:#8b5cf6;}
-  .titleBand.tb-legend{background:#fff3cf; color:#8a5a0b; border-color:#d99a22;}
+  .titleBand.tb-rare{background:#dbeafe; color:#1d4ed8; border-color:var(--r-rare);}
+  .titleBand.tb-epic{background:#ede9fe; color:#6d28d9; border-color:var(--r-epic);}
+  .titleBand.tb-legend{background:var(--c-cream3); color:#8a5a0b; border-color:var(--r-legend);}
   .titleBand.tb-myth{color:#fff; border-color:#fff; text-shadow:0 1px 2px rgba(0,0,0,.6);
     background:linear-gradient(90deg,#ff5a5a,#ffb03a,#ffe14a,#4fd67a,#46b3ff,#8b6bff,#ff5ad0,#ff5a5a);
     background-size:200% 100%; box-shadow:0 0 10px rgba(255,190,80,.85);}
@@ -1210,7 +1223,7 @@
     color:#f5cf5b; border-color:#d9a92b; letter-spacing:.04em;
     box-shadow:0 0 0 1px #17171c, 0 0 8px rgba(245,207,91,.55);}
   .titleBand.tb-creator .devMark{color:#ffe28a; margin-right:.3em;}
-  .titleBand.tb-hidden{background:#d7dbe2; color:#6b7280; border-color:#9aa3b2; letter-spacing:.15em;}
+  .titleBand.tb-hidden{background:#d7dbe2; color:#6b7280; border-color:var(--r-common); letter-spacing:.15em;}
   @media (prefers-reduced-motion:no-preference){
     .titleBand.tb-myth{animation:mythFlow 2.8s linear infinite, mythGlow 1.4s ease-in-out infinite alternate;}
   }
@@ -1225,7 +1238,7 @@
   .recDot[hidden]{display:none;}
   .resultAch{font-weight:900; font-size:.86rem; line-height:1.45; margin:.1rem 0 .35rem; color:#b45309;}
   .resultAch[hidden]{display:none;}
-  #draftAward{width:fit-content; margin:0 auto 8px; padding:.35rem .9rem; background:#fff3c4; border:3px solid var(--ink); border-radius:999px;}
+  #draftAward{width:fit-content; margin:0 auto 8px; padding:.35rem .9rem; background:var(--c-cream4); border:calc(3px * var(--bk)) solid var(--edge); border-radius:var(--pill);}
   #draftAward[hidden]{display:none;}
   #resultTitle{word-break:keep-all; overflow-wrap:anywhere;}
   .titleSummary{text-align:center; font-weight:800; margin:.3rem 0 .1rem;}
@@ -1233,21 +1246,21 @@
   .titleHint{font-size:.78rem; line-height:1.5; color:var(--sub); text-align:center; margin:.2rem 0 .6rem;}
   .titleList{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px;}
   .titleRow{display:flex; flex-direction:column; gap:5px; width:100%; text-align:left;
-    font:inherit; color:var(--ink); background:var(--panel); border:3px solid var(--ink);
-    border-radius:12px; padding:9px 11px; cursor:default;}
+    font:inherit; color:var(--ink); background:var(--panel); border:calc(3px * var(--bk)) solid var(--edge);
+    border-radius:calc(12px * var(--rk)); padding:9px 11px; cursor:default;}
   button.titleRow{cursor:pointer;}
   .titleRow.locked{background:#f1f3f6; border-color:#b8bfcb;}
   .titleRow.locked .titleBand{filter:grayscale(1); opacity:.6;}
   .titleRow.equipped{box-shadow:0 0 0 3px #22c55e;}
   .titleTop{display:flex; align-items:center; gap:6px; flex-wrap:wrap; min-width:0;}
-  .titleTag{font-size:.66rem; font-weight:900; padding:1px 7px; border-radius:999px; white-space:nowrap;}
+  .titleTag{font-size:.66rem; font-weight:900; padding:1px 7px; border-radius:var(--pill); white-space:nowrap;}
   .titleTag.rar{border:1.5px solid currentColor; color:var(--sub);}
   .titleTag.new{background:#ef4444; color:#fff;}
   .titleTag.near{background:#f59e0b; color:#fff;}
   .titleTag.eq{background:#22c55e; color:#fff;}
   .titleCond{font-size:.82rem; line-height:1.45; color:var(--sub);}
   .titleProg{display:flex; align-items:center; gap:8px; font-size:.74rem; font-weight:800; color:var(--sub);}
-  .titleProg .bar{flex:1; height:8px; border-radius:5px; background:#e3e7ee; overflow:hidden;}
+  .titleProg .bar{flex:1; height:8px; border-radius:calc(5px * var(--rk)); background:#e3e7ee; overflow:hidden;}
   .titleProg .bar span{display:block; height:100%; background:#4a90d9;}
   .titleRow.near .titleProg .bar span{background:#f59e0b;}
   .trialList .trialOpt{flex-direction:row; justify-content:flex-start; text-align:left;
@@ -1272,7 +1285,7 @@
     button{min-height:2.55rem;}
     #menuOverlay .card{width:min(94vw,580px);}
     .homeGrid{gap:10px; margin-top:10px;}
-    .homeSquare{border-radius:18px; padding:10px 8px; gap:4px;}
+    .homeSquare{border-radius:calc(18px * var(--rk)); padding:10px 8px; gap:4px;}
     .homeSquare svg{width:38px; height:38px;}
     .homeSquare .homeLabel{font-size:1.35rem;}
     .homeSquare .homeSub{font-size:.7rem;}
@@ -1341,15 +1354,15 @@
      hard offset shadows, rounded type. Layout and hit areas are
      unchanged; only colour, outline, shadow, font and texture. ===== */
   :root{
-    --bg:#79d2f7; --bg2:#ffffff; --panel:#fffdf4; --panel2:#fff3cf;
-    --ink:#25304a; --sub:#54657f; --accent:#ffd23f; --accent-ink:#25304a;
+    --bg:#79d2f7; --bg2:#ffffff; --panel:var(--c-cream2); --panel2:var(--c-cream3);
+    --ink:#25304a; --sub:#54657f; --accent:var(--c-yel); --accent-ink:#25304a;
     --secondary:#1f8fe0; --secondary-ink:#ffffff;
-    --select:#17b26a; --select-ink:#ffffff;
-    --skill-bg:#dff3ff; --line:#25304a; --danger:#ef4444;
-    --shadow:7px 7px 0 #25304a;
+    --select:var(--c-grn); --select-ink:#ffffff;
+    --skill-bg:var(--c-sky); --line:#25304a; --danger:#ef4444;
+    --shadow:calc(7px * var(--dk)) calc(7px * var(--dk)) var(--db) var(--drop);
   }
   body{
-    font-family:"M PLUS Rounded 1c",system-ui,sans-serif;
+    font-family:var(--font);
     background-color:#79d2f7;
     background-image:
       radial-gradient(circle, rgba(255,255,255,.8) 3.5px, transparent 4.5px),
@@ -1358,51 +1371,51 @@
     background-position:0 0, 26px 26px;
     color:var(--ink);
   }
-  button{border:3px solid var(--ink); border-radius:12px; font-weight:800;
-    box-shadow:0 5px 0 var(--ink);
+  button{border:calc(3px * var(--bk)) solid var(--edge); border-radius:calc(12px * var(--rk)); font-weight:800;
+    box-shadow:0 calc(5px * var(--dk)) var(--db) var(--drop);
     transition:transform .06s ease, box-shadow .06s ease;}
-  button:active{transform:translateY(4px); box-shadow:0 1px 0 var(--ink);}
+  button:active{transform:translateY(4px); box-shadow:0 calc(1px * var(--dk)) var(--db) var(--drop);}
   button.primary{background:var(--accent); color:var(--accent-ink);}
-  button.ghost{background:#ffffff; color:var(--ink);}
+  button.ghost{background:var(--c-paper); color:var(--ink);}
   button.danger{background:var(--danger); color:#ffffff;}
   button:focus-visible,input:focus-visible,a:focus-visible{
     outline:3px dashed #ef4444; outline-offset:2px;}
-  input{border:3px solid var(--ink); border-radius:12px; background:#ffffff;
-    color:var(--ink); box-shadow:0 4px 0 var(--ink);}
+  input{border:calc(3px * var(--bk)) solid var(--edge); border-radius:calc(12px * var(--rk)); background:var(--c-paper);
+    color:var(--ink); box-shadow:0 calc(4px * var(--dk)) var(--db) var(--drop);}
   input::placeholder{color:#8a97ad;}
 
   /* top bar */
-  #topBar{background:#fffdf4; color:var(--ink);
-    border-bottom:4px solid var(--ink);}
-  .playerSide{border-radius:12px; border:3px solid transparent;}
-  .playerSide.active{background:#ffd23f; border-color:var(--ink);
-    box-shadow:0 3px 0 var(--ink);}
-  .stoneDot,#turnStone{border:2.5px solid var(--ink);
-    box-shadow:0 2px 0 var(--ink);}
+  #topBar{background:var(--c-cream2); color:var(--ink);
+    border-bottom:calc(4px * var(--bk)) solid var(--edge);}
+  .playerSide{border-radius:calc(12px * var(--rk)); border:3px solid transparent;}
+  .playerSide.active{background:var(--c-yel); border-color:var(--ink);
+    box-shadow:0 calc(3px * var(--dk)) var(--db) var(--drop);}
+  .stoneDot,#turnStone{border:calc(2.5px * var(--bk)) solid var(--edge);
+    box-shadow:0 calc(2px * var(--dk)) var(--db) var(--drop);}
   .playerSide .pips .on{color:#f59e0b;}
   .playerSide .pips .off{color:#c3cede;}
-  #remainText{background:#dff3ff; color:var(--ink);
-    border:2.5px solid var(--ink); box-shadow:0 2px 0 var(--ink);}
+  #remainText{background:var(--c-sky); color:var(--ink);
+    border:calc(2.5px * var(--bk)) solid var(--edge); box-shadow:0 calc(2px * var(--dk)) var(--db) var(--drop);}
   #roundText{color:var(--sub);}
   .heldEmpty{color:#8a97ad;}
-  .heldSkill{border-width:2.5px; border-radius:6px; background:#f9d98c;}
-  .heldSkill.rare{box-shadow:2px 2px 0 #3b82f6;}
-  .heldSkill.epic{box-shadow:0 0 0 2px #f0b429, 3px 3px 0 #8b5cf6;}
-  .heldSkill.legend{box-shadow:0 0 0 2px #b5761f, 3px 3px 0 #d99a22;}
+  .heldSkill{border-width:2.5px; border-radius:calc(6px * var(--rk)); background:var(--c-board);}
+  .heldSkill.rare{box-shadow:calc(2px * var(--ok)) calc(2px * var(--ok)) var(--db) var(--r-rare);}
+  .heldSkill.epic{box-shadow:0 0 0 2px var(--r-gold), calc(3px * var(--ok)) calc(3px * var(--ok)) var(--db) var(--r-epic);}
+  .heldSkill.legend{box-shadow:0 0 0 2px var(--r-gold2), calc(3px * var(--ok)) calc(3px * var(--ok)) var(--db) var(--r-legend);}
   .heldSkill.noticePulse{border-color:#f0643c;
-    box-shadow:0 0 0 2px #ffd23f, 3px 3px 0 #f0643c;}
+    box-shadow:0 0 0 2px var(--c-yel), 3px 3px 0 #f0643c;}
   .heldSkill.noticePulse::after{background:#ef4444; color:#ffffff;}
   @media (prefers-reduced-motion:no-preference){
     .heldSkill.noticePulse{animation:popPulse .42s ease-in-out infinite alternate;}
   }
   @keyframes popPulse{from{transform:scale(1);} to{transform:scale(1.2) rotate(-4deg);}}
-  .heldSkill.comboPart{box-shadow:0 0 0 2px #ffd23f, 3px 3px 0 #d9352c;}
-  .comboBadge{background:#ef4444; color:#ffffff; border:2.5px solid var(--ink);
-    border-radius:8px; box-shadow:2px 2px 0 var(--ink); animation:none;}
-  .heldSkill .heldCount{background:var(--ink); color:#ffffff; border-radius:6px;}
-  #topActions button{background:#dff3ff; color:var(--ink);
-    border:3px solid var(--ink); border-radius:10px; box-shadow:0 4px 0 var(--ink);}
-  #topActions button:active{transform:translateY(3px); box-shadow:0 1px 0 var(--ink);}
+  .heldSkill.comboPart{box-shadow:0 0 0 2px var(--c-yel), 3px 3px 0 #d9352c;}
+  .comboBadge{background:#ef4444; color:#ffffff; border:calc(2.5px * var(--bk)) solid var(--edge);
+    border-radius:calc(8px * var(--rk)); box-shadow:calc(2px * var(--dk)) calc(2px * var(--dk)) var(--db) var(--drop); animation:none;}
+  .heldSkill .heldCount{background:var(--ink); color:#ffffff; border-radius:calc(6px * var(--rk));}
+  #topActions button{background:var(--c-sky); color:var(--ink);
+    border:calc(3px * var(--bk)) solid var(--edge); border-radius:calc(10px * var(--rk)); box-shadow:0 calc(4px * var(--dk)) var(--db) var(--drop);}
+  #topActions button:active{transform:translateY(3px); box-shadow:0 calc(1px * var(--dk)) var(--db) var(--drop);}
 
   /* board + floating controls */
   /* the canvas covers the whole play area, blue surround included,
@@ -1411,15 +1424,15 @@
   #board{border:none; border-radius:0; box-shadow:none;
     background:transparent;}
   #stamps button,#trialActions button,#ropeHint,#hammerMeter,#skillBar button{
-    background:#ffffff; color:var(--ink); border:3px solid var(--ink);
-    border-radius:12px; box-shadow:0 4px 0 var(--ink);}
-  #ropeHint{background:#ffd23f;}
-  #skillBar button.rare{border-color:#3b82f6; box-shadow:0 4px 0 #3b82f6;}
-  #skillBar button.epic{border-color:#8b5cf6;
-    box-shadow:0 0 0 2px #f0b429, 0 5px 0 #8b5cf6;}
-  #skillBar button.legend{border-color:#d99a22;
-    box-shadow:0 0 0 2px #ffd34d, 0 5px 0 #b5761f;}
-  #skillBar button.cancel{background:#e8eef7; color:var(--sub);}
+    background:var(--c-paper); color:var(--ink); border:calc(3px * var(--bk)) solid var(--edge);
+    border-radius:calc(12px * var(--rk)); box-shadow:0 calc(4px * var(--dk)) var(--db) var(--drop);}
+  #ropeHint{background:var(--c-yel);}
+  #skillBar button.rare{border-color:var(--r-rare); box-shadow:calc(0px * var(--ok)) calc(4px * var(--ok)) var(--db) var(--r-rare);}
+  #skillBar button.epic{border-color:var(--r-epic);
+    box-shadow:0 0 0 2px var(--r-gold), calc(0px * var(--ok)) calc(5px * var(--ok)) var(--db) var(--r-epic);}
+  #skillBar button.legend{border-color:var(--r-legend);
+    box-shadow:0 0 0 2px #ffd34d, calc(0px * var(--ok)) calc(5px * var(--ok)) var(--db) var(--r-gold2);}
+  #skillBar button.cancel{background:var(--c-mist); color:var(--sub);}
   /* armed for this flick (重ねがけ): green and glowing with a ✓,
      tappable again to disarm just that one skill */
   #skillBar button.armed{background:#bbf7d0; color:#14532d;
@@ -1442,13 +1455,13 @@
     from{box-shadow:0 4px 0 #f0643c, 0 0 0 0 rgba(240,100,60,.0);}
     to{box-shadow:0 4px 0 #f0643c, 0 0 0 5px rgba(240,100,60,.45);}}
   #ropeHint.noticeGuide{background:#ef4444; color:#ffffff;
-    border-color:var(--ink); box-shadow:0 4px 0 var(--ink);}
+    border-color:var(--ink); box-shadow:0 calc(4px * var(--dk)) var(--db) var(--drop);}
   #hammerMeter .hmRight{color:#f0643c;}
-  #hammerMeter .hmTrack{background:#e8eef7; border:2.5px solid var(--ink);
-    border-radius:10px; box-shadow:none;}
+  #hammerMeter .hmTrack{background:var(--c-mist); border:calc(2.5px * var(--bk)) solid var(--edge);
+    border-radius:calc(10px * var(--rk)); box-shadow:none;}
   #hammerMeter .hmTrack::before{background:rgba(239,68,68,.35);}
-  #hammerMeter .hmFill{border-radius:8px;
-    background:linear-gradient(90deg,#35c759 0 50%,#ffd23f 50% 83%,#ef4444 83% 100%);}
+  #hammerMeter .hmFill{border-radius:calc(8px * var(--rk));
+    background:linear-gradient(90deg,#35c759 0 50%,var(--c-yel) 50% 83%,#ef4444 83% 100%);}
   #hammerMeter .hmTicks{background:repeating-linear-gradient(90deg,
       transparent 0, transparent calc(12.5% - 3px),
       #25304a calc(12.5% - 3px), #25304a 12.5%);}
@@ -1456,62 +1469,62 @@
   #hammerMeter.danger .hmRight{color:#ef4444;}
 
   /* cards, menu, title */
-  #pauseOverlay,#draftOverlay{background:rgba(37,48,74,.38);}
-  .card{background:var(--panel); border:4px solid var(--ink);
-    border-radius:18px; box-shadow:var(--shadow);}
+  #pauseOverlay,#draftOverlay{background:var(--veil);}
+  .card{background:var(--panel); border:calc(4px * var(--bk)) solid var(--edge);
+    border-radius:calc(18px * var(--rk)); box-shadow:var(--shadow);}
   .card h1{font-weight:800; font-size:1.7rem; letter-spacing:.02em;
     color:#ff5a3c; transform:rotate(-1.5deg);
     -webkit-text-stroke:1.5px var(--ink);
-    text-shadow:3px 3px 0 #ffd23f, 6px 6px 0 var(--ink);}
+    text-shadow:3px 3px 0 var(--c-yel), calc(6px * var(--dk)) calc(6px * var(--dk)) var(--db) var(--drop);}
   .card h2{font-weight:800; color:var(--ink);}
   .card p{color:var(--sub); font-weight:700;}
-  .homeSquare{border-radius:16px; box-shadow:0 6px 0 var(--ink);}
-  .homeSquare:active{transform:translateY(5px); box-shadow:0 1px 0 var(--ink);}
+  .homeSquare{border-radius:calc(16px * var(--rk)); box-shadow:0 calc(6px * var(--dk)) var(--db) var(--drop);}
+  .homeSquare:active{transform:translateY(5px); box-shadow:0 calc(1px * var(--dk)) var(--db) var(--drop);}
   .homeGrid .homeSquare:nth-child(2){background:#3ecf6e; color:var(--ink);}
   .homeSquare .homeLabel{font-weight:800; letter-spacing:.1em; text-indent:.1em;}
-  .homeRules{background:#ffffff; color:var(--ink); border-radius:12px;}
+  .homeRules{background:var(--c-paper); color:var(--ink); border-radius:calc(12px * var(--rk));}
   .homeRules svg{color:#1f8fe0;}
-  .homeSurvey{background:#ffffff; color:var(--ink);
-    border:3px solid var(--ink); border-radius:12px;
-    box-shadow:0 4px 0 var(--ink); transition:transform .06s ease, box-shadow .06s ease;}
+  .homeSurvey{background:var(--c-paper); color:var(--ink);
+    border:calc(3px * var(--bk)) solid var(--edge); border-radius:calc(12px * var(--rk));
+    box-shadow:0 calc(4px * var(--dk)) var(--db) var(--drop); transition:transform .06s ease, box-shadow .06s ease;}
   .homeSurvey:hover{filter:none;}
-  .homeSurvey:active{transform:translateY(3px); box-shadow:0 1px 0 var(--ink);}
-  .divider::before,.divider::after{height:3px; border-radius:2px;
+  .homeSurvey:active{transform:translateY(3px); box-shadow:0 calc(1px * var(--dk)) var(--db) var(--drop);}
+  .divider::before,.divider::after{height:3px; border-radius:calc(2px * var(--rk));
     background:rgba(37,48,74,.25);}
   .rules{color:var(--sub); font-weight:700;}
   .rulesSkills .rsDesc b{color:#0e9f4e;}
   .rulesSkills .rsRisk b{color:#ef4444;}
-  .spinner{border:5px solid #dff3ff; border-top-color:#ef4444;}
-  .resultScore{background:#dff3ff; border:3px solid var(--ink);
-    border-radius:14px; box-shadow:0 4px 0 var(--ink);}
+  .spinner{border:5px solid var(--c-sky); border-top-color:#ef4444;}
+  .resultScore{background:var(--c-sky); border:calc(3px * var(--bk)) solid var(--edge);
+    border-radius:calc(14px * var(--rk)); box-shadow:0 calc(4px * var(--dk)) var(--db) var(--drop);}
   .resultScore .pips .on{color:#f59e0b;}
   .resultScore .pips .off{color:#c3cede; opacity:1;}
-  .bigStone{border:4px solid var(--ink); box-shadow:5px 5px 0 var(--ink);}
+  .bigStone{border:calc(4px * var(--bk)) solid var(--edge); box-shadow:calc(5px * var(--dk)) calc(5px * var(--dk)) var(--db) var(--drop);}
   .bigStone.black{background:#2b3a55;}
-  .bigStone.white{background:#ffffff;}
-  .bubble{background:#ffffff; color:var(--ink); border:3px solid var(--ink);
-    border-radius:12px; box-shadow:0 4px 0 var(--ink);}
+  .bigStone.white{background:var(--c-paper);}
+  .bubble{background:var(--c-paper); color:var(--ink); border:calc(3px * var(--bk)) solid var(--edge);
+    border-radius:calc(12px * var(--rk)); box-shadow:0 calc(4px * var(--dk)) var(--db) var(--drop);}
 
   /* victory: flat banner, hard shadows, no glow */
-  .winKicker,.winBannerSub{background:#ffffff; color:var(--ink);
-    border:3px solid var(--ink); border-radius:12px;
-    box-shadow:0 5px 0 var(--ink);}
-  .winKicker{background:#ffd23f;}
+  .winKicker,.winBannerSub{background:var(--c-paper); color:var(--ink);
+    border:calc(3px * var(--bk)) solid var(--edge); border-radius:calc(12px * var(--rk));
+    box-shadow:0 calc(5px * var(--dk)) var(--db) var(--drop);}
+  .winKicker{background:var(--c-yel);}
   .winBannerText{background:none; -webkit-background-clip:border-box;
-    background-clip:border-box; color:#ffd23f; font-weight:800;
+    background-clip:border-box; color:var(--c-yel); font-weight:800;
     -webkit-text-stroke:3px var(--ink);
-    text-shadow:5px 5px 0 #ef4444, 10px 10px 0 var(--ink); filter:none;}
+    text-shadow:5px 5px 0 #ef4444, calc(10px * var(--dk)) calc(10px * var(--dk)) var(--db) var(--drop); filter:none;}
   .winBanner.tenhou{background:none;}
   .winBanner.tenhou .winKicker{color:var(--ink); border-color:var(--ink);
-    box-shadow:0 0 0 3px #f0b429, 0 6px 0 var(--ink);}
+    box-shadow:0 0 0 3px var(--r-gold), 0 calc(6px * var(--dk)) var(--db) var(--drop);}
   .winBanner.tenhou .winBannerSub{border-color:var(--ink);
-    box-shadow:0 0 0 3px #f0b429, 0 6px 0 var(--ink);}
+    box-shadow:0 0 0 3px var(--r-gold), 0 calc(6px * var(--dk)) var(--db) var(--drop);}
   .tenhouPhoenix{filter:drop-shadow(0 0 22px rgba(255,190,40,.8));}
-  #resultOverlay.win,#resultOverlay.win.match{background:rgba(37,48,74,.38);}
-  #resultCard.winCard{border:4px solid var(--ink);
-    box-shadow:0 0 0 4px #f0b429, 8px 8px 0 var(--ink);}
-  #resultCard.matchCard{background:#fff3b0; border:4px solid var(--ink);
-    box-shadow:0 0 0 5px #f0b429, 8px 8px 0 var(--ink);}
+  #resultOverlay.win,#resultOverlay.win.match{background:var(--veil);}
+  #resultCard.winCard{border:calc(4px * var(--bk)) solid var(--edge);
+    box-shadow:0 0 0 4px var(--r-gold), calc(8px * var(--dk)) calc(8px * var(--dk)) var(--db) var(--drop);}
+  #resultCard.matchCard{background:var(--c-win); border:calc(4px * var(--bk)) solid var(--edge);
+    box-shadow:0 0 0 5px var(--r-gold), calc(8px * var(--dk)) calc(8px * var(--dk)) var(--db) var(--drop);}
   .crownSvg{filter:drop-shadow(3px 3px 0 rgba(37,48,74,.4));}
   #resultCanvas{filter:drop-shadow(4px 4px 0 rgba(37,48,74,.3));}
   .resultScore .pips .justEarned{color:#f59e0b;}
@@ -1522,102 +1535,102 @@
     100%{opacity:1; transform:scale(1.18) rotate(0);}}
 
   /* settings */
-  .profileBox,.soundBox{background:#fff8e1; border:3px solid var(--ink);
-    border-radius:14px; box-shadow:0 4px 0 var(--ink);}
-  .seg{background:#dff3ff; border:3px solid var(--ink); border-radius:12px;}
-  .seg button{border:none; border-radius:8px; box-shadow:none; color:var(--sub);}
+  .profileBox,.soundBox{background:var(--c-cream); border:calc(3px * var(--bk)) solid var(--edge);
+    border-radius:calc(14px * var(--rk)); box-shadow:0 calc(4px * var(--dk)) var(--db) var(--drop);}
+  .seg{background:var(--c-sky); border:calc(3px * var(--bk)) solid var(--edge); border-radius:calc(12px * var(--rk));}
+  .seg button{border:none; border-radius:calc(8px * var(--rk)); box-shadow:none; color:var(--sub);}
   .seg button:active{transform:none; box-shadow:none;}
-  .seg button.active{background:#17b26a; color:#ffffff;
-    border:2.5px solid var(--ink); box-shadow:0 3px 0 var(--ink);}
+  .seg button.active{background:var(--c-grn); color:#ffffff;
+    border:calc(2.5px * var(--bk)) solid var(--edge); box-shadow:0 calc(3px * var(--dk)) var(--db) var(--drop);}
   #previewCanvas{filter:drop-shadow(4px 4px 0 rgba(37,48,74,.3));}
-  .swatch{border:2.5px solid var(--ink); box-shadow:0 3px 0 var(--ink);}
+  .swatch{border:calc(2.5px * var(--bk)) solid var(--edge); box-shadow:0 calc(3px * var(--dk)) var(--db) var(--drop);}
   .swatch.selected{outline:3px solid #ef4444; outline-offset:2px;}
-  .designRow button{background:#ffffff; color:var(--ink); border-radius:10px;
-    border:2.5px solid var(--ink); box-shadow:0 3px 0 var(--ink);}
-  .designRow button.selected{background:#17b26a; color:#ffffff;}
-  .designRow .randomBtn{background:#fff3cf; border-style:dashed; color:var(--ink);}
-  .stickyActions{background:var(--panel); border-top:3px solid var(--ink);}
+  .designRow button{background:var(--c-paper); color:var(--ink); border-radius:calc(10px * var(--rk));
+    border:calc(2.5px * var(--bk)) solid var(--edge); box-shadow:0 calc(3px * var(--dk)) var(--db) var(--drop);}
+  .designRow button.selected{background:var(--c-grn); color:#ffffff;}
+  .designRow .randomBtn{background:var(--c-cream3); border-style:dashed; color:var(--ink);}
+  .stickyActions{background:var(--panel); border-top:calc(3px * var(--bk)) solid var(--edge);}
   input[type="range"].volSlider{box-shadow:none;}
   input[type="range"].volSlider::-webkit-slider-runnable-track{height:12px;
-    border-radius:8px; background:#ffffff; border:2.5px solid var(--ink);}
+    border-radius:calc(8px * var(--rk)); background:var(--c-paper); border:calc(2.5px * var(--bk)) solid var(--edge);}
   input[type="range"].volSlider::-webkit-slider-thumb{margin-top:-8px;
-    background:#ffd23f; border:3px solid var(--ink);
-    box-shadow:0 3px 0 var(--ink);}
+    background:var(--c-yel); border:calc(3px * var(--bk)) solid var(--edge);
+    box-shadow:0 calc(3px * var(--dk)) var(--db) var(--drop);}
   input[type="range"].volSlider::-moz-range-track{height:12px;
-    border-radius:8px; background:#ffffff; border:2.5px solid var(--ink);}
-  input[type="range"].volSlider::-moz-range-thumb{background:#ffd23f;
-    border:3px solid var(--ink);}
-  #btnMute{background:#ffffff; color:var(--ink); border-radius:12px;}
+    border-radius:calc(8px * var(--rk)); background:var(--c-paper); border:calc(2.5px * var(--bk)) solid var(--edge);}
+  input[type="range"].volSlider::-moz-range-thumb{background:var(--c-yel);
+    border:calc(3px * var(--bk)) solid var(--edge);}
+  #btnMute{background:var(--c-paper); color:var(--ink); border-radius:calc(12px * var(--rk));}
   #btnMute[aria-pressed="true"]{background:#ef4444; color:#ffffff;}
-  #artCanvas{border:4px solid var(--ink); background:#f9d98c;
-    box-shadow:6px 6px 0 var(--ink);}
+  #artCanvas{border:calc(4px * var(--bk)) solid var(--edge); background:var(--c-board);
+    box-shadow:calc(6px * var(--dk)) calc(6px * var(--dk)) var(--db) var(--drop);}
 
   /* skill draft / trial / versus: rarity frames stay readable */
-  #draftTitle{background:#ffd23f; color:var(--ink);
-    border:3px solid var(--ink); border-radius:12px;
-    box-shadow:0 5px 0 var(--ink); font-weight:800;}
-  .draftWho{background:#ffffff; color:var(--ink);
-    border:3px solid var(--ink); border-radius:12px;
-    box-shadow:0 4px 0 var(--ink);}
-  .draftWho .stone{border:2.5px solid var(--ink); box-shadow:0 2px 0 var(--ink);}
-  #draftSub{background:#ffffff; color:var(--sub);
-    border:2.5px solid var(--ink); border-radius:10px;
-    box-shadow:0 3px 0 var(--ink); font-weight:700;}
-  .skillOpt,.pickedName,.vsSide{background:#ffffff; color:var(--ink);
-    border-radius:16px;}
-  .skillOpt{border-width:5px; box-shadow:6px 6px 0 #9aa3b2;}
+  #draftTitle{background:var(--c-yel); color:var(--ink);
+    border:calc(3px * var(--bk)) solid var(--edge); border-radius:calc(12px * var(--rk));
+    box-shadow:0 calc(5px * var(--dk)) var(--db) var(--drop); font-weight:800;}
+  .draftWho{background:var(--c-paper); color:var(--ink);
+    border:calc(3px * var(--bk)) solid var(--edge); border-radius:calc(12px * var(--rk));
+    box-shadow:0 calc(4px * var(--dk)) var(--db) var(--drop);}
+  .draftWho .stone{border:calc(2.5px * var(--bk)) solid var(--edge); box-shadow:0 calc(2px * var(--dk)) var(--db) var(--drop);}
+  #draftSub{background:var(--c-paper); color:var(--sub);
+    border:calc(2.5px * var(--bk)) solid var(--edge); border-radius:calc(10px * var(--rk));
+    box-shadow:0 calc(3px * var(--dk)) var(--db) var(--drop); font-weight:700;}
+  .skillOpt,.pickedName,.vsSide{background:var(--c-paper); color:var(--ink);
+    border-radius:calc(16px * var(--rk));}
+  .skillOpt{border-width:5px; box-shadow:calc(6px * var(--ok)) calc(6px * var(--ok)) var(--db) var(--r-common);}
   .skillOpt:hover{filter:none; transform:translateY(-2px);}
-  .skillOpt:active{transform:translateY(4px); box-shadow:2px 2px 0 #9aa3b2;}
+  .skillOpt:active{transform:translateY(4px); box-shadow:calc(2px * var(--ok)) calc(2px * var(--ok)) var(--db) var(--r-common);}
   .skillOpt.common,.vsSide.common,.pickedName.common{
-    border-color:#9aa3b2; background:#ffffff;}
+    border-color:var(--r-common); background:var(--c-paper);}
   .skillOpt.rare,.vsSide.rare,.pickedName.rare{
-    border-color:#3b82f6; background:#eaf4ff;}
-  .skillOpt.rare{box-shadow:6px 6px 0 #3b82f6;}
-  .skillOpt.rare:active{box-shadow:2px 2px 0 #3b82f6;}
+    border-color:var(--r-rare); background:var(--c-rarebg);}
+  .skillOpt.rare{box-shadow:calc(6px * var(--ok)) calc(6px * var(--ok)) var(--db) var(--r-rare);}
+  .skillOpt.rare:active{box-shadow:calc(2px * var(--ok)) calc(2px * var(--ok)) var(--db) var(--r-rare);}
   .skillOpt.epic,.vsSide.epic,.pickedName.epic{
-    border-color:#8b5cf6; background:#f3eaff;}
-  .skillOpt.epic{box-shadow:0 0 0 3px #f0b429, 7px 7px 0 #8b5cf6;}
-  .skillOpt.epic:active{box-shadow:0 0 0 3px #f0b429, 2px 2px 0 #8b5cf6;}
+    border-color:var(--r-epic); background:var(--c-epicbg);}
+  .skillOpt.epic{box-shadow:0 0 0 3px var(--r-gold), calc(7px * var(--ok)) calc(7px * var(--ok)) var(--db) var(--r-epic);}
+  .skillOpt.epic:active{box-shadow:0 0 0 3px var(--r-gold), calc(2px * var(--ok)) calc(2px * var(--ok)) var(--db) var(--r-epic);}
   .skillOpt.legend,.vsSide.legend,.pickedName.legend{
-    border-color:#d99a22; background:#ffe14d; color:var(--ink);
-    box-shadow:0 0 0 3px #b5761f, 7px 7px 0 #d99a22;}
+    border-color:var(--r-legend); background:var(--c-lgd); color:var(--ink);
+    box-shadow:0 0 0 3px var(--r-gold2), calc(7px * var(--ok)) calc(7px * var(--ok)) var(--db) var(--r-legend);}
   .skillOpt.legend{animation:dealIn .38s ease both;}
-  .skillOpt.legend:active{box-shadow:0 0 0 3px #b5761f, 2px 2px 0 #d99a22;}
+  .skillOpt.legend:active{box-shadow:0 0 0 3px var(--r-gold2), calc(2px * var(--ok)) calc(2px * var(--ok)) var(--db) var(--r-legend);}
   .skillOpt.legend .sName,.vsSide.legend .vsSkill,.pickedName.legend{
     text-shadow:2px 2px 0 #ffffff;}
   .skillOpt.legend .sFlavor,.vsSide.legend .sFlavor,
   .pickedName.legend .sFlavor{color:#7a4a00;}
-  .pickedName{border-width:5px; box-shadow:6px 6px 0 #9aa3b2;}
-  .pickedName.rare{box-shadow:6px 6px 0 #3b82f6;}
-  .pickedName.epic{box-shadow:0 0 0 3px #f0b429, 7px 7px 0 #8b5cf6;}
-  .pickedName.legend{box-shadow:0 0 0 3px #b5761f, 7px 7px 0 #d99a22;}
-  .vsSide{border-width:5px; box-shadow:6px 6px 0 #9aa3b2;}
-  .vsSide.rare{box-shadow:6px 6px 0 #3b82f6;}
-  .vsSide.epic{box-shadow:0 0 0 3px #f0b429, 7px 7px 0 #8b5cf6;}
-  .vsSide.legend{box-shadow:0 0 0 3px #b5761f, 7px 7px 0 #d99a22;}
-  .vsSide .stone{border:3px solid var(--ink); box-shadow:0 3px 0 var(--ink);}
+  .pickedName{border-width:5px; box-shadow:calc(6px * var(--ok)) calc(6px * var(--ok)) var(--db) var(--r-common);}
+  .pickedName.rare{box-shadow:calc(6px * var(--ok)) calc(6px * var(--ok)) var(--db) var(--r-rare);}
+  .pickedName.epic{box-shadow:0 0 0 3px var(--r-gold), calc(7px * var(--ok)) calc(7px * var(--ok)) var(--db) var(--r-epic);}
+  .pickedName.legend{box-shadow:0 0 0 3px var(--r-gold2), calc(7px * var(--ok)) calc(7px * var(--ok)) var(--db) var(--r-legend);}
+  .vsSide{border-width:5px; box-shadow:calc(6px * var(--ok)) calc(6px * var(--ok)) var(--db) var(--r-common);}
+  .vsSide.rare{box-shadow:calc(6px * var(--ok)) calc(6px * var(--ok)) var(--db) var(--r-rare);}
+  .vsSide.epic{box-shadow:0 0 0 3px var(--r-gold), calc(7px * var(--ok)) calc(7px * var(--ok)) var(--db) var(--r-epic);}
+  .vsSide.legend{box-shadow:0 0 0 3px var(--r-gold2), calc(7px * var(--ok)) calc(7px * var(--ok)) var(--db) var(--r-legend);}
+  .vsSide .stone{border:calc(3px * var(--bk)) solid var(--edge); box-shadow:0 calc(3px * var(--dk)) var(--db) var(--drop);}
   .vsMark{color:#ef4444; font-weight:800;
-    text-shadow:2px 2px 0 #ffd23f;}
-  .vsPlayers .vsMark{text-shadow:2px 2px 0 #ffd23f;}
-  #draftBody > p{background:#ffffff; color:var(--ink);
-    border:3px solid var(--ink); border-radius:12px;
-    box-shadow:0 4px 0 var(--ink); font-weight:800;}
-  .sTag{color:var(--ink); background:#dff3ff;
-    border:2px solid var(--ink); border-radius:8px;}
+    text-shadow:2px 2px 0 var(--c-yel);}
+  .vsPlayers .vsMark{text-shadow:2px 2px 0 var(--c-yel);}
+  #draftBody > p{background:var(--c-paper); color:var(--ink);
+    border:calc(3px * var(--bk)) solid var(--edge); border-radius:calc(12px * var(--rk));
+    box-shadow:0 calc(4px * var(--dk)) var(--db) var(--drop); font-weight:800;}
+  .sTag{color:var(--ink); background:var(--c-sky);
+    border:calc(2px * var(--bk)) solid var(--edge); border-radius:calc(8px * var(--rk));}
   .sDesc,.sRisk{font-weight:700;}
   .sDesc b{color:#0e9f4e;}
   .sRisk b{color:#ef4444;}
-  .skillOpt.legend .sTag{color:var(--ink); background:#ffffff;
+  .skillOpt.legend .sTag{color:var(--ink); background:var(--c-paper);
     border-color:var(--ink);}
   .skillOpt.legend .sDesc b{color:#0e7a3e;}
   .skillOpt.legend .sRisk b{color:#c81e1e;}
   .skillArt svg{filter:none;}
-  .rarityLegend span{background:#ffffff; color:var(--ink); border-radius:10px;
-    box-shadow:0 3px 0 var(--ink);}
-  .rarityLegend .rare{box-shadow:0 3px 0 #3b82f6;}
-  .rarityLegend .epic{box-shadow:0 0 0 2px #f0b429, 0 4px 0 #8b5cf6;}
-  .rarityLegend .legend{background:#ffe14d; color:var(--ink);
-    border-color:#d99a22; box-shadow:0 0 0 2px #b5761f, 0 4px 0 #d99a22;}
+  .rarityLegend span{background:var(--c-paper); color:var(--ink); border-radius:calc(10px * var(--rk));
+    box-shadow:0 calc(3px * var(--dk)) var(--db) var(--drop);}
+  .rarityLegend .rare{box-shadow:calc(0px * var(--ok)) calc(3px * var(--ok)) var(--db) var(--r-rare);}
+  .rarityLegend .epic{box-shadow:0 0 0 2px var(--r-gold), calc(0px * var(--ok)) calc(4px * var(--ok)) var(--db) var(--r-epic);}
+  .rarityLegend .legend{background:var(--c-lgd); color:var(--ink);
+    border-color:var(--r-legend); box-shadow:0 0 0 2px var(--r-gold2), calc(0px * var(--ok)) calc(4px * var(--ok)) var(--db) var(--r-legend);}
 
   /* held-skill name bubble: hover (mouse) or touch-and-slide (finger)
      over a top-bar skill icon shows just its name, below the bar so
@@ -1631,10 +1644,10 @@
   .heldSkill.used.tipActive{opacity:.88; filter:none;}
   #skillNameTip{position:fixed; left:0; top:0; z-index:8;
     pointer-events:none; max-width:calc(100vw - 16px);
-    padding:.42rem .85rem; border:3px solid var(--ink); border-radius:12px;
-    background:#ffd23f; color:var(--ink);
+    padding:.42rem .85rem; border:calc(3px * var(--bk)) solid var(--edge); border-radius:calc(12px * var(--rk));
+    background:var(--c-yel); color:var(--ink);
     font-weight:800; font-size:1rem; line-height:1.3; letter-spacing:.03em;
-    white-space:nowrap; box-shadow:4px 4px 0 var(--ink);
+    white-space:nowrap; box-shadow:calc(4px * var(--dk)) calc(4px * var(--dk)) var(--db) var(--drop);
     opacity:0; visibility:hidden;
     transform:translateY(-4px) scale(.92);
     transform-origin:var(--caret-x, 50%) 0;
@@ -1644,8 +1657,8 @@
     transition:opacity .12s ease, transform .12s ease;}
   #skillNameTip::before{content:""; position:absolute;
     left:calc(var(--caret-x, 50%) - 7px); top:-9px;
-    width:12px; height:12px; background:#ffd23f;
-    border-top:3px solid var(--ink); border-left:3px solid var(--ink);
+    width:12px; height:12px; background:var(--c-yel);
+    border-top:calc(3px * var(--bk)) solid var(--edge); border-left:calc(3px * var(--bk)) solid var(--edge);
     border-top-left-radius:3px; transform:rotate(45deg);}
   @media (prefers-reduced-motion: reduce){
     #skillNameTip{transition:none; transform:none;}
@@ -1653,56 +1666,56 @@
 
   /* ---- room lobby: two battle sets, each with its own
      battle seats and spectator seats ---- */
-  #roomOverlay{z-index:6; background:rgba(37,48,74,.38);}
+  #roomOverlay{z-index:6; background:var(--veil);}
   #roomOverlay .card{width:min(96vw,600px);}
-  .roomSet{margin-top:14px; border:3px solid var(--ink); border-radius:18px;
-    padding:12px 12px 14px; background:#fff8e1; text-align:left;
-    box-shadow:0 4px 0 var(--ink);}
-  .roomSet.set2{background:#e8f6ff;}
+  .roomSet{margin-top:14px; border:calc(3px * var(--bk)) solid var(--edge); border-radius:calc(18px * var(--rk));
+    padding:12px 12px 14px; background:var(--c-cream); text-align:left;
+    box-shadow:0 calc(4px * var(--dk)) var(--db) var(--drop);}
+  .roomSet.set2{background:var(--c-mist2);}
   .roomSetHead{display:flex; align-items:center; justify-content:space-between;
     gap:8px;}
-  .roomSetTitle{font-family:"M PLUS Rounded 1c",sans-serif; font-weight:800;
+  .roomSetTitle{font-family:var(--font); font-weight:800;
     font-size:1.08rem; letter-spacing:.06em;}
-  .roomSetBadge{display:inline-block; padding:.1rem .65rem; border-radius:999px;
-    background:#ffffff; border:2.5px solid var(--ink);
+  .roomSetBadge{display:inline-block; padding:.1rem .65rem; border-radius:var(--pill);
+    background:var(--c-paper); border:calc(2.5px * var(--bk)) solid var(--edge);
     font-size:.74rem; font-weight:800;}
   .roomSetBadge.playing{background:#ef4444; color:#ffffff;}
   .roomSet .roomSeats{margin-top:10px;}
-  .roomSet .seatCard{background:#ffffff;}
-  .roomSet .seatCard.whiteSeat{background:#fffdf4;}
-  .roomSet .seatCard.mine{background:#ffe9a8;}
-  .roomSet .seatCard.ready{background:#d9f7e3;}
+  .roomSet .seatCard{background:var(--c-paper);}
+  .roomSet .seatCard.whiteSeat{background:var(--c-cream2);}
+  .roomSet .seatCard.mine{background:var(--c-mine);}
+  .roomSet .seatCard.ready{background:var(--c-mint);}
   .roomSet .seatStone{width:50px; height:50px; margin:6px auto 4px;}
   .roomSet .roomSection{margin-top:12px;}
   .roomHead{display:flex; align-items:center; justify-content:center; gap:10px;}
   .roomHead h2{margin:0;}
-  #roomPhaseBadge{display:inline-block; padding:.12rem .7rem; border-radius:999px;
-    background:#dff3ff; border:2.5px solid var(--ink); box-shadow:0 3px 0 var(--ink);
+  #roomPhaseBadge{display:inline-block; padding:.12rem .7rem; border-radius:var(--pill);
+    background:var(--c-sky); border:calc(2.5px * var(--bk)) solid var(--edge); box-shadow:0 calc(3px * var(--dk)) var(--db) var(--drop);
     font-size:.78rem; font-weight:800;}
   #roomPhaseBadge.playing{background:#ef4444; color:#ffffff;}
   #roomHint{margin:.2rem 0 0;}
   .roomSeats{display:grid; grid-template-columns:1fr auto 1fr; gap:8px;
     align-items:stretch; margin-top:12px;}
   .roomVs{align-self:center; font-size:1.35rem; font-weight:800; color:#ef4444;
-    text-shadow:2px 2px 0 #ffd23f;}
-  .seatCard{border:3px solid var(--ink); border-radius:16px; padding:12px 8px 10px;
-    background:#e8eef7; box-shadow:0 4px 0 var(--ink); min-width:0;
+    text-shadow:2px 2px 0 var(--c-yel);}
+  .seatCard{border:calc(3px * var(--bk)) solid var(--edge); border-radius:calc(16px * var(--rk)); padding:12px 8px 10px;
+    background:var(--c-mist); box-shadow:0 calc(4px * var(--dk)) var(--db) var(--drop); min-width:0;
     display:flex; flex-direction:column;}
-  .seatCard.whiteSeat{background:#fff8e1;}
-  .seatCard.mine{background:#ffe9a8;}
-  .seatCard.ready{background:#d9f7e3;}
+  .seatCard.whiteSeat{background:var(--c-cream);}
+  .seatCard.mine{background:var(--c-mine);}
+  .seatCard.ready{background:var(--c-mint);}
   .seatLabel{font-size:.74rem; font-weight:800; color:var(--sub); letter-spacing:.04em;}
   .seatStone{width:62px; height:62px; border-radius:50%; margin:8px auto 6px;
-    border:3px solid var(--ink); box-shadow:0 4px 0 var(--ink); flex:none;}
+    border:calc(3px * var(--bk)) solid var(--edge); box-shadow:0 calc(4px * var(--dk)) var(--db) var(--drop); flex:none;}
   .seatStone.empty{display:flex; align-items:center; justify-content:center;
-    background:#ffffff; border-style:dashed; color:var(--sub);
+    background:var(--c-paper); border-style:dashed; color:var(--sub);
     font-size:1.5rem; font-weight:800; box-shadow:none;}
   .seatName{font-size:1.05rem; font-weight:800; line-height:1.3;
     overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
   .seatBadges{min-height:1.35rem; margin-top:3px; display:flex; gap:4px;
     flex-wrap:wrap; justify-content:center;}
-  .badge{display:inline-block; padding:.02rem .55rem; border-radius:999px;
-    border:2px solid var(--ink); background:#ffffff;
+  .badge{display:inline-block; padding:.02rem .55rem; border-radius:var(--pill);
+    border:calc(2px * var(--bk)) solid var(--edge); background:var(--c-paper);
     font-size:.68rem; font-weight:800; line-height:1.5;}
   .badge.host{background:var(--accent);}
   .badge.you{background:var(--secondary); color:#ffffff;}
@@ -1715,12 +1728,12 @@
   .roomSectionTitle{font-weight:800; font-size:.95rem; margin-bottom:7px;}
   .chipList{display:flex; flex-wrap:wrap; gap:6px;}
   .memberChip{display:inline-flex; align-items:center; gap:6px;
-    background:#ffffff; border:2.5px solid var(--ink); border-radius:999px;
+    background:var(--c-paper); border:calc(2.5px * var(--bk)) solid var(--edge); border-radius:var(--pill);
     padding:3px 10px 3px 4px; font-weight:700; font-size:.86rem;
-    box-shadow:0 3px 0 var(--ink); max-width:100%;}
+    box-shadow:0 calc(3px * var(--dk)) var(--db) var(--drop); max-width:100%;}
   .memberChip .chipName{overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
   .chipStone{width:24px; height:24px; border-radius:50%; flex:none;
-    border:2px solid var(--ink);}
+    border:calc(2px * var(--bk)) solid var(--edge);}
   .chipEmpty{color:var(--sub); font-weight:700; font-size:.86rem;}
   .roomSpecBtns{display:flex; gap:9px; margin-top:10px;}
   .roomSpecBtns button{flex:1; min-width:0;}
@@ -1728,18 +1741,18 @@
   #roomBadge{position:absolute; z-index:4;
     left:calc(10px + env(safe-area-inset-left,0px));
     top:calc(10px + env(safe-area-inset-top,0px));
-    border-radius:999px; font-size:.82rem; font-weight:800;
+    border-radius:var(--pill); font-size:.82rem; font-weight:800;
     padding:.4rem .85rem; min-height:2.4rem;
-    background:#ffffff; color:var(--ink); border:3px solid var(--ink);
-    box-shadow:0 4px 0 var(--ink);}
+    background:var(--c-paper); color:var(--ink); border:calc(3px * var(--bk)) solid var(--edge);
+    box-shadow:0 calc(4px * var(--dk)) var(--db) var(--drop);}
   #roomBadge[hidden]{display:none;}
   body.roomBadgeOn #ropeHint{top:calc(10px + 2.4rem + 12px + env(safe-area-inset-top,0px));}
   .specDraftRows{display:flex; flex-direction:column; gap:9px; margin-top:6px;}
   .specDraftRow{display:flex; align-items:center; gap:9px; text-align:left;
-    background:#ffffff; border:3px solid var(--ink); border-radius:12px;
-    box-shadow:0 4px 0 var(--ink); padding:9px 12px; font-weight:800;}
+    background:var(--c-paper); border:calc(3px * var(--bk)) solid var(--edge); border-radius:calc(12px * var(--rk));
+    box-shadow:0 calc(4px * var(--dk)) var(--db) var(--drop); padding:9px 12px; font-weight:800;}
   .specDraftRow .stone{width:30px; height:30px; border-radius:50%; flex:none;
-    border:2.5px solid var(--ink); box-shadow:0 2px 0 var(--ink);}
+    border:calc(2.5px * var(--bk)) solid var(--edge); box-shadow:0 calc(2px * var(--dk)) var(--db) var(--drop);}
   .specDraftRow .specDraftName{flex:1; min-width:0; overflow:hidden;
     text-overflow:ellipsis; white-space:nowrap;}
   .specDraftRow .specDraftState{flex:none; font-size:.85rem; color:var(--sub);}
@@ -1764,27 +1777,27 @@
   #trialPickBar[hidden]{display:none;}
   #trialPickBar{position:sticky; top:-22px; z-index:5;
     margin:12px -20px 0; padding:10px 20px 12px;
-    background:var(--panel); border-bottom:3px solid var(--ink);
+    background:var(--panel); border-bottom:calc(3px * var(--bk)) solid var(--edge);
     text-align:left;}
   .tpbInner{max-width:760px; margin:0 auto;}
   .tpbHead{display:flex; align-items:center; justify-content:space-between; gap:10px;}
   .tpbTitle{font-weight:800; font-size:.98rem;}
   #trialPickCount{font-weight:800; font-size:.85rem; color:var(--sub);
-    background:#dff3ff; border:2.5px solid var(--ink); border-radius:999px;
-    padding:.05rem .7rem; box-shadow:0 2px 0 var(--ink);}
+    background:var(--c-sky); border:calc(2.5px * var(--bk)) solid var(--edge); border-radius:var(--pill);
+    padding:.05rem .7rem; box-shadow:0 calc(2px * var(--dk)) var(--db) var(--drop);}
   #trialPickChips{display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;
     min-height:2rem; align-items:center;}
   .tpbHint{color:var(--sub); font-weight:700; font-size:.84rem;}
   .trialChip{display:inline-flex; align-items:center; gap:6px;
-    background:#d9f7e3; color:var(--ink); border:2.5px solid var(--ink);
-    border-radius:999px; padding:.28rem .7rem; font-size:.86rem;
-    font-weight:800; box-shadow:0 3px 0 var(--ink); min-height:2rem;}
+    background:var(--c-mint); color:var(--ink); border:calc(2.5px * var(--bk)) solid var(--edge);
+    border-radius:var(--pill); padding:.28rem .7rem; font-size:.86rem;
+    font-weight:800; box-shadow:0 calc(3px * var(--dk)) var(--db) var(--drop); min-height:2rem;}
   .trialChip .tpbX{color:#c81e1e; font-weight:900;}
   .tpbBtns{display:flex; gap:9px; margin-top:9px;}
   .tpbBtns button{min-height:2.7rem; padding:.5rem .8rem; font-size:.95rem;}
   #btnTrialPickStart{flex:1; min-width:0;}
   .tpbBtns button:disabled{opacity:.45; filter:grayscale(.6);
-    box-shadow:0 2px 0 var(--ink);}
+    box-shadow:0 calc(2px * var(--dk)) var(--db) var(--drop);}
   .trialWrap{position:relative; display:flex;}
   .trialWrap[hidden]{display:none;}
   .trialWrap .trialOpt{flex:1; min-width:0; padding-right:62px;}
@@ -1798,8 +1811,8 @@
     display:flex; align-items:center; justify-content:center;}
   .trialAdd:disabled{opacity:.4; filter:grayscale(.7);}
   .trialAdd .trialCount{position:absolute; left:-9px; top:-7px;
-    background:#ef4444; color:#ffffff; border:2.5px solid var(--ink);
-    border-radius:999px; padding:.02rem .42rem;
+    background:#ef4444; color:#ffffff; border:calc(2.5px * var(--bk)) solid var(--edge);
+    border-radius:var(--pill); padding:.02rem .42rem;
     font-size:.74rem; font-weight:900; line-height:1.35;}
   .trialAdd .trialCount[hidden]{display:none;}
   @media (orientation:landscape) and (max-height:560px){
@@ -1844,7 +1857,7 @@
     .trialChip{min-height:1.9rem; padding:.15rem .5rem; font-size:.74rem;
       min-width:0;
       gap:4px; white-space:nowrap; overflow:hidden;
-      text-overflow:ellipsis; box-shadow:0 2px 0 var(--ink);}
+      text-overflow:ellipsis; box-shadow:0 calc(2px * var(--dk)) var(--db) var(--drop);}
     .tpbBtns{flex:none; margin-top:0; gap:7px;}
     .tpbBtns button{min-height:2.2rem; padding:.3rem .55rem;
       font-size:.8rem; white-space:nowrap;}
@@ -1853,11 +1866,11 @@
     .trialList{grid-template-columns:repeat(3,minmax(0,1fr));
       gap:7px; margin-top:8px;}
     .trialWrap .trialOpt{padding:7px 40px 8px 8px; gap:7px;
-      border-width:3.5px; border-radius:13px;}
-    .trialList .trialOpt.common{box-shadow:4px 4px 0 #9aa3b2;}
-    .trialList .trialOpt.rare{box-shadow:4px 4px 0 #3b82f6;}
-    .trialList .trialOpt.epic{box-shadow:0 0 0 2.5px #f0b429, 4px 4px 0 #8b5cf6;}
-    .trialList .trialOpt.legend{box-shadow:0 0 0 2.5px #b5761f, 4px 4px 0 #d99a22;}
+      border-width:3.5px; border-radius:calc(13px * var(--rk));}
+    .trialList .trialOpt.common{box-shadow:calc(4px * var(--ok)) calc(4px * var(--ok)) var(--db) var(--r-common);}
+    .trialList .trialOpt.rare{box-shadow:calc(4px * var(--ok)) calc(4px * var(--ok)) var(--db) var(--r-rare);}
+    .trialList .trialOpt.epic{box-shadow:0 0 0 2.5px var(--r-gold), calc(4px * var(--ok)) calc(4px * var(--ok)) var(--db) var(--r-epic);}
+    .trialList .trialOpt.legend{box-shadow:0 0 0 2.5px var(--r-gold2), calc(4px * var(--ok)) calc(4px * var(--ok)) var(--db) var(--r-legend);}
     .trialList .trialOpt .skillArt{width:44px;}
     .trialList .trialOpt .sText{gap:3px;}
     .trialList .trialOpt .sName{font-size:.86rem; line-height:1.3;}
@@ -1896,7 +1909,7 @@
     #ropeHint{font-size:.82rem; padding:.35rem .85rem;}
     #simulBar{bottom:calc(64px + max(env(safe-area-inset-bottom,0px),
       var(--bottom-padding,0px))); gap:4px;}
-    #simulInfo{font-size:.74rem; padding:.28rem .6rem; border-radius:11px;}
+    #simulInfo{font-size:.74rem; padding:.28rem .6rem; border-radius:calc(11px * var(--rk));}
     #simulInfo .simulTime{font-size:.92rem;}
     #btnSimulReady{font-size:.88rem; min-height:2.5rem; padding:.45rem 1rem;}
     body.simulMode #skillBar{max-width:calc(100% - 168px);}
@@ -1953,7 +1966,7 @@
     #skillBar.grassPlacing{flex-direction:row; align-items:center;}
     #skillBar button{flex:0 1 auto; white-space:nowrap; max-width:100%;
       min-height:2.15rem; font-size:.74rem; padding:.3rem .6rem;
-      border-width:2.5px; border-radius:11px;}
+      border-width:2.5px; border-radius:calc(11px * var(--rk));}
     #skillBar.crowded button{min-height:2rem; font-size:.68rem;
       padding:.26rem .5rem;}
     #skillBar.packed button{min-height:1.85rem; font-size:.6rem;
@@ -1991,7 +2004,7 @@
     #stamps #stampToggle{display:block; font-weight:900;
       min-width:2.6rem; min-height:2.15rem; font-size:.78rem;
       padding:.3rem .6rem;}
-    #stamps.open #stampToggle{background:#ffd23f;}
+    #stamps.open #stampToggle{background:var(--c-yel);}
     /* trial stacks the skill bar above its reset buttons, so
        the stamp toggle floats that much higher too */
     body.trial #stamps{
@@ -2054,7 +2067,7 @@
             var(--bottom-padding,0px)));}
     #simulInfo{font-size:.74rem; line-height:1.3; text-align:left;
       white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
-      min-width:0; padding:.42rem .65rem; border-radius:999px;}
+      min-width:0; padding:.42rem .65rem; border-radius:var(--pill);}
     #simulInfo .simulTime{font-size:.92rem; margin-right:.45em;}
     #btnSimulReady{flex:none;}
   }
@@ -2068,7 +2081,7 @@
         max(env(safe-area-inset-bottom,0px),
             var(--bottom-padding,0px)));}
     #simulInfo{font-size:.74rem; line-height:1.35; text-align:center;
-      padding:.35rem .5rem; border-radius:12px;}
+      padding:.35rem .5rem; border-radius:calc(12px * var(--rk));}
     #simulInfo .simulTime{display:block; font-size:.95rem;}
     #btnSimulReady{width:100%; padding:.5rem .35rem;}
   }
@@ -2084,9 +2097,9 @@
     right:calc(12px + env(safe-area-inset-right,0px));
     bottom:calc(34px + max(env(safe-area-inset-bottom,0px),
                            var(--bottom-padding,0px)));
-    padding:.75rem 1.3rem; border-radius:16px; font-weight:900;
-    background:#fff; color:#d9352c; border:3.5px solid #25304a;
-    box-shadow:0 4px 0 #25304a;}
+    padding:.75rem 1.3rem; border-radius:calc(16px * var(--rk)); font-weight:900;
+    background:var(--c-paper); color:#d9352c; border:calc(3.5px * var(--bk)) solid var(--edge);
+    box-shadow:0 calc(4px * var(--dk)) var(--db) var(--drop);}
   #aimCancel.left{right:auto; left:calc(12px + env(safe-area-inset-left,0px));
     bottom:calc(34px + var(--skillBarH,0px) + max(env(safe-area-inset-bottom,0px),
                            var(--bottom-padding,0px)));}
@@ -2107,8 +2120,97 @@
                           var(--bottom-padding,0px)));
     font-size:13px; line-height:1; font-weight:900; letter-spacing:.03em;
     color:#f7f1e3; background:rgba(22,16,10,.85);
-    border:1px solid rgba(255,226,170,.45); border-radius:999px;
+    border:1px solid rgba(255,226,170,.45); border-radius:var(--pill);
     padding:3px 10px; box-shadow:0 4px 14px rgba(0,0,0,.35);}
+
+  /* ===== 見た目「碁会所」: 畳, 木の札, 和紙, 筆の字 ===== */
+  html.go{
+    --font:"Shippori Mincho B1","Hiragino Mincho ProN","Yu Mincho",serif;
+    --fude:"Yuji Syuku","Shippori Mincho B1","Hiragino Mincho ProN","Yu Mincho",serif;
+    --bk:.5; --dk:.6; --db:3px; --ok:.3; --rk:.2; --pill:4px;
+    --bg:#a5a566; --bg2:#fbf6e9; --panel:#f3ead3; --panel2:#ece0c2;
+    --ink:#231a10; --sub:#6a5a43; --accent:#e2bd7c; --accent-ink:#231a10;
+    --secondary:#31483b; --secondary-ink:#f5ecd6;
+    --select:#31483b; --select-ink:#f5ecd6; --skill-bg:#ece0c2;
+    --line:#8a6a3f; --danger:#a8321f; --shadow:0 8px 22px rgba(35,22,6,.45);
+    --edge:#7d5b31; --drop:rgba(40,25,8,.38); --veil:rgba(30,24,10,.46); --c-paper:#fbf6e9;
+    --r-common:#8b7d66; --r-rare:#2f5f86; --r-epic:#6c4379; --r-legend:#b0851f; --r-gold:#c9a24a; --r-gold2:#8a6414;
+    --c-sky:#ece0c2; --c-yel:#e2bd7c; --c-grn:#31483b; --c-cream:#efe4c9; --c-cream2:#f3ead3;
+    --c-cream3:#efe4c9; --c-cream4:#efe4c9; --c-mine:#e8cf9b; --c-mist:#e9dfc8; --c-mist2:#e9e2ce;
+    --c-win:#f6e7bd; --c-mint:#d5dcc0; --c-lgd:#f0dca0; --c-rarebg:#eef0ea; --c-epicbg:#f1e8ea; --c-board:#dfb265;
+  }
+  html.go body{background:#a5a566 var(--tatami,none);}
+  html.go button,html.go input,html.go select,html.go .homeSurvey{font-weight:800;}
+  html.go h1,html.go h2,html.go .settingsTitle,html.go .roomSetTitle,html.go .homeLabel,
+  html.go .homeLine,html.go #draftTitle,html.go .winBannerText,html.go .winKicker,
+  html.go .sName,html.go .vsName,html.go .vsSkill,html.go .vsMark,html.go .roomVs,
+  html.go #turnLine,html.go .settingsHead button,html.go .col > button{
+    font-family:var(--fude); font-weight:400; font-synthesis:none; letter-spacing:.06em;}
+  html.go button.primary,html.go #draftTitle,html.go .winKicker{background:#e2bd7c var(--ita,none); color:#231a10;}
+  html.go #skillBar button:not(.armed):not(.selecting):not(.cancel):not(.noticeBtn),
+  html.go #topActions button,html.go #stamps button,html.go .homeSurvey{background:#e2bd7c var(--ita,none); color:#231a10;}
+  /* the head strip is the 畳のへり */
+  html.go #topBar{background:#22312a; color:#f3ead3; border-bottom:3px solid #17221d;}
+  html.go #topBar #roundText,html.go #topBar .heldEmpty{color:#b9b594;}
+  html.go .playerSide .pips .off{color:#55665c;}
+  html.go .playerSide .pips .on{color:#e2bd5c;}
+  html.go .playerSide.active{background:#e2bd7c var(--ita,none); color:#231a10; border-color:#7d5b31;}
+  html.go .playerSide.active .pips .off{color:#a98c5b;}
+  html.go .playerSide.active .pips .on{color:#a8321f;}
+  html.go #topBar .playerSide.active .heldEmpty{color:#6a5a43;}
+  html.go #remainText{color:#231a10;}
+  /* 看板 */
+  html.go .card h1{color:#1a130b; transform:none; -webkit-text-stroke:0; text-shadow:none; font-size:1.5rem;}
+  html.go .card h2{font-size:1.45rem;}
+  html.go #menuOverlay{background:#a5a566 var(--tatami,none);}
+  html.go .homeCard{background:none; border:none; box-shadow:none; max-width:400px;}
+  html.go .homeCard h1{background:#d9b271 var(--ita2,none); border:4px solid #5c3d1c; padding:14px 10px 16px;
+    box-shadow:0 5px 12px rgba(35,22,6,.45); line-height:1.1;}
+  html.go .homeCard h1 span{display:block; font-size:1.55rem; letter-spacing:.12em; text-indent:.12em;}
+  html.go .homeCard h1 span + span{font-size:3.5rem; letter-spacing:.14em; text-indent:.14em;}
+  html.go .homeName label{color:#231a10; font-weight:800;}
+  /* 木の札: hung from one rail, read from the right */
+  html.go .homeGrid{display:flex; flex-direction:row-reverse; justify-content:center; align-items:flex-start;
+    gap:clamp(8px,4vw,18px); width:100%; border-top:9px solid #4a3017; padding:0 4px; margin-top:20px;}
+  html.go .homeGrid button,html.go .homeGrid .homeSquare:nth-child(2){flex:0 1 66px; aspect-ratio:auto; width:auto; height:230px; min-height:0; padding:26px 0 12px;
+    display:flex; flex-direction:column; align-items:center; justify-content:flex-start; position:relative;
+    background:#e2bd7c var(--ita,none); color:#231a10; border:none; border-radius:0;
+    box-shadow:2px 5px 9px rgba(35,22,6,.5); letter-spacing:0; text-indent:0;}
+  html.go .homeGrid button::before{content:""; position:absolute; left:50%; top:9px; width:8px; height:8px; margin-left:-4px;
+    border-radius:50%; background:#2b1a0b;}
+  html.go .homeGrid button:active{transform:translateY(3px); box-shadow:1px 2px 4px rgba(35,22,6,.5);}
+  html.go .homeGrid svg,html.go .homeGrid .homeSub{display:none;}
+  html.go .homeGrid button .homeLabel,html.go #btnMyRoom .homeLabel,html.go .homeGrid .homeLine{writing-mode:vertical-rl; -webkit-writing-mode:vertical-rl;
+    text-orientation:mixed; white-space:nowrap; font-size:1.95rem; line-height:1.1; letter-spacing:.06em; text-indent:0;}
+  html.go .homeGrid button.homeSquare.primary .homeLabel{color:#a8321f; font-size:2.6rem;}
+  html.go .homeGrid .recDot{position:absolute; right:6px; top:6px;}
+  /* cards of a skill: 和紙 with a coloured edge */
+  html.go .skillOpt,html.go .pickedName,html.go .vsSide{border-width:3px;}
+  html.go .skillOpt.legend .sName,html.go .vsSide.legend .vsSkill,html.go .pickedName.legend{text-shadow:none;}
+  html.go .winBannerText{color:#a8321f; -webkit-text-stroke:0;
+    text-shadow:0 0 6px #f3ead3, 0 0 6px #f3ead3, 0 0 14px #f3ead3, 0 0 22px #f3ead3;}
+  html.go .winBannerText{letter-spacing:0; white-space:nowrap; font-size:clamp(2rem,11.5vw,5rem);}
+  html.go input::placeholder{color:#9a8a6d;}
+  html.go .vsMark,html.go .roomVs{color:#a8321f; text-shadow:none;}
+  html.go .homeRules.homeDeck{background:#efe4c9 !important;}
+  html.go #versionTag{background:rgba(26,34,28,.86); border-color:#7d5b31; font-weight:700;}
+  html.go .swTrack,html.go .swKnob{border-radius:999px;}
+  @media (orientation:landscape) and (max-height:560px){
+    html.go .homeCard h1 span{display:inline; font-size:1.3rem;}
+    html.go .homeCard h1 span + span{font-size:1.7rem;}
+    html.go .homeCard h1{padding:6px;}
+    html.go .homeGrid{margin-top:8px;}
+    html.go .homeCard .homeSurveyWrap{margin-top:8px;}
+    html.go .homeCard .homeSurvey{min-height:2rem; padding-top:.25rem; padding-bottom:.25rem;}
+    html.go .homeGrid button,html.go .homeGrid .homeSquare:nth-child(2){height:134px; padding:20px 0 6px;}
+    html.go .homeGrid button .homeLabel,html.go #btnMyRoom .homeLabel,html.go .homeGrid .homeLine{font-size:1.15rem;}
+    html.go .homeGrid button.homeSquare.primary .homeLabel{font-size:1.9rem;}
+  }
+  @media (max-height:600px) and (orientation:portrait){
+    html.go .homeCard h1 span + span{font-size:2.7rem;}
+    html.go .homeGrid button,html.go .homeGrid .homeSquare:nth-child(2){height:196px;}
+    html.go .homeGrid button .homeLabel,html.go #btnMyRoom .homeLabel,html.go .homeGrid .homeLine{font-size:1.6rem;}
+  }
 </style>
 </head>
 <body class="menuMode">
@@ -2184,8 +2286,8 @@
 
     <!-- menu -->
     <div class="overlay" id="menuOverlay">
-      <div class="card">
-        <h1>アルティメットおはじき</h1>
+      <div class="card homeCard">
+        <h1><span>アルティメット</span><span>おはじき</span></h1>
 
         <!-- main menu: name entry, battle / settings squares, rules wide below -->
         <div class="menuView" id="viewMain">
@@ -2219,13 +2321,13 @@
                 <path d="M9.4 9.2c.4-1.5 1.5-2.3 2.8-2.3 1.5 0 2.7 1 2.7 2.3 0 1.8-2.6 2-2.6 3.8"/>
                 <circle cx="12.2" cy="16.9" r=".4" fill="currentColor"/>
               </svg>
-              遊び方
+              <span class="homeLine">遊び方</span>
             </button>
             <button type="button" class="homeRules" id="btnRanking" data-goto="viewRanking">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
                 <path d="M7 4 h10 v4 a5 5 0 0 1 -10 0 Z M7 6 H4 a3 3 0 0 0 3 4 M17 6 h3 a3 3 0 0 1 -3 4 M12 13 v4 M8 20 h8"/>
               </svg>
-              みんなの声
+              <span class="homeLine">みんなの声</span>
             </button>
           </div>
           <div class="homeSurveyWrap">
@@ -2370,6 +2472,13 @@
               <button type="button" data-brush="15">ふとい</button>
               <button type="button" id="btnArtClear" class="clearBtn">全消し</button>
             </div>
+            </div>
+          </div>
+          <div class="profileBox lookBox">
+            <div class="fieldLabel" style="margin-top:0;">画面の見た目</div>
+            <div class="designRow" id="lookRow">
+              <button type="button" data-look="go">碁会所</button>
+              <button type="button" data-look="pop">ポップ</button>
             </div>
           </div>
           <button type="button" class="homeRules homeDeck" id="btnHomeDeck">
@@ -3005,12 +3114,15 @@
 /* ================= constants ================= */
 /* バージョン表示（画面右下の隅）。更新のたびにここだけ上げる:
    ver.YYYY.MM.DD-その日の何回目か */
-var GAME_VERSION = "ver.2026.12.26-15";
+var POP_FONT = "'M PLUS Rounded 1c',sans-serif";
+var GO_FONT = "'Shippori Mincho B1','Hiragino Mincho ProN','Yu Mincho',serif";
+var GAME_VERSION = "ver.2026.12.26-16";
 /* 更新情報: ホームの小さいボタンで見せる一覧。新しい日が上。
    バージョンを上げたら、その日の行に1行足す（なければ日付ごと足す）。
    遊ぶ人に関係あることだけ、短く。隠し要素は書かない */
 var UPDATES = [
   ["12/26", [
+    "画面の見た目を「碁会所」に。マイルームで前の「ポップ」にも戻せる",
     "バカンス：島のコマも個数判定に数えるように、帰還時の威力アップをなくし、広末涼子は島へ行けないように",
     "ポンコツの意地を凡骨の意地に改名、イラスト変更",
     "スタンダードにガードレールを追加、19種に",
@@ -6297,7 +6409,7 @@ function drawCopyFx(t){
   ctx.save();
   /* mirrored on screen, like the skill itself, from either seat */
   if (viewFlipped()) ctx.scale(1, -1); else ctx.scale(-1, 1);
-  ctx.font = "900 44px 'M PLUS Rounded 1c',sans-serif";
+  ctx.font = "900 44px " + (goLook ? GO_FONT : POP_FONT);
   ctx.textAlign = "center"; ctx.textBaseline = "middle";
   ctx.lineWidth = 8; ctx.strokeStyle = "rgba(255,246,224,.95)";
   var nm = skill ? skill.name : "";
@@ -6307,7 +6419,7 @@ function drawCopyFx(t){
   ctx.restore();
   ctx.translate(0, 215);
   if (viewFlipped()) ctx.rotate(Math.PI);
-  ctx.font = "900 72px 'M PLUS Rounded 1c',sans-serif";
+  ctx.font = "900 72px " + (goLook ? GO_FONT : POP_FONT);
   ctx.textAlign = "center"; ctx.textBaseline = "middle";
   ctx.lineWidth = 13; ctx.strokeStyle = "rgba(255,246,224,.95)";
   ctx.strokeText("パーフェクトコピー！", 0, 0);
@@ -6596,7 +6708,7 @@ function drawLong3pFx(t){
     ctx.translate(fx.x, fx.y - viewSign() * (86 + prog * 34));
     if (viewFlipped()) ctx.rotate(Math.PI);
     ctx.scale(pop, pop);
-    ctx.font = "900 64px 'M PLUS Rounded 1c',sans-serif";
+    ctx.font = "900 64px " + (goLook ? GO_FONT : POP_FONT);
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.lineWidth = 11; ctx.strokeStyle = "rgba(255,246,224,.95)";
     ctx.strokeText("3P！", 0, 0);
@@ -6992,7 +7104,7 @@ function drawMeishiPop(f){
       });
     } else {
       var size = f.big ? 62 : 40;
-      ctx.font = "900 " + size + "px 'M PLUS Rounded 1c',sans-serif";
+      ctx.font = "900 " + size + "px " + (goLook ? GO_FONT : POP_FONT);
       var half = ctx.measureText(f.text).width / 2 + 16;
       ctx.translate(Math.max(half, Math.min(BOARD_W - half, f.x)),
         Math.max(60, Math.min(BOARD_H - 60, f.y - (70 + q * 46) * up)));
@@ -8048,7 +8160,7 @@ function drawDotonOver(t){
     if (viewFlipped()) ctx.rotate(Math.PI);
     var pop = reducedMotion ? 1 : 0.62 + Math.min(1, prog * 3.2) * 0.5;
     ctx.scale(pop, pop);
-    ctx.font = "800 50px 'M PLUS Rounded 1c',sans-serif";
+    ctx.font = "800 50px " + (goLook ? GO_FONT : POP_FONT);
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.lineWidth = 10; ctx.strokeStyle = "rgba(255,244,214,.95)";
     ctx.strokeText("土遁・土流壁！", 0, 0);
@@ -8596,7 +8708,7 @@ function drawLoveFx(t){
                     fx.y - viewSign() * (86 + prog * 26))));
     if (viewFlipped()) ctx.rotate(Math.PI);
     ctx.scale(pop, pop);
-    ctx.font = "800 50px 'M PLUS Rounded 1c',sans-serif";
+    ctx.font = "800 50px " + (goLook ? GO_FONT : POP_FONT);
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.lineWidth = 10; ctx.strokeStyle = "rgba(255,244,214,.95)";
     ctx.strokeText(fx.text, 0, 0);
@@ -9149,7 +9261,7 @@ function drawOdmOver(t){
                       fx.y - viewSign() * (92 + prog * 26))));
       if (viewFlipped()) ctx.rotate(Math.PI);
       ctx.scale(pop, pop);
-      ctx.font = "800 50px 'M PLUS Rounded 1c',sans-serif";
+      ctx.font = "800 50px " + (goLook ? GO_FONT : POP_FONT);
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
       ctx.lineWidth = 10; ctx.strokeStyle = "rgba(255,244,214,.95)";
       ctx.strokeText(fx.text, 0, 0);
@@ -10187,7 +10299,7 @@ function drawChainFx(t){
                     fx.y - viewSign() * (92 + prog * 24))));
     if (viewFlipped()) ctx.rotate(Math.PI);
     ctx.scale(pop, pop);
-    ctx.font = "800 46px 'M PLUS Rounded 1c',sans-serif";
+    ctx.font = "800 46px " + (goLook ? GO_FONT : POP_FONT);
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.lineWidth = 10; ctx.strokeStyle = "rgba(255,244,214,.95)";
     var chainText = fx.text || "律する小指の鎖！";
@@ -10248,7 +10360,7 @@ function telepathyPowerBadge(s, power, label){
   ctx.save();
   ctx.translate(bx, by);
   if (viewFlipped()) ctx.rotate(Math.PI);
-  ctx.font = "900 34px 'M PLUS Rounded 1c',sans-serif";
+  ctx.font = "900 34px " + (goLook ? GO_FONT : POP_FONT);
   var text = (label || "強さ") + Math.round(power * 100) + "%";
   var w = ctx.measureText(text).width + 38;
   ctx.beginPath();
@@ -11473,7 +11585,7 @@ function drawHakiFx(t){
                     fx.y2 - viewSign() * (88 + prog * 28))));
     if (viewFlipped()) ctx.rotate(Math.PI);
     ctx.scale(pop, pop);
-    ctx.font = "900 52px 'M PLUS Rounded 1c',sans-serif";
+    ctx.font = "900 52px " + (goLook ? GO_FONT : POP_FONT);
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.lineWidth = 10;
     ctx.strokeStyle = fx.kind === "kenbun"
@@ -11795,7 +11907,7 @@ function drawConan(t){
                     fx.y - viewSign() * (92 + prog * 30))));
     if (viewFlipped()) ctx.rotate(Math.PI);
     ctx.scale(pop, pop);
-    ctx.font = "900 52px 'M PLUS Rounded 1c',sans-serif";
+    ctx.font = "900 52px " + (goLook ? GO_FONT : POP_FONT);
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.lineWidth = 10; ctx.strokeStyle = "rgba(15,23,64,.94)";
     ctx.strokeText(fx.text, 0, 0);
@@ -11825,7 +11937,7 @@ function drawSleepMarks(t){
       ctx.translate(zx, zy);
       if (viewFlipped()) ctx.rotate(Math.PI);
       var fs = 30 + k * 13 + cyc * 10;
-      ctx.font = "900 " + fs + "px 'M PLUS Rounded 1c',sans-serif";
+      ctx.font = "900 " + fs + "px " + (goLook ? GO_FONT : POP_FONT);
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
       ctx.lineWidth = 7; ctx.strokeStyle = "rgba(255,250,235,.95)";
       ctx.strokeText("Z", 0, 0);
@@ -12454,7 +12566,7 @@ function drawSukunaOver(t){
     if (viewFlipped()) ctx.rotate(Math.PI);
     ctx.scale(pop, pop);
     ctx.font = "900 " + (fx.big ? 60 : 48) +
-               "px 'M PLUS Rounded 1c',sans-serif";
+               "px " + (goLook ? GO_FONT : POP_FONT);
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.lineWidth = 10; ctx.strokeStyle = "rgba(24,8,14,.94)";
     ctx.strokeText(fx.text, 0, 0);
@@ -12884,7 +12996,7 @@ function drawShrineDomain(t){
     if (viewFlipped()) ctx.rotate(Math.PI);
     ctx.scale(dPop, dPop);
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.font = "900 92px 'M PLUS Rounded 1c',sans-serif";
+    ctx.font = "900 92px " + (goLook ? GO_FONT : POP_FONT);
     ctx.lineWidth = 17; ctx.strokeStyle = "rgba(10,2,8,.96)";
     ctx.strokeText("領 域 展 開", 5, 5);
     ctx.fillStyle = "#dc2626";
@@ -12920,7 +13032,7 @@ function drawShrineDomain(t){
     if (viewFlipped()) ctx.rotate(Math.PI);
     ctx.scale(pop, pop);
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.font = "900 172px 'M PLUS Rounded 1c',sans-serif";
+    ctx.font = "900 172px " + (goLook ? GO_FONT : POP_FONT);
     ctx.lineWidth = 24;
     ctx.strokeStyle = "rgba(10,2,8,.96)";
     ctx.strokeText("伏魔御厨子", 8, 10);
@@ -12981,7 +13093,7 @@ function drawDeathOver(t){
                     fx.y - viewSign() * (72 + prog * 24))));
     if (viewFlipped()) ctx.rotate(Math.PI);
     ctx.scale(pop, pop);
-    ctx.font = "900 56px 'M PLUS Rounded 1c',sans-serif";
+    ctx.font = "900 56px " + (goLook ? GO_FONT : POP_FONT);
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.lineWidth = 10; ctx.strokeStyle = "rgba(70,10,10,.92)";
     ctx.strokeText(fx.text, 0, 0);
@@ -13005,7 +13117,7 @@ function drawDeathOver(t){
                     fx.y - viewSign() * (70 + prog * 22))));
     if (viewFlipped()) ctx.rotate(Math.PI);
     ctx.scale(pop, pop);
-    ctx.font = "900 50px 'M PLUS Rounded 1c',sans-serif";
+    ctx.font = "900 50px " + (goLook ? GO_FONT : POP_FONT);
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.lineWidth = 10; ctx.strokeStyle = "rgba(8,47,46,.92)";
     ctx.strokeText(fx.text, 0, 0);
@@ -14171,7 +14283,7 @@ function drawTrioMerge(t){
     ctx.fillStyle = "#7d1b1b"; ctx.fill(); ctx.stroke();
     ctx.beginPath(); ctx.ellipse(bx, by + dy, 235, 190, 0, 0, 6.29);
     ctx.fillStyle = down ? "#ff6a5a" : "#d63a3a"; ctx.fill(); ctx.stroke();
-    ctx.font = "900 130px 'M PLUS Rounded 1c',sans-serif";
+    ctx.font = "900 130px " + (goLook ? GO_FONT : POP_FONT);
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.fillStyle = "#fffdf5"; ctx.fillText("合体", bx, by + dy);
     if (down){
@@ -14240,7 +14352,7 @@ function drawTrioMerge(t){
   }
   var word = T < 0.35 ? "" : T < 3.05 ? "合体！" : "超オハジロイド";
   if (word){
-    ctx.font = "900 " + (T < 3.05 ? 150 : 140) + "px 'M PLUS Rounded 1c',sans-serif";
+    ctx.font = "900 " + (T < 3.05 ? 150 : 140) + "px " + (goLook ? GO_FONT : POP_FONT);
     ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
     var ty = 1180;
     ctx.lineWidth = 26; ctx.strokeStyle = "#1b2236"; ctx.strokeText(word, BOARD_W / 2, ty);
@@ -14288,7 +14400,7 @@ function drawBossOver(t){
     ctx.save(); ctx.globalAlpha = 1 - q * q;
     ctx.textAlign = "center"; ctx.textBaseline = "alphabetic"; ctx.lineJoin = "round";
     function word(txt, size, y, col){
-      ctx.font = "900 " + size + "px 'M PLUS Rounded 1c',sans-serif";
+      ctx.font = "900 " + size + "px " + (goLook ? GO_FONT : POP_FONT);
       ctx.lineWidth = size / 6; ctx.strokeStyle = "#25304a"; ctx.strokeText(txt, fx, y);
       ctx.fillStyle = col; ctx.fillText(txt, fx, y);
     }
@@ -15281,8 +15393,8 @@ function resize(){
   var r = wrap.getBoundingClientRect();
   cssW = Math.max(220, r.width);
   cssH = Math.max(220, r.height);
-  bgOffX = ((r.left % 52) + 52) % 52;
-  bgOffY = ((r.top % 52) + 52) % 52;
+  bgOffX = ((r.left % 208) + 208) % 208;
+  bgOffY = ((r.top % 208) + 208) % 208;
   dpr = Math.min(2.5, window.devicePixelRatio || 1);
   canvas.style.width = cssW + "px";
   canvas.style.height = cssH + "px";
@@ -15324,6 +15436,105 @@ var woodCanvas = document.createElement("canvas");
     c.stroke();
   }
 })();
+
+/* ---- 見た目: 碁会所 (default) or ポップ, this device only ----
+   Only paint differs. The lines of the board, the stones' sizes and
+   every rule are the same in both. */
+var LOOK_KEY = "koma-otoshi-look-v1";
+var goLook = document.documentElement.classList.contains("go");
+var kayaCanvas = null, tatamiCanvas = null, tatamiPat = null;
+function lookCanvas(w, h){
+  var cv = document.createElement("canvas"); cv.width = w; cv.height = h; return cv;
+}
+/* straight-grained board: many fine lines that wander together */
+function paintGrain(c, w, h, base, dark, step, sway, vertical){
+  c.fillStyle = base; c.fillRect(0, 0, w, h);
+  var across = vertical ? w : h, along = vertical ? h : w;
+  var p1 = Math.random() * 6.28, p2 = Math.random() * 6.28, seen = 0;
+  for (var a = -sway * 2; a < across + sway * 2; a += step * (0.35 + Math.random() * 1.3)){
+    seen++;
+    var ring = 0.5 + 0.5 * Math.sin(a / (step * 9) + p1) * Math.sin(a / (step * 23) + p2);
+    c.strokeStyle = "rgba(" + dark + "," + (0.05 + ring * 0.20 + Math.random() * 0.07).toFixed(3) + ")";
+    c.lineWidth = step * (0.18 + Math.random() * 0.5);
+    c.beginPath();
+    for (var b = 0; b <= along + 40; b += 40){
+      var off = a + Math.sin(b / along * 3.1 + p1 + a / across * 1.7) * sway +
+                Math.sin(b / along * 9 + p2 + a / across * 5) * sway * 0.18;
+      if (vertical) c.lineTo(off, b); else c.lineTo(b, off);
+    }
+    c.stroke();
+  }
+}
+function makeGoTextures(){
+  if (kayaCanvas) return;
+  kayaCanvas = lookCanvas(BOARD_W, BOARD_H);
+  paintGrain(kayaCanvas.getContext("2d"), BOARD_W, BOARD_H, "#e6bd74", "146,92,34", 9, 26, true);
+  /* 畳: rows of rush, dented where the warp ties them down */
+  tatamiCanvas = lookCanvas(208, 208);
+  var c = tatamiCanvas.getContext("2d");
+  c.fillStyle = "#a9a96a"; c.fillRect(0, 0, 208, 208);
+  for (var y = 0; y < 208; y += 4){
+    var tone = Math.random();
+    c.fillStyle = tone < 0.5 ? "rgba(92,96,44," + (tone * 0.22).toFixed(3) + ")"
+                             : "rgba(226,222,160," + ((tone - 0.5) * 0.3).toFixed(3) + ")";
+    c.fillRect(0, y, 208, 4);
+    c.fillStyle = "rgba(70,72,30,.26)"; c.fillRect(0, y + 3, 208, 1);
+    for (var x = 0; x < 208; x += 13){ // each rush dips under the warp
+      c.fillStyle = "rgba(240,236,184,.13)"; c.fillRect(x + (y % 8 ? 6 : 0), y, 7, 2);
+    }
+  }
+  var root = document.documentElement.style;
+  root.setProperty("--tatami", "url(" + tatamiCanvas.toDataURL("image/jpeg", 0.8) + ") 0 0 / 208px 208px");
+  var ita = lookCanvas(150, 420);
+  paintGrain(ita.getContext("2d"), 150, 420, "#e4c083", "146,92,34", 4, 7, true);
+  root.setProperty("--ita", "url(" + ita.toDataURL("image/jpeg", 0.8) + ") center / cover");
+  var ita2 = lookCanvas(480, 180);
+  paintGrain(ita2.getContext("2d"), 480, 180, "#dcb574", "128,78,28", 4, 9, false);
+  root.setProperty("--ita2", "url(" + ita2.toDataURL("image/jpeg", 0.8) + ") center / cover");
+}
+if (goLook) makeGoTextures();
+function setLook(v){
+  goLook = v === "go";
+  if (goLook) makeGoTextures();
+  document.documentElement.className = goLook ? "go" : "";
+  try{ localStorage.setItem(LOOK_KEY, v); }catch(e){}
+  stoneDotCache = {};
+}
+/* 畳, slab and bare wood never move while the camera is still: paint
+   them once and copy the picture every frame */
+var goBack = null, goBackKey = "";
+function drawGoBackdrop(m){
+  var key = [ctx.canvas.width, ctx.canvas.height, bgOffX, bgOffY, m.join()].join("|");
+  if (key !== goBackKey){
+    goBackKey = key;
+    if (!goBack) goBack = lookCanvas(1, 1);
+    goBack.width = ctx.canvas.width; goBack.height = ctx.canvas.height;
+    var c = goBack.getContext("2d");
+    if (!tatamiPat) tatamiPat = c.createPattern(tatamiCanvas, "repeat");
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.translate(-bgOffX, -bgOffY); // in step with the page's own 畳
+    c.fillStyle = tatamiPat; c.fillRect(0, 0, cssW + 208, cssH + 208);
+    c.setTransform(m[0], 0, 0, m[0], m[1], m[2]);
+    drawGoSlab(c, m[0] < 0 ? -1 : 1);
+    c.drawImage(kayaCanvas, 0, 0);
+  }
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.drawImage(goBack, 0, 0);
+}
+/* the slab the board stands on: its front edge and the shadow it
+   throws on the 畳, always toward the player */
+function drawGoSlab(ctx, vf){
+  var u = 1 / viewScale, thick = 11 * u;
+  ctx.fillStyle = "rgba(30,20,4,.10)"; // stacked, a canvas blur is slow on phones
+  for (var k = 1; k <= 5; k++){
+    var g = (k * 2.4 - 3) * u, dy = vf * 6 * u;
+    ctx.fillRect(vf * 2 * u - g, (vf > 0 ? 0 : -thick) + dy - g, BOARD_W + g * 2, BOARD_H + thick + g * 2);
+  }
+  ctx.fillStyle = "#8d6130";
+  ctx.fillRect(0, vf > 0 ? 0 : -thick, BOARD_W, BOARD_H + thick);
+  ctx.fillStyle = "rgba(60,36,10,.35)";
+  ctx.fillRect(0, vf > 0 ? BOARD_H + thick * 0.62 : -thick, BOARD_W, thick * 0.38);
+}
 
 /* deterministic decoration points per world, so the paint
    never flickers between frames */
@@ -15583,15 +15794,18 @@ function drawFieldTheme(shape, t){
 function drawBoard(t){
   if (fieldShape === "square"){
   // flat orange-brown frame around the light playing surface
-  ctx.fillStyle = "#e07b39";
-  ctx.fillRect(0, 0, BOARD_W, BOARD_H);
+  if (!goLook){ // 碁会所: the wood is already in the backdrop
+     ctx.fillStyle = "#e07b39"; ctx.fillRect(0, 0, BOARD_W, BOARD_H);
+  }
   var inset = 38;
-  ctx.save();
-  ctx.beginPath(); ctx.rect(inset, inset, BOARD_W - inset * 2, BOARD_H - inset * 2); ctx.clip();
-  ctx.drawImage(woodCanvas, inset, inset, BOARD_W - inset * 2, BOARD_H - inset * 2);
-  ctx.restore();
-  ctx.strokeStyle = "#25304a"; ctx.lineWidth = 7;
-  ctx.strokeRect(inset, inset, BOARD_W - inset * 2, BOARD_H - inset * 2);
+  if (!goLook){
+    ctx.save();
+    ctx.beginPath(); ctx.rect(inset, inset, BOARD_W - inset * 2, BOARD_H - inset * 2); ctx.clip();
+    ctx.drawImage(woodCanvas, inset, inset, BOARD_W - inset * 2, BOARD_H - inset * 2);
+    ctx.restore();
+    ctx.strokeStyle = "#25304a"; ctx.lineWidth = 7;
+    ctx.strokeRect(inset, inset, BOARD_W - inset * 2, BOARD_H - inset * 2);
+  }
   // edge danger: flat red bands inside the fall line
   ctx.fillStyle = "rgba(239,68,68,.16)";
   ctx.fillRect(inset, inset, BOARD_W - inset * 2, EDGE + 26 - inset);
@@ -15930,14 +16144,15 @@ function drawStoneFace(c, x, y, rs, shape, ink, base){
 }
 function drawStoneBody(c, x, y, r, prof, forceRing, angle){
   var base = prof.color, shape = prof.shape || "circle";
+  var edge = goLook ? shade(base, luminance(base) > 0.6 ? -0.45 : -0.6) : "#25304a";
   var rs = shape === "circle" ? r : r * .95;
   if (shape !== "circle"){
     /* clear resin disc filling the rest of the circle, kept pale so
        the silhouette itself stays the darkest, clearest thing */
     c.beginPath(); c.arc(x, y, r, 0, 6.29);
     c.fillStyle = "rgba(168,225,250,.55)"; c.fill();
-    c.strokeStyle = "#25304a";
-    c.lineWidth = Math.max(2.4, r*.06); c.stroke();
+    c.strokeStyle = goLook ? "rgba(70,90,96,.6)" : "#25304a";
+    c.lineWidth = goLook ? r*.035 : Math.max(2.4, r*.06); c.stroke();
     c.beginPath(); c.arc(x, y, r*.9, Math.PI*1.05, Math.PI*1.62);
     c.strokeStyle = "rgba(255,255,255,.5)";
     c.lineWidth = Math.max(1, r*.032); c.stroke();
@@ -15949,8 +16164,8 @@ function drawStoneBody(c, x, y, r, prof, forceRing, angle){
   shapePath(c, shape, x, y, rs); c.fillStyle = base; c.fill();
   /* one thick dark outline around the whole silhouette, so even a
      white rabbit reads clearly against the board and the resin */
-  c.strokeStyle = "#25304a";
-  c.lineWidth = Math.max(3, rs*.075);
+  c.strokeStyle = edge;
+  c.lineWidth = goLook ? rs*.03 : Math.max(3, rs*.075);
   c.lineJoin = "round"; c.stroke();
 
   var artImg = prof.art ? getArtImage(prof.art) : null;
@@ -16064,6 +16279,17 @@ function drawStoneBody(c, x, y, r, prof, forceRing, angle){
   c.restore();
   /* specular highlight, clipped to the disc and kept small so it
      never washes out ears or faces */
+  if (goLook){ // a real stone: rounded by its shading, no drawn shine
+    var lit = c.createRadialGradient(x - r*.32, y - r*.40, r*.04, x - r*.10, y - r*.12, r*1.12);
+    var pale = luminance(base) > 0.6;
+    lit.addColorStop(0, pale ? "rgba(255,255,255,.75)" : "rgba(255,255,255,.42)");
+    lit.addColorStop(0.30, pale ? "rgba(255,255,255,.22)" : "rgba(255,255,255,.11)");
+    lit.addColorStop(0.62, "rgba(0,0,0,0)");
+    lit.addColorStop(1, pale ? "rgba(88,72,44,.42)" : "rgba(0,0,0,.5)");
+    c.beginPath(); c.arc(x, y, r, 0, 6.29);
+    c.fillStyle = lit; c.fill();
+    return;
+  }
   c.save();
   c.beginPath(); c.arc(x, y, r, 0, 6.29); c.clip();
   c.beginPath();
@@ -16138,7 +16364,7 @@ function drawAxisBadge(s, t){
   ctx.beginPath(); ctx.arc(bx, by, 25, 0, 6.29);
   ctx.fillStyle = "#8a5a33"; ctx.fill();
   ctx.strokeStyle = "rgba(255,244,214,.95)"; ctx.lineWidth = 3.4; ctx.stroke();
-  ctx.font = "900 29px 'M PLUS Rounded 1c',sans-serif";
+  ctx.font = "900 29px " + (goLook ? GO_FONT : POP_FONT);
   ctx.textAlign = "center"; ctx.textBaseline = "middle";
   ctx.fillStyle = "#fff6e0";
   ctx.save();
@@ -16192,7 +16418,7 @@ function drawNaruZones(t){
     ctx.lineDashOffset = reducedMotion ? 0 : -t / 46;
     ctx.stroke(); ctx.setLineDash([]);
     var lx = 238, ly = top ? NARU_TOP_Y - 34 : NARU_BOTTOM_Y + 34;
-    ctx.font = "800 31px 'M PLUS Rounded 1c',sans-serif";
+    ctx.font = "800 31px " + (goLook ? GO_FONT : POP_FONT);
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.save();
     ctx.translate(lx, ly);
@@ -16235,7 +16461,7 @@ function drawShogiPiece(s, r, drawY){
   piecePath(0.8);
   ctx.strokeStyle = "rgba(138,90,30,.5)";
   ctx.lineWidth = Math.max(1.2, r * .03); ctx.stroke();
-  ctx.font = "800 " + Math.round(r * 1.02) + "px 'M PLUS Rounded 1c',sans-serif";
+  ctx.font = "800 " + Math.round(r * 1.02) + "px " + (goLook ? GO_FONT : POP_FONT);
   ctx.textAlign = "center"; ctx.textBaseline = "middle";
   ctx.fillStyle = "#c0271b";
   ctx.fillText("成", 0, r * 0.16);
@@ -16489,7 +16715,7 @@ function drawStone(s, t){
       ctx.fillStyle = "rgba(255,255,255,.85)"; ctx.fill();
       ctx.translate(hx + 20, hy);
       if (viewFlipped()) ctx.rotate(Math.PI);
-      ctx.font = "900 21px 'M PLUS Rounded 1c',sans-serif";
+      ctx.font = "900 21px " + (goLook ? GO_FONT : POP_FONT);
       ctx.textAlign = "left"; ctx.textBaseline = "middle";
       ctx.lineWidth = 5; ctx.strokeStyle = "rgba(255,244,214,.92)";
       ctx.strokeText("ヒック", 0, 0);
@@ -16589,7 +16815,7 @@ function drawKakiCoating(s, r, drawY){
    it clear of the HP hearts when both would sit overhead */
 function drawStoneBadge(s, text, bg, lift){
   var r = s.r || R;
-  ctx.font = "900 27px 'M PLUS Rounded 1c',sans-serif";
+  ctx.font = "900 27px " + (goLook ? GO_FONT : POP_FONT);
   var w = ctx.measureText(text).width + 26;
   var bx = Math.max(w / 2 + 4, Math.min(BOARD_W - w / 2 - 4, s.x));
   var by = viewFlipped() ? Math.min(BOARD_H - 24, s.y + r + 26 + (lift || 0))
@@ -16731,7 +16957,7 @@ function drawGodHandFx(t){
     if (viewFlipped()) ctx.rotate(Math.PI);
     ctx.scale(pop, pop);
     ctx.font = "900 " + (fx.big ? 58 : 52) +
-               "px 'M PLUS Rounded 1c',sans-serif";
+               "px " + (goLook ? GO_FONT : POP_FONT);
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.lineWidth = 10; ctx.strokeStyle = "rgba(90,58,10,.94)";
     ctx.strokeText(fx.text, 0, 0);
@@ -17093,7 +17319,7 @@ function drawHpFx(t){
                   Math.max(52, Math.min(BOARD_H - 52, ty)));
     if (viewFlipped()) ctx.rotate(Math.PI);
     ctx.scale(pop, pop);
-    ctx.font = "800 " + (fx.big ? 62 : 46) + "px 'M PLUS Rounded 1c',sans-serif";
+    ctx.font = "800 " + (fx.big ? 62 : 46) + "px " + (goLook ? GO_FONT : POP_FONT);
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.lineWidth = 10; ctx.strokeStyle = "rgba(255,244,214,.95)";
     ctx.strokeText(fx.text, 0, 0);
@@ -17146,7 +17372,7 @@ function drawComboFx(t){
     ctx.translate(fx.x, fx.y - viewSign() * (76 + prog * 34));
     if (viewFlipped()) ctx.rotate(Math.PI);
     ctx.scale(pop, pop);
-    ctx.font = "900 58px 'M PLUS Rounded 1c',sans-serif";
+    ctx.font = "900 58px " + (goLook ? GO_FONT : POP_FONT);
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.lineWidth = 11; ctx.strokeStyle = "rgba(255,243,214,.96)";
     ctx.strokeText("相打ち！", 0, 0);
@@ -17301,7 +17527,7 @@ function drawHammerOver(t){
     ctx.save();
     ctx.translate(fx, fy);
     if (viewFlipped()) ctx.rotate(Math.PI);
-    ctx.font = "900 38px 'M PLUS Rounded 1c',sans-serif";
+    ctx.font = "900 38px " + (goLook ? GO_FONT : POP_FONT);
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.lineWidth = 9; ctx.strokeStyle = "rgba(70,20,12,.85)";
     ctx.strokeText("落ちる！", 0, 0);
@@ -17512,7 +17738,7 @@ function drawCar(s, r){
   ctx.save();
   ctx.translate(s.x, s.y - viewSign() * (W / 2 + 42));
   if (viewFlipped()) ctx.rotate(Math.PI);
-  ctx.font = "800 31px 'M PLUS Rounded 1c',sans-serif";
+  ctx.font = "800 31px " + (goLook ? GO_FONT : POP_FONT);
   var tw = ctx.measureText(spec.name).width;
   ctx.beginPath();
   if (ctx.roundRect) ctx.roundRect(-tw / 2 - 17, -25, tw + 34, 50, 25);
@@ -17591,7 +17817,7 @@ function drawExplosionFx(t){
                   Math.max(52, Math.min(BOARD_H - 52, ty)));
     if (viewFlipped()) ctx.rotate(Math.PI);
     ctx.scale(pop, pop);
-    ctx.font = "800 58px 'M PLUS Rounded 1c',sans-serif";
+    ctx.font = "800 58px " + (goLook ? GO_FONT : POP_FONT);
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.lineWidth = 10; ctx.strokeStyle = "rgba(255,244,214,.95)";
     ctx.strokeText(fx.text, 0, 0);
@@ -19525,7 +19751,7 @@ function drawAim(t){
     ctx.save();
     ctx.translate(bx2, by2);
     if (viewFlipped()) ctx.rotate(Math.PI);
-    ctx.font = "900 42px 'M PLUS Rounded 1c',sans-serif";
+    ctx.font = "900 42px " + (goLook ? GO_FONT : POP_FONT);
     var bw2 = ctx.measureText(pct).width + 40;
     ctx.beginPath();
     if (ctx.roundRect) ctx.roundRect(-bw2 / 2, -30, bw2, 60, 30);
@@ -19541,7 +19767,7 @@ function drawAim(t){
   }
   var label = len < CANCEL_PULL ? "キャンセル" : "";
   if (label){
-    ctx.font = "900 36px 'M PLUS Rounded 1c',sans-serif";
+    ctx.font = "900 36px " + (goLook ? GO_FONT : POP_FONT);
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     var lx = Math.max(80, Math.min(BOARD_W - 80, s.x - ux * ((s.r || R) + 62)));
     var ly = Math.max(42, Math.min(BOARD_H - 42, s.y - uy * ((s.r || R) + 62)));
@@ -19783,7 +20009,7 @@ function drawRyuOver(t){
                   Math.max(46, Math.min(BOARD_H - 46, ty)));
     if (viewFlipped()) ctx.rotate(Math.PI);
     ctx.scale(pop, pop);
-    ctx.font = "800 " + (fx.big ? 62 : 46) + "px 'M PLUS Rounded 1c',sans-serif";
+    ctx.font = "800 " + (fx.big ? 62 : 46) + "px " + (goLook ? GO_FONT : POP_FONT);
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.lineWidth = 10; ctx.strokeStyle = "rgba(255,244,214,.95)";
     ctx.strokeText(fx.text, 0, 0);
@@ -19931,7 +20157,7 @@ function drawBatSwing(t){
                   Math.max(50, Math.min(BOARD_H - 50, ty)));
     if (viewFlipped()) ctx.rotate(Math.PI);
     ctx.scale(pop, pop);
-    ctx.font = "900 46px 'M PLUS Rounded 1c',sans-serif";
+    ctx.font = "900 46px " + (goLook ? GO_FONT : POP_FONT);
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.lineWidth = 10; ctx.strokeStyle = "rgba(255,244,214,.95)";
     var crack = fxPower >= BAT_CORE ? "真芯！カキーン！" : "カキーン！";
@@ -20024,7 +20250,7 @@ function drawHomeRunFx(t){
   });
   ctx.scale(pop, pop);
   ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  ctx.font = "900 132px 'M PLUS Rounded 1c',sans-serif";
+  ctx.font = "900 132px " + (goLook ? GO_FONT : POP_FONT);
   ctx.lineJoin = "round";
   ctx.fillStyle = "rgba(120,53,15,.55)";
   ctx.fillText("ホームラン！", 7, 10);
@@ -20038,7 +20264,7 @@ function drawHomeRunFx(t){
   ctx.fillText("ホームラン！", 0, 0);
   /* sub-pill: how many went out */
   var sub = fx.count > 1 ? fx.count + "個まとめて場外！" : "場外へ飛んだ！";
-  ctx.font = "800 44px 'M PLUS Rounded 1c',sans-serif";
+  ctx.font = "800 44px " + (goLook ? GO_FONT : POP_FONT);
   var subW = ctx.measureText(sub).width + 56;
   ctx.beginPath();
   if (ctx.roundRect) ctx.roundRect(-subW / 2, 92, subW, 68, 34);
@@ -20124,13 +20350,13 @@ function drawGungnirNoticeFx(t){
       ctx.closePath();
       ctx.fillStyle = "#ffd23f"; ctx.fill();
       ctx.lineWidth = 9; ctx.strokeStyle = "#25304a"; ctx.stroke();
-      ctx.font = "900 62px 'M PLUS Rounded 1c',sans-serif";
+      ctx.font = "900 62px " + (goLook ? GO_FONT : POP_FONT);
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
       ctx.fillStyle = "#25304a";
       ctx.fillText("!", 0, 8);
       ctx.restore();
     });
-    ctx.font = "900 118px 'M PLUS Rounded 1c',sans-serif";
+    ctx.font = "900 118px " + (goLook ? GO_FONT : POP_FONT);
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.lineWidth = 22; ctx.lineJoin = "round";
     ctx.strokeStyle = "#25304a";
@@ -20141,7 +20367,7 @@ function drawGungnirNoticeFx(t){
     ctx.fillText("グングニル予告！", 0, 0);
     /* sub-line pill: when it lands */
     var sub = "次の番に発動！";
-    ctx.font = "900 52px 'M PLUS Rounded 1c',sans-serif";
+    ctx.font = "900 52px " + (goLook ? GO_FONT : POP_FONT);
     var subW = ctx.measureText(sub).width + 72;
     ctx.beginPath();
     if (ctx.roundRect) ctx.roundRect(-subW / 2, 84, subW, 76, 38);
@@ -20417,7 +20643,7 @@ function drawSpearOver(t){
                   Math.max(46, Math.min(BOARD_H - 46, ty)));
     if (viewFlipped()) ctx.rotate(Math.PI);
     ctx.scale(pop, pop);
-    ctx.font = "800 " + (fx.big ? 62 : 44) + "px 'M PLUS Rounded 1c',sans-serif";
+    ctx.font = "800 " + (fx.big ? 62 : 44) + "px " + (goLook ? GO_FONT : POP_FONT);
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.lineWidth = 10; ctx.strokeStyle = "rgba(255,244,214,.95)";
     ctx.strokeText(fx.text, 0, 0);
@@ -20455,7 +20681,7 @@ function drawSuikenFx(t){
       if (viewFlipped()) ctx.rotate(Math.PI);
       ctx.rotate(reducedMotion ? 0 : Math.sin(prog * 9) * 0.08);
       ctx.scale(pop, pop);
-      ctx.font = "800 52px 'M PLUS Rounded 1c',sans-serif";
+      ctx.font = "800 52px " + (goLook ? GO_FONT : POP_FONT);
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
       ctx.lineWidth = 10; ctx.strokeStyle = "rgba(255,244,214,.95)";
       ctx.strokeText("酔拳！", 0, 0);
@@ -20485,18 +20711,20 @@ function render(t){
      play area so land laid out there sits on the same blue the
      page shows around the board */
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.fillStyle = "#79d2f7";
-  ctx.fillRect(0, 0, cssW, cssH);
-  ctx.fillStyle = "rgba(255,255,255,.8)";
-  for (var dyy = -bgOffY; dyy < cssH + 52; dyy += 52)
-    for (var dxx = -bgOffX; dxx < cssW + 52; dxx += 52){
-      ctx.beginPath(); ctx.arc(dxx, dyy, 3.5, 0, 6.29); ctx.fill();
-    }
-  ctx.fillStyle = "rgba(255,210,63,.7)";
-  for (var dyy2 = 26 - bgOffY; dyy2 < cssH + 52; dyy2 += 52)
-    for (var dxx2 = 26 - bgOffX; dxx2 < cssW + 52; dxx2 += 52){
-      ctx.beginPath(); ctx.arc(dxx2, dyy2, 2.5, 0, 6.29); ctx.fill();
-    }
+  if (!goLook){
+    ctx.fillStyle = "#79d2f7";
+    ctx.fillRect(0, 0, cssW, cssH);
+    ctx.fillStyle = "rgba(255,255,255,.8)";
+    for (var dyy = -bgOffY; dyy < cssH + 52; dyy += 52)
+      for (var dxx = -bgOffX; dxx < cssW + 52; dxx += 52){
+        ctx.beginPath(); ctx.arc(dxx, dyy, 3.5, 0, 6.29); ctx.fill();
+      }
+    ctx.fillStyle = "rgba(255,210,63,.7)";
+    for (var dyy2 = 26 - bgOffY; dyy2 < cssH + 52; dyy2 += 52)
+      for (var dxx2 = 26 - bgOffX; dxx2 < cssW + 52; dxx2 += 52){
+        ctx.beginPath(); ctx.arc(dxx2, dyy2, 2.5, 0, 6.29); ctx.fill();
+      }
+  }
   /* barely-there nudge after the hardest collisions only — kept very
      weak and slow so it never strains the eyes */
   var shakeX = 0, shakeY = 0;
@@ -20513,16 +20741,25 @@ function render(t){
   ctx.setTransform(vf * vs, 0, 0, vf * vs,
     dpr * (cssW / 2 - vf * viewScale * viewCX) + shakeX * dpr,
     dpr * (cssH / 2 - vf * viewScale * viewCY) + shakeY * dpr);
+  if (goLook){
+    var bm = [vf * vs, dpr * (cssW / 2 - vf * viewScale * viewCX) + shakeX * dpr,
+              dpr * (cssH / 2 - vf * viewScale * viewCY) + shakeY * dpr];
+    drawGoBackdrop(bm);
+    ctx.setTransform(bm[0], 0, 0, bm[0], bm[1], bm[2]);
+  }
   /* the board's hard shadow, ink frame and rounded corners —
      painted here now that the canvas spans the blue surround */
   var frameR = 16 / viewScale, frameW = 5 / viewScale;
   var shOff = 8 / viewScale;
+  if (goLook) frameR = 2 / viewScale;
   ctx.save();
-  ctx.beginPath();
-  if (ctx.roundRect)
-    ctx.roundRect(vf * shOff, vf * shOff, BOARD_W, BOARD_H, frameR);
-  else ctx.rect(vf * shOff, vf * shOff, BOARD_W, BOARD_H);
-  ctx.fillStyle = "#25304a"; ctx.fill();
+  if (!goLook){
+    ctx.beginPath();
+    if (ctx.roundRect)
+      ctx.roundRect(vf * shOff, vf * shOff, BOARD_W, BOARD_H, frameR);
+    else ctx.rect(vf * shOff, vf * shOff, BOARD_W, BOARD_H);
+    ctx.fillStyle = "#25304a"; ctx.fill();
+  }
   ctx.beginPath();
   if (ctx.roundRect) ctx.roundRect(0, 0, BOARD_W, BOARD_H, frameR);
   else ctx.rect(0, 0, BOARD_W, BOARD_H);
@@ -20532,7 +20769,8 @@ function render(t){
   ctx.beginPath();
   if (ctx.roundRect) ctx.roundRect(0, 0, BOARD_W, BOARD_H, frameR);
   else ctx.rect(0, 0, BOARD_W, BOARD_H);
-  ctx.strokeStyle = "#25304a"; ctx.lineWidth = frameW; ctx.stroke();
+  ctx.strokeStyle = goLook ? "#8d6130" : "#25304a";
+  ctx.lineWidth = goLook ? frameW * 0.3 : frameW; ctx.stroke();
   drawNaruZones(t);
   drawRifts(t); // 石川五右衛門's tear in the board, under the stones
   drawFrontierGround(t); // フロンティアスピリット: the pioneered road
@@ -20695,7 +20933,7 @@ function render(t){
     ctx.translate(fx.x, fx.y - viewSign() * (58 + prog * 30));
     if (viewFlipped()) ctx.rotate(Math.PI);
     ctx.scale(pop, pop);
-    ctx.font = "800 54px 'M PLUS Rounded 1c',sans-serif";
+    ctx.font = "800 54px " + (goLook ? GO_FONT : POP_FONT);
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.lineWidth = 9; ctx.strokeStyle = "rgba(255,244,214,.95)";
     ctx.strokeText("成！", 0, 0);
@@ -20735,7 +20973,7 @@ function render(t){
                     my - viewSign() * (64 + prog * 24))));
     if (viewFlipped()) ctx.rotate(Math.PI);
     ctx.scale(pop, pop);
-    ctx.font = "800 58px 'M PLUS Rounded 1c',sans-serif";
+    ctx.font = "800 58px " + (goLook ? GO_FONT : POP_FONT);
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.lineWidth = 10; ctx.strokeStyle = "rgba(255,244,214,.95)";
     ctx.strokeText("100禁の術・入替！", 0, 0);
@@ -28935,7 +29173,7 @@ function drawIsagiFx(t){
     if (viewFlipped()) ctx.rotate(Math.PI);
     ctx.scale(scale, scale);
     ctx.font = "900 " + (fx.big ? 40 : 32) +
-               "px 'M PLUS Rounded 1c',sans-serif";
+               "px " + (goLook ? GO_FONT : POP_FONT);
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.lineJoin = "round";
     ctx.lineWidth = 9; ctx.strokeStyle = "rgba(10,32,74,.92)";
@@ -29139,7 +29377,7 @@ function drawChessFx(t){
                     fx.y - viewSign() * (92 + prog * 24))));
     if (viewFlipped()) ctx.rotate(Math.PI);
     ctx.scale(pop, pop);
-    ctx.font = "900 54px 'M PLUS Rounded 1c',sans-serif";
+    ctx.font = "900 54px " + (goLook ? GO_FONT : POP_FONT);
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.lineWidth = 10; ctx.strokeStyle = "rgba(37,32,58,.94)";
     ctx.strokeText(fx.text, 0, 0);
@@ -29694,7 +29932,7 @@ function drawGoemonFx(t){
                   viewSign() * 150)));
   if (viewFlipped()) ctx.rotate(Math.PI);
   ctx.scale(pop, pop);
-  ctx.font = "900 58px 'M PLUS Rounded 1c',sans-serif";
+  ctx.font = "900 58px " + (goLook ? GO_FONT : POP_FONT);
   ctx.textAlign = "center"; ctx.textBaseline = "middle";
   ctx.lineWidth = 11; ctx.strokeStyle = "rgba(16,10,24,.95)";
   ctx.strokeText("つまらぬ物を切ってしまった…。", 0, 0);
@@ -30796,7 +31034,7 @@ function drawPortalDoor(x, y, pair, alpha, scale, openAmt, t){
   ctx.arc(0, -47, 14, 0, 6.29);
   ctx.fillStyle = "#fff7e8"; ctx.fill();
   ctx.strokeStyle = "#25304a"; ctx.lineWidth = 3; ctx.stroke();
-  ctx.font = "900 19px 'M PLUS Rounded 1c',sans-serif";
+  ctx.font = "900 19px " + (goLook ? GO_FONT : POP_FONT);
   ctx.textAlign = "center"; ctx.textBaseline = "middle";
   ctx.fillStyle = "#d6336c";
   ctx.save();
@@ -31268,7 +31506,7 @@ function drawBoogieFx(t){
     ctx.translate(mx, my - viewSign() * 215);
     if (viewFlipped()) ctx.rotate(Math.PI);
     ctx.scale(pop, pop);
-    ctx.font = "900 64px 'M PLUS Rounded 1c',sans-serif";
+    ctx.font = "900 64px " + (goLook ? GO_FONT : POP_FONT);
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.lineWidth = 11; ctx.strokeStyle = "rgba(255,244,214,.95)";
     ctx.strokeText("不義遊戯！", 0, 0);
@@ -31433,7 +31671,7 @@ function drawBoogiekaiFx(t){
       if (viewFlipped()) ctx.rotate(Math.PI);
       ctx.scale(pop, pop);
       ctx.globalAlpha = Math.min(1, (0.75 - q) * 4);
-      ctx.font = "900 64px 'M PLUS Rounded 1c',sans-serif";
+      ctx.font = "900 64px " + (goLook ? GO_FONT : POP_FONT);
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
       ctx.lineWidth = 11; ctx.strokeStyle = "rgba(255,244,214,.95)";
       ctx.strokeText("「不義遊戯」改！", 0, 0);
@@ -31806,7 +32044,7 @@ function drawYayakomaFx(t){
       if (viewFlipped()) ctx.rotate(Math.PI);
       ctx.scale(pop, pop);
       ctx.globalAlpha = Math.min(1, (0.55 - q2) * 3.2);
-      ctx.font = "900 44px 'M PLUS Rounded 1c',sans-serif";
+      ctx.font = "900 44px " + (goLook ? GO_FONT : POP_FONT);
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
       ctx.lineWidth = 9; ctx.strokeStyle = "rgba(255,244,214,.95)";
       ctx.strokeText("つんっ", 0, 0);
@@ -32124,7 +32362,7 @@ function drawEclipseFx(t){
   if (viewFlipped()) ctx.rotate(Math.PI);
   ctx.scale(pop, pop);
   ctx.font = "900 " + (eclipseFx.struck ? 62 : 84) +
-             "px 'M PLUS Rounded 1c',sans-serif";
+             "px " + (goLook ? GO_FONT : POP_FONT);
   ctx.textAlign = "center"; ctx.textBaseline = "middle";
   ctx.lineWidth = 12; ctx.strokeStyle = "rgba(20,10,40,.92)";
   ctx.strokeText(label, 0, 0);
@@ -32534,7 +32772,7 @@ function drawWar(t){
         : 0.6 + Math.min(1, prog * 3.2) * 0.5;
       ctx.scale(pop, pop);
       ctx.rotate(reducedMotion ? 0 : -0.04);
-      ctx.font = "900 118px 'M PLUS Rounded 1c',sans-serif";
+      ctx.font = "900 118px " + (goLook ? GO_FONT : POP_FONT);
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
       ctx.lineWidth = 20; ctx.strokeStyle = "rgba(37,32,58,.94)";
       ctx.strokeText("全面戦争！", 0, 0);
@@ -32865,7 +33103,7 @@ function drawSangenFx(t){
     }
     ctx.restore();
   });
-  ctx.font = "900 118px 'M PLUS Rounded 1c',sans-serif";
+  ctx.font = "900 118px " + (goLook ? GO_FONT : POP_FONT);
   ctx.textAlign = "center"; ctx.textBaseline = "middle";
   ctx.lineWidth = 20; ctx.strokeStyle = "rgba(255,244,214,.97)";
   ctx.strokeText("大三元！", 0, 10);
@@ -32878,7 +33116,7 @@ function drawSangenFx(t){
     ? "両者とも大三元！お互いのコマが1つになった"
     : displayName(sangenFx.colors[0]) +
       "の大三元！相手のコマが1つになった";
-  ctx.font = "900 42px 'M PLUS Rounded 1c',sans-serif";
+  ctx.font = "900 42px " + (goLook ? GO_FONT : POP_FONT);
   var sw = ctx.measureText(sub).width + 64;
   ctx.beginPath();
   if (ctx.roundRect) ctx.roundRect(-sw / 2, 92, sw, 66, 33);
@@ -33325,7 +33563,7 @@ function drawHecateFx(t){
                     Math.max(70, Math.min(BOARD_H - 70,
                       fx.y - fx.uy * 60 - viewSign() * 150)));
       if (viewFlipped()) ctx.rotate(Math.PI);
-      ctx.font = "900 58px 'M PLUS Rounded 1c',sans-serif";
+      ctx.font = "900 58px " + (goLook ? GO_FONT : POP_FONT);
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
       ctx.lineWidth = 11; ctx.strokeStyle = "rgba(255,244,214,.95)";
       ctx.strokeText("へカート！", 0, 0);
@@ -33476,7 +33714,7 @@ function drawSunkeiFx(t){
                       fx.y - viewSign() * 130)));
       if (viewFlipped()) ctx.rotate(Math.PI);
       ctx.scale(pop, pop);
-      ctx.font = "900 66px 'M PLUS Rounded 1c',sans-serif";
+      ctx.font = "900 66px " + (goLook ? GO_FONT : POP_FONT);
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
       ctx.lineWidth = 12; ctx.strokeStyle = "rgba(255,244,214,.95)";
       ctx.strokeText("寸勁！", 0, 0);
@@ -34056,7 +34294,7 @@ function drawKageOwnerMarks(t){
     ctx.beginPath(); ctx.arc(0, 0, 17, 0, 6.29);
     ctx.fillStyle = "rgba(255,211,77,.95)"; ctx.fill();
     ctx.strokeStyle = "#8a5a1e"; ctx.lineWidth = 2.6; ctx.stroke();
-    ctx.font = "900 19px 'M PLUS Rounded 1c',sans-serif";
+    ctx.font = "900 19px " + (goLook ? GO_FONT : POP_FONT);
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.fillStyle = "#5c3d0e";
     ctx.fillText("本", 0, 1);
@@ -34121,7 +34359,7 @@ function drawKageFx(t){
                       fx.y - viewSign() * 130)));
       if (viewFlipped()) ctx.rotate(Math.PI);
       ctx.scale(pop, pop);
-      ctx.font = "900 62px 'M PLUS Rounded 1c',sans-serif";
+      ctx.font = "900 62px " + (goLook ? GO_FONT : POP_FONT);
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
       ctx.lineWidth = 11; ctx.strokeStyle = "rgba(255,244,214,.95)";
       ctx.strokeText(fx.text, 0, 0);
@@ -34475,7 +34713,7 @@ function drawHungrySelect(t){
   ctx.save();
   ctx.translate(pt.x, pt.y - viewSign() * (HUNGRY_R + 44));
   if (viewFlipped()) ctx.rotate(Math.PI);
-  ctx.font = "900 40px 'M PLUS Rounded 1c',sans-serif";
+  ctx.font = "900 40px " + (goLook ? GO_FONT : POP_FONT);
   ctx.textAlign = "center"; ctx.textBaseline = "middle";
   ctx.lineWidth = 9; ctx.strokeStyle = "rgba(255,244,214,.95)";
   ctx.strokeText("ここに透明な穴！", 0, 0);
@@ -34496,13 +34734,13 @@ function drawHungryFx(t){
       if (viewFlipped()) ctx.rotate(Math.PI);
       var pop = reducedMotion ? 1 : 0.62 + Math.min(1, q * 4) * 0.5;
       ctx.scale(pop, pop);
-      ctx.font = "900 62px 'M PLUS Rounded 1c',sans-serif";
+      ctx.font = "900 62px " + (goLook ? GO_FONT : POP_FONT);
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
       ctx.lineWidth = 12; ctx.strokeStyle = "rgba(46,16,101,.92)";
       ctx.strokeText("ハングリースペース！", 0, 0);
       ctx.fillStyle = "#ddd6fe";
       ctx.fillText("ハングリースペース！", 0, 0);
-      ctx.font = "800 34px 'M PLUS Rounded 1c',sans-serif";
+      ctx.font = "800 34px " + (goLook ? GO_FONT : POP_FONT);
       ctx.lineWidth = 8;
       ctx.strokeText("透明な穴を設置した…", 0, 62);
       ctx.fillStyle = "#fff";
@@ -34528,7 +34766,7 @@ function drawHungryFx(t){
     if (viewFlipped()) ctx.rotate(Math.PI);
     var pop2 = reducedMotion ? 1 : 0.62 + Math.min(1, q * 4) * 0.5;
     ctx.scale(pop2, pop2);
-    ctx.font = "900 56px 'M PLUS Rounded 1c',sans-serif";
+    ctx.font = "900 56px " + (goLook ? GO_FONT : POP_FONT);
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.lineWidth = 11; ctx.strokeStyle = "rgba(46,16,101,.92)";
     ctx.strokeText("スピードを奪われた！", 0, 0);
@@ -34850,7 +35088,7 @@ function drawShokuItems(t){
     ctx.save();
     ctx.translate(it.x, it.y - viewSign() * 66);
     if (viewFlipped()) ctx.rotate(Math.PI);
-    ctx.font = "900 27px 'M PLUS Rounded 1c',sans-serif";
+    ctx.font = "900 27px " + (goLook ? GO_FONT : POP_FONT);
     var label = "食運";
     var w = ctx.measureText(label).width + 30;
     ctx.beginPath();
@@ -34885,13 +35123,13 @@ function drawShokuFx(t){
     var pop = reducedMotion ? 1 : 0.62 + Math.min(1, q * 4) * 0.5;
     ctx.scale(pop, pop);
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.font = "900 54px 'M PLUS Rounded 1c',sans-serif";
+    ctx.font = "900 54px " + (goLook ? GO_FONT : POP_FONT);
     ctx.lineWidth = 11; ctx.strokeStyle = "rgba(90,45,10,.92)";
     var main = fx.kind === "eat" ? "ぱくっ！" : "食材出現！";
     ctx.strokeText(main, 0, 0);
     ctx.fillStyle = "#ffe3ae";
     ctx.fillText(main, 0, 0);
-    ctx.font = "800 33px 'M PLUS Rounded 1c',sans-serif";
+    ctx.font = "800 33px " + (goLook ? GO_FONT : POP_FONT);
     ctx.lineWidth = 8;
     var sub = fx.kind === "eat"
       ? displayName(fx.color) + "は次のターン威力+20%！"
@@ -35266,7 +35504,7 @@ function drawFrontierFx(t){
     var pop = reducedMotion ? 1 : 0.62 + Math.min(1, q * 4) * 0.5;
     ctx.scale(pop, pop);
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.font = "900 52px 'M PLUS Rounded 1c',sans-serif";
+    ctx.font = "900 52px " + (goLook ? GO_FONT : POP_FONT);
     ctx.lineWidth = 11; ctx.strokeStyle = "rgba(20,70,35,.92)";
     var main = fx.kind === "launch"
       ? "フロンティアスピリット！" : "道なき道を開拓！";
@@ -35274,7 +35512,7 @@ function drawFrontierFx(t){
     ctx.fillStyle = "#c8f169";
     ctx.fillText(main, 0, 0);
     if (fx.kind === "shout"){
-      ctx.font = "800 32px 'M PLUS Rounded 1c',sans-serif";
+      ctx.font = "800 32px " + (goLook ? GO_FONT : POP_FONT);
       ctx.lineWidth = 8;
       ctx.strokeText("2コマ分の地面が追加された", 0, 56);
       ctx.fillStyle = "#ffffff";
@@ -36035,7 +36273,7 @@ function drawVacanceIslands(t){
       ctx.save();
       ctx.translate(lx, ly);
       if (viewFlipped()) ctx.rotate(Math.PI);
-      ctx.font = "900 34px 'M PLUS Rounded 1c',sans-serif";
+      ctx.font = "900 34px " + (goLook ? GO_FONT : POP_FONT);
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
       var tw = ctx.measureText("バカンス中").width + 34;
       ctx.beginPath();
@@ -36182,7 +36420,7 @@ function drawVacanceFx(t){
                   BOARD_H / 2 - viewSign() * 330);
     if (viewFlipped()) ctx.rotate(Math.PI);
     ctx.scale(pop, pop);
-    ctx.font = "900 64px 'M PLUS Rounded 1c',sans-serif";
+    ctx.font = "900 64px " + (goLook ? GO_FONT : POP_FONT);
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.lineWidth = 12; ctx.strokeStyle = "rgba(8,74,95,.92)";
     var shout = fx.kind === "return" ? "自家用ジェットで帰還！"
@@ -36190,7 +36428,7 @@ function drawVacanceFx(t){
     ctx.strokeText(shout, 0, 0);
     ctx.fillStyle = "#cffafe";
     ctx.fillText(shout, 0, 0);
-    ctx.font = "800 34px 'M PLUS Rounded 1c',sans-serif";
+    ctx.font = "800 34px " + (goLook ? GO_FONT : POP_FONT);
     ctx.lineWidth = 8;
     var sub = fx.kind === "return"
       ? "味方が全滅したので盤面中央に帰ってきた"
@@ -37157,13 +37395,13 @@ function drawHantenFx(t){
     ctx.restore();
   });
   if (viewFlipped()) ctx.rotate(Math.PI);
-  ctx.font = "900 84px 'M PLUS Rounded 1c',sans-serif";
+  ctx.font = "900 84px " + (goLook ? GO_FONT : POP_FONT);
   ctx.textAlign = "center"; ctx.textBaseline = "middle";
   ctx.lineWidth = 15; ctx.strokeStyle = "rgba(30,20,54,.94)";
   ctx.strokeText("反転！", 0, 0);
   ctx.fillStyle = "#ddd6fe";
   ctx.fillText("反転！", 0, 0);
-  ctx.font = "800 34px 'M PLUS Rounded 1c',sans-serif";
+  ctx.font = "800 34px " + (goLook ? GO_FONT : POP_FONT);
   ctx.lineWidth = 9;
   var sub = swapActive ? "コマとスキルが入れ替わった！"
                        : "元に戻った！";
@@ -37252,7 +37490,7 @@ function drawWindFx(t){
     if (viewFlipped()) ctx.rotate(Math.PI);
     ctx.scale(pop, pop);
     ctx.font = "900 " + (fx.text.length > 2 ? 54 : 76) +
-      "px 'M PLUS Rounded 1c',sans-serif";
+      "px " + (goLook ? GO_FONT : POP_FONT);
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.lineWidth = 12; ctx.strokeStyle = "rgba(255,244,214,.95)";
     ctx.strokeText(fx.text, 0, 0);
@@ -37296,7 +37534,7 @@ function drawWindFx(t){
   ctx.fillStyle = "#7dd3fc"; ctx.fill();
   ctx.translate(cx + vs * 34, cy);
   if (viewFlipped()) ctx.rotate(Math.PI);
-  ctx.font = "900 33px 'M PLUS Rounded 1c',sans-serif";
+  ctx.font = "900 33px " + (goLook ? GO_FONT : POP_FONT);
   ctx.textAlign = "center"; ctx.textBaseline = "middle";
   ctx.fillStyle = "#e0f2fe";
   ctx.fillText("風 あと" + windState.turnsLeft + "ターン", 0, 1);
@@ -37339,7 +37577,7 @@ function drawWindSelect(t){
       ctx.fillStyle = "rgba(2,132,199,.95)"; ctx.fill();
       ctx.translate(cx, cy - viewSign() * 150);
       if (viewFlipped()) ctx.rotate(Math.PI);
-      ctx.font = "900 46px 'M PLUS Rounded 1c',sans-serif";
+      ctx.font = "900 46px " + (goLook ? GO_FONT : POP_FONT);
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
       ctx.lineWidth = 9; ctx.strokeStyle = "rgba(255,244,214,.95)";
       ctx.strokeText("この向きに風！", 0, 0);
@@ -37370,7 +37608,7 @@ function drawWindSelect(t){
   }
   ctx.translate(cx, cy);
   if (viewFlipped()) ctx.rotate(Math.PI);
-  ctx.font = "900 72px 'M PLUS Rounded 1c',sans-serif";
+  ctx.font = "900 72px " + (goLook ? GO_FONT : POP_FONT);
   ctx.textAlign = "center"; ctx.textBaseline = "middle";
   ctx.lineWidth = 10; ctx.strokeStyle = "rgba(255,244,214,.95)";
   ctx.strokeText("風", 0, 2);
@@ -38367,7 +38605,7 @@ function drawMahoragaFigure(s, r, x, y, t, ghost){
   if (!ghost){
     var label = "適応 Lv" + ad.stage;
     ctx.font = "900 " + Math.round(u * 0.34) +
-               "px 'M PLUS Rounded 1c',sans-serif";
+               "px " + (goLook ? GO_FONT : POP_FONT);
     var tw = ctx.measureText(label).width;
     var bw = tw + u * 0.34, bh = u * 0.5;
     var bx = -bw / 2, by = wheelY - wheelR - bh - u * 0.3;
@@ -38474,7 +38712,7 @@ function drawMahoragaFx(t){
     ctx.save();
     ctx.translate(BOARD_W / 2, BOARD_H * 0.3);
     if (viewFlipped()) ctx.rotate(Math.PI);
-    ctx.font = "900 92px 'M PLUS Rounded 1c',sans-serif";
+    ctx.font = "900 92px " + (goLook ? GO_FONT : POP_FONT);
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     var text = chant.slice(0, shown);
     ctx.lineWidth = 14; ctx.strokeStyle = "rgba(18,12,28,.92)";
@@ -38482,7 +38720,7 @@ function drawMahoragaFx(t){
     ctx.fillStyle = "#ffd34d";
     ctx.fillText(text, 0, 0);
     if (age >= 0.95){
-      ctx.font = "900 54px 'M PLUS Rounded 1c',sans-serif";
+      ctx.font = "900 54px " + (goLook ? GO_FONT : POP_FONT);
       ctx.lineWidth = 10;
       ctx.strokeText("魔虚羅、顕現！", 0, 110);
       ctx.fillStyle = "#fff3d6";
@@ -38504,7 +38742,7 @@ function drawMahoragaFx(t){
     if (viewFlipped()) ctx.rotate(Math.PI);
     var big = fx.kind === "slain" || fx.kind === "summon";
     ctx.font = "900 " + (big ? 46 : 34) +
-               "px 'M PLUS Rounded 1c',sans-serif";
+               "px " + (goLook ? GO_FONT : POP_FONT);
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     var tw = ctx.measureText(fx.text).width;
     var bw = tw + 40, bh = big ? 66 : 52;
@@ -40042,12 +40280,12 @@ function drawRiderFx(t){
     var pop = reducedMotion ? 1 : 0.6 + Math.min(1, q * 3) * 0.55;
     ctx.scale(pop, pop);
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.font = "900 72px 'M PLUS Rounded 1c',sans-serif";
+    ctx.font = "900 72px " + (goLook ? GO_FONT : POP_FONT);
     ctx.lineWidth = 13; ctx.strokeStyle = "rgba(255,244,214,.95)";
     ctx.strokeText("変身！", 0, 0);
     ctx.fillStyle = rider.main;
     ctx.fillText("変身！", 0, 0);
-    ctx.font = "900 44px 'M PLUS Rounded 1c',sans-serif";
+    ctx.font = "900 44px " + (goLook ? GO_FONT : POP_FONT);
     ctx.lineWidth = 10;
     ctx.strokeText("仮面ライダー" + rider.name, 0, 74);
     ctx.fillStyle = "#26303c";
@@ -40105,12 +40343,12 @@ function drawRiderFx(t){
                       fx.y - viewSign() * 420)));
       if (viewFlipped()) ctx.rotate(Math.PI);
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.font = "900 64px 'M PLUS Rounded 1c',sans-serif";
+      ctx.font = "900 64px " + (goLook ? GO_FONT : POP_FONT);
       ctx.lineWidth = 12; ctx.strokeStyle = "rgba(255,244,214,.95)";
       ctx.strokeText("ライダーキック！", 0, 0);
       ctx.fillStyle = rider.main;
       ctx.fillText("ライダーキック！", 0, 0);
-      ctx.font = "900 38px 'M PLUS Rounded 1c',sans-serif";
+      ctx.font = "900 38px " + (goLook ? GO_FONT : POP_FONT);
       ctx.lineWidth = 9;
       ctx.strokeText("仮面ライダー" + rider.name, 0, 66);
       ctx.fillStyle = "#26303c";
@@ -40685,7 +40923,7 @@ function drawFusionFx(t){
     ctx.translate(tx, ty);
     if (viewFlipped()) ctx.rotate(Math.PI);
     ctx.scale(pop, pop);
-    ctx.font = "900 84px 'M PLUS Rounded 1c',sans-serif";
+    ctx.font = "900 84px " + (goLook ? GO_FONT : POP_FONT);
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.lineWidth = 15; ctx.strokeStyle = "rgba(30,16,64,.95)";
     ctx.strokeText("融合召喚！", 0, 0);
@@ -40696,7 +40934,7 @@ function drawFusionFx(t){
     ctx.fillStyle = grad;
     ctx.fillText("融合召喚！", 0, 0);
     var name = FUSION_MONSTERS[fx.kind].name;
-    ctx.font = "900 43px 'M PLUS Rounded 1c',sans-serif";
+    ctx.font = "900 43px " + (goLook ? GO_FONT : POP_FONT);
     var nw = ctx.measureText(name).width + 56;
     ctx.beginPath();
     if (ctx.roundRect) ctx.roundRect(-nw / 2, 58, nw, 62, 31);
@@ -40818,7 +41056,7 @@ function drawMatsuriFx(t){
   ctx.save();
   ctx.translate(BOARD_W / 2, 330 + bob * 0.4);
   ctx.scale(pop, pop);
-  ctx.font = "900 96px 'M PLUS Rounded 1c',sans-serif";
+  ctx.font = "900 96px " + (goLook ? GO_FONT : POP_FONT);
   ctx.textAlign = "center"; ctx.textBaseline = "middle";
   ctx.lineWidth = 17; ctx.strokeStyle = "rgba(255,244,214,.97)";
   ctx.strokeText("狩りの祭典！", 0, 0);
@@ -40832,7 +41070,7 @@ function drawMatsuriFx(t){
   var holder = hasSkill("black", "matsuri") ? "black" : "white";
   var sub = both ? "両者とも威力+45%・相手-30%（このラウンドのみ）"
     : displayName(holder) + " 威力+45%・相手-30%（このラウンドのみ）";
-  ctx.font = "900 40px 'M PLUS Rounded 1c',sans-serif";
+  ctx.font = "900 40px " + (goLook ? GO_FONT : POP_FONT);
   var sw = ctx.measureText(sub).width + 54;
   ctx.beginPath();
   if (ctx.roundRect) ctx.roundRect(-sw / 2, 66, sw, 58, 29);
@@ -41215,7 +41453,7 @@ function drawDonchan(t){
   drawTaikoFace(DON_JUDGE_X, DON_LANE_Y, 58,
                 "#3a6fd8", "#dbeafe", judgePulse ? "good" : "");
   /* title + judgement pop */
-  ctx.font = "900 62px 'M PLUS Rounded 1c',sans-serif";
+  ctx.font = "900 62px " + (goLook ? GO_FONT : POP_FONT);
   ctx.textAlign = "center"; ctx.textBaseline = "middle";
   ctx.lineWidth = 13; ctx.strokeStyle = "rgba(255,244,214,.97)";
   ctx.strokeText("ドンちゃん騒ぎ！", BOARD_W / 2, 150);
@@ -41228,7 +41466,7 @@ function drawDonchan(t){
     var jPop = reducedMotion ? 1 : 0.7 + Math.min(1, jAge * 6) * 0.45;
     ctx.scale(jPop, jPop);
     ctx.globalAlpha = Math.max(0, 1 - jAge / 0.55);
-    ctx.font = "900 74px 'M PLUS Rounded 1c',sans-serif";
+    ctx.font = "900 74px " + (goLook ? GO_FONT : POP_FONT);
     ctx.lineWidth = 14; ctx.strokeStyle = "rgba(37,32,58,.92)";
     ctx.strokeText(donchan.judgeText, 0, 0);
     ctx.fillStyle = donchan.judgeKind === "good" ? "#ffd34d"
@@ -41259,7 +41497,7 @@ function drawDonchanFx(t){
                 "#d93a2e", "#fff6e0", "good");
   drawTaikoFace(BOARD_W / 2 + 330, 210 - bob, 56,
                 "#3a6fd8", "#dbeafe", "good");
-  ctx.font = "900 76px 'M PLUS Rounded 1c',sans-serif";
+  ctx.font = "900 76px " + (goLook ? GO_FONT : POP_FONT);
   ctx.textAlign = "center"; ctx.textBaseline = "middle";
   ctx.lineWidth = 15; ctx.strokeStyle = "rgba(255,244,214,.97)";
   var title = donchanFx.rainbow ? "虹色ドンちゃん騒ぎ！"
@@ -41275,7 +41513,7 @@ function drawDonchanFx(t){
     : donchanFx.count + "ドン" +
       (donchanFx.rainbow ? "・虹色" : "") +
       " 威力×" + donchanFx.mul.toFixed(2) + "・2ターン";
-  ctx.font = "900 42px 'M PLUS Rounded 1c',sans-serif";
+  ctx.font = "900 42px " + (goLook ? GO_FONT : POP_FONT);
   var sw = ctx.measureText(sub).width + 56;
   ctx.beginPath();
   if (ctx.roundRect) ctx.roundRect(BOARD_W / 2 - sw / 2, 262, sw, 60, 30);
@@ -41492,7 +41730,7 @@ function drawDaiskeFx(t){
       ctx.globalAlpha = Math.sin(zp * Math.PI) * 0.95;
       ctx.translate(430 + zi * 66 + zp * 60, 420 - zp * 190);
       ctx.font = "900 " + (52 + zi * 26) +
-        "px 'M PLUS Rounded 1c',sans-serif";
+        "px " + (goLook ? GO_FONT : POP_FONT);
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
       ctx.lineWidth = 10; ctx.strokeStyle = "rgba(16,20,58,.9)";
       ctx.strokeText("z", 0, 0);
@@ -41502,13 +41740,13 @@ function drawDaiskeFx(t){
     }
     var ring = p > 0.78;
     drawAlarmClock(880, 400, 92, ring);
-    ctx.font = "900 76px 'M PLUS Rounded 1c',sans-serif";
+    ctx.font = "900 76px " + (goLook ? GO_FONT : POP_FONT);
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.lineWidth = 15; ctx.strokeStyle = "rgba(16,20,58,.95)";
     ctx.strokeText("マイクロ睡眠…30分", BOARD_W / 2, 640);
     ctx.fillStyle = "#dbeafe";
     ctx.fillText("マイクロ睡眠…30分", BOARD_W / 2, 640);
-    ctx.font = "900 44px 'M PLUS Rounded 1c',sans-serif";
+    ctx.font = "900 44px " + (goLook ? GO_FONT : POP_FONT);
     var sub = "2ターン連続行動！";
     var sw = ctx.measureText(sub).width + 56;
     ctx.beginPath();
@@ -41534,7 +41772,7 @@ function drawDaiskeFx(t){
         ctx.rotate(Math.PI);
         ctx.translate(-BOARD_W / 2, -BOARD_H / 2);
       }
-      ctx.font = "900 72px 'M PLUS Rounded 1c',sans-serif";
+      ctx.font = "900 72px " + (goLook ? GO_FONT : POP_FONT);
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
       ctx.lineWidth = 15; ctx.strokeStyle = "rgba(255,244,214,.97)";
       var eText = displayName(daiskeExtraFx.color) + " もう1ターン！";
@@ -41559,13 +41797,13 @@ function drawDaiskeFx(t){
       }
       var droop = reducedMotion ? 0 : Math.min(26, rAge * 40);
       drawAlarmClock(BOARD_W / 2 - 360, 250 + droop, 62, false);
-      ctx.font = "900 80px 'M PLUS Rounded 1c',sans-serif";
+      ctx.font = "900 80px " + (goLook ? GO_FONT : POP_FONT);
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
       ctx.lineWidth = 16; ctx.strokeStyle = "rgba(255,244,214,.97)";
       ctx.strokeText("ボロが出た…", BOARD_W / 2 + 40, 240 + droop * 0.5);
       ctx.fillStyle = "#64748b";
       ctx.fillText("ボロが出た…", BOARD_W / 2 + 40, 240 + droop * 0.5);
-      ctx.font = "900 42px 'M PLUS Rounded 1c',sans-serif";
+      ctx.font = "900 42px " + (goLook ? GO_FONT : POP_FONT);
       var rSub = displayName(daiskeRestFx.color) + " 活動休止";
       var rsw = ctx.measureText(rSub).width + 56;
       ctx.beginPath();
@@ -41833,7 +42071,7 @@ function drawRebornFx(t){
   else ctx.rect(-cw / 2 + 14, -ch / 2 + 14, cw - 28, ch - 28);
   ctx.strokeStyle = "rgba(255,246,224,.8)"; ctx.lineWidth = 3;
   ctx.stroke();
-  ctx.font = "900 44px 'M PLUS Rounded 1c',sans-serif";
+  ctx.font = "900 44px " + (goLook ? GO_FONT : POP_FONT);
   ctx.textAlign = "center"; ctx.textBaseline = "middle";
   ctx.fillStyle = "#fff6e0";
   ctx.fillText("死者蘇生", 0, -ch / 2 + 52);
@@ -41872,7 +42110,7 @@ function drawRebornFx(t){
     ctx.translate(BOARD_W / 2, 196);
     var pop = reducedMotion ? 1 : 0.65 + sAge * 0.45;
     ctx.scale(pop, pop);
-    ctx.font = "900 80px 'M PLUS Rounded 1c',sans-serif";
+    ctx.font = "900 80px " + (goLook ? GO_FONT : POP_FONT);
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.lineWidth = 16; ctx.strokeStyle = "rgba(4,40,34,.95)";
     ctx.strokeText("死者蘇生！", 0, 0);
@@ -42358,7 +42596,7 @@ function drawSengiriFx(t){
                   Math.max(56, Math.min(BOARD_H - 56,
                     fx.y - viewSign() * (84 + p * 34))));
     if (viewFlipped()) ctx.rotate(Math.PI);
-    ctx.font = "900 54px 'M PLUS Rounded 1c',sans-serif";
+    ctx.font = "900 54px " + (goLook ? GO_FONT : POP_FONT);
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.lineWidth = 11; ctx.strokeStyle = "rgba(18,8,36,.94)";
     var text = fx.blocked ? "防いだ！" : "斬！";
@@ -42379,7 +42617,7 @@ function drawSengiriFx(t){
     if (viewFlipped()) ctx.rotate(Math.PI);
     var pop = reducedMotion ? 1 : 0.72 + bIn * 0.38;
     ctx.scale(pop, pop);
-    ctx.font = "900 118px 'M PLUS Rounded 1c',sans-serif";
+    ctx.font = "900 118px " + (goLook ? GO_FONT : POP_FONT);
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.lineWidth = 22; ctx.strokeStyle = "rgba(12,4,28,.96)";
     ctx.strokeText("神千斬り", 0, 0);
@@ -42645,7 +42883,7 @@ function drawRyokoFx(t){
     ctx.lineCap = "round"; ctx.stroke();
     ctx.beginPath(); ctx.arc(0, 6, 11, 0, 6.29);
     ctx.fillStyle = "#25203a"; ctx.fill();
-    ctx.font = "900 46px 'M PLUS Rounded 1c',sans-serif";
+    ctx.font = "900 46px " + (goLook ? GO_FONT : POP_FONT);
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.fillStyle = "#c0271b";
     ctx.fillText(kmh + "km/h", 0, 62);
@@ -42666,7 +42904,7 @@ function drawRyokoFx(t){
     var pop = reducedMotion ? 1 : 0.65 + Math.min(1, p * 3.2) * 0.5;
     ctx.scale(pop, pop);
     ctx.font = "900 " + (fx.big ? 62 : 48) +
-      "px 'M PLUS Rounded 1c',sans-serif";
+      "px " + (goLook ? GO_FONT : POP_FONT);
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.lineWidth = 12; ctx.strokeStyle = "rgba(255,244,214,.97)";
     ctx.strokeText(fx.text, 0, 0);
@@ -42880,7 +43118,7 @@ function drawShowtimeFx(t){
     var pop = reducedMotion ? 1 : 0.65 + Math.min(1, p * 3.2) * 0.5;
     ctx.scale(pop, pop);
     ctx.font = "900 " + (fx.kind === "throw" ? 46 : 60) +
-      "px 'M PLUS Rounded 1c',sans-serif";
+      "px " + (goLook ? GO_FONT : POP_FONT);
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.lineWidth = 12; ctx.strokeStyle = "rgba(255,244,214,.97)";
     ctx.strokeText(fx.text, 0, 0);
@@ -43126,7 +43364,7 @@ function drawAnzaiFx(t){
   ctx.quadraticCurveTo(196, 168, 244, 224);
   ctx.stroke();
   /* the words themselves */
-  ctx.font = "900 64px 'M PLUS Rounded 1c',sans-serif";
+  ctx.font = "900 64px " + (goLook ? GO_FONT : POP_FONT);
   ctx.textAlign = "center"; ctx.textBaseline = "middle";
   ctx.lineWidth = 13; ctx.strokeStyle = "rgba(13,21,38,.95)";
   ctx.strokeText("あきらめたらそこで", 0, 330);
@@ -43434,7 +43672,7 @@ function drawSenpaiFx(t){
     if (viewFlipped()) ctx.rotate(Math.PI);
     var pop = reducedMotion ? 1 : 0.7 + Math.min(1, p * 3.4) * 0.42;
     ctx.scale(pop, pop);
-    ctx.font = "900 46px 'M PLUS Rounded 1c',sans-serif";
+    ctx.font = "900 46px " + (goLook ? GO_FONT : POP_FONT);
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.lineWidth = 10; ctx.strokeStyle = "rgba(255,244,214,.97)";
     var fxText = fx.revert ? "おかえり" : "やりますねぇ";
@@ -44088,7 +44326,7 @@ function drawChipiFx(t){
         ctx.translate(nx2, ny2);
         if (viewFlipped()) ctx.rotate(Math.PI);
         ctx.font = "900 " + (34 + i * 5) +
-          "px 'M PLUS Rounded 1c',sans-serif";
+          "px " + (goLook ? GO_FONT : POP_FONT);
         ctx.textAlign = "center"; ctx.textBaseline = "middle";
         ctx.lineWidth = 6; ctx.strokeStyle = "rgba(255,244,214,.95)";
         ctx.strokeText(notes[i], 0, 0);
@@ -44111,7 +44349,7 @@ function drawChipiFx(t){
     if (viewFlipped()) ctx.rotate(Math.PI);
     var pop = reducedMotion ? 1 : 0.7 + Math.min(1, p * 3.4) * 0.42;
     ctx.scale(pop, pop);
-    ctx.font = "900 44px 'M PLUS Rounded 1c',sans-serif";
+    ctx.font = "900 44px " + (goLook ? GO_FONT : POP_FONT);
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.lineWidth = 10; ctx.strokeStyle = "rgba(255,244,214,.97)";
     ctx.strokeText(fx.text, 0, 0);
@@ -44364,7 +44602,7 @@ function drawNonomuraFx(t){
     if (viewFlipped()) ctx.rotate(Math.PI);
     var pop = reducedMotion ? 1 : 0.7 + Math.min(1, p * 3.4) * 0.42;
     ctx.scale(pop, pop);
-    ctx.font = "900 44px 'M PLUS Rounded 1c',sans-serif";
+    ctx.font = "900 44px " + (goLook ? GO_FONT : POP_FONT);
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.lineWidth = 10; ctx.strokeStyle = "rgba(255,244,214,.97)";
     ctx.strokeText(fx.text, 0, 0);
@@ -44586,9 +44824,9 @@ function drawOinori(t){
   ctx.strokeRect(-w / 2 + 34, -18, 44, 32);
   ctx.beginPath(); ctx.moveTo(-w / 2 + 34, -18); ctx.lineTo(-w / 2 + 56, 2); ctx.lineTo(-w / 2 + 78, -18); ctx.stroke();
   ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillStyle = "#25304a";
-  ctx.font = "900 34px 'M PLUS Rounded 1c',sans-serif";
+  ctx.font = "900 34px " + (goLook ? GO_FONT : POP_FONT);
   ctx.fillText("選考結果のご連絡", -w / 2 + 112, -26);
-  ctx.font = "700 29px 'M PLUS Rounded 1c',sans-serif"; ctx.fillStyle = "#475569";
+  ctx.font = "700 29px " + (goLook ? GO_FONT : POP_FONT); ctx.fillStyle = "#475569";
   ctx.fillText("今後のご活躍をお祈り申し上げます", -w / 2 + 112, 24, w - 130);
   ctx.restore();
 }
@@ -44909,7 +45147,7 @@ function drawFates(t){
     ctx.translate(Math.max(260, Math.min(BOARD_W - 260, (a.x + b.x) / 2)),
       Math.max(90, Math.min(BOARD_H - 90, (a.y + b.y) / 2 - up * (110 + (reducedMotion ? 0 : q * 26)))));
     if (up < 0) ctx.rotate(Math.PI);
-    ctx.font = "900 58px 'M PLUS Rounded 1c',sans-serif";
+    ctx.font = "900 58px " + (goLook ? GO_FONT : POP_FONT);
     ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
     ctx.lineWidth = 12; ctx.strokeStyle = "#fffaf5"; ctx.strokeText("運命の出会い", 0, 0);
     ctx.fillStyle = "#d9352c"; ctx.fillText("運命の出会い", 0, 0);
@@ -45106,7 +45344,7 @@ function drawGurudiTalk(t){
     var words = said || turnNo < 2 || (turnNo + i) % 2 === 0;
     var text = said ? "…今、話し合い中…"
       : GURUDI_LINES[(gurudiTalk.seed + i * 2 + turnNo * 5) % GURUDI_LINES.length];
-    ctx.font = "700 27px 'M PLUS Rounded 1c',sans-serif";
+    ctx.font = "700 27px " + (goLook ? GO_FONT : POP_FONT);
     var w = words ? ctx.measureText(text).width + 24 : 52, h = words ? 42 : 32;
     var x = s.x + (words ? 0 : 22 * up), y = s.y - ((s.r || R) + (words ? 28 : 16)) * up;
     if (words) for (var g = 0; g < 6 && taken.some(function(q){
@@ -45540,7 +45778,7 @@ function drawDemeFx(t){
                   demeFx.y - viewSign() * (210 + prog * 30))));
   if (viewFlipped()) ctx.rotate(Math.PI);
   ctx.scale(pop, pop);
-  ctx.font = "900 62px 'M PLUS Rounded 1c',sans-serif";
+  ctx.font = "900 62px " + (goLook ? GO_FONT : POP_FONT);
   ctx.textAlign = "center"; ctx.textBaseline = "middle";
   ctx.lineWidth = 11; ctx.strokeStyle = "rgba(255,244,214,.95)";
   ctx.strokeText("デメちゃん！", 0, 0);
@@ -45735,7 +45973,7 @@ function drawKaguyaFx(t){
   ctx.translate(cx, cy - viewSign() * 330);
   if (viewFlipped()) ctx.rotate(Math.PI);
   ctx.scale(pop, pop);
-  ctx.font = "900 72px 'M PLUS Rounded 1c',sans-serif";
+  ctx.font = "900 72px " + (goLook ? GO_FONT : POP_FONT);
   ctx.textAlign = "center"; ctx.textBaseline = "middle";
   ctx.lineWidth = 12; ctx.strokeStyle = "rgba(36,27,58,.92)";
   var label = FIELD_NAMES[kaguyaFx.shape] + "・" +
@@ -45743,7 +45981,7 @@ function drawKaguyaFx(t){
   ctx.strokeText(label, 0, 0);
   ctx.fillStyle = "#fde68a";
   ctx.fillText(label, 0, 0);
-  ctx.font = "800 40px 'M PLUS Rounded 1c',sans-serif";
+  ctx.font = "800 40px " + (goLook ? GO_FONT : POP_FONT);
   ctx.lineWidth = 9;
   ctx.strokeText("大筒木カグヤ", 0, -74);
   ctx.fillStyle = "#e9d5ff";
@@ -46025,7 +46263,7 @@ function drawBenFx(t){
     ctx.translate(cx + 330, cy - viewSign() * 330);
     if (viewFlipped()) ctx.rotate(Math.PI);
     ctx.scale(pop2, pop2);
-    ctx.font = "900 84px 'M PLUS Rounded 1c',sans-serif";
+    ctx.font = "900 84px " + (goLook ? GO_FONT : POP_FONT);
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.lineWidth = 13; ctx.strokeStyle = "rgba(255,244,214,.95)";
     ctx.strokeText("ベんっ", 0, 0);
@@ -46222,14 +46460,14 @@ function drawTobariFx(t){
   var pop = reducedMotion ? 1 : 0.7 + Math.min(1, prog * 3.4) * 0.38;
   ctx.scale(pop, pop);
   ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  ctx.font = "800 47px 'M PLUS Rounded 1c',sans-serif";
+  ctx.font = "800 47px " + (goLook ? GO_FONT : POP_FONT);
   ctx.lineWidth = 10; ctx.strokeStyle = "rgba(16,12,28,.92)";
   ctx.strokeText("闇より出でて闇より黒く", 0, -34);
   ctx.fillStyle = "#e9d5ff";
   ctx.fillText("闇より出でて闇より黒く", 0, -34);
   ctx.strokeText("その穢れを禊ぎ祓え", 0, 30);
   ctx.fillText("その穢れを禊ぎ祓え", 0, 30);
-  ctx.font = "900 64px 'M PLUS Rounded 1c',sans-serif";
+  ctx.font = "900 64px " + (goLook ? GO_FONT : POP_FONT);
   ctx.lineWidth = 12;
   ctx.strokeText("帳", 0, -118);
   ctx.fillStyle = "#c084fc";
@@ -47268,20 +47506,20 @@ function drawCtrlZFx(t){
     ctx.fillStyle = "#f4efe2"; ctx.fill();
     ctx.lineWidth = 5; ctx.strokeStyle = "#25304a"; ctx.stroke();
     ctx.font = "900 " + (label.length > 1 ? 58 : 74) +
-               "px 'M PLUS Rounded 1c',sans-serif";
+               "px " + (goLook ? GO_FONT : POP_FONT);
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.fillStyle = inkCol;
     ctx.fillText(label, x + w / 2, -6);
   }
   keyCap(-232, 196, "Ctrl", "#25304a");
-  ctx.font = "900 64px 'M PLUS Rounded 1c',sans-serif";
+  ctx.font = "900 64px " + (goLook ? GO_FONT : POP_FONT);
   ctx.textAlign = "center"; ctx.textBaseline = "middle";
   ctx.lineWidth = 12; ctx.strokeStyle = "rgba(30,27,75,.9)";
   ctx.strokeText("+", 2, -4);
   ctx.fillStyle = "#e0e7ff";
   ctx.fillText("+", 2, -4);
   keyCap(40, 150, "Z", "#c0271b");
-  ctx.font = "900 56px 'M PLUS Rounded 1c',sans-serif";
+  ctx.font = "900 56px " + (goLook ? GO_FONT : POP_FONT);
   ctx.lineWidth = 13; ctx.strokeStyle = "rgba(30,27,75,.92)";
   ctx.strokeText("1ターン巻き戻し！", 0, 128);
   ctx.fillStyle = "#c7d2fe";
@@ -53221,6 +53459,7 @@ function hideAllOverlays(){
   clearTimeout(resultTimer); resultTimer = null;
 }
 function showMenuView(id){
+  document.querySelector("#menuOverlay .card").classList.toggle("homeCard", id === "viewMain");
   document.querySelectorAll(".menuView").forEach(function(v){
     v.hidden = v.id !== id;
   });
@@ -56914,6 +57153,19 @@ function openLook(open){
   $("btnLookEdit").setAttribute("aria-expanded", open ? "true" : "false");
   if (open) refreshEditor();
 }
+function renderLook(){
+  document.querySelectorAll("#lookRow button").forEach(function(b){
+    var on = b.dataset.look === (goLook ? "go" : "pop");
+    b.classList.toggle("selected", on); b.setAttribute("aria-pressed", String(on));
+  });
+}
+$("lookRow").addEventListener("click", function(e){
+  var b = e.target.closest("[data-look]");
+  if (!b) return;
+  setLook(b.dataset.look); renderLook();
+  drawPreview($("previewCanvas"), myProfile);
+});
+renderLook();
 $("btnLookEdit").addEventListener("click", function(){
   audio(); tick(1, 900); openLook($("lookPanel").hidden);
 });
