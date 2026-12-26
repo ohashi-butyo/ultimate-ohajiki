@@ -3005,12 +3005,13 @@
 /* ================= constants ================= */
 /* バージョン表示（画面右下の隅）。更新のたびにここだけ上げる:
    ver.YYYY.MM.DD-その日の何回目か */
-var GAME_VERSION = "ver.2026.12.26-14";
+var GAME_VERSION = "ver.2026.12.26-15";
 /* 更新情報: ホームの小さいボタンで見せる一覧。新しい日が上。
    バージョンを上げたら、その日の行に1行足す（なければ日付ごと足す）。
    遊ぶ人に関係あることだけ、短く。隠し要素は書かない */
 var UPDATES = [
   ["12/26", [
+    "バカンス：島のコマも個数判定に数えるように、帰還時の威力アップをなくし、広末涼子は島へ行けないように",
     "ポンコツの意地を凡骨の意地に改名、イラスト変更",
     "スタンダードにガードレールを追加、19種に",
     "二つ名：はじいた回数をどのモードでも数えるように、「はじき職人」「ハジケリスト」も追加",
@@ -3912,7 +3913,7 @@ var SKILLS = [
    desc:"相手の次の番にルールを2つ押し付ける。破ると重い罰、守っても軽い罰。"},
   {id:"vacance", name:"バカンス", rarity:"epic", weight:3.5,
    tag:"自分の番に発動｜1ラウンド1回",
-   desc:"味方1個を島で休ませる。残りの味方が全ていなくなると盤の中央に帰ってきて、弾く力が1.3倍。"},
+   desc:"味方1個を盤の外の島で休ませる。個数判定には数え、最後の1個になると盤の中央に帰ってくる。"},
   {id:"shokuun", name:"食運", rarity:"rare", weight:6,
    tag:"自分の番に発動｜1ラウンド1回",
    desc:"盤のどこかに食べ物が1つ出る。先に触れた人は、次の自分の番に弾く力が20%アップ。"},
@@ -5670,8 +5671,8 @@ var vacance = {black:null, white:null};
                          // an ordinary flick cannot cross the sea
                          // to it and falls at the edge instead.
                          // The stone away keeps its collision body
-                         // (collideVacanceStones) even though it does
-                         // not count until it jets back to centre
+                         // (collideVacanceStones) and counts in the
+                         // count judgement while it is away
 var VACANCE_RX = 138, VACANCE_RY = 94; // the sand ellipse: the footing
 var vacanceFx = [];      // バカンス departure / private-jet return flights
 var shokuItems = [];     // 食運: dishes on the board {id,x,y,kind,by,t0}
@@ -6757,7 +6758,10 @@ function chessProtected(s){
   return !!(s && chessGuard[s.id] && chessActive(s));
 }
 function stoneWeight(s){
-  return (s && s.alive) ? (s.fusion != null ? 2 : 1) : 0;
+  /* バカンス: the island stone counts in the count judgement
+     and every outnumbered check, exactly as it stands */
+  return (s && (s.alive || s.onVacation))
+    ? (s.fusion != null ? 2 : 1) : 0;
 }
 /* 名刺交換. Two moves on two turns. First the switch is on and a flick
    sends out the 担当者: it slips through enemies, leaving a card with
@@ -22628,11 +22632,12 @@ function fire(stone, vx, vy, fromRemote, opts){
     gungnirSound();
   }
   /* バカンス island reach: flying / high-speed launches (hammer
-     release, 神千斬り, Ryoko, 死亡遊戯, グングニル, 龍の舞) and a
+     release, 神千斬り, 死亡遊戯, グングニル, 龍の舞) and a
      flick from a grass bridge can cross the sea and land on the
-     island; an ordinary flick cannot, however hard */
+     island; an ordinary flick cannot, however hard, and neither
+     can Ryoko Hirosue — the car runs on the ground */
   stone.vacanceReach = !!(opts.vacanceReach || sengiriFired ||
-    ryokoFired || deathFired || gungnirFired ||
+    deathFired || gungnirFired ||
     isRyuOrbiting(stone) ||
     grassBridgeGroundAt(stone.x, stone.y));
   /* バット: the stone that was shot swings its bat — right after
@@ -26482,7 +26487,7 @@ function availableActiveSkills(color){
     if (id === "reborn")
       /* revive one fallen ally, only while four or fewer of
          your stones stand; a sealed side cannot cast it */
-      return !kakiSealed[color] && physicalCount(color) <= 4 &&
+      return !kakiSealed[color] && aliveCount(color) <= 4 &&
              stones.some(function(s){
                return s.color === color && !s.alive && !s.falling &&
                       !s.onVacation;
@@ -35300,9 +35305,10 @@ function drawFrontierFx(t){
    around the island, knock it back onto the board (the
    vacation simply ends, a normal stone again) or knock it off
    the island into the sea, where the reserve is lost. While
-   away it still does not count — alive=false, so aliveCount /
-   centre distance never see it — and sideOut never calls its
-   side out. The moment every ally left behind is gone (and the
+   away it still counts — alive=false, so it cannot be chosen
+   and centre distance never sees it, but stoneWeight counts
+   it in aliveCount — and sideOut never calls its side out.
+   The moment every ally left behind is gone (and the
    slide has settled, and none is merely borrowed away by 先輩)
    it returns to the exact centre by private jet, a normal stone
    again; the empty island stays for the rest of the round, sand
@@ -35707,7 +35713,6 @@ function vacanceReturn(color){
   stone.x = BOARD_W / 2; stone.y = BOARD_H / 2;
   stone.vx = 0; stone.vy = 0; stone.airT = 0;
   stone.comboDoomed = false; stone.kakiShield = false;
-  stone.anzaiPower = true; // well rested: 威力30%上昇, and it glows
   refreshStoneBody(stone);
   stones.forEach(function(o, i){
     if (o === stone || !o.alive) return;
@@ -35749,7 +35754,7 @@ function vacanceCheckReturns(){
   var did = false;
   ["black", "white"].forEach(function(color){
     if (!vacanceReserve(color)) return;
-    if (aliveCount(color) > 0) return;
+    if (physicalCount(color) > 0) return; // board allies remain
     if (senpaiHasTempAway(color)) return;
     if (!allStopped()) return;
     if (vacanceReturn(color)) did = true;
@@ -41660,7 +41665,7 @@ function activateReborn(color, send, provided){
   if (phase !== "aim" || turn !== color || renseiState) return false;
   if (kakiSealed[color]) return false;
   if (skillUsesLeft(color, "reborn") <= 0) return false;
-  if (physicalCount(color) > 4) return false;
+  if (aliveCount(color) > 4) return false;
   provided = provided || {};
   var cand = provided.stoneId ? stoneById(provided.stoneId)
                               : rebornCandidate(color);
@@ -42432,10 +42437,10 @@ function updateRyoko(dt){
   for (var k = 0; k < steps && ryokoShot; k++){
     var nx = s.x + ryokoShot.ux * stepDist;
     var ny = s.y + ryokoShot.uy * stepDist;
-    if (fieldOutside(nx, ny) && !vacanceGroundAt(nx, ny) &&
-        !vacanceSeaCrossing(nx, ny,
-                            ryokoShot.ux * ryokoShot.speed,
-                            ryokoShot.uy * ryokoShot.speed, s)){
+    /* the car runs on the ground: board, island sand, a frontier
+       road or a grass bridge carry it, the sea never does — it
+       ricochets at the edge instead of crossing to the island */
+    if (fieldOutside(nx, ny) && !groundAt(nx, ny, s)){
       /* ricochet off the edge: reflect and keep running; by an
          island the run turns on the island, not the frame */
       var isl = vacanceNearIsland(s.x, s.y);
@@ -42531,8 +42536,8 @@ function updateRyoko(dt){
        ryokoShot.speed < 1250) ||
       ryokoShot.speed < 620 || ryokoShot.age > 7){
     /* the speed is spent: it stops where it is — on the board,
-       or on the island sand if the run ended out there */
-    if (vacanceNearIsland(s.x, s.y) &&
+       or on the island sand if the run started and ended there */
+    if (vacanceGroundAt(s.x, s.y) &&
         !fieldContains(s.x, s.y, 0)){
       var restI = clampToIsland(s.x, s.y, 0.9);
       s.x = restI.x; s.y = restI.y;
@@ -50416,7 +50421,7 @@ function cpuCopyChoice(veilUp){
     var v = cpuSkillValue(id);
     if (id === "burst" &&
         aliveCount(cpuSide) >= aliveCount(cpuFoe())) v *= 0.25;
-    if (id === "reborn" && physicalCount(cpuSide) > 4) v *= 0.25;
+    if (id === "reborn" && aliveCount(cpuSide) > 4) v *= 0.25;
     if (id === "gungnir" && remainingTurns() < 3) v *= 0.2;
     if (id === "hammer" && !hammerPairExists(cpuSide)) v *= 0.3;
     if (id === "fusion" &&
