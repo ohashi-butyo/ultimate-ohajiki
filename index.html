@@ -3121,12 +3121,13 @@ try{ if (localStorage.getItem("koma-otoshi-look-v1") === "pop") document.documen
    ver.YYYY.MM.DD-その日の何回目か */
 var POP_FONT = "'M PLUS Rounded 1c',sans-serif";
 var GO_FONT = "'Shippori Mincho B1','Hiragino Mincho ProN','Yu Mincho',serif";
-var GAME_VERSION = "ver.2026.12.26-44";
+var GAME_VERSION = "ver.2026.12.26-45";
 /* 更新情報: ホームの小さいボタンで見せる一覧。新しい日が上。
    バージョンを上げたら、その日の行に1行足す（なければ日付ごと足す）。
    遊ぶ人に関係あることだけ、短く。隠し要素は書かない */
 var UPDATES = [
   ["12/26", [
+    "超プラズマバースト、ジェットストライカー、ライトニングランス、明鏡止水の動きを作り分け",
     "グングニルを予告なしに変更：構えて弾くとその番に飛ぶ",
     "超プラズマバーストの色を黄色とオレンジに",
     "ディメンション0を1試合1回に変更",
@@ -4095,13 +4096,13 @@ var SKILLS = [
    desc:"構えて引っ張ると、コマの先から光の槍が伸びる。まっすぐ先の相手をまとめて貫く。"},
   {id:"lightninglance", name:"ライトニングランス", rarity:"rare", weight:6,
    tag:"自分の番に発動｜1ラウンド1回",
-   desc:"構えて引っ張ると、槍に雷をまとって突進する。通り道と、突いた先の相手を吹き飛ばす。"},
+   desc:"構えて引っ張ると、槍に雷をまとって突進する。突いた先で刃が扇状に開き、前の相手をまとめて吹き飛ばす。"},
   {id:"plasmaburst", name:"超プラズマバースト", rarity:"epic", weight:3.5,
    tag:"自分の番に発動｜1ラウンド1回",
-   desc:"構えて引っ張ると、空にためた雷の塊を槍で突いて撃ち出す。盤の端まで、当たった相手をまとめて吹き飛ばす。"},
+   desc:"構えて引っ張ると、空にためた雷の塊を槍で突いて撃ち出す。最初の相手で弾け、近くの相手へ3回まで雷が飛び移る。"},
   {id:"jetstriker", name:"ジェットストライカー", rarity:"epic", weight:3.5,
    tag:"自分の番に発動｜1ラウンド1回",
-   desc:"構えて引っ張ると、飛行形態に変形して超高速で突撃する。盤の端まで相手をはね飛ばし、元の場所へ戻る。"},
+   desc:"構えて引っ張ると、飛行形態に変形して端まで突撃する。旋回してとなりの道を戻り、行きも帰りも相手をはね飛ばす。"},
   {id:"powerknuckle", name:"パワーナックル", rarity:"common", weight:10,
    tag:"自分の番に発動｜1ラウンド1回",
    desc:"構えて引っ張った先へ跳び、両手の力を地面で爆発させる。周りの相手を吹き飛ばす。"},
@@ -4137,7 +4138,7 @@ var SKILLS = [
    desc:"構えて引っ張ると、宙に浮いて巨大な剣を振り、前へ衝撃波を5発飛ばす。"},
   {id:"meikyo", name:"明鏡止水", rarity:"epic", weight:3.5,
    tag:"自分の番に発動｜1ラウンド1回",
-   desc:"構えて引っ張ると、最初の相手の目の前まで一瞬で近づき、連続で斬って吹き飛ばす。"},
+   desc:"構えて引っ張ると、最初の相手に一瞬で近づいて連続で斬る。相手の後ろへ通り抜けて吹き飛ばす。"},
   {id:"photonblizzard", name:"フォトンブリザード", rarity:"epic", weight:3.5,
    tag:"自分の番に発動｜1ラウンド1回",
    desc:"構えて引っ張ると、当たった所に電磁の吹雪が起きる。中の相手は凍り、次の番は弾けない。"},
@@ -48043,13 +48044,13 @@ var AF_COL = {
 var AF_DARK = {plasmaburst:1, gungnir:1, prominence:1, guillotine:1, midareuchi:1, kikoudan:1, dimension0:1,
                hawkeye:1, esperanza:1, atomiclauncher:1, trident:1};
 var AF_HINT = {
-  lightninglance:"雷をまとって突進し、突き飛ばす", plasmaburst:"雷の塊を端まで撃ち出す",
-  jetstriker:"変形して端まで突撃し、戻ってくる",
+  lightninglance:"突いた先で、刃が扇状に開く", plasmaburst:"最初の相手から、近くの相手へ雷が飛び移る",
+  jetstriker:"行きも帰りも、相手をはね飛ばす",
   lightspear:"光の槍がまっすぐ貫く", powerknuckle:"跳んで着地した所の周りを吹き飛ばす",
   trident:"3方向へ衝撃波", guillotine:"回転しながら進んで通り道を斬る",
   swordcyclone:"竜巻が吸い寄せて、最後に吹き飛ばす", midareuchi:"前の相手へミサイル4発",
   mineshooter:"機雷を3個まく。爆発するまで残る", kikoudan:"最初に当たった相手で炎が爆発",
-  daishinkuu:"前へ衝撃波を5発", meikyo:"最初の相手へ突っ込んで連続斬り",
+  daishinkuu:"前へ衝撃波を5発", meikyo:"最初の相手を斬って、後ろへ通り抜ける",
   photonblizzard:"当たった所を凍らせる", atomiclauncher:"着弾点が大爆発。味方も巻き込む",
   dimension0:"前を端まで切り裂く", senpuu:"近い相手を打ち上げる",
   hawkeye:"前の相手を捕らえて3発撃ち抜く"
@@ -48184,43 +48185,70 @@ function afPlan(id, s, ux, uy, p, seed){
         hit(f.o, P.fire + 0.02 + f.a / P.L * 0.1, ux, uy, 650 * pw);
     });
   } else if (id === "lightninglance"){
+    /* 突進して、止まった所から前へ扇状に刃を開く */
     var lf = first(560, 60), ld = lf ? Math.max(0, lf.a - lf.r - R - 34) : 130 + 280 * p;
     var le = afLand(s.x + ux * ld, s.y + uy * ld, R + 10);
     P.x = le.x; P.y = le.y; P.t0 = 0.6; P.fire = 0.74; P.dur = 1.4;
-    ld = Math.hypot(le.x - s.x, le.y - s.y); P.L = ld + 330;
+    ld = Math.hypot(le.x - s.x, le.y - s.y); P.L = 330; P.w = 0.8;
     P.cast = [{t:P.t0, x:s.x, y:s.y, h:0}, {t:P.fire, x:le.x, y:le.y, h:0.03}, {t:P.fire + 0.02, x:le.x, y:le.y, h:0}];
-    band(ang, P.L, 60);
+    band(ang, ld, 34); P.shape.push({k:"cone", a:ang, w:P.w, L:P.L, x:le.x, y:le.y});
     snd(0, "charge", {dur:0.55}); snd(P.t0, "launch", {}); snd(P.fire, "boom", {hit:!!lf}); snd(P.fire, "slash", {second:true});
     foes.forEach(function(f){
-      if (f.a > 0 && f.a < P.L + f.r && Math.abs(f.b) < 60 + f.r)
-        hit(f.o, P.fire + Math.max(0, f.a - ld) / 330 * 0.09, ux - uy * f.b / 420, uy + ux * f.b / 420, 840 * pw);
+      var dx = f.o.x - le.x, dy = f.o.y - le.y, d = Math.hypot(dx, dy) || 1, c = (dx * ux + dy * uy) / d;
+      if (d < P.L + f.r * 0.5 && c > Math.cos(P.w + f.r * 0.5 / d))
+        hit(f.o, P.fire + d / P.L * 0.08, dx, dy, 800 * pw * (1 - 0.15 * Math.min(1, d / P.L)));
+      else if (f.a > 0 && f.a < ld && Math.abs(f.b) < 34 + f.r)
+        hit(f.o, P.t0 + f.a / Math.max(1, ld) * (P.fire - P.t0), ux - uy * f.b / 60, uy + ux * f.b / 60, 640 * pw);
     });
   } else if (id === "plasmaburst"){
-    P.L = edge(1800) + 90; P.H = 92; P.fire = 1.3; P.dur = 2.1;
+    /* 最初の相手で弾け、近くの相手へ雷が次々に飛び移る */
+    var zf = first(1700, 44), zL = zf ? Math.max(150, zf.d) : edge(1700);
+    P.fire = 1.3; P.t1 = P.fire + zL / 2600; P.links = [];
     P.bx = s.x + ux * 122; P.by = s.y + uy * 122;
+    P.x = zf ? zf.o.x : s.x + ux * zL; P.y = zf ? zf.o.y : s.y + uy * zL;
     P.cast = [{t:1.04, x:s.x, y:s.y, h:0}, {t:1.2, x:s.x - ux * 26, y:s.y - uy * 26, h:0.02},
               {t:P.fire, x:s.x, y:s.y, h:0.02}, {t:P.fire + 0.02, x:s.x, y:s.y, h:0}];
-    band(ang, P.L, P.H);
-    snd(0.12, "launch", {}); snd(0.3, "charge", {dur:0.75}); snd(P.fire, "slash", {second:true}); snd(P.fire, "boom", {hit:true}); snd(P.fire + 0.16, "boom", {hit:true});
-    foes.forEach(function(f){
-      if (f.a > 0 && Math.abs(f.b) < P.H + f.r * 0.5)
-        hit(f.o, P.fire + 0.02 + f.a / 3000, ux - uy * f.b / 380, uy + ux * f.b / 380, 890 * pw);
-    });
+    band(ang, zf ? Math.max(0, zf.a - zf.r) : zL, 44);
+    snd(0.12, "launch", {}); snd(0.3, "charge", {dur:0.75}); snd(P.fire, "slash", {second:true}); snd(P.t1, "boom", {hit:!!zf});
+    if (zf){
+      hit(zf.o, P.t1, zf.dx, zf.dy, 940 * pw);
+      var zat = zf, zleft = foes.filter(function(f){ return f !== zf; }), zt = P.t1;
+      while (P.links.length < 3){
+        var znx = zleft.map(function(f){ return {f:f, d:Math.hypot(f.o.x - zat.o.x, f.o.y - zat.o.y)}; })
+          .filter(function(q){ return q.d < 360; }).sort(function(m, n){ return m.d - n.d; })[0];
+        if (!znx) break;
+        zt += 0.13;
+        P.links.push({t:zt, x0:zat.o.x, y0:zat.o.y, x:znx.f.o.x, y:znx.f.o.y});
+        P.shape.push({k:"link", x:zat.o.x, y:zat.o.y, x2:znx.f.o.x, y2:znx.f.o.y});
+        hit(znx.f.o, zt, znx.f.o.x - zat.o.x, znx.f.o.y - zat.o.y, 780 * pw * Math.pow(0.85, P.links.length - 1));
+        snd(zt, "beam", {});
+        zleft.splice(zleft.indexOf(znx.f), 1); zat = znx.f;
+      }
+    }
+    P.dur = P.t1 + P.links.length * 0.13 + 0.6;
   } else if (id === "jetstriker"){
-    var jL = edge(1800), jx = -uy, jy = ux, jo = jL + 330;
-    /* 戻りは、盤の中心がある側へ回りこむ */
+    /* 行きはまっすぐ端まで。盤の外で旋回し、となりの道を通って戻る */
+    var jL = edge(1800), jx = -uy, jy = ux, jo = jL + 230, jw = 240;
+    /* 戻り道は、盤の中心がある側 */
     if ((BOARD_W / 2 - s.x) * jx + (BOARD_H / 2 - s.y) * jy < 0){ jx = -jx; jy = -jy; }
-    P.L = jL; P.H = 58; P.t0 = 0.82; P.t1 = 1.08; P.fire = P.t0; P.dur = 2.12;
+    P.L = jL; P.H = 48; P.t0 = 0.82; P.t1 = 1.08; P.t2 = 1.46; P.t3 = 1.76; P.fire = P.t0; P.dur = 2.24;
     function jp(t, a, b, h){ return {t:t, x:s.x + ux * a + jx * b, y:s.y + uy * a + jy * b, h:h}; }
     P.cast = [jp(0.1, 0, 0, 0), jp(0.45, 0, 0, 0.34), jp(0.7, -46, 0, 0.3), jp(P.t0, -58, 0, 0.12), jp(P.t1, jL, 0, 0.12),
-              jp(1.18, jo, 40, 0.3), jp(1.3, jo + 40, 190, 0.6), jp(1.42, jo - 90, 330, 0.8), jp(1.6, jL * 0.55, 320, 0.8),
-              jp(1.78, 40, 190, 0.6), jp(1.88, -90, 70, 0.4), jp(2, 0, 0, 0)];
-    band(ang, jL, P.H);
-    snd(0.1, "clank", {}); snd(0.42, "clank", {}); snd(0.4, "charge", {dur:0.4}); snd(P.t0, "boom", {hit:true}); snd(P.t0, "wind", {dur:0.6}); snd(1.9, "clank", {});
+              jp(1.2, jo, 24, 0.4), jp(1.33, jo + 30, jw * 0.6, 0.5), jp(P.t2, jL + 50, jw, 0.12), jp(P.t3, -30, jw, 0.12),
+              jp(1.87, -190, jw * 0.6, 0.35), jp(1.97, -130, 30, 0.3), jp(2.1, 0, 0, 0)];
+    P.rx = s.x + ux * (jL + 50) + jx * jw; P.ry = s.y + uy * (jL + 50) + jy * jw;
+    band(ang, jL, P.H); P.shape.push({k:"band", a:ang + Math.PI, L:jL + 50, H:P.H, x:P.rx, y:P.ry});
+    snd(0.1, "clank", {}); snd(0.42, "clank", {}); snd(0.4, "charge", {dur:0.4}); snd(P.t0, "boom", {hit:true}); snd(P.t0, "wind", {dur:0.6});
+    snd(P.t2, "boom", {hit:true}); snd(P.t2, "wind", {dur:0.5}); snd(2.02, "clank", {});
     foes.forEach(function(f){
-      if (f.a > 0 && f.a < jL + f.r && Math.abs(f.b) < P.H + f.r){
-        var js = f.b < 0 ? -0.42 : 0.42;
-        hit(f.o, P.t0 + Math.max(0, (f.a + 20) / (jL + 58)) * (P.t1 - P.t0), ux - uy * js, uy + ux * js, 870 * k);
+      if (f.a < 0 || f.a > jL + f.r) return;
+      var c = f.dx * jx + f.dy * jy, back = c - jw, sd;
+      if (Math.abs(c) < P.H + f.r){
+        sd = c < 0 ? -0.42 : 0.42;
+        hit(f.o, P.t0 + Math.max(0, (f.a + 20) / (jL + 58)) * (P.t1 - P.t0), ux + jx * sd, uy + jy * sd, 790 * k);
+      } else if (Math.abs(back) < P.H + f.r){
+        sd = back < 0 ? -0.42 : 0.42;
+        hit(f.o, P.t2 + (jL + 50 - f.a) / (jL + 80) * (P.t3 - P.t2), -ux + jx * sd, -uy + jy * sd, 720 * k);
       }
     });
   } else if (id === "trident"){
@@ -48325,16 +48353,31 @@ function afPlan(id, s, ux, uy, p, seed){
     var ya = yf ? Math.atan2(yf.dy, yf.dx) : ang;
     var ye = afLand(s.x + Math.cos(ya) * yL, s.y + Math.sin(ya) * yL, R + 4);
     P.x = yf ? yf.o.x : ye.x + ux * 80; P.y = yf ? yf.o.y : ye.y + uy * 80; P.ya = ya;
-    P.cast = [{t:0.4, x:s.x, y:s.y, h:0}, {t:0.5, x:ye.x, y:ye.y, h:0.04}, {t:1.3, x:ye.x, y:ye.y, h:0.04}, {t:1.32, x:ye.x, y:ye.y, h:0}];
+    P.cast = [{t:0.4, x:s.x, y:s.y, h:0}, {t:0.5, x:ye.x, y:ye.y, h:0.04}, {t:1.06, x:ye.x, y:ye.y, h:0.04}];
     P.cuts = [0.6, 0.71, 0.82, 0.93, 1.04]; P.fire = 1.3; P.dur = 1.75;
+    /* 最後のひと太刀で、相手の斜め後ろへ通り抜ける。飛ばす道はふさがない。
+       盤の外や、ほかのコマの上になる時は、反対側。だめなら手前のまま */
+    P.pass = null;
+    if (yf){
+      var yside = (BOARD_W / 2 - yf.o.x) * -Math.sin(ya) + (BOARD_H / 2 - yf.o.y) * Math.cos(ya) < 0 ? -1 : 1;
+      [yside, -yside].forEach(function(sd){
+        var yx = yf.o.x + Math.cos(ya) * 92 - Math.sin(ya) * 92 * sd, yy = yf.o.y + Math.sin(ya) * 92 + Math.cos(ya) * 92 * sd;
+        if (P.pass || !fieldContains(yx, yy, R + 4)) return;
+        if (stones.some(function(o){ return o !== s && o.alive && !o.onVacation && Math.hypot(o.x - yx, o.y - yy) < R + (o.r || R) + 4; })) return;
+        P.pass = {x:yx, y:yy, x0:ye.x, y0:ye.y};
+      });
+    }
+    var yz = P.pass || ye;
+    if (P.pass) P.shape.push({k:"link", x:ye.x, y:ye.y, x2:yz.x, y2:yz.y}, {k:"disc", x:yz.x, y:yz.y, r:R});
+    P.cast.push({t:1.12, x:yz.x, y:yz.y, h:0.04}, {t:P.fire, x:yz.x, y:yz.y, h:0.04}, {t:P.fire + 0.02, x:yz.x, y:yz.y, h:0});
     band(ya, yL + (yf ? R * 2 : 40), 40);
     P.cuts.forEach(function(t){ snd(t, "slash", {}); }); snd(P.fire, "boom", {hit:!!yf}); snd(P.fire, "slash", {second:true});
     if (yf){
-      disc(yf.o.x, yf.o.y, 190);
+      disc(yf.o.x, yf.o.y, 225);
       hit(yf.o, P.fire, yf.dx, yf.dy, 1230 * k);
       foes.forEach(function(f){
         var dx = f.o.x - yf.o.x, dy = f.o.y - yf.o.y;
-        if (f !== yf && Math.hypot(dx, dy) < 190) hit(f.o, P.fire, dx, dy, 880 * k);
+        if (f !== yf && Math.hypot(dx, dy) < 225) hit(f.o, P.fire, dx, dy, 880 * k);
       });
     }
   } else if (id === "photonblizzard"){
@@ -49028,8 +49071,10 @@ function drawAfAct(t){
     if (T < F) afShards(me.x + fx * 90, me.y + fy * 90, P.ang, 60 + 130 * cg, 20 + 34 * cg, cg * 0.85, t);
     else {
       var lg = zxEase(zxClamp01(e / 0.09));
-      afShards(me.x + fx * 70, me.y + fy * 70, P.ang, 120 + 190 * lg, 50 + 62 * lg, lal, t);
-      for (i = 0; i < 5; i++){ var lb = P.ang + (i - 2) * 0.24;
+      for (i = 0; i < 7; i++){ // 扇に開く刃。外側から順に描いて、真ん中が一番上
+        var fi = [-3, 3, -2, 2, -1, 1, 0][i], fa2 = P.ang + fi / 3 * P.w * lg;
+        afShards(me.x + Math.cos(fa2) * 56, me.y + Math.sin(fa2) * 56, fa2, (P.L - 70) * (0.35 + 0.65 * lg) * (1 - Math.abs(fi) * 0.04), 26, lal * 0.92, t + i * 60); }
+      for (i = 0; i < 5; i++){ var lb = P.ang + (i - 2) * 0.38;
         zxStrokePts(zxBolt(me.x + fx * 60, me.y + fy * 60, me.x + Math.cos(lb) * 330 * lg, me.y + Math.sin(lb) * 330 * lg, Math.floor(t / 45) + i * 3, 50), i % 2 ? "#fde047" : "#ffffff", 5, lal); }
       afRing(P.x + fx * 200, P.y + fy * 200, 60 + e * 330, "#ffffff", 10 * lal, lal, 0.4, P.ang);
     }
@@ -49050,13 +49095,23 @@ function drawAfAct(t){
       afPlasma(bx, by, br, t, col);
     }
     if (e > 0){
-      var pr = P.L * zxClamp01(e / 0.4), pl = zxClamp01(1 - (e - 0.36) / 0.36), pw2 = P.H * (0.45 + 0.55 * pl);
+      var zq = zxClamp01(e / (P.t1 - F)), zx = P.bx + (P.x - P.bx) * zq, zy = P.by + (P.y - P.by) * zq, ze = T - P.t1, pl = zxClamp01(1 - ze / 0.4);
       if (e < 0.1 && !reducedMotion) afBg(0.45 * (1 - e / 0.1), "#fffbeb");
-      afBeam(P.sx, P.sy, P.ang, 60, pr, pw2, col, pl);
-      for (i = 0; i < 4; i++){ var po = (i - 1.5) * 44;
-        zxStrokePts(zxBolt(P.bx - fy * po * 0.3, P.by + fx * po * 0.3, P.sx + fx * pr - fy * po, P.sy + fy * pr + fx * po, Math.floor(t / 45) + i * 5, 90), i % 2 ? "#fffbeb" : "#f97316", i % 2 ? 4 : 8, pl); }
-      if (e < 0.4) afPlasma(P.sx + fx * pr, P.sy + fy * pr, 88, t, col);
-      afRing(P.bx, P.by, 50 + e * 480, "#ffffff", 14 * pl, pl, 0.4, P.ang); afRing(P.bx, P.by, 30 + e * 330, col[0], 18 * pl, pl, 0.4, P.ang);
+      afBeam(P.sx, P.sy, P.ang, 60, Math.hypot(zx - P.sx, zy - P.sy), 34 * pl, col, pl * 0.8);
+      afRing(P.bx, P.by, 50 + e * 480, "#ffffff", 14 * pl, pl, 0.4, P.ang);
+      if (ze < 0) afPlasma(zx, zy, 84, t, col);
+      else { // 弾ける
+        afBlast(P.x, P.y, 60 + 150 * zxEase(zxClamp01(ze / 0.16)), zxClamp01(ze / 0.5), col, 3);
+        for (i = 0; i < 9; i++){ var za = i * 0.698 + 0.2, zl = 210 * zxEase(zxClamp01(ze / 0.12));
+          zxStrokePts(zxBolt(P.x, P.y, P.x + Math.cos(za) * zl, P.y + Math.sin(za) * zl, Math.floor(t / 45) + i * 3, 50), i % 2 ? "#fffbeb" : "#f97316", i % 2 ? 4 : 8, pl); }
+      }
+      P.links.forEach(function(k, n){ // 次の相手へ飛び移る雷
+        var ka = T - k.t + 0.07, kq = zxClamp01(ka / 0.07), kl = zxClamp01(1 - (ka - 0.12) / 0.45);
+        if (ka <= 0 || kl <= 0) return;
+        var ex = k.x0 + (k.x - k.x0) * kq, ey = k.y0 + (k.y - k.y0) * kq;
+        for (var m = 0; m < 3; m++) zxStrokePts(zxBolt(k.x0, k.y0, ex, ey, Math.floor(t / 45) + n * 7 + m * 3, 60 - m * 14), ["#f97316", "#fbbf24", "#ffffff"][m], [18, 10, 5][m], kl);
+        if (kq >= 1){ afPlasma(k.x, k.y, 46 * kl, t + n * 90, col); afRing(k.x, k.y, 40 + (ka - 0.07) * 330, "#fffbeb", 9 * kl, kl); }
+      });
     }
   } else if (id === "jetstriker"){
     /* 機首の向きは進む向き。変形中は狙った向き */
@@ -49076,9 +49131,17 @@ function drawAfAct(t){
       for (i = 0; i < 12; i++) ctx.fillRect(jl * ((i * 0.618 + je) % 1), (i - 5.5) * 17, 150, 3);
       ctx.restore();
     }
+    var jb = T - P.t2;
+    if (jb > 0){ // 戻り道
+      var kl2 = (P.L + 80) * zxClamp01(jb / (P.t3 - P.t2)), kal = zxClamp01(1 - (jb - 0.3) / 0.35), ra = P.ang + Math.PI;
+      afBeam(P.rx, P.ry, ra, 0, kl2, P.H * kal, col, kal * 0.85);
+      ctx.save(); ctx.translate(P.rx, P.ry); ctx.rotate(ra); ctx.fillStyle = "#ffffff"; ctx.globalAlpha = 0.8 * kal;
+      for (i = 0; i < 10; i++) ctx.fillRect(kl2 * ((i * 0.618 + jb) % 1), (i - 4.5) * 17, 130, 3);
+      ctx.restore();
+    }
     var jz = me.r / R;
     afJet(me.x, me.y, ja, jopen, jz, t);
-    if (T > P.t0 && T < P.t1 + 0.06){ // 先端の空気の壁
+    if ((T > P.t0 && T < P.t1 + 0.06) || (T > P.t2 && T < P.t3)){ // 先端の空気の壁
       ctx.save(); ctx.translate(me.x, me.y); ctx.rotate(ja); ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 8; ctx.globalAlpha = 0.85;
       ctx.beginPath(); ctx.moveTo(-40, -110); ctx.quadraticCurveTo(170, 0, -40, 110); ctx.stroke(); ctx.restore(); }
     if (me.s && !tobariHidden(me.s)) drawStone(me.s, t); // 翼の上にコマ
@@ -49201,6 +49264,10 @@ function drawAfAct(t){
         var a = [0.7, -0.8, 0.1, 1.3, -0.35][n] + P.ya, w2 = 240 * zxClamp01(ca / 0.16);
         afBeam(P.x - Math.cos(a) * 240 / 2 - Math.cos(a) * 40, P.y - Math.sin(a) * 160, a, 0, w2 + 80, 17 * (1 - ca) + 2, col, 1 - ca);
       });
+      if (P.pass && T > 1.06){ // 通り抜けた一閃
+        var yp = zxClamp01(1 - (T - 1.12) / 0.3), pa2 = Math.atan2(P.pass.y - P.pass.y0, P.pass.x - P.pass.x0);
+        afBeam(P.pass.x0, P.pass.y0, pa2, -70, Math.hypot(me.x - P.pass.x0, me.y - P.pass.y0) + 20, 26 * yp, col, yp);
+      }
       if (T > 1.08 && T < F){ ctx.globalAlpha = 1; afRing(P.x, P.y, 110 * (F - T) / 0.22, "#ffffff", 5, 0.8); }
       if (e > 0 && e < 0.4){ var xl = 1 - e / 0.4; [P.ya + 0.5, P.ya - 0.5].forEach(function(a){ afBeam(P.x - Math.cos(a) * 280, P.y - Math.sin(a) * 280, a, 0, 560, 34 * xl, col, xl); }); }
     }
@@ -49420,8 +49487,9 @@ function drawAfGuide(s, ux, uy, p, t){
   P.shape.forEach(function(h){
     ctx.beginPath();
     if (h.k === "disc") ctx.arc(h.x, h.y, h.r, 0, 6.29);
+    else if (h.k === "link"){ ctx.moveTo(h.x, h.y); ctx.lineTo(h.x2, h.y2); }
     else {
-      ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(h.a);
+      ctx.save(); ctx.translate(h.x == null ? s.x : h.x, h.y == null ? s.y : h.y); ctx.rotate(h.a);
       if (h.k === "band") ctx.rect(0, -h.H, h.L, h.H * 2);
       else { ctx.moveTo(0, 0); ctx.arc(0, 0, h.L, -h.w, h.w); ctx.closePath(); }
       ctx.restore();
