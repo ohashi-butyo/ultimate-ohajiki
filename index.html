@@ -3116,12 +3116,13 @@ try{ if (localStorage.getItem("koma-otoshi-look-v1") === "pop") document.documen
    ver.YYYY.MM.DD-その日の何回目か */
 var POP_FONT = "'M PLUS Rounded 1c',sans-serif";
 var GO_FONT = "'Shippori Mincho B1','Hiragino Mincho ProN','Yu Mincho',serif";
-var GAME_VERSION = "ver.2026.12.26-22";
+var GAME_VERSION = "ver.2026.12.26-23";
 /* 更新情報: ホームの小さいボタンで見せる一覧。新しい日が上。
    バージョンを上げたら、その日の行に1行足す（なければ日付ごと足す）。
    遊ぶ人に関係あることだけ、短く。隠し要素は書かない */
 var UPDATES = [
   ["12/26", [
+    "グングニルの発動表示を「アタックファンクション」に",
     "メガサンダークロスの演出を作り直し、プロミネンスレイドがお試しで使えない不具合を修正",
     "フロンティアスピリット：作った土地は盤面と同じ扱いに。3Pシュートや設置系スキルも選べる",
     "開発者【公式】でボス討伐報酬の技が使えない不具合を修正",
@@ -27399,7 +27400,7 @@ function guidanceTextInner(){
     return "引っ張って方向と強さを決めてね（決めたらターン終了）";
   }
   if (gungnirAutoPending)
-    return displayName(gungnirAutoPending) + "：グングニル発動！";
+    return displayName(gungnirAutoPending) + "：アタックファンクション！";
   if (sengiriArmed && sengiriArmed.color === turn && !skillSelect){
     var sgWho = mode === "local" ? displayName(sengiriArmed.color) + "：" : "";
     return sgWho + "神千斬り：斬り抜けて帯の中を全員吹き飛ばす！味方も巻き込む・自分は端手前で止まる";
@@ -27641,7 +27642,7 @@ function guidanceTextInner(){
       var nWho = mode === "local" || isOnline() || noticeColor === "white"
         ? displayName(noticeColor) + "：" : "";
       return nWho + (gungnirNoticeState(noticeColor) === "ready"
-        ? "グングニル発動！"
+        ? "アタックファンクション！"
         : "グングニル予告中！次の番に勝手に飛ぶ");
     }
   }
@@ -54625,7 +54626,7 @@ function updateStatus(){
   ropeHint.textContent = guide;
   ropeHint.classList.toggle("noticeGuide",
     guide.indexOf("グングニル予告") >= 0 ||
-    guide.indexOf("グングニル発動") >= 0);
+    guide.indexOf("アタックファンクション") >= 0);
   updateHammerMeter();
   $("turnStone").style.background = stoneBgCss(profiles[turn]);
   var round = "", tt = "";
@@ -54674,11 +54675,11 @@ function updateStatus(){
     else if (phase === "burstCharge")
       tt = narrow ? "バースト溜め中" : "滅びのバーストストリーム";
     else if (gungnirCharging) tt = "グングニル予告";
-    else if (gungnirAutoPending) tt = "グングニル発動中";
+    else if (gungnirAutoPending) tt = narrow ? "グングニル" : "アタックファンクション";
     else if (burstArmed)
       tt = narrow ? "バースト発動中" : "滅びのバーストストリーム";
     else if (gungnirArmed)
-      tt = "グングニル発動中";
+      tt = narrow ? "グングニル" : "アタックファンクション";
     else if (ryuOrbit)
       tt = "龍の舞";
     else if (skillSelect) tt = SKILL_MAP[skillSelect.skillId].name;
