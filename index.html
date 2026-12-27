@@ -3199,12 +3199,13 @@ try{ if (localStorage.getItem("koma-otoshi-look-v1") === "pop") document.documen
    ver.YYYY.MM.DD-その日の何回目か */
 var POP_FONT = "'M PLUS Rounded 1c',sans-serif";
 var GO_FONT = "'Shippori Mincho B1','Hiragino Mincho ProN','Yu Mincho',serif";
-var GAME_VERSION = "ver.2026.12.27-6";
+var GAME_VERSION = "ver.2026.12.27-7";
 /* 更新情報: ホームの小さいボタンで見せる一覧。新しい日が上。
    バージョンを上げたら、その日の行に1行足す（なければ日付ごと足す）。
    遊ぶ人に関係あることだけ、短く。隠し要素は書かない */
 var UPDATES = [
   ["12/27", [
+    "同時発射で、バットを振らないことがあるのを直した",
     "ギアを強くして、演出もつけた",
     "ホームのお茶・せんべい・団子を動かせるように",
     "バカンスの島は帰ったら消えるように",
@@ -6318,7 +6319,13 @@ var ryuDrops = [];       // 龍の舞: water droplets {x, y, vx, vy, r, t0, life
 var ryuRipples = [];     // 龍の舞: ripples {x, y, t0, maxR}
 var ryuDropClock = 0;    // last droplet spawn time (visual only)
 var batSwings = [];      // バット: live swings {stoneId, color, age, aim, sign, hitIds}
-var batPending = null;   // バット: shot stone that will swing {stoneId, color, ux, uy, wait, power}; it swings where the stone comes to rest
+var batPending = [];     // バット: shot stones that will swing {stoneId, color, ux, uy, wait, power}; each swings where it comes to rest (同時発射 can hold one per player)
+function batPendingOf(id){
+  return batPending.filter(function(p){ return p.stoneId === id; })[0] || null;
+}
+function dropBatPending(id){
+  batPending = batPending.filter(function(p){ return p.stoneId !== id; });
+}
 var batFx = [];          // バット: {x, y, t0, power} impact pop (カキーン！)
 var homeRunFx = null;    // バットで飛ばした敵が場外に落ちた時だけの大きな演出（複数でも1つにまとめる）
 var suikenFx = [];       // 酔拳: {x, y, ux, uy, dev, t0} wobble launch pop
@@ -8540,7 +8547,7 @@ function hpVanish(s){
   s.vx = 0; s.vy = 0; s.airT = 0;
   detachFromSpear(s); // a vanished carrier releases its rider
   if (isRyuOrbiting(s)) ryuOrbit = null;
-  if (batPending && batPending.stoneId === s.id) batPending = null;
+  dropBatPending(s.id);
   if (comboShot && comboShot.stoneId === s.id) comboShot = null;
   if (odm && odm.stoneId === s.id) odm = null; // the flyer is gone
   if (drive && drive.stoneId === s.id){
@@ -8706,6 +8713,7 @@ function dotonReflect(x, y, vx, vy){
   return {vx:tx * 0.92 + back * n.x, vy:ty * 0.92 + back * n.y};
 }
 function tryDotonWall(s){
+  dotonShot = simulShotSlot("doton", dotonShot, s.id);
   if (!dotonShot || dotonShot.uses <= 0 ||
       dotonShot.stoneId !== s.id || dotonShot.color !== s.color)
     return false;
@@ -9614,7 +9622,7 @@ function launchOdm(color, stone, ux, uy, pull, opts){
   }
   hpPairs = {};
   comboShot = null;
-  batPending = null;
+  if (simulMode) dropBatPending(stone.id); else batPending = [];
   /* 伸縮自在の愛 and 土遁・土流壁 both guard this attack: the gum
      pulls it home after everything stops, the wall can still
      catch the final slide once the gas runs out */
@@ -15454,7 +15462,7 @@ function resetStones(){
   gungnirCharging = null; gungnirAutoPending = null;
   clearTimeout(gungnirAutoTimer); gungnirNoticeFx = [];
   ryuOrbit = null; ryuFx = []; ryuDrops = []; ryuRipples = [];
-  batSwings = []; batPending = null; batFx = []; homeRunFx = null; suikenFx = [];
+  batSwings = []; batPending = []; batFx = []; homeRunFx = null; suikenFx = [];
   dotonShot = null; dotonFx = [];
   clearLoveShots(); loveReturn = null; loveFx = [];
   odmArmed = null; odm = null; odmFx = []; odmHookFx = []; odmGasFx = [];
@@ -21150,14 +21158,15 @@ function drawBatSwing(t){
      shot stone, until it swings */
   stones.forEach(function(s){
     if (!s.alive || s.kaki || s.driving || s.airT > 0) return;
-    if (!batPending || batPending.stoneId !== s.id) return;
+    var pend = batPendingOf(s.id);
+    if (!pend) return;
     var reach = batReach(s.color);
     /* the sector centres on the nearest foe in reach, or on the
        shot line when there is none */
     var foe = batNearest(s);
     var aim = foe && foe.alive
       ? Math.atan2(foe.y - s.y, foe.x - s.x)
-      : Math.atan2(batPending.uy, batPending.ux);
+      : Math.atan2(pend.uy, pend.ux);
     ctx.save();
     ctx.translate(s.x, s.y);
     ctx.beginPath();
@@ -21182,8 +21191,8 @@ function drawBatSwing(t){
       ctx.rotate(rest);
       ctx.translate((s.r || R) * 0.55, 0);
       ctx.globalAlpha = 0.92;
-      var restPower = typeof batPending.power === "number"
-        ? batPending.power : 0.67;
+      var restPower = typeof pend.power === "number"
+        ? pend.power : 0.67;
       drawBatShape(84 + 28 * restPower, 14 + 7 * restPower);
     }
     ctx.restore();
@@ -23225,6 +23234,9 @@ function stepPhysics(dt){
         /* no trade on the way home: a combo that never connected
            during the attack does not blow the returning stone
            away instead of letting it come back */
+        comboShot = simulShotSlot("combo", comboShot, a.id);
+        if (!comboShot || comboShot.stoneId !== a.id)
+          comboShot = simulShotSlot("combo", comboShot, b.id);
         if (phase !== "love" && comboShot &&
             (comboShot.stoneId === a.id ||
              comboShot.stoneId === b.id)){
@@ -23418,7 +23430,7 @@ function loop(t){
   if (movingT > 14 && (phase === "moving" || phase === "sync")){
     movingT = 0;
     stones.forEach(function(s){ s.vx = 0; s.vy = 0; s.airT = 0; });
-    batPending = null; batSwings = [];
+    batPending = []; batSwings = [];
     ryuOrbit = null; odm = null; ryokoShot = null;
     sengiriShot = null; deathShot = null; spear = null;
     conanNeedle = null; pendingBurst = null;
@@ -23440,7 +23452,7 @@ function loop(t){
          nearby (the fallback for a shot that never connected) */
       if (sunkeiShot && trySunkeiStrike()){
         /* the punch landed: stones fly again, settle re-judges */
-      } else if (!batPending || !startPostShotBatSwing()){
+      } else if (!startPendingBatSwings()){
         /* 伸縮自在の愛: the gum contracts before the turn passes */
         if (!startLoveReturn()){
           stones.forEach(function(s){ s.vx = 0; s.vy = 0; });
@@ -24117,11 +24129,12 @@ function fire(stone, vx, vy, fromRemote, opts){
   var batPower = Math.max(0, Math.min(1,
     spd / (MAX_SPEED * powerMul(stone.color, stone))));
   stone.batPower = batPower;
-  batPending = (!stone.kaki && spd > 0 &&
-                hasSkill(stone.color, "bat"))
-    ? {stoneId:stone.id, color:stone.color, ux:vx / spd, uy:vy / spd,
-       wait:0, power:batPower}
-    : null;
+  /* 同時発射: everybody's flick goes through here in one go, so a
+     flick only replaces its own stone's swing, never another's */
+  if (simulMode) dropBatPending(stone.id); else batPending = [];
+  if (!stone.kaki && spd > 0 && hasSkill(stone.color, "bat"))
+    batPending.push({stoneId:stone.id, color:stone.color,
+                     ux:vx / spd, uy:vy / spd, wait:0, power:batPower});
   /* 土遁・土流壁: this flicked stone, and only it, may raise the
      wall once during this shot. Every flick re-decides it, so the
      opponent's turn never inherits a wall. */
@@ -24483,6 +24496,20 @@ function simulCountdown(n){
     simulCountdown(n - 1);
   }, 650);
 }
+/* 同時発射: several players can hold 土流壁 / 断捨離コンボ in one
+   launch. Hands back the one belonging to this stone, parking the
+   current one in its place */
+function simulShotSlot(kind, cur, id){
+  var list = simulMode && simul && simul.shotSlots && simul.shotSlots[kind];
+  if (!list || (cur && cur.stoneId === id)) return cur;
+  for (var i = 0; i < list.length; i++){
+    if (!list[i] || list[i].stoneId !== id) continue;
+    var own = list[i];
+    if (cur) list[i] = cur; else list.splice(i, 1);
+    return own;
+  }
+  return cur;
+}
 function simulLaunchBoth(){
   if (!simul) return;
   simul.state = "moving";
@@ -24493,7 +24520,10 @@ function simulLaunchBoth(){
   var order = mpColorList(), lead = simul.count % order.length;
   order = order.slice(lead).concat(order.slice(0, lead));
   var savedBurst = null;
+  simul.shotSlots = {doton:[], combo:[]};
   order.forEach(function(color){
+    var kept = {doton:dotonShot, combo:comboShot, death:deathShot,
+                guard:spearGuard, sengiri:sengiriShot};
     var plan = simul.plans[color];
     if (!plan || plan.pass) return;
     var stone = stoneById(plan.stoneId);
@@ -24516,6 +24546,19 @@ function simulLaunchBoth(){
           kaki:!!(plan.flags && plan.flags.kaki),
           death:!!(plan.flags && plan.flags.death),
           deathTargetId:deathId});
+    /* fire() re-decides these for its own stone; what an earlier
+       player's flick set up in this same launch stays */
+    if (kept.doton && kept.doton !== dotonShot){
+      if (dotonShot) simul.shotSlots.doton.push(kept.doton);
+      else dotonShot = kept.doton;
+    }
+    if (kept.combo && kept.combo !== comboShot){
+      if (comboShot) simul.shotSlots.combo.push(kept.combo);
+      else comboShot = kept.combo;
+    }
+    if (!deathShot) deathShot = kept.death;
+    if (!spearGuard) spearGuard = kept.guard;
+    if (!sengiriShot) sengiriShot = kept.sengiri;
     if (pendingBurst && !savedBurst) savedBurst = pendingBurst;
     else if (pendingBurst && savedBurst &&
              pendingBurst !== savedBurst){
@@ -24630,7 +24673,7 @@ function finishSimulLaunch(){
   cpuWildPreview = null;
   clearLoveShots(); loveReturn = null; dotonShot = null;
   endSpear(); ryuOrbit = null;
-  batSwings = []; batPending = null;
+  batSwings = []; batPending = [];
   stones.forEach(function(s){
     s.airT = 0; s.batLaunch = null; s.kakiShield = false;
     s.kakiPower = false; s.kasuhara = false; // カキフライ: a miss spends it with the launch
@@ -25293,7 +25336,7 @@ function resolveTenhou(color){
   gungnirCharge = {black:null, white:null, red:null, blue:null};
   gungnirCharging = null; gungnirAutoPending = null;
   clearTimeout(gungnirAutoTimer);
-  ryuOrbit = null; batSwings = []; batPending = null;
+  ryuOrbit = null; batSwings = []; batPending = [];
   dotonShot = null;
   clearLoveShots(); loveReturn = null; odmArmed = null; odm = null;
   chainArmed = null; slowArmed = null; chainShots = [];
@@ -25338,7 +25381,7 @@ function resolveDoubleTenhou(){
   gungnirCharge = {black:null, white:null, red:null, blue:null};
   gungnirCharging = null; gungnirAutoPending = null;
   clearTimeout(gungnirAutoTimer);
-  ryuOrbit = null; batSwings = []; batPending = null;
+  ryuOrbit = null; batSwings = []; batPending = [];
   dotonShot = null;
   clearLoveShots(); loveReturn = null; odmArmed = null; odm = null;
   chainArmed = null; slowArmed = null; chainShots = [];
@@ -25549,7 +25592,7 @@ function finishTurn(){
   dotonShot = null; // the wall belongs to the shot that just ended
   endSpear(); // riders are released wherever the spear stopped
   ryuOrbit = null;
-  batSwings = []; batPending = null;
+  batSwings = []; batPending = [];
   stones.forEach(function(s){ s.airT = 0; });
   comboShot = null;
   stones.forEach(function(s){
@@ -26053,7 +26096,7 @@ function applyState(msg){
       msg.fieldShape === "square")
     fieldShape = msg.fieldShape;
   telepathyRemoteAim = null; cpuWildPreview = null;
-  ryuOrbit = null; batSwings = []; batPending = null;
+  ryuOrbit = null; batSwings = []; batPending = [];
   stones.forEach(function(s){ s.driving = false; s.carStyle = null; s.airT = 0; s.batLaunch = null; });
   if (msg.skillUses && typeof msg.skillUses === "object"){
     mpColorList().forEach(function(c){
@@ -34140,7 +34183,7 @@ function eclipseDestroy(s){
   detachFromSpear(s);
   if (isRyuOrbiting(s)) ryuOrbit = null;
   if (isChipiDancer(s)) chipi = null; // cut apart: no more dance
-  if (batPending && batPending.stoneId === s.id) batPending = null;
+  dropBatPending(s.id);
   if (comboShot && comboShot.stoneId === s.id) comboShot = null;
   if (odm && odm.stoneId === s.id) odm = null;
   s.alive = false; s.falling = false;
@@ -34638,7 +34681,7 @@ function warLaunch(){
   phase = "moving";
   movingT = 0;
   hpPairs = {}; abekobePairs = {};
-  shotStone = null; comboShot = null; batPending = null;
+  shotStone = null; comboShot = null; batPending = [];
   dotonShot = null; clearLoveShots(); loveReturn = null;
   if (!inSimul){
     shotsTaken[activator]++; // the war is the activator's turn
@@ -53040,7 +53083,7 @@ function applyUndoSnapshot(snap, color){
   deathArmed = null; deathShot = null; spearGuard = null;
   conanArmed = null; conanNeedle = null; hecateArmed = null; cpuHecatePreview = null;
   clearLoveShots(); loveReturn = null; dotonShot = null;
-  ryuOrbit = null; batSwings = []; batPending = null;
+  ryuOrbit = null; batSwings = []; batPending = [];
   comboShot = null; hpPairs = {}; abekobePairs = {};
   shrineFx = null; telepathyRemoteAim = null;
   cpuWildPreview = null; cpuBoogiePreview = null;
@@ -53425,10 +53468,15 @@ function batNearest(batter){
 /* swing now: aimed at the nearest enemy in reach, else along the
    line the stone was shot on. Returns false when the batter cannot
    swing (fell, fried), so the turn can pass right away. */
-function startPostShotBatSwing(){
-  var pending = batPending;
-  batPending = null;
-  if (!pending) return false;
+function startPendingBatSwings(){
+  var any = false;
+  batPending.slice().forEach(function(p){
+    if (startPostShotBatSwing(p)) any = true;
+  });
+  return any;
+}
+function startPostShotBatSwing(pending){
+  dropBatPending(pending.stoneId);
   var batter = stoneById(pending.stoneId);
   if (!batter || !batBatterReady(batter)) return false;
   var foe = batNearest(batter), ux = pending.ux, uy = pending.uy;
@@ -53514,13 +53562,15 @@ function applyBatHit(sw){
    they sweep. Special flights steer the stone themselves, so for
    them the swing waits until everything has settled */
 function updateBats(dt){
-  if (batPending && phase === "moving" && !odm && !ryokoShot && !sengiriShot &&
+  if (batPending.length && phase === "moving" && !odm && !ryokoShot && !sengiriShot &&
       !conanNeedle && !pendingBurst && !spear){
-    var bs = stoneById(batPending.stoneId);
-    if (bs && batBatterReady(bs) && Math.hypot(bs.vx, bs.vy) < 8){
-      batPending.wait += dt;
-      if (batPending.wait >= BAT_DELAY) startPostShotBatSwing();
-    } else batPending.wait = 0;
+    batPending.slice().forEach(function(p){
+      var bs = stoneById(p.stoneId);
+      if (bs && batBatterReady(bs) && Math.hypot(bs.vx, bs.vy) < 8){
+        p.wait += dt;
+        if (p.wait >= BAT_DELAY) startPostShotBatSwing(p);
+      } else p.wait = 0;
+    });
   }
   if (!batSwings.length) return;
   var kept = [];
