@@ -3199,12 +3199,13 @@ try{ if (localStorage.getItem("koma-otoshi-look-v1") === "pop") document.documen
    ver.YYYY.MM.DD-その日の何回目か */
 var POP_FONT = "'M PLUS Rounded 1c',sans-serif";
 var GO_FONT = "'Shippori Mincho B1','Hiragino Mincho ProN','Yu Mincho',serif";
-var GAME_VERSION = "ver.2026.12.27-7";
+var GAME_VERSION = "ver.2026.12.27-8";
 /* 更新情報: ホームの小さいボタンで見せる一覧。新しい日が上。
    バージョンを上げたら、その日の行に1行足す（なければ日付ごと足す）。
    遊ぶ人に関係あることだけ、短く。隠し要素は書かない */
 var UPDATES = [
   ["12/27", [
+    "みんなで対戦：盤面を大きくして1人3個に。テレパシーは相手が手を離しても最後の狙いが見えるように",
     "同時発射で、バットを振らないことがあるのを直した",
     "ギアを強くして、演出もつけた",
     "ホームのお茶・せんべい・団子を動かせるように",
@@ -3363,11 +3364,11 @@ var LEGACY_PEER_PREFIX = "ohashi-koma-pass-"; // pre-list invite links only
    sits a little outside it, exactly like the square board.
    Themes are paint only — ice does not slide, lava does not
    burn beyond the crater hole itself. */
-var FIELD_SHAPES = ["donut", "hexagon", "star", "circle", "diamond", "cross", "benz"]; // benz: only the 3-player stage, カグヤ never rolls it
+var FIELD_SHAPES = ["donut", "hexagon", "star", "circle", "diamond", "cross", "benz", "mp4"]; // benz/mp4: only the 3/4-player stages, カグヤ never rolls them
 var FIELD_NAMES = {square:"四角形", donut:"ドーナツ型", hexagon:"六角形",
-                   star:"星形", circle:"円形", diamond:"ひし形", cross:"十字形", benz:"ベンツ型"};
+                   star:"星形", circle:"円形", diamond:"ひし形", cross:"十字形", benz:"ベンツ型", mp4:"十字形"};
 var FIELD_WORLD = {donut:"火山", hexagon:"氷の世界", star:"宇宙",
-                   circle:"花畑", diamond:"機械工場", cross:"天国", benz:"三叉路"};
+                   circle:"花畑", diamond:"機械工場", cross:"天国", benz:"三叉路", mp4:"天国"};
 var fieldShape = "square";
 function fieldStarVertices(outer, inner){
   var pts = [];
@@ -3404,19 +3405,26 @@ function fieldDiamondVertices(sum){
   return [{x:c, y:c - sum}, {x:c + sum, y:c},
           {x:c, y:c + sum}, {x:c - sum, y:c}];
 }
-/* ベンツ型: three arms from the centre (down, upper-left,
-   upper-right), one per player — the 3-player stage */
-function fieldBenzVertices(arm, ext){
+/* みんなで対戦の盤面: the centre triangle / square has a side
+   equal to a square of half the normal board's area (playable
+   side 1320, so S = 1320/sqrt(2)), with a square of that side
+   attached to every side — one home square per player */
+var MP_SIDE = 1320 / Math.SQRT2;
+function fieldBenzVertices(side){
   var c = BOARD_W / 2, pts = [];
+  var inr = side / (2 * Math.sqrt(3)); // centre to each triangle side
   [Math.PI / 2, Math.PI * 7 / 6, -Math.PI / 6].forEach(function(a){
     var ux = Math.cos(a), uy = Math.sin(a);
     var px = -uy, py = ux;
-    pts.push({x:c + ux * ext - px * arm, y:c + uy * ext - py * arm});
-    pts.push({x:c + ux * ext + px * arm, y:c + uy * ext + py * arm});
-    /* inner corner between this arm and the next */
-    var mx = Math.cos(a + Math.PI / 3), my = Math.sin(a + Math.PI / 3);
-    var d = arm / Math.sin(Math.PI / 3);
-    pts.push({x:c + mx * d, y:c + my * d});
+    var far = inr + side;
+    pts.push({x:c + ux * far - px * side / 2,
+              y:c + uy * far - py * side / 2});
+    pts.push({x:c + ux * far + px * side / 2,
+              y:c + uy * far + py * side / 2});
+    /* the triangle vertex between this square and the next */
+    var vx = Math.cos(a + Math.PI / 3), vy = Math.sin(a + Math.PI / 3);
+    var vr = side / Math.sqrt(3);
+    pts.push({x:c + vx * vr, y:c + vy * vr});
   });
   return pts;
 }
@@ -3436,9 +3444,13 @@ function fieldPolygon(shape, visual, margin){
   if (shape === "cross")
     return fieldCrossVertices((visual ? 330 : 290) - margin,
                               (visual ? 660 : 620) - margin);
+  if (shape === "mp4"){
+    var ms = MP_SIDE + (visual ? 80 : 0) - margin * 2;
+    return fieldCrossVertices(ms / 2, ms * 1.5);
+  }
   if (shape === "benz")
-    return fieldBenzVertices((visual ? 330 : 290) - margin,
-                             (visual ? 640 : 600) - margin);
+    return fieldBenzVertices(MP_SIDE + (visual ? 80 : 0) -
+                             margin * 2);
   if (shape === "square"){
     var h = (visual ? 662 : 660) - margin, c = BOARD_W / 2;
     return [{x:c - h, y:c - h}, {x:c + h, y:c - h},
@@ -3479,8 +3491,9 @@ function fieldContains(x, y, margin, shape){
   }
   if (shape === "diamond")
     return Math.abs(dx) + Math.abs(dy) <= 705 - margin * Math.SQRT2;
-  if (shape === "cross"){
-    var arm = 290 - margin, ext = 620 - margin;
+  if (shape === "cross" || shape === "mp4"){
+    var arm = shape === "mp4" ? MP_SIDE / 2 - margin : 290 - margin;
+    var ext = shape === "mp4" ? MP_SIDE * 1.5 - margin : 620 - margin;
     return (Math.abs(dx) <= arm && Math.abs(dy) <= ext) ||
            (Math.abs(dy) <= arm && Math.abs(dx) <= ext);
   }
@@ -11449,7 +11462,9 @@ function drawTelepathyOne(t){
   if (isOnline()){
     var ra = telepathyRemoteAim;
     if (!ra || !telepathyActive(operatedColor(myColor))) return;
-    if (t - ra.tRecv > 420 || phase !== "aim" ||
+    /* 手を離しても最後の狙いが見える: the last aim stays until
+       the shot settles / the turn comes back / a new aim arrives */
+    if (phase !== "aim" ||
         (turn === operatedColor(myColor) &&
          !(simulMode && simul && simul.state === "aim"))){
       telepathyRemoteAim = null; return;
@@ -11757,12 +11772,13 @@ function takeTelepathyAim(msg, sender){
     telepathyRemoteAim = null;
     return;
   }
-  if (!msg.active || msg.round !== roundNum || phase !== "aim" ||
+  if (msg.round !== roundNum || phase !== "aim" ||
       (turn !== sender && !(simulMode && simul &&
                             simul.state === "aim"))){
     telepathyRemoteAim = null;
     return;
   }
+  if (!msg.active) return; // released: keep the last aim on show
   var a = msg.aim;
   if (!a || typeof a !== "object") return;
   if (a.kind === "deme" || a.kind === "gurudi"){
@@ -14261,6 +14277,7 @@ function mpRim(color){
   }); }) ? MP_RIMS[color] : null;
 }
 function mpArms(){ return mpMode && mpPlayers.length > 2; }
+function sideStoneMax(){ return mpArms() ? 3 : 5; } // マルチは1人3個
 /* `out` towards that side's own edge, `lat` to its right-hand side */
 function sidePoint(color, out, lat){
   var v = sideVec(color);
@@ -15350,17 +15367,21 @@ function resetStones(){
     stones.push(makeStone("b" + (3 + i), "black", p[0], p[1]));
     stones.push(makeStone("w" + (3 + i), "white", p[0], BOARD_H - p[1]));
   });
-  if (mpArms()){ // three or four arms: the same ranks on each
+  if (mpArms()){ // 1人3個, lined up in each home square
     stones = [];
+    var homeOut = mpPlayers.length === 3
+      ? MP_SIDE / (2 * Math.sqrt(3)) + MP_SIDE / 2  // triangle + square
+      : MP_SIDE;                                    // square + square
     mpColorList().forEach(function(color){
-      [[360, 0], [385, -170], [385, 170], [505, -95], [505, 95]].forEach(function(o, i){
-        var p = sidePoint(color, o[0], o[1]);
+      [[-150, 0], [90, -190], [90, 190]].forEach(function(o, i){
+        var p = sidePoint(color, homeOut + o[0], o[1]);
         stones.push(makeStone(MP_ID[color] + i, color, p.x, p.y));
       });
-      var spots = [[447, 0], [590, 0], [470, 200], [470, -200], [280, 110], [280, -110]];
+      var spots = [[240, 0], [-260, 0], [60, 300], [60, -300]];
       for (var h = 0; h < skillCount(color, "hidden"); h++){
-        var o = spots[h % spots.length], p = sidePoint(color, o[0], o[1]);
-        stones.push(makeStone(MP_ID[color] + (5 + h), color, p.x, p.y, true));
+        var o = spots[h % spots.length];
+        var p = sidePoint(color, homeOut + o[0], o[1]);
+        stones.push(makeStone(MP_ID[color] + (3 + h), color, p.x, p.y, true));
       }
     });
   } else {
@@ -15511,7 +15532,7 @@ function resetStones(){
   demeFx = null; cpuDemePreview = null; eclipseFx = null; cpuEclipsePreview = null; riderFx = null; cpuRiderPreview = null;
   stopWar(); warFx = null; warPreserve = null; warResolving = false;
   gearFx = []; gearArms = [];
-  kaguyaFx = null; benFx = null; fieldShape = mpArms() ? mpPlayers.length === 3 ? "benz" : "cross" : "square"; mpEliminated = {}; telepathyAims = {};
+  kaguyaFx = null; benFx = null; fieldShape = mpArms() ? mpPlayers.length === 3 ? "benz" : "mp4" : "square"; mpEliminated = {}; telepathyAims = {};
   tobari = null; tobariFx = null;
   deathArmed = null; deathShot = null; spearGuard = null; deathFx = [];
   conanArmed = null; conanNeedle = null; hecateArmed = null; cpuHecatePreview = null; conanFx = [];
@@ -16304,6 +16325,10 @@ function viewTarget(){
         (st.x < 0 || st.x > BOARD_W || st.y < 0 || st.y > BOARD_H))
       grow(st.x, st.y, (st.r || R) + 46);
   });
+  if (fieldShape === "benz" || fieldShape === "mp4")
+    fieldPolygon(fieldShape, true, 0).forEach(function(pt){
+      grow(pt.x, pt.y, 30);
+    });
   var scale = Math.min(baseViewScale(),
     Math.max(0.04, (cssW - 16) / (maxX - minX)),
     Math.max(0.04, (cssH - 16) / (maxY - minY)));
@@ -16738,7 +16763,8 @@ function drawFieldTheme(shape, t){
    ベンツ型 / 十字. Never moves, so it is painted once */
 var armBack = null, armBackKey = "";
 function drawArmBoard(){
-  var k = dpr * viewScale, pad = 60, key = [fieldShape, k, goLook].join("|");
+  var k = dpr * viewScale, key = [fieldShape, k, goLook].join("|");
+  var pad = fieldShape === "cross" ? 60 : 840; // mp boards reach past the frame
   if (key !== armBackKey){
     armBackKey = key;
     armBack = lookCanvas(Math.ceil((BOARD_W + pad * 2) * k), Math.ceil((BOARD_H + pad * 2) * k));
@@ -16755,9 +16781,10 @@ function drawArmBoard(){
     }
     c.save();
     fieldPath(fieldShape, true); c.clip();
-    c.fillStyle = "#e07b39"; c.fillRect(0, 0, BOARD_W, BOARD_H);
-    if (goLook) c.drawImage(kayaCanvas, 0, 0, kayaCanvas.width, kayaCanvas.height, 0, 0, BOARD_W, BOARD_H);
-    else c.drawImage(woodCanvas, 0, 0, BOARD_W, BOARD_H);
+    c.fillStyle = "#e07b39";
+    c.fillRect(-pad, -pad, BOARD_W + pad * 2, BOARD_H + pad * 2);
+    if (goLook) c.drawImage(kayaCanvas, 0, 0, kayaCanvas.width, kayaCanvas.height, -pad, -pad, BOARD_W + pad * 2, BOARD_H + pad * 2);
+    else c.drawImage(woodCanvas, -pad, -pad, BOARD_W + pad * 2, BOARD_H + pad * 2);
     var step = (BOARD_W - 220) / 12, line = goLook ? "rgba(60,36,12,.85)" : "rgba(96,58,20,.9)";
     /* ruled inside the fall line, along each arm */
     fieldPath(fieldShape, false); c.clip();
@@ -16770,9 +16797,9 @@ function drawArmBoard(){
         c.lineTo(-1200, 1400); c.lineTo(-1200, 1200 / Math.sqrt(3)); c.closePath(); c.clip();
       }
       c.beginPath();
-      for (var g = -6; g <= 6; g++){
-        c.moveTo(g * step, -700); c.lineTo(g * step, 700);
-        c.moveTo(-700, g * step); c.lineTo(700, g * step);
+      for (var g = -15; g <= 15; g++){
+        c.moveTo(g * step, -1500); c.lineTo(g * step, 1500);
+        c.moveTo(-1500, g * step); c.lineTo(1500, g * step);
       }
       c.stroke(); c.restore();
     });
@@ -21834,7 +21861,8 @@ function renderBoard(t){
     var bc = toScreenDir(BOARD_W / 2 - viewCX, BOARD_H / 2 - viewCY);
     ctx.setTransform(vs, 0, 0, vs, dpr * (cssW / 2 + viewScale * (bc.x - BOARD_W / 2)) + shakeX * dpr,
       dpr * (cssH / 2 + viewScale * (bc.y - BOARD_H / 2)) + shakeY * dpr);
-    if (fieldShape === "cross" || fieldShape === "benz") drawArmBoard();
+    if (fieldShape === "cross" || fieldShape === "benz" ||
+        fieldShape === "mp4") drawArmBoard();
     else {
       ctx.setTransform.apply(ctx, vm);
       if (goLook && fieldShape === "square"){ ctx.fillStyle = "#e3b76d"; ctx.fillRect(0, 0, BOARD_W, BOARD_H); }
@@ -28326,7 +28354,7 @@ function availableActiveSkills(color){
     if (id === "reborn")
       /* revive one fallen ally, only while four or fewer of
          your stones stand; a sealed side cannot cast it */
-      return !kakiSealed[color] && aliveCount(color) <= 4 &&
+      return !kakiSealed[color] && aliveCount(color) <= sideStoneMax() - 1 &&
              stones.some(function(s){
                return s.color === color && !s.alive && !s.falling &&
                       !s.onVacation;
@@ -44825,7 +44853,7 @@ function activateReborn(color, send, provided){
   if (phase !== "aim" || turn !== color || renseiState) return false;
   if (kakiSealed[color]) return false;
   if (skillUsesLeft(color, "reborn") <= 0) return false;
-  if (aliveCount(color) > 4) return false;
+  if (aliveCount(color) > sideStoneMax() - 1) return false;
   provided = provided || {};
   var cand = provided.stoneId ? stoneById(provided.stoneId)
                               : rebornCandidate(color);
@@ -48793,7 +48821,7 @@ function activateKaguya(color, send, shapeOpt){
   var shape = shapeOpt;
   if (FIELD_SHAPES.indexOf(shape) < 0){
     var pool = FIELD_SHAPES.filter(function(sh){
-      return sh !== fieldShape && sh !== "benz";
+      return sh !== fieldShape && sh !== "benz" && sh !== "mp4";
     });
     shape = pool[Math.floor(Math.random() * pool.length)];
   }
@@ -56187,7 +56215,7 @@ function cpuKaguyaPlan(){
   });
   if (!mine.length || !foes.length) return null;
   var pool = FIELD_SHAPES.filter(function(sh){
-    return sh !== fieldShape && sh !== "benz";
+    return sh !== fieldShape && sh !== "benz" && sh !== "mp4";
   });
   var foeFalls = 0, myFalls = 0;
   pool.forEach(function(sh){
@@ -56540,7 +56568,7 @@ function cpuCopyChoice(veilUp){
     var v = cpuSkillValue(id);
     if (id === "burst" &&
         aliveCount(cpuSide) >= aliveCount(cpuFoe())) v *= 0.25;
-    if (id === "reborn" && aliveCount(cpuSide) > 4) v *= 0.25;
+    if (id === "reborn" && aliveCount(cpuSide) >= sideStoneMax()) v *= 0.25;
     if (id === "hammer" && !hammerPairExists(cpuSide)) v *= 0.3;
     if (id === "fusion" &&
         ownSelectable(cpuSide).filter(function(st){
