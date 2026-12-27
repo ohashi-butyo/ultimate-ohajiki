@@ -158,6 +158,12 @@ try{ if (localStorage.getItem("koma-otoshi-look-v1") === "pop") document.documen
   .heldSkill.abekobeOff::after,.heldSkill.bungeeOff::after{content:"OFF"; background:#475569;}
   .heldSkill.jetOn{border-color:#ea580c;
     box-shadow:0 0 0 1.5px #fdba74, 0 0 10px rgba(234,88,12,.9);}
+  /* テレパシー: a foe's armed skill wears a ✓, like your own bar */
+  .heldSkill.teleArmed{border-color:#7c3aed;
+    box-shadow:0 0 0 1.5px #c4b5fd, 0 0 10px rgba(124,58,237,.85);}
+  .heldSkill .teleArmedBadge{position:absolute; right:1px; top:1px; z-index:2;
+    padding:0 4px; border-radius:var(--pill); background:#7c3aed; color:#ede9fe;
+    border:1px solid #c4b5fd; font-size:9px; font-weight:900; line-height:1.3;}
   /* 宿儺の器: fingers collected so far, pinned to the icon */
   .heldSkill .sukunaCount{position:absolute; right:1px; bottom:1px; z-index:2;
     padding:0 4px; border-radius:var(--pill); background:#7f1d1d; color:#fecaca;
@@ -3199,12 +3205,13 @@ try{ if (localStorage.getItem("koma-otoshi-look-v1") === "pop") document.documen
    ver.YYYY.MM.DD-その日の何回目か */
 var POP_FONT = "'M PLUS Rounded 1c',sans-serif";
 var GO_FONT = "'Shippori Mincho B1','Hiragino Mincho ProN','Yu Mincho',serif";
-var GAME_VERSION = "ver.2026.12.27-8";
+var GAME_VERSION = "ver.2026.12.27-9";
 /* 更新情報: ホームの小さいボタンで見せる一覧。新しい日が上。
    バージョンを上げたら、その日の行に1行足す（なければ日付ごと足す）。
    遊ぶ人に関係あることだけ、短く。隠し要素は書かない */
 var UPDATES = [
   ["12/27", [
+    "テレパシー：相手のスキルの状態（ジェットやあべこべのオン／オフ、構え）も見えるように",
     "みんなで対戦：盤面を大きくして1人3個に。テレパシーは相手が手を離しても最後の狙いが見えるように",
     "同時発射で、バットを振らないことがあるのを直した",
     "ギアを強くして、演出もつけた",
@@ -4034,7 +4041,7 @@ var SKILLS = [
    desc:"弾いたコマが壁で反射しながら敵をすり抜け、通った敵同士を鎖でつなぐ。"},
   {id:"telepathy", name:"テレパシー", rarity:"common", weight:10,
    tag:"常時",
-   desc:"相手がどこを狙っているか線で見える。ぴーにゃ、あーなっつ好き"},
+   desc:"相手の狙いとスキルの状態が見える。ぴーにゃ、あーなっつ好き"},
   {id:"slowbeam", name:"ノロノロビーム", rarity:"common", weight:10,
    tag:"自分の番に発動｜1ラウンド1回",
    desc:"弾いた方向にビームを撃ち、当たった敵はラウンド中、弾く速さが半分になる。使う時は技名を叫んで。"},
@@ -6397,6 +6404,8 @@ var kakiSealed = {black:false, white:false, red:false, blue:false}; // a fried s
 var telepathyRemoteAim = null; // online opponent aim, only ever sent to a holder
 var telepathyCharge = {black:null, white:null, red:null, blue:null}; // グングニル charge shown only to a holder
 var telepathyAimSent = null;   // last aim payload sent, for throttling / clearing
+var telepathyStates = {};      // foe skill state, only ever sent to a holder
+var telepathyStateSent = null; // last state payload sent, for change checks
 var cpuWildPreview = null;     // CPU wild route shown to a テレパシー holder {stoneId, path}
 var slowArmed = null;    // ノロノロビーム: {color, stoneId} chosen, awaiting the flick
 var boogieFx = null;     // 不義遊戯 clap in progress: {color, mineId, foeId, x1, y1, x2, y2, t, swapped}
@@ -11667,8 +11676,47 @@ function drawTelepathyOne(t){
 /* online sending: polled from the frame loop so pulls, edge
    charging, skill choices and wild routes all stream the same
    way, and only while the opponent actually holds テレパシー */
+/* the foe's skill state for a テレパシー holder: switches, jet,
+   armed stack, meishi stage — sent only while a foe holds
+   テレパシー, and only when it changes */
+function telepathyStateOf(color){
+  return {jet:jetLive(color), jetFuel:jetFuel(color),
+          abekobe:!!abekobeOn[color], bungee:!!bungeeOn[color],
+          armed:armedIds(color),
+          meishi:meishi[color] ? meishi[color].stage : null};
+}
+function updateTelepathyStateSend(){
+  var mine = operatedColor(myColor);
+  if (!telepathySeen(mine)){ telepathyStateSent = null; return; }
+  var state = telepathyStateOf(mine);
+  var sig = JSON.stringify(state);
+  if (telepathyStateSent === sig) return;
+  telepathyStateSent = sig;
+  try{ conn.send({type:"telepathyState", round:roundNum,
+                  state:state}); }catch(e){}
+}
+function applyTelepathyState(msg, sender){
+  if (!telepathyActive(operatedColor(myColor)) ||
+      !mpIsEnemy(sender, operatedColor(myColor)) ||
+      msg.round !== roundNum || !msg.state ||
+      typeof msg.state !== "object") return;
+  var st = msg.state;
+  telepathyStates[sender] = {
+    jet:!!st.jet,
+    jetFuel:Math.max(0, Math.min(9, st.jetFuel | 0)),
+    abekobe:!!st.abekobe, bungee:!!st.bungee,
+    armed:Array.isArray(st.armed)
+      ? st.armed.filter(function(id){
+          return typeof id === "string" && SKILL_MAP[id];
+        }).slice(0, 12) : [],
+    meishi:typeof st.meishi === "string" ? st.meishi : null};
+  updateStatus();
+}
 function updateTelepathyAimSend(t){
-  if (!isOnline() || !conn || !conn.open){ telepathyAimSent = null; return; }
+  if (!isOnline() || !conn || !conn.open){
+    telepathyAimSent = null; telepathyStateSent = null; return;
+  }
+  updateTelepathyStateSend();
   var payload = null;
   if (!tobari &&
       telepathySeen(operatedColor(myColor)) &&
@@ -11872,12 +11920,27 @@ function abekobeActive(color){
    CPU the player is black and the CPU's state stays hidden; on
    one shared screen the state shows only during the holder's
    own turn, and vanishes for the opponent's. */
+/* is the viewer on this screen reading this side with テレパシー?
+   Local: whoever holds it sees the foe's state on the shared
+   screen. CPU: the player. Online: your own seat only, never a
+   spectator. */
+function telepathyReads(color){
+  if (!color) return false;
+  var viewers = mode === "local" ? mpColorList()
+    : mode === "cpu" ? ["black"]
+    : isOnline() && myColor ? [operatedColor(myColor)] : [];
+  return viewers.some(function(v){
+    return v !== color && mpIsEnemy(v, color) &&
+           telepathyActive(v);
+  });
+}
 function switchStateVisible(color){
   /* owner-only switch state (あべこべ / 伸縮自在の愛): on one
      shared device only the holder's own turn shows it, against
      the CPU only the player's, online only your own colour, and
      spectators never see either side's switch */
   if (!color) return false;
+  if (telepathyReads(color)) return true;
   if (mode === "local") return turn === color;
   if (mode === "cpu") return controllerOf(color) === "black";
   if (isOnline()) return controllerOf(color) === myColor;
@@ -15532,7 +15595,7 @@ function resetStones(){
   demeFx = null; cpuDemePreview = null; eclipseFx = null; cpuEclipsePreview = null; riderFx = null; cpuRiderPreview = null;
   stopWar(); warFx = null; warPreserve = null; warResolving = false;
   gearFx = []; gearArms = [];
-  kaguyaFx = null; benFx = null; fieldShape = mpArms() ? mpPlayers.length === 3 ? "benz" : "mp4" : "square"; mpEliminated = {}; telepathyAims = {};
+  kaguyaFx = null; benFx = null; fieldShape = mpArms() ? mpPlayers.length === 3 ? "benz" : "mp4" : "square"; mpEliminated = {}; telepathyAims = {}; telepathyStates = {}; telepathyStateSent = null;
   tobari = null; tobariFx = null;
   deathArmed = null; deathShot = null; spearGuard = null; deathFx = [];
   conanArmed = null; conanNeedle = null; hecateArmed = null; cpuHecatePreview = null; conanFx = [];
@@ -59020,10 +59083,24 @@ function renderHeldSkills(seat){
     return id === "gungnir" && !spent(id) &&
            gungnirNoticeState(color) !== "none";
   }
+  /* テレパシー: a foe's skill state, read live — online it
+     arrives as telepathyStates, on one screen / vs CPU it is
+     read straight from the board */
+  var tele = telepathyReads(color)
+    ? (isOnline() ? telepathyStates[color] || null
+                  : telepathyStateOf(color)) : null;
+  function teleArmed(id){
+    return !!(tele && (tele.armed.indexOf(id) >= 0 ||
+      (id === "meishi" && tele.meishi === "armed")));
+  }
+  function jetOnNow(){
+    return tele ? tele.jet : jetLive(color);
+  }
   function abekobeState(id){
     if (id !== "abekobe") return "";
     if (!abekobeStateVisible(color)) return ":hidden";
-    return abekobeActive(color) ? ":on" : ":off";
+    return (tele ? tele.abekobe && !kakiSealed[color]
+                 : abekobeActive(color)) ? ":on" : ":off";
   }
   function bungeeState(id){
     /* the love switch shows only to its holder, like あべこべ;
@@ -59031,7 +59108,7 @@ function renderHeldSkills(seat){
        is what sealing stops) */
     if (id !== "bungee") return "";
     if (!bungeeStateVisible(color)) return ":hidden";
-    return bungeeOn[color] ? ":on" : ":off";
+    return (tele ? tele.bungee : bungeeOn[color]) ? ":on" : ":off";
   }
   function sukunaState(id){
     return id === "sukuna"
@@ -59049,7 +59126,8 @@ function renderHeldSkills(seat){
       return id + "x" + counts[id] + (spent(id) ? ":used" : "") +
              (noticed(id) ? ":notice" : "") +
              abekobeState(id) + bungeeState(id) + sukunaState(id) +
-             (id === "jet" ? ":" + jetFuel(color) + jetLive(color) : "");
+             (teleArmed(id) ? ":armed" : "") +
+             (id === "jet" ? ":" + jetFuel(color) + jetOnNow() : "");
     }).join(",");
   if (sig === heldSkillsSig[seat]) return;
   heldSkillsSig[seat] = sig;
@@ -59060,10 +59138,11 @@ function renderHeldSkills(seat){
           ? "（今ラウンドは" + SKILL_MAP[morph].name + "）" : "") +
         (counts[id] > 1 ? "×" + counts[id] : "") +
         (spent(id) ? "（使用済み）" : noticed(id) ? "（予告中）" :
+         teleArmed(id) ? "（構え中）" :
          id === "abekobe" && abekobeStateVisible(color)
-           ? (abekobeActive(color) ? "（オン）" : "（オフ）") :
+           ? (abekobeState(id) === ":on" ? "（オン）" : "（オフ）") :
          id === "bungee" && bungeeStateVisible(color)
-           ? (bungeeOn[color] ? "（オン）" : "（オフ）") :
+           ? (bungeeState(id) === ":on" ? "（オン）" : "（オフ）") :
          id === "jet" ? "（燃料" + jetFuel(color) + "）" :
          id === "sukuna" ? "（指" + sukunaCollected[color] + "/3）" : "");
     }).join("、") +
@@ -59078,19 +59157,21 @@ function renderHeldSkills(seat){
       (spent(id) ? " used" : "") +
       (noticed(id) ? " noticePulse" : "") +
       (id === "abekobe" && abekobeStateVisible(color)
-        ? (abekobeActive(color) ? " abekobeOn" : " abekobeOff") : "") +
-      (id === "jet" && jetLive(color) ? " jetOn" : "") +
+        ? (abekobeState(id) === ":on" ? " abekobeOn" : " abekobeOff") : "") +
+      (id === "jet" && jetOnNow() ? " jetOn" : "") +
+      (teleArmed(id) ? " teleArmed" : "") +
       (id === "bungee" && bungeeStateVisible(color)
-        ? (bungeeOn[color] ? " bungeeOn" : " bungeeOff") : "") +
+        ? (bungeeState(id) === ":on" ? " bungeeOn" : " bungeeOff") : "") +
       (combo && (id === "danshari" || id === "brake" || id === "kin")
         ? " comboPart" : "") + '" data-skill-id="' + esc(id) +
       '" data-skill-name="' + esc(skill.name +
         (id === "ponkotsu" && morph
           ? "（今ラウンドは" + SKILL_MAP[morph].name + "）" : "") +
-        (id === "abekobe" && abekobeStateVisible(color)
-          ? (abekobeActive(color) ? "（ON）" : "（OFF）")
+        (teleArmed(id) ? "（構え中）"
+          : id === "abekobe" && abekobeStateVisible(color)
+          ? (abekobeState(id) === ":on" ? "（ON）" : "（OFF）")
           : id === "bungee" && bungeeStateVisible(color)
-            ? (bungeeOn[color] ? "（ON）" : "（OFF）")
+            ? (bungeeState(id) === ":on" ? "（ON）" : "（OFF）")
           : id === "jet" ? "（燃料" + jetFuel(color) + "/" + JET_FUEL + "）"
           : id === "sukuna"
             ? "（指" + sukunaCollected[color] + "/3）" : "")) + '">' +
@@ -59103,6 +59184,8 @@ function renderHeldSkills(seat){
           "/3</span>" : "") +
       (id === "jet" && jetFuel(color)
         ? '<span class="sukunaCount">' + jetFuel(color) + "</span>" : "") +
+      (teleArmed(id)
+        ? '<span class="teleArmedBadge">✓</span>' : "") +
       (counts[id] > 1
         ? '<span class="heldCount">×' + counts[id] + "</span>" : "") +
       "</span>";
@@ -59889,7 +59972,8 @@ function hostRelayGame(fromId, msg){
     var isPlayer = isBattleSeat(m.seat);
     var isSpec = isSpecSeat(m.seat);
     if (!isPlayer && !isSpec) return;
-    if (msg.type === "telepathyAim" && !isPlayer) return; // holder's secret
+    if ((msg.type === "telepathyAim" ||
+         msg.type === "telepathyState") && !isPlayer) return; // holder's secret
     /* 同時発射: the guest's secret plan is for the black seat
        (the launch host) alone — spectators and the white seat
        never see a plan before the confirmed launch */
@@ -60124,6 +60208,9 @@ function handleGameMessage(msg, fromSeat, fromName){
   }
   else if (msg.type === "telepathyAim"){
     if (senderColor) applyTelepathyAim(msg, senderColor);
+  }
+  else if (msg.type === "telepathyState"){
+    if (senderColor) applyTelepathyState(msg, senderColor);
   }
   else if (msg.type === "simulReady"){
     /* only the black seat collects plans */
