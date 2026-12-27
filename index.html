@@ -3205,12 +3205,13 @@ try{ if (localStorage.getItem("koma-otoshi-look-v1") === "pop") document.documen
    ver.YYYY.MM.DD-その日の何回目か */
 var POP_FONT = "'M PLUS Rounded 1c',sans-serif";
 var GO_FONT = "'Shippori Mincho B1','Hiragino Mincho ProN','Yu Mincho',serif";
-var GAME_VERSION = "ver.2026.12.27-9";
+var GAME_VERSION = "ver.2026.12.27-10";
 /* 更新情報: ホームの小さいボタンで見せる一覧。新しい日が上。
    バージョンを上げたら、その日の行に1行足す（なければ日付ごと足す）。
    遊ぶ人に関係あることだけ、短く。隠し要素は書かない */
 var UPDATES = [
   ["12/27", [
+    "スマホで、二本指で盤を拡大できるように",
     "テレパシー：相手のスキルの状態（ジェットやあべこべのオン／オフ、構え）も見えるように",
     "みんなで対戦：盤面を大きくして1人3個に。テレパシーは相手が手を離しても最後の狙いが見えるように",
     "同時発射で、バットを振らないことがあるのを直した",
@@ -15412,6 +15413,8 @@ function drawBossOver(t){
     ctx.restore();
   }
 }
+var userZoom = {k:1, cx:0, cy:0}; // 二本指で拡大: see zoomedView
+var boardTouch = {on:{}, held:null, pinch:null, pan:null}; // see fingerGate
 function resetStones(){
   clearCopiedSkills(); // restores any copied counter before the reset
   long3pFlight = null; long3pFx = [];
@@ -15594,7 +15597,7 @@ function resetStones(){
   nonomuraTrails = []; nonomuraFx = [];
   demeFx = null; cpuDemePreview = null; eclipseFx = null; cpuEclipsePreview = null; riderFx = null; cpuRiderPreview = null;
   stopWar(); warFx = null; warPreserve = null; warResolving = false;
-  gearFx = []; gearArms = [];
+  gearFx = []; gearArms = []; userZoom.k = 1;
   kaguyaFx = null; benFx = null; fieldShape = mpArms() ? mpPlayers.length === 3 ? "benz" : "mp4" : "square"; mpEliminated = {}; telepathyAims = {}; telepathyStates = {}; telepathyStateSent = null;
   tobari = null; tobariFx = null;
   deathArmed = null; deathShot = null; spearGuard = null; deathFx = [];
@@ -16420,6 +16423,26 @@ function railView(vt, w, h){
   vt.cx -= vux() * (y - cssH / 2) / vt.scale;
   vt.cy -= vuy() * (y - cssH / 2) / vt.scale;
 }
+/* 二本指で拡大: this screen's own framing on top of viewTarget().
+   k is how many times closer, (cx, cy) the board point in the
+   middle. Only while aiming or choosing: once the stones fly the
+   camera shows the whole board, then comes back to the same spot */
+function zoomAllowed(){
+  return phase === "aim" || phase === "rope" || phase === "war";
+}
+function zoomMax(fit){ return Math.max(1, baseViewScale() * 2.5 / fit); }
+function zoomedView(vt){
+  if (userZoom.k <= 1.02 || !zoomAllowed()) return vt;
+  var k = Math.min(userZoom.k, zoomMax(vt.scale)), sc = vt.scale * k;
+  /* never drag the board out of sight: stay inside the whole view */
+  var o = toScreenDir(userZoom.cx - vt.cx, userZoom.cy - vt.cy);
+  var mx = cssW / 2 * (1 / vt.scale - 1 / sc), my = cssH / 2 * (1 / vt.scale - 1 / sc);
+  var ox = Math.max(-mx, Math.min(mx, o.x)), oy = Math.max(-my, Math.min(my, o.y));
+  var c = vuy(), n = vux();
+  userZoom.cx = vt.cx + ox * c + oy * n;
+  userZoom.cy = vt.cy - ox * n + oy * c;
+  return {scale:sc, cx:userZoom.cx, cy:userZoom.cy};
+}
 function resize(){
   var r = wrap.getBoundingClientRect();
   cssW = Math.max(220, r.width);
@@ -16824,21 +16847,25 @@ function drawFieldTheme(shape, t){
 }
 /* 3人・4人の盤: the same wood and ruling as the square board, cut to
    ベンツ型 / 十字. Never moves, so it is painted once */
-var armBack = null, armBackKey = "";
+var armBack = null, armBackKey = "", armBackK = 0, armLastK = 0;
 function drawArmBoard(){
-  var k = dpr * viewScale, key = [fieldShape, k, goLook].join("|");
   var pad = fieldShape === "cross" ? 60 : 840; // mp boards reach past the frame
-  if (key !== armBackKey){
-    armBackKey = key;
+  var k = Math.min(dpr * viewScale, 2600 / (BOARD_W + pad * 2)), key = [fieldShape, goLook].join("|");
+  /* while the camera moves the last painting is stretched; it is
+     repainted sharp once the camera rests */
+  var rests = k === armLastK; armLastK = k;
+  if (key !== armBackKey || (rests && k !== armBackK)){
+    armBackKey = key; armBackK = k;
+    var fit = viewTarget().scale; // edges as thick as on the whole view
     armBack = lookCanvas(Math.ceil((BOARD_W + pad * 2) * k), Math.ceil((BOARD_H + pad * 2) * k));
-    var c = armBack.getContext("2d"), keep = ctx, sh = 11 / viewScale;
+    var c = armBack.getContext("2d"), keep = ctx, sh = 11 / fit;
     ctx = c; // fieldPath and friends draw on the shared context
     c.setTransform(k, 0, 0, k, pad * k, pad * k);
     /* edge and shadow, always toward the player */
     for (var i = goLook ? 5 : 1; i >= 0; i--){
-      c.save(); c.translate(0, goLook ? sh + i * 1.6 / viewScale : i * 8 / viewScale);
+      c.save(); c.translate(0, goLook ? sh + i * 1.6 / fit : i * 8 / fit);
       fieldPath(fieldShape, true);
-      c.lineWidth = goLook ? i * 3 / viewScale : 9; c.lineJoin = "round";
+      c.lineWidth = goLook ? i * 3 / fit : 9; c.lineJoin = "round";
       c.fillStyle = goLook ? (i ? "rgba(30,20,4,.08)" : "#8d6130") : "#25304a"; c.strokeStyle = c.fillStyle;
       c.fill(); if (i || !goLook) c.stroke(); c.restore();
     }
@@ -21867,12 +21894,12 @@ function drawSuikenFx(t){
 function renderBoard(t){
   /* ease the camera toward its framing (frozen mid-pull so the
      stone never slides under the player's finger) */
-  var vt = viewTarget();
+  var vt = zoomedView(viewTarget());
   if (!viewScale){ viewScale = vt.scale; viewCX = vt.cx; viewCY = vt.cy; }
   var vdt = viewLastT ? Math.min(100, t - viewLastT) : 16;
   viewLastT = t;
   if (!(typeof aiming !== "undefined" && aiming && !aiming.cpu)){
-    var vk = reducedMotion ? 1 : 1 - Math.exp(-vdt / 170);
+    var vk = reducedMotion || boardTouch.pinch || boardTouch.pan ? 1 : 1 - Math.exp(-vdt / 170);
     viewScale += (vt.scale - viewScale) * vk;
     viewCX += (vt.cx - viewCX) * vk;
     viewCY += (vt.cy - viewCY) * vk;
@@ -21918,7 +21945,7 @@ function renderBoard(t){
   ctx.setTransform.apply(ctx, vm);
   if (jjkCovers()){ drawJjkStage(t, afIntros[0]); return; } // 盤は見えないので描かない
   if (arms){ // no slab: the shaped board itself stands on the 畳
-    if (goLook){ drawGoBackdrop([vs, 0, 0], true); }
+    if (goLook){ drawGoBackdrop([0, 0, 0], true); }
     /* the board looks the same from every arm: paint it square to
        the screen, about the same centre */
     var bc = toScreenDir(BOARD_W / 2 - viewCX, BOARD_H / 2 - viewCY);
@@ -58207,6 +58234,100 @@ function toBoard(e){
      finger — including one resting on land out in the blue */
   return {x:viewCX + ex * c + ey * n, y:viewCY - ex * n + ey * c};
 }
+/* 二本指で拡大・移動. Every touch on the board passes here first: a
+   finger waits a blink (or its first real movement) before the game
+   hears of it, so the first of two fingers never grabs a stone or
+   spends a skill. Zoomed in, one finger on empty board slides it. */
+function fingerIds(){ return Object.keys(boardTouch.on); }
+function fingersReset(){
+  if (boardTouch.held) clearTimeout(boardTouch.held.timer);
+  boardTouch = {on:{}, held:null, pinch:null, pan:null};
+}
+function fingerSend(type, id, x, y){ // false once the game has taken it
+  var ev = new PointerEvent(type, {bubbles:true, cancelable:true, pointerId:+id,
+    pointerType:"touch", isPrimary:true, clientX:x, clientY:y});
+  ev.fingerPassed = true;
+  return canvas.dispatchEvent(ev);
+}
+function fingerRelease(){
+  var h = boardTouch.held;
+  if (!h) return;
+  clearTimeout(h.timer); boardTouch.held = null;
+  var free = fingerSend("pointerdown", h.id, h.x, h.y);
+  if (free && !aimDragging() && !skillSelect && userZoom.k > 1.02 && zoomAllowed())
+    boardTouch.pan = {id:h.id, at:toBoard({clientX:h.x, clientY:h.y})};
+}
+function aimDragging(){ return !!(aiming && !aiming.cpu && !aiming.locked); }
+/* put board point `at` under screen point (x, y), k times closer */
+function zoomTo(k, at, x, y){
+  var vt = viewTarget(), r = canvas.getBoundingClientRect();
+  k = Math.max(1, Math.min(zoomMax(vt.scale), k));
+  var sc = vt.scale * k, c = vuy(), n = vux();
+  var ex = (x - r.left - r.width / 2) / sc, ey = (y - r.top - r.height / 2) / sc;
+  userZoom.k = k;
+  userZoom.cx = at.x - ex * c - ey * n;
+  userZoom.cy = at.y + ex * n - ey * c;
+  var v = zoomedView(vt);
+  viewScale = v.scale; viewCX = v.cx; viewCY = v.cy;
+}
+function pinchStart(){
+  var ids = fingerIds(), a = boardTouch.on[ids[0]], b = boardTouch.on[ids[1]];
+  boardTouch.pan = null;
+  boardTouch.pinch = {a:ids[0], b:ids[1], d:Math.max(24, Math.hypot(a.x - b.x, a.y - b.y)),
+    k:viewScale / viewTarget().scale,
+    at:toBoard({clientX:(a.x + b.x) / 2, clientY:(a.y + b.y) / 2})};
+}
+function fingerGate(e){
+  if (e.fingerPassed || e.pointerType !== "touch") return;
+  var id = String(e.pointerId), f = boardTouch.on[id], eat = false;
+  if (e.type === "pointerdown"){
+    if (e.target !== canvas || !zoomAllowed()) return;
+    if (fingerIds().length >= 2) eat = true;
+    else {
+      boardTouch.on[id] = {x:e.clientX, y:e.clientY}; eat = true;
+      var other1 = fingerIds().filter(function(i){ return i !== id; })[0];
+      if (other1 === undefined){
+        boardTouch.held = {id:id, x:e.clientX, y:e.clientY, timer:setTimeout(fingerRelease, 80)};
+      } else {
+        if (boardTouch.held){ clearTimeout(boardTouch.held.timer); boardTouch.held = null; }
+        else if (!boardTouch.on[other1].spent && !boardTouch.pan) // the game had it: let go, nothing fired
+          fingerSend("pointercancel", other1, boardTouch.on[other1].x, boardTouch.on[other1].y);
+        boardTouch.on[id].spent = boardTouch.on[other1].spent = true;
+        pinchStart();
+      }
+    }
+  } else if (f && e.type === "pointermove"){
+    var h = boardTouch.held;
+    if (h && h.id === id){
+      if (Math.hypot(e.clientX - h.x, e.clientY - h.y) > 10) fingerRelease();
+      else eat = true;
+    }
+    f.x = e.clientX; f.y = e.clientY;
+    if (boardTouch.pinch){
+      var p = boardTouch.pinch, a = boardTouch.on[p.a], b = boardTouch.on[p.b];
+      if (zoomAllowed())
+        zoomTo(p.k * Math.hypot(a.x - b.x, a.y - b.y) / p.d, p.at, (a.x + b.x) / 2, (a.y + b.y) / 2);
+      eat = true;
+    } else if (boardTouch.pan && boardTouch.pan.id === id){
+      if (zoomAllowed()) zoomTo(userZoom.k, boardTouch.pan.at, f.x, f.y);
+      eat = true;
+    } else if (f.spent) eat = true;
+  } else if (f){ // up, cancel
+    if (boardTouch.held && boardTouch.held.id === id){
+      if (e.type === "pointerup") fingerRelease();
+      else { clearTimeout(boardTouch.held.timer); boardTouch.held = null; eat = true; }
+    }
+    if (boardTouch.pinch || f.spent || (boardTouch.pan && boardTouch.pan.id === id)) eat = true;
+    boardTouch.pinch = null;
+    if (boardTouch.pan && boardTouch.pan.id === id) boardTouch.pan = null;
+    delete boardTouch.on[id];
+  }
+  if (eat){ e.stopPropagation(); if (e.cancelable) e.preventDefault(); }
+}
+["pointerdown", "pointermove", "pointerup", "pointercancel"].forEach(function(type){
+  window.addEventListener(type, fingerGate, true);
+});
+window.addEventListener("blur", fingersReset);
 canvas.addEventListener("pointerdown", function(e){
   audio();
   if (phase === "war" && war && war.stage === "aim"){
