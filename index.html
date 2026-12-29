@@ -7,7 +7,9 @@
 <link rel="icon" href="data:," />
 <title>アルティメットおはじき</title>
 <script>/* 見た目 is set before the first paint */
-try{ if (localStorage.getItem("koma-otoshi-look-v1") === "pop") document.documentElement.className = ""; }catch(e){}</script>
+try{ var lk = localStorage.getItem("koma-otoshi-look-v1");
+if (lk === "pop") document.documentElement.className = "";
+else if (/^(matsuri|kokuban|office|dagashi)$/.test(lk)) document.documentElement.className = "go l-" + lk; }catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet" />
@@ -15,8 +17,9 @@ try{ if (localStorage.getItem("koma-otoshi-look-v1") === "pop") document.documen
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script data-goatcounter="https://ohashi-butyo.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 <style>
-  /* the two 見た目 share one stylesheet: everything that differs is
-     one of these. ポップ is the default set, html.go the 碁会所 one */
+  /* the 見た目 share one stylesheet: everything that differs is
+     one of these. ポップ is the default set, html.go the 碁会所 one,
+     and html.go.l-… the others, which start from 碁会所 */
   :root{
     --font:"M PLUS Rounded 1c",system-ui,sans-serif;
     --bk:1; --dk:1; --db:0px; --ok:1; --rk:1; --pill:999px;
@@ -2187,45 +2190,48 @@ try{ if (localStorage.getItem("koma-otoshi-look-v1") === "pop") document.documen
     --c-sky:#ece0c2; --c-yel:#e2bd7c; --c-grn:#31483b; --c-cream:#efe4c9; --c-cream2:#f3ead3;
     --c-cream3:#efe4c9; --c-cream4:#efe4c9; --c-mine:#e8cf9b; --c-mist:#e9dfc8; --c-mist2:#e9e2ce;
     --c-win:#f6e7bd; --c-mint:#d5dcc0; --c-lgd:#f0dca0; --c-rarebg:#eef0ea; --c-epicbg:#f1e8ea; --c-board:#dfb265;
+    --ground:#a5a566 var(--tatami,none); --btn:#e2bd7c var(--ita,none); --btn-ink:#231a10; --seat:#e2bd7c var(--ita,none);
+    --bar:#22312a; --bar-ink:#f3ead3; --bar-sub:#b9b594; --bar-line:#17221d; --off:#55665c; --main:#a8321f;
+    --sign:#d9b271 var(--ita2,none); --sign-ink:#1a130b; --sign-line:#5c3d1c; --name:#231a10;
   }
-  html.go body{background:#a5a566 var(--tatami,none);}
+  html.go body{background:var(--ground);}
   html.go button,html.go input,html.go select,html.go .homeSurvey{font-weight:800;}
   html.go h1,html.go h2,html.go .settingsTitle,html.go .roomSetTitle,html.go .homeLabel,
   html.go .homeLine,html.go #draftTitle,html.go .winBannerText,html.go .winKicker,
   html.go .sName,html.go .vsName,html.go .vsSkill,html.go .vsMark,html.go .roomVs,
   html.go #turnLine,html.go .settingsHead button,html.go .col > button{
     font-family:var(--fude); font-weight:400; font-synthesis:none; letter-spacing:.06em;}
-  html.go button.primary,html.go #draftTitle,html.go .winKicker{background:#e2bd7c var(--ita,none); color:#231a10;}
+  html.go button.primary,html.go #draftTitle,html.go .winKicker{background:var(--btn); color:var(--btn-ink);}
   html.go #skillBar button:not(.armed):not(.selecting):not(.cancel):not(.noticeBtn),
-  html.go #topActions button,html.go #stamps button,html.go .homeSurvey{background:#e2bd7c var(--ita,none); color:#231a10;}
+  html.go #topActions button,html.go #stamps button,html.go .homeSurvey{background:var(--btn); color:var(--btn-ink);}
   /* the head strip is the 畳のへり */
-  html.go #topBar{background:#22312a; color:#f3ead3; border-bottom:3px solid #17221d;}
-  html.go #topBar #roundText,html.go #topBar .heldEmpty{color:#b9b594;}
-  html.go .playerSide .pips .off{color:#55665c;}
+  html.go #topBar{background:var(--bar); color:var(--bar-ink); border-bottom:3px solid var(--bar-line);}
+  html.go #topBar #roundText,html.go #topBar .heldEmpty{color:var(--bar-sub);}
+  html.go .playerSide .pips .off{color:var(--off);}
   html.go .playerSide .pips .on{color:#e2bd5c;}
-  html.go .playerSide.active{background:#e2bd7c var(--ita,none); color:#231a10; border-color:#7d5b31;}
+  html.go .playerSide.active{background:var(--seat); color:var(--ink); border-color:var(--edge);}
   html.go .playerSide.active .pips .off{color:#a98c5b;}
-  html.go .playerSide.active .pips .on{color:#a8321f;}
-  html.go #topBar .playerSide.active .heldEmpty{color:#6a5a43;}
-  html.go #remainText{color:#231a10;}
+  html.go .playerSide.active .pips .on{color:var(--main);}
+  html.go #topBar .playerSide.active .heldEmpty{color:var(--sub);}
+  html.go #remainText{color:var(--ink);}
   /* 看板 */
-  html.go .card h1{color:#1a130b; transform:none; -webkit-text-stroke:0; text-shadow:none; font-size:1.5rem;}
+  html.go .card h1{color:var(--ink); transform:none; -webkit-text-stroke:0; text-shadow:none; font-size:1.5rem;}
   html.go .card h2{font-size:1.45rem;}
-  html.go #menuOverlay{background:#a5a566 var(--tatami,none);}
+  html.go #menuOverlay{background:var(--ground);}
   #homeDeco{display:none;}
   html.go #menuOverlay:has(#viewMain:not([hidden])) #homeDeco{display:block; position:fixed; inset:0; width:100%; height:100%; touch-action:none;}
   html.go .homeCard{position:relative; z-index:1; background:none; border:none; box-shadow:none; max-width:400px;}
-  html.go .homeCard h1{background:#d9b271 var(--ita2,none); border:4px solid #5c3d1c; padding:14px 10px 16px;
+  html.go .homeCard h1{color:var(--sign-ink); background:var(--sign); border:4px solid var(--sign-line); padding:14px 10px 16px;
     box-shadow:0 5px 12px rgba(35,22,6,.45); line-height:1.1;}
   html.go .homeCard h1 span{display:block; font-size:1.55rem; letter-spacing:.12em; text-indent:.12em;}
   html.go .homeCard h1 span + span{font-size:3.5rem; letter-spacing:.14em; text-indent:.14em;}
-  html.go .homeName label{color:#231a10; font-weight:800;}
+  html.go .homeName label{color:var(--name); font-weight:800;}
   /* 木の札: hung from one rail, read from the right */
   html.go .homeGrid{display:flex; flex-direction:row-reverse; justify-content:center; align-items:flex-start;
     gap:clamp(8px,4vw,18px); width:100%; border-top:9px solid #4a3017; padding:0 4px; margin-top:20px;}
   html.go .homeGrid button,html.go .homeGrid .homeSquare:nth-child(2){flex:0 1 66px; aspect-ratio:auto; width:auto; height:230px; min-height:0; padding:26px 0 12px;
     display:flex; flex-direction:column; align-items:center; justify-content:flex-start; position:relative;
-    background:#e2bd7c var(--ita,none); color:#231a10; border:none; border-radius:0;
+    background:var(--btn); color:var(--btn-ink); border:none; border-radius:0;
     box-shadow:2px 5px 9px rgba(35,22,6,.5); letter-spacing:0; text-indent:0;}
   html.go .homeGrid button::before{content:""; position:absolute; left:50%; top:9px; width:8px; height:8px; margin-left:-4px;
     border-radius:50%; background:#2b1a0b;}
@@ -2233,17 +2239,17 @@ try{ if (localStorage.getItem("koma-otoshi-look-v1") === "pop") document.documen
   html.go .homeGrid svg,html.go .homeGrid .homeSub{display:none;}
   html.go .homeGrid button .homeLabel,html.go #btnMyRoom .homeLabel,html.go .homeGrid .homeLine{writing-mode:vertical-rl; -webkit-writing-mode:vertical-rl;
     text-orientation:mixed; white-space:nowrap; font-size:1.95rem; line-height:1.1; letter-spacing:.06em; text-indent:0;}
-  html.go .homeGrid button.homeSquare.primary .homeLabel{color:#a8321f; font-size:2.6rem;}
+  html.go .homeGrid button.homeSquare.primary .homeLabel{color:var(--main); font-size:2.6rem;}
   html.go .homeGrid .recDot{position:absolute; right:6px; top:6px;}
   /* cards of a skill: 和紙 with a coloured edge */
   html.go .skillOpt,html.go .pickedName,html.go .vsSide{border-width:3px;}
   html.go .skillOpt.legend .sName,html.go .vsSide.legend .vsSkill,html.go .pickedName.legend{text-shadow:none;}
-  html.go .winBannerText{color:#a8321f; -webkit-text-stroke:0;
-    text-shadow:0 0 6px #f3ead3, 0 0 6px #f3ead3, 0 0 14px #f3ead3, 0 0 22px #f3ead3;}
+  html.go .winBannerText{color:var(--danger); -webkit-text-stroke:0;
+    text-shadow:0 0 6px var(--panel), 0 0 6px var(--panel), 0 0 14px var(--panel), 0 0 22px var(--panel);}
   html.go .winBannerText{letter-spacing:0; white-space:nowrap; font-size:clamp(2rem,11.5vw,5rem);}
-  html.go input::placeholder{color:#9a8a6d;}
-  html.go .vsMark,html.go .roomVs{color:#a8321f; text-shadow:none;}
-  html.go .homeRules.homeDeck{background:#efe4c9 !important;}
+  html.go input::placeholder{color:var(--sub); opacity:.75;}
+  html.go .vsMark,html.go .roomVs{color:var(--danger); text-shadow:none;}
+  html.go .homeRules.homeDeck{background:var(--c-cream) !important;}
   html.go #versionTag{background:rgba(26,34,28,.86); border-color:#7d5b31; font-weight:700;}
   html.go .swTrack,html.go .swKnob{border-radius:999px;}
   @media (orientation:landscape) and (max-height:560px){
@@ -2261,6 +2267,126 @@ try{ if (localStorage.getItem("koma-otoshi-look-v1") === "pop") document.documen
     html.go .homeCard h1 span + span{font-size:2.7rem;}
     html.go .homeGrid button,html.go .homeGrid .homeSquare:nth-child(2){height:196px;}
     html.go .homeGrid button .homeLabel,html.go #btnMyRoom .homeLabel,html.go .homeGrid .homeLine{font-size:1.6rem;}
+  }
+  /* ---- 見た目 built on 碁会所's rules: each one sets its own paper,
+     boards and letters, and hangs the menu in its own way ---- */
+  html.l-matsuri{
+    --ground:var(--bg) var(--tatami,none);
+    --font:"Zen Maru Gothic","Hiragino Maru Gothic ProN",sans-serif; --fude:"Potta One","Zen Maru Gothic",sans-serif;
+    --bk:.7; --rk:.8; --pill:999px;
+    --bg:#1c2348; --bg2:#fff8ea; --panel:#fff3dc; --panel2:#fbe3bf; --ink:#2a1a1c; --sub:#7a5a50;
+    --accent:#f0b13c; --accent-ink:#2a1a1c; --secondary:#27356e; --secondary-ink:#fff3dc; --select:#27356e; --select-ink:#fff3dc;
+    --skill-bg:#fbe3bf; --line:#c98f5c; --danger:#8f1d2c; --edge:#7c1f22; --drop:rgba(8,8,30,.5); --veil:rgba(10,12,40,.6); --c-paper:#fffaf0;
+    --c-sky:#fbe3bf; --c-yel:#f7c95c; --c-grn:#27356e; --c-cream:#ffeccb; --c-cream2:#fff3dc; --c-cream3:#ffeccb; --c-cream4:#ffeccb;
+    --c-mine:#ffd98a; --c-mist:#f6e2cf; --c-mist2:#f3e4da; --c-board:#f4e3c4;
+    --btn:#c4301f linear-gradient(#d8422c,#b32718); --btn-ink:#fff6e2; --seat:#f7c95c linear-gradient(#ffdc82,#f0b545);
+    --bar:#121736; --bar-ink:#fff0d2; --bar-sub:#b9b6d6; --bar-line:#c4301f; --off:#4a5288; --main:#ffe9a6; --sign:#c4301f linear-gradient(#d43c28,#aa2215); --sign-ink:#fff6e2; --sign-line:#f0b13c; --name:#fff3dc;
+  }
+  html.l-kokuban{
+    --ground:var(--bg) var(--tatami,none);
+    --font:"Klee One","Hiragino Maru Gothic ProN",sans-serif; --fude:"Yusei Magic","Klee One",sans-serif;
+    --bk:.5; --rk:.3; --pill:5px;
+    --bg:#f6f5ee; --bg2:#fffef8; --panel:#fffef6; --panel2:#eef2f3; --ink:#2b3338; --sub:#66727a;
+    --accent:#ffe27a; --accent-ink:#2b3338; --secondary:#2f5c4a; --secondary-ink:#ffffff; --select:#2f5c4a; --select-ink:#ffffff;
+    --skill-bg:#eef2f3; --line:#a9c3d3; --danger:#c8434c; --edge:#7c919e; --drop:rgba(40,56,66,.3); --veil:rgba(34,48,54,.5); --c-paper:#fffef8;
+    --c-sky:#e4eef3; --c-yel:#ffe27a; --c-grn:#2f5c4a; --c-cream:#f3f4ea; --c-cream2:#fffef6; --c-cream3:#f3f4ea; --c-cream4:#fff6c8;
+    --c-mine:#fff0ab; --c-mist:#e8eff2; --c-mist2:#e8f2ee; --c-board:#3d7059;
+    --btn:#ffe27a linear-gradient(#ffeb9c 12%,#ffe06e); --btn-ink:#2b3338; --seat:#fffef6; 
+    --bar:#2f5c4a; --bar-ink:#ffffff; --bar-sub:#c4dbcf; --bar-line:#b98a52; --off:#7da390; --main:#c8434c; --sign:#35654f; --sign-ink:#ffffff; --sign-line:#b98a52; --name:#2b3338;
+  }
+  html.l-office{
+    --ground:var(--bg) var(--tatami,none);
+    --font:"BIZ UDPGothic","Hiragino Sans","Yu Gothic",sans-serif; --fude:"BIZ UDPGothic","Hiragino Sans","Yu Gothic",sans-serif;
+    --bk:.35; --rk:.12; --pill:3px;
+    --bg:#7f8b99; --bg2:#ffffff; --panel:#ffffff; --panel2:#eef1f5; --ink:#1d2733; --sub:#5d6977;
+    --accent:#dfe6ef; --accent-ink:#1d2733; --secondary:#1f3f6b; --secondary-ink:#ffffff; --select:#1f3f6b; --select-ink:#ffffff;
+    --skill-bg:#eef1f5; --line:#b4bfcc; --danger:#c22f2f; --edge:#8794a5; --drop:rgba(20,30,45,.3); --veil:rgba(22,32,46,.52); --c-paper:#ffffff;
+    --c-sky:#e6edf5; --c-yel:#dfe6ef; --c-grn:#1f3f6b; --c-cream:#f3f5f8; --c-cream2:#ffffff; --c-cream3:#f3f5f8; --c-cream4:#edf2f8;
+    --c-mine:#d8e5f5; --c-mist:#e9eef4; --c-mist2:#e9eef4; --c-board:#ffffff;
+    --btn:#1f3f6b; --btn-ink:#ffffff; --seat:#ffffff;
+    --bar:#1d2b40; --bar-ink:#ffffff; --bar-sub:#aebccf; --bar-line:#5b87bd; --off:#5b6b82; --main:#c22f2f; --sign:#ffffff; --sign-ink:#1d2733; --sign-line:#1d2733; --name:#ffffff;
+  }
+  html.l-dagashi{
+    --ground:var(--bg) var(--tatami,none);
+    --font:"Zen Maru Gothic","Hiragino Maru Gothic ProN",sans-serif; --fude:"Dela Gothic One","Zen Maru Gothic",sans-serif;
+    --bk:.8; --rk:.6; --pill:999px;
+    --bg:#f7d98b; --bg2:#fffdf3; --panel:#fff9e6; --panel2:#dff1ea; --ink:#3b1d14; --sub:#80604d;
+    --accent:#f6b52e; --accent-ink:#3b1d14; --secondary:#1f8a80; --secondary-ink:#ffffff; --select:#177369; --select-ink:#ffffff;
+    --skill-bg:#dff1ea; --line:#d79a54; --danger:#c22a2f; --edge:#b5342b; --drop:rgba(110,50,10,.35); --veil:rgba(80,34,8,.46); --c-paper:#fffdf3;
+    --c-sky:#dff1ea; --c-yel:#ffd34a; --c-grn:#177369; --c-cream:#fff0c4; --c-cream2:#fff9e6; --c-cream3:#fff0c4; --c-cream4:#fff0c4;
+    --c-mine:#ffe08a; --c-mist:#e3f1ea; --c-mist2:#e3f1ea; --c-board:#a5d8cd;
+    --btn:#f6b52e linear-gradient(#ffc84a,#f3a922); --btn-ink:#3b1d14; --seat:#fff3c4;
+    --bar:#c4322b; --bar-ink:#fff6dc; --bar-sub:#ffd2b0; --bar-line:#f6b52e; --off:#e58d74; --main:#c4322b; --sign:#fff9e6; --sign-ink:#c4322b; --sign-line:#c4322b; --name:#3b1d14;
+  }
+  html.l-matsuri .playerSide.active .pips .on{color:#b32718;}
+  html.l-kokuban .homeCard h1 span + span,html.l-office .homeCard h1 span + span{letter-spacing:.06em; text-indent:.06em;}
+  html.l-kokuban .homeCard h1{border-width:8px; border-style:ridge;}
+  html.l-office .homeCard h1{border-width:1px 1px 1px 12px; border-left-color:#1f3f6b; text-align:left; padding:16px 14px;}
+  html.l-office .homeCard h1 span{text-indent:0; font-weight:700; letter-spacing:.04em; font-size:1.1rem; color:#5d6977;}
+  html.l-office .homeCard h1 span + span{text-indent:0; font-size:2.9rem; color:#1d2733;}
+  html.l-dagashi .homeCard h1{border-width:6px; border-style:double; border-radius:16px; box-shadow:0 5px 0 rgba(110,50,10,.35);}
+  html.l-dagashi .homeCard h1 span + span{font-size:3.1rem; letter-spacing:.04em; text-indent:.04em;}
+  html.l-office h1,html.l-office h2,html.l-office .homeLabel,html.l-office .homeLine,html.l-office .sName,html.l-office .settingsTitle,
+  html.l-office .roomSetTitle,html.l-office #draftTitle,html.l-office .winBannerText,html.l-office .vsName,html.l-office .vsSkill,
+  html.l-office .col > button,html.l-office .settingsHead button{font-weight:700; letter-spacing:.02em;}
+  /* 縁日: the menu is a row of 提灯 */
+  html.l-matsuri .homeSurvey .recDot,html.l-matsuri .homeSurvey [class*="Dot"]{background:#ffd34a;}
+  html.l-matsuri .homeGrid{border-top:4px solid #0b0e26;}
+  html.l-matsuri .homeGrid button,html.l-matsuri .homeGrid .homeSquare:nth-child(2){margin-top:12px; border-radius:46% / 15%; color:#3a120c; text-shadow:none;
+    background:repeating-linear-gradient(rgba(150,40,10,0) 0 13px,rgba(150,40,10,.2) 13px 15px), radial-gradient(ellipse at 50% 50%,#fff3c0 0%,#ffcf68 45%,#ee7a34 100%);
+    border-top:10px solid #1a1010; border-bottom:10px solid #1a1010; box-shadow:0 0 24px rgba(255,170,70,.55); padding-top:18px;}
+  html.l-matsuri .homeGrid button::before{top:-22px; width:2px; height:12px; margin-left:-1px; border-radius:0; background:#0b0e26;}
+  html.l-matsuri .homeGrid button.homeSquare.primary{color:#fff6d8;
+    background:repeating-linear-gradient(rgba(70,0,0,0) 0 13px,rgba(70,0,0,.25) 13px 15px), radial-gradient(ellipse at 50% 50%,#f4573a 0%,#d2301f 55%,#9a1812 100%);}
+  /* the other three: tickets the battle one across the top, three below */
+  html.l-kokuban .homeGrid,html.l-office .homeGrid,html.l-dagashi .homeGrid{display:grid; grid-template-columns:repeat(3,1fr); gap:12px; border:none; padding:0; align-items:stretch;}
+  html.l-kokuban .homeGrid button,html.l-office .homeGrid button,html.l-dagashi .homeGrid button,
+  html.l-kokuban .homeGrid .homeSquare:nth-child(2),html.l-office .homeGrid .homeSquare:nth-child(2),html.l-dagashi .homeGrid .homeSquare:nth-child(2){
+    grid-column:auto; width:100%; height:86px; padding:10px 8px; justify-content:center;}
+  html.l-kokuban .homeGrid button .homeLabel,html.l-kokuban #btnMyRoom .homeLabel,html.l-kokuban .homeGrid .homeLine,
+  html.l-office .homeGrid button .homeLabel,html.l-office #btnMyRoom .homeLabel,html.l-office .homeGrid .homeLine,
+  html.l-dagashi .homeGrid button .homeLabel,html.l-dagashi #btnMyRoom .homeLabel,html.l-dagashi .homeGrid .homeLine{writing-mode:horizontal-tb; -webkit-writing-mode:horizontal-tb; font-size:clamp(.92rem,4.3vw,1.12rem); letter-spacing:0;}
+  html.l-kokuban .homeGrid button.homeSquare.primary,html.l-office .homeGrid button.homeSquare.primary,html.l-dagashi .homeGrid button.homeSquare.primary{grid-column:1 / -1; height:104px;}
+  html.l-kokuban .homeGrid button.homeSquare.primary .homeLabel,html.l-office .homeGrid button.homeSquare.primary .homeLabel,
+  html.l-dagashi .homeGrid button.homeSquare.primary .homeLabel{font-size:2.5rem; letter-spacing:.2em; text-indent:.2em;}
+  /* 黒板: 付箋, each stuck on a little askew */
+  html.l-kokuban .homeGrid button{box-shadow:1px 6px 7px -3px rgba(40,56,66,.5);}
+  html.l-kokuban .homeGrid button::before{left:0; right:0; top:0; width:auto; height:13px; margin:0; border-radius:0; background:rgba(120,90,0,.1);}
+  html.l-kokuban .homeGrid button:nth-child(1){rotate:-1deg;}
+  html.l-kokuban .homeGrid button:nth-child(2){rotate:1.2deg; background:#ffc3cf !important;}
+  html.l-kokuban .homeGrid button:nth-child(3){rotate:-1.4deg; background:#bfe5f5 !important;}
+  html.l-kokuban .homeGrid button:nth-child(4){rotate:.9deg; background:#cdebb4 !important;}
+  /* 会議室: sheets with a coloured index tab */
+  html.l-office .homeGrid button,html.l-office .homeGrid .homeSquare:nth-child(2),html.l-office .homeGrid button.primary{background:#ffffff; color:#1d2733; box-shadow:0 2px 6px rgba(20,30,45,.4);}
+  html.l-office .homeGrid button::before{left:0; top:0; bottom:0; width:8px; height:auto; margin:0; border-radius:0; background:#5b87bd;}
+  html.l-office .homeGrid button.homeSquare.primary::before{background:#c22f2f;}
+  html.l-office #skillBar button:not(.armed):not(.selecting):not(.cancel):not(.noticeBtn),html.l-office #topActions button,
+  html.l-office #stamps button,html.l-office .homeSurvey{background:#ffffff; color:#1d2733;}
+  /* 駄菓子屋: price cards on the shelf */
+  html.l-dagashi .homeGrid button,html.l-dagashi .homeGrid .homeSquare:nth-child(2){border:3px solid #c4322b; border-radius:12px; background:#fffdf3; color:#3b1d14; box-shadow:0 4px 0 rgba(110,50,10,.35);}
+  html.l-dagashi .homeGrid button::before{top:6px; width:9px; height:9px; margin-left:-5px; background:#f7d98b; box-shadow:inset 0 0 0 1.5px #c4322b;}
+  html.l-dagashi .homeGrid button.homeSquare.primary{background:#c4322b;}
+  html.l-dagashi .homeGrid button.homeSquare.primary .homeLabel{color:#ffe9a0;}
+  html.l-dagashi .homeGrid button:nth-child(3){background:#dff1ea;}
+  @media (orientation:landscape) and (max-height:560px){
+    html.l-office .homeCard h1,html.l-dagashi .homeCard h1{padding:4px 12px;}
+    html.l-office .homeCard h1 span,html.l-dagashi .homeCard h1 span{font-size:1.15rem;}
+    html.l-office .homeCard h1 span + span,html.l-dagashi .homeCard h1 span + span{font-size:1.6rem;}
+    html.l-matsuri .homeGrid button .homeLabel,html.l-matsuri #btnMyRoom .homeLabel,html.l-matsuri .homeGrid .homeLine{font-size:1rem;}
+    html.l-matsuri .homeGrid button,html.l-matsuri .homeGrid .homeSquare:nth-child(2){padding-top:10px;}
+    html.l-kokuban .homeGrid,html.l-office .homeGrid,html.l-dagashi .homeGrid{grid-template-columns:repeat(4,1fr); gap:8px;}
+    html.l-kokuban .homeGrid button,html.l-office .homeGrid button,html.l-dagashi .homeGrid button,
+    html.l-kokuban .homeGrid .homeSquare:nth-child(2),html.l-office .homeGrid .homeSquare:nth-child(2),html.l-dagashi .homeGrid .homeSquare:nth-child(2),
+    html.l-kokuban .homeGrid button.homeSquare.primary,html.l-office .homeGrid button.homeSquare.primary,html.l-dagashi .homeGrid button.homeSquare.primary{grid-column:auto; height:84px; padding:8px 4px;}
+    html.l-kokuban .homeGrid button .homeLabel,html.l-kokuban #btnMyRoom .homeLabel,html.l-kokuban .homeGrid .homeLine,
+    html.l-office .homeGrid button .homeLabel,html.l-office #btnMyRoom .homeLabel,html.l-office .homeGrid .homeLine,
+    html.l-dagashi .homeGrid button .homeLabel,html.l-dagashi #btnMyRoom .homeLabel,html.l-dagashi .homeGrid .homeLine{font-size:.92rem;}
+    html.l-kokuban .homeGrid button.homeSquare.primary .homeLabel,html.l-office .homeGrid button.homeSquare.primary .homeLabel,
+    html.l-dagashi .homeGrid button.homeSquare.primary .homeLabel{font-size:1.5rem;}
+  }
+  @media (max-height:600px) and (orientation:portrait){
+    html.l-kokuban .homeGrid button,html.l-office .homeGrid button,html.l-dagashi .homeGrid button,
+    html.l-kokuban .homeGrid .homeSquare:nth-child(2),html.l-office .homeGrid .homeSquare:nth-child(2),html.l-dagashi .homeGrid .homeSquare:nth-child(2){height:72px;}
   }
 </style>
 </head>
@@ -2546,6 +2672,10 @@ try{ if (localStorage.getItem("koma-otoshi-look-v1") === "pop") document.documen
             <div class="designRow" id="lookRow">
               <button type="button" data-look="go">碁会所</button>
               <button type="button" data-look="pop">ポップ</button>
+              <button type="button" data-look="matsuri">縁日</button>
+              <button type="button" data-look="kokuban">黒板</button>
+              <button type="button" data-look="office">会議室</button>
+              <button type="button" data-look="dagashi">駄菓子屋</button>
             </div>
           </div>
           <button type="button" class="homeRules homeDeck" id="btnHomeDeck">
@@ -3208,12 +3338,13 @@ try{ if (localStorage.getItem("koma-otoshi-look-v1") === "pop") document.documen
    ver.YYYY.MM.DD-その日の何回目か */
 var POP_FONT = "'M PLUS Rounded 1c',sans-serif";
 var GO_FONT = "'Shippori Mincho B1','Hiragino Mincho ProN','Yu Mincho',serif";
-var GAME_VERSION = "ver.2026.12.29-2";
+var GAME_VERSION = "ver.2026.12.29-3";
 /* 更新情報: ホームの小さいボタンで見せる一覧。新しい日が上。
    バージョンを上げたら、その日の行に1行足す（なければ日付ごと足す）。
    遊ぶ人に関係あることだけ、短く。隠し要素は書かない */
 var UPDATES = [
   ["12/29", [
+    "画面の見た目に「縁日」「黒板」「会議室」「駄菓子屋」を追加（マイルームの編集から）",
     "試合中、上にある自分のスキルの絵を押すと効果が読めるように",
     "オンライン：部屋を作った人が抜けても、部屋も試合も続くように",
     "部屋のルールを、部屋にいる人ならだれでも変えられるように"
@@ -4410,11 +4541,144 @@ function lockedSkillHtml(skill){
     '<span class="sDesc"><b>入手条件</b>' + esc(reward.cond) + "</span></span>";
 }
 
-/* ---- 見た目: 碁会所 (default) or ポップ, this device only ----
+/* ---- 見た目: 碁会所 (default) or another, this device only ----
    Only paint differs. The lines of the board, the stones' sizes and
-   every rule are the same in both. */
+   every rule are the same in all. */
 var LOOK_KEY = "koma-otoshi-look-v1";
-var goLook = document.documentElement.classList.contains("go");
+var goLook = document.documentElement.classList.contains("go"); // all but ポップ
+/* what each 見た目 paints with. line/star/zone/side are the board's
+   ruling, dots, fall line and front edge; tile() is the 208px ground
+   that repeats, top() the board's face, trim() what hangs over the
+   ground at the head of the screen */
+var LOOKS = {
+  pop:{line:"rgba(96,58,20,.9)", star:"#603a14", ring:"rgba(96,58,20,.4)", zone:"#ef4444", band:"rgba(239,68,68,.16)"},
+  go:{font:GO_FONT, line:"rgba(96,58,20,.9)", armLine:"rgba(60,36,12,.85)", star:"#603a14", ring:"rgba(96,58,20,.4)",
+    zone:"#ef4444", band:"rgba(239,68,68,.16)", side:"#8d6130", face:"#e3b76d", cushion:["#3f5f92", "#1f3357"]},
+  matsuri:{font:"'Potta One','Zen Maru Gothic',sans-serif", line:"rgba(39,53,110,.85)", star:"#27356e", ring:"rgba(39,53,110,.4)",
+    zone:"#d8301f", band:"rgba(216,48,31,.15)", side:"#a3241a", face:"#f6e7cb", cushion:["#c43a34", "#7d1520"],
+    tile:function(c){ // 青海波 at night
+      c.fillStyle = "#1c2348"; c.fillRect(0, 0, 208, 208);
+      for (var y = -1; y < 18; y++) for (var x = -1; x < 6; x++)
+        [24, 17, 10].forEach(function(r, i){
+          c.beginPath(); c.arc(x * 52 + (y % 2 ? 26 : 0), y * 13 + 13, r, Math.PI, 0);
+          c.fillStyle = "#1c2348"; if (!i) c.fill();
+          c.strokeStyle = "rgba(140,156,224," + (0.2 - i * 0.04) + ")"; c.lineWidth = 1.6; c.stroke();
+        });
+    },
+    top:function(c, w, h){ // 生成り cloth in a red 紅白 border
+      weave(c, w, h, "#f6e7cb", "150,110,60");
+      for (var i = 0, n = 26, s = w / n; i < n; i++){
+        c.fillStyle = i % 2 ? "#fff6e4" : "#c4301f";
+        c.fillRect(i * s, 0, s, 30); c.fillRect(i * s, h - 30, s, 30);
+        c.fillRect(0, i * s, 30, s); c.fillRect(w - 30, i * s, 30, s);
+      }
+    },
+    trim:function(c, w){ // a line of 提灯
+      var n = Math.max(5, Math.round(w / 74)), i, x, y;
+      c.strokeStyle = "#0b0e26"; c.lineWidth = 2; c.beginPath(); c.moveTo(0, 2);
+      c.quadraticCurveTo(w / 2, 22, w, 2); c.stroke();
+      for (i = 0; i < n; i++){
+        x = (i + 0.5) * w / n; y = 3 + 9.5 * (1 - Math.pow(2 * x / w - 1, 2));
+        var gl = c.createRadialGradient(x, y + 17, 3, x, y + 17, 42);
+        gl.addColorStop(0, "rgba(255,176,80,.5)"); gl.addColorStop(1, "rgba(255,176,80,0)");
+        c.fillStyle = gl; c.fillRect(x - 42, y - 25, 84, 84);
+        c.fillStyle = i % 2 ? "#ffd98a" : "#e2452f"; c.beginPath(); c.ellipse(x, y + 17, 11, 13, 0, 0, 6.29); c.fill();
+        c.strokeStyle = "rgba(90,20,0,.35)"; c.lineWidth = 1;
+        [-6, 0, 6].forEach(function(d){ c.beginPath(); c.moveTo(x - 10, y + 17 + d); c.lineTo(x + 10, y + 17 + d); c.stroke(); });
+        c.fillStyle = "#1a1010"; c.fillRect(x - 6, y + 2, 12, 4); c.fillRect(x - 6, y + 28, 12, 4);
+      }
+    }},
+  kokuban:{font:"'Yusei Magic','Klee One',sans-serif", line:"rgba(255,255,255,.66)", star:"#ffffff", ring:"rgba(255,255,255,.5)",
+    zone:"#ffa3b4", band:"rgba(255,130,155,.3)", side:"#b98a52", face:"#3d7059", rim:"rgba(255,255,255,.75)", cushion:["#5f8fb0", "#2d5672"],
+    tile:function(c){ // ruled notebook
+      c.fillStyle = "#f8f7f0"; c.fillRect(0, 0, 208, 208);
+      c.fillStyle = "rgba(96,160,200,.42)"; for (var y = 25; y < 208; y += 26) c.fillRect(0, y, 208, 1.2);
+      c.fillStyle = "rgba(96,160,200,.1)"; for (var x = 0; x < 208; x += 26) c.fillRect(x, 0, 1, 208);
+    },
+    top:function(c, w, h){ // chalk wiped off many times
+      c.fillStyle = "#3d7059"; c.fillRect(0, 0, w, h); c.lineCap = "round";
+      for (var i = 0; i < 70; i++){
+        var x = Math.random() * w, y = Math.random() * h, a = -0.5 + Math.random() * 0.5, l = 160 + Math.random() * 420;
+        c.strokeStyle = "rgba(226,240,230," + (0.012 + Math.random() * 0.03).toFixed(3) + ")"; c.lineWidth = 40 + Math.random() * 60;
+        c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + Math.cos(a) * l / 2, y + Math.sin(a) * l / 2 - 40, x + Math.cos(a) * l, y + Math.sin(a) * l); c.stroke();
+      }
+      for (i = 0; i < 2600; i++){ c.fillStyle = "rgba(255,255,255," + (Math.random() * 0.12).toFixed(3) + ")"; c.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
+      frameOf(c, w, h, 30, "#c69a62", "#8d6334");
+    },
+    trim:function(c, w, h){ // the margin line
+      c.fillStyle = "rgba(222,90,100,.5)"; c.fillRect(24, 0, 1.6, h);
+    }},
+  office:{font:"'BIZ UDPGothic','Hiragino Sans',sans-serif", line:"rgba(70,98,134,.8)", star:"#1f3f6b", ring:"rgba(70,98,134,.45)",
+    zone:"#d03232", band:"rgba(208,50,50,.1)", side:"#c3ccd6", face:"#ffffff", cushion:["#4b6f9c", "#22436d"],
+    tile:function(c){ // carpet tiles
+      for (var y = 0; y < 2; y++) for (var x = 0; x < 2; x++){
+        c.fillStyle = (x + y) % 2 ? "#8290a0" : "#78869a"; c.fillRect(x * 104, y * 104, 104, 104);
+      }
+      for (var i = 0; i < 5200; i++){
+        c.fillStyle = Math.random() < 0.5 ? "rgba(30,42,60,.13)" : "rgba(235,242,250,.11)";
+        c.fillRect(Math.random() * 208, Math.random() * 208, 1.6, 1.6);
+      }
+    },
+    top:function(c, w, h){ // a sheet of section paper under a navy header
+      c.fillStyle = "#ffffff"; c.fillRect(0, 0, w, h);
+      var st = (w - 220) / 60; c.fillStyle = "rgba(110,150,196,.16)";
+      for (var i = -5; i <= 65; i++){ c.fillRect(110 + i * st, 38, 1.4, h - 76); c.fillRect(38, 110 + i * st, w - 76, 1.4); }
+      frameOf(c, w, h, 24, "#1f3f6b", "#14294a");
+    },
+    trim:function(){}},
+  dagashi:{font:"'Dela Gothic One','Zen Maru Gothic',sans-serif", line:"rgba(255,255,255,.95)", star:"#ffffff", ring:"rgba(255,255,255,.7)",
+    zone:"#c4322b", band:"rgba(196,50,43,.17)", side:"#8f231e", face:"#7cc4b8", cushion:["#e08a2e", "#a9501a"],
+    tile:function(c){ // printed wrapping paper, a little faded
+      c.fillStyle = "#f9dd94"; c.fillRect(0, 0, 208, 208);
+      c.fillStyle = "rgba(246,181,46,.34)";
+      for (var i = -4; i < 8; i++){ c.beginPath(); c.moveTo(i * 52, 0); c.lineTo(i * 52 + 26, 0); c.lineTo(i * 52 + 234, 208); c.lineTo(i * 52 + 208, 208); c.fill(); }
+    },
+    top:function(c, w, h){ // the lid of a sweet tin
+      c.fillStyle = "#7cc4b8"; c.fillRect(0, 0, w, h);
+      c.save(); c.translate(w / 2, h / 2); c.fillStyle = "rgba(255,255,255,.13)";
+      for (var i = 0; i < 16; i++){ c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, w, i * Math.PI / 8, i * Math.PI / 8 + Math.PI / 16); c.fill(); }
+      c.restore();
+      for (i = 0; i < 1500; i++){ c.fillStyle = Math.random() < 0.5 ? "rgba(255,255,255,.12)" : "rgba(40,80,70,.07)"; c.fillRect(Math.random() * w, Math.random() * h, 3, 3); }
+      frameOf(c, w, h, 30, "#d23c33", "#f6c04a");
+    },
+    trim:function(c, w){ // the shop's awning
+      var n = Math.max(8, Math.round(w / 34)), s = w / n;
+      for (var i = 0; i < n; i++){
+        c.fillStyle = "rgba(90,40,10,.16)"; c.beginPath(); c.arc((i + 0.5) * s, 15, s / 2, 0, Math.PI); c.fill();
+        c.fillStyle = i % 2 ? "#fffdf3" : "#c4322b"; c.fillRect(i * s, 0, s + 0.5, 11); c.beginPath(); c.arc((i + 0.5) * s, 11, s / 2, 0, Math.PI); c.fill();
+      }
+    }}
+};
+var LOOK_FONTS = {
+  matsuri:"Potta+One&family=Zen+Maru+Gothic:wght@500;700;900",
+  kokuban:"Yusei+Magic&family=Klee+One:wght@600",
+  office:"BIZ+UDPGothic:wght@400;700",
+  dagashi:"Dela+Gothic+One&family=Zen+Maru+Gothic:wght@500;700;900"};
+var lookId = (function(){
+  var m = /\bl-(\w+)/.exec(document.documentElement.className);
+  return m && LOOKS[m[1]] ? m[1] : goLook ? "go" : "pop";
+})();
+var LK = LOOKS[lookId];
+function loadLookFont(){ // only the chosen one is fetched
+  if (LK.font) GO_FONT = LK.font;
+  if (!LOOK_FONTS[lookId] || $("lookFont-" + lookId)) return;
+  var l = document.createElement("link");
+  l.id = "lookFont-" + lookId; l.rel = "stylesheet";
+  l.href = "https://fonts.googleapis.com/css2?family=" + LOOK_FONTS[lookId] + "&display=swap";
+  document.head.appendChild(l);
+}
+loadLookFont();
+function weave(c, w, h, base, dark){
+  c.fillStyle = base; c.fillRect(0, 0, w, h);
+  for (var i = 0; i < w; i += 4){
+    c.fillStyle = "rgba(" + dark + "," + (0.02 + Math.random() * 0.06).toFixed(3) + ")"; c.fillRect(i, 0, 2, h);
+    c.fillStyle = "rgba(" + dark + "," + (0.02 + Math.random() * 0.06).toFixed(3) + ")"; c.fillRect(0, i, w, 2);
+  }
+}
+function frameOf(c, w, h, b, col, line){
+  c.fillStyle = col; c.fillRect(0, 0, w, b); c.fillRect(0, h - b, w, b); c.fillRect(0, 0, b, h); c.fillRect(w - b, 0, b, h);
+  c.strokeStyle = line; c.lineWidth = 4; c.strokeRect(b, b, w - b * 2, h - b * 2);
+}
 /* ---- 碁会所's skill pictures: one thing per card, brushed in five
    colours on 和紙. No board, no arrows: what the skill does is in its
    text, the picture is only its face. A skill without one here falls
@@ -16535,9 +16799,18 @@ function paintGrain(c, w, h, base, dark, step, sway, vertical){
     c.stroke();
   }
 }
+var texLook = "";
 function makeGoTextures(){
-  if (kayaCanvas) return;
-  kayaCanvas = lookCanvas(BOARD_W, BOARD_H);
+  if (texLook === lookId) return;
+  texLook = lookId; tatamiPat = null;
+  if (!kayaCanvas) kayaCanvas = lookCanvas(BOARD_W, BOARD_H);
+  if (LK.tile){
+    tatamiCanvas = lookCanvas(208, 208);
+    LK.tile(tatamiCanvas.getContext("2d"));
+    LK.top(kayaCanvas.getContext("2d"), BOARD_W, BOARD_H);
+    document.documentElement.style.setProperty("--tatami", "url(" + tatamiCanvas.toDataURL() + ") 0 0 / 208px 208px");
+    return;
+  }
   paintGrain(kayaCanvas.getContext("2d"), BOARD_W, BOARD_H, "#e6bd74", "146,92,34", 9, 26, true);
   /* 畳: rows of rush, dented where the warp ties them down */
   tatamiCanvas = lookCanvas(208, 208);
@@ -16564,9 +16837,11 @@ function makeGoTextures(){
 }
 if (goLook) makeGoTextures();
 function setLook(v){
-  goLook = v === "go";
+  lookId = LOOKS[v] ? v : "go"; LK = LOOKS[lookId];
+  goLook = lookId !== "pop";
+  document.documentElement.className = !goLook ? "" : lookId === "go" ? "go" : "go l-" + lookId;
+  loadLookFont();
   if (goLook) makeGoTextures();
-  document.documentElement.className = goLook ? "go" : "";
   try{ localStorage.setItem(LOOK_KEY, v); }catch(e){}
   stoneDotCache = {};
   document.querySelectorAll(".skillArt[data-art]").forEach(function(el){
@@ -16577,7 +16852,7 @@ function setLook(v){
    them once and copy the picture every frame */
 var goBack = null, goBackKey = "";
 function drawGoBackdrop(m, bare){ // bare: the 畳 alone
-  var key = [ctx.canvas.width, ctx.canvas.height, bgOffX, bgOffY, m.join(), !!bare].join("|");
+  var key = [ctx.canvas.width, ctx.canvas.height, bgOffX, bgOffY, m.join(), !!bare, lookId].join("|");
   if (key !== goBackKey){
     goBackKey = key;
     if (!goBack) goBack = lookCanvas(1, 1);
@@ -16587,6 +16862,7 @@ function drawGoBackdrop(m, bare){ // bare: the 畳 alone
     c.setTransform(dpr, 0, 0, dpr, 0, 0);
     c.translate(-bgOffX, -bgOffY); // in step with the page's own 畳
     c.fillStyle = tatamiPat; c.fillRect(0, 0, cssW + 208, cssH + 208);
+    if (LK.trim){ c.setTransform(dpr, 0, 0, dpr, 0, 0); LK.trim(c, cssW, cssH); }
     if (!bare){
     c.setTransform(m[0], 0, 0, m[0], m[1], m[2]);
     drawGoSlab(c, m[0] < 0 ? -1 : 1);
@@ -16605,7 +16881,7 @@ function drawGoSlab(ctx, vf){
     var g = (k * 2.4 - 3) * u, dy = vf * 6 * u;
     ctx.fillRect(vf * 2 * u - g, (vf > 0 ? 0 : -thick) + dy - g, BOARD_W + g * 2, BOARD_H + thick + g * 2);
   }
-  ctx.fillStyle = "#8d6130";
+  ctx.fillStyle = LK.side;
   ctx.fillRect(0, vf > 0 ? 0 : -thick, BOARD_W, BOARD_H + thick);
   ctx.fillStyle = "rgba(60,36,10,.35)";
   ctx.fillRect(0, vf > 0 ? BOARD_H + thick * 0.62 : -thick, BOARD_W, thick * 0.38);
@@ -16871,7 +17147,7 @@ function drawFieldTheme(shape, t){
 var armBack = null, armBackKey = "", armBackK = 0, armLastK = 0;
 function drawArmBoard(){
   var pad = fieldShape === "cross" ? 60 : 840; // mp boards reach past the frame
-  var k = Math.min(dpr * viewScale, 2600 / (BOARD_W + pad * 2)), key = [fieldShape, goLook].join("|");
+  var k = Math.min(dpr * viewScale, 2600 / (BOARD_W + pad * 2)), key = [fieldShape, lookId].join("|");
   /* while the camera moves the last painting is stretched; it is
      repainted sharp once the camera rests */
   var rests = k === armLastK; armLastK = k;
@@ -16887,7 +17163,7 @@ function drawArmBoard(){
       c.save(); c.translate(0, goLook ? sh + i * 1.6 / fit : i * 8 / fit);
       fieldPath(fieldShape, true);
       c.lineWidth = goLook ? i * 3 / fit : 9; c.lineJoin = "round";
-      c.fillStyle = goLook ? (i ? "rgba(30,20,4,.08)" : "#8d6130") : "#25304a"; c.strokeStyle = c.fillStyle;
+      c.fillStyle = goLook ? (i ? "rgba(30,20,4,.08)" : LK.side) : "#25304a"; c.strokeStyle = c.fillStyle;
       c.fill(); if (i || !goLook) c.stroke(); c.restore();
     }
     c.save();
@@ -16896,7 +17172,7 @@ function drawArmBoard(){
     c.fillRect(-pad, -pad, BOARD_W + pad * 2, BOARD_H + pad * 2);
     if (goLook) c.drawImage(kayaCanvas, 0, 0, kayaCanvas.width, kayaCanvas.height, -pad, -pad, BOARD_W + pad * 2, BOARD_H + pad * 2);
     else c.drawImage(woodCanvas, -pad, -pad, BOARD_W + pad * 2, BOARD_H + pad * 2);
-    var step = (BOARD_W - 220) / 12, line = goLook ? "rgba(60,36,12,.85)" : "rgba(96,58,20,.9)";
+    var step = (BOARD_W - 220) / 12, line = LK.armLine || LK.line;
     /* ruled inside the fall line, along each arm */
     fieldPath(fieldShape, false); c.clip();
     c.strokeStyle = line; c.lineWidth = goLook ? 2.6 : 3.4;
@@ -16916,15 +17192,15 @@ function drawArmBoard(){
     });
     c.restore();
     fieldPath(fieldShape, false);
-    c.strokeStyle = "rgba(239,68,68,.16)"; c.lineWidth = 52; c.stroke();
-    c.strokeStyle = "#ef4444"; c.lineWidth = 4; c.setLineDash([16, 12]); c.stroke(); c.setLineDash([]);
+    c.strokeStyle = LK.band; c.lineWidth = 52; c.stroke();
+    c.strokeStyle = LK.zone; c.lineWidth = 4; c.setLineDash([16, 12]); c.stroke(); c.setLineDash([]);
     fieldPath(fieldShape, true);
-    c.strokeStyle = goLook ? "#8d6130" : "#25304a"; c.lineWidth = goLook ? 3 : 9; c.stroke();
+    c.strokeStyle = goLook ? LK.side : "#25304a"; c.lineWidth = goLook ? 3 : 9; c.stroke();
     c.beginPath(); c.arc(BOARD_W / 2, BOARD_H / 2, 82, 0, 6.29);
-    c.strokeStyle = "rgba(96,58,20,.4)"; c.lineWidth = 3; c.setLineDash([10, 10]); c.stroke(); c.setLineDash([]);
+    c.strokeStyle = LK.ring; c.lineWidth = 3; c.setLineDash([10, 10]); c.stroke(); c.setLineDash([]);
     c.beginPath(); c.arc(BOARD_W / 2, BOARD_H / 2, 30, 0, 6.29);
-    c.strokeStyle = "#ef4444"; c.lineWidth = 5; c.stroke();
-    c.beginPath(); c.arc(BOARD_W / 2, BOARD_H / 2, 7, 0, 6.29); c.fillStyle = "#ef4444"; c.fill();
+    c.strokeStyle = LK.zone; c.lineWidth = 5; c.stroke();
+    c.beginPath(); c.arc(BOARD_W / 2, BOARD_H / 2, 7, 0, 6.29); c.fillStyle = LK.zone; c.fill();
     ctx = keep;
   }
   ctx.drawImage(armBack, -pad, -pad, BOARD_W + pad * 2, BOARD_H + pad * 2);
@@ -16945,20 +17221,20 @@ function drawBoard(t){
     ctx.strokeRect(inset, inset, BOARD_W - inset * 2, BOARD_H - inset * 2);
   }
   // edge danger: flat red bands inside the fall line
-  ctx.fillStyle = "rgba(239,68,68,.16)";
+  ctx.fillStyle = LK.band;
   ctx.fillRect(inset, inset, BOARD_W - inset * 2, EDGE + 26 - inset);
   ctx.fillRect(inset, BOARD_H - EDGE - 26, BOARD_W - inset * 2, EDGE + 26 - inset);
   ctx.fillRect(inset, inset, EDGE + 26 - inset, BOARD_H - inset * 2);
   ctx.fillRect(BOARD_W - EDGE - 26, inset, EDGE + 26 - inset, BOARD_H - inset * 2);
   // fall edge: a stone centre past this line drops off
-  ctx.strokeStyle = "#ef4444"; ctx.lineWidth = 4;
+  ctx.strokeStyle = LK.zone; ctx.lineWidth = 4;
   ctx.setLineDash([16, 12]);
   ctx.strokeRect(EDGE, EDGE, BOARD_W - EDGE * 2, BOARD_H - EDGE * 2);
   ctx.setLineDash([]);
   // grid: 13 x 13 lines on the square board, bold and clear
   var loX = 110, hiX = BOARD_W - 110, loY = 110, hiY = BOARD_H - 110;
   var stepX = (hiX - loX) / 12, stepY = (hiY - loY) / 12;
-  ctx.strokeStyle = "rgba(96,58,20,.9)"; ctx.lineWidth = 3.4;
+  ctx.strokeStyle = LK.line; ctx.lineWidth = 3.4;
   ctx.beginPath();
   for (var i = 0; i < 13; i++){
     var px = loX + stepX * i;
@@ -16969,19 +17245,19 @@ function drawBoard(t){
     ctx.moveTo(loX, py); ctx.lineTo(hiX, py);
   }
   ctx.stroke();
-  ctx.strokeStyle = "#603a14"; ctx.lineWidth = 6;
+  ctx.strokeStyle = LK.star; ctx.lineWidth = 6;
   ctx.strokeRect(loX, loY, hiX - loX, hiY - loY);
   // centre mark: the turn-limit judgement measures every remaining
   // stone's distance to this point
   ctx.beginPath(); ctx.arc(BOARD_W / 2, BOARD_H / 2, 82, 0, 6.29);
-  ctx.strokeStyle = "rgba(96,58,20,.4)"; ctx.lineWidth = 3;
+  ctx.strokeStyle = LK.ring; ctx.lineWidth = 3;
   ctx.setLineDash([10, 10]); ctx.stroke(); ctx.setLineDash([]);
   ctx.beginPath(); ctx.arc(BOARD_W / 2, BOARD_H / 2, 30, 0, 6.29);
-  ctx.strokeStyle = "#ef4444"; ctx.lineWidth = 5; ctx.stroke();
+  ctx.strokeStyle = LK.zone; ctx.lineWidth = 5; ctx.stroke();
   ctx.beginPath(); ctx.arc(BOARD_W / 2, BOARD_H / 2, 7, 0, 6.29);
-  ctx.fillStyle = "#ef4444"; ctx.fill();
+  ctx.fillStyle = LK.zone; ctx.fill();
   // hoshi
-  ctx.fillStyle = "#603a14";
+  ctx.fillStyle = LK.star;
   [2, 6, 10].forEach(function(a){ [2, 6, 10].forEach(function(b){
     ctx.beginPath(); ctx.arc(loX + stepX * a, loY + stepY * b, 7.5, 0, 6.29); ctx.fill();
   });});
@@ -17426,6 +17702,7 @@ function drawStoneBody(c, x, y, r, prof, forceRing, angle){
     lit.addColorStop(1, pale ? "rgba(88,72,44,.42)" : "rgba(0,0,0,.5)");
     c.beginPath(); c.arc(x, y, r, 0, 6.29);
     c.fillStyle = lit; c.fill();
+    if (LK.rim && luminance(base) < 0.35){ c.strokeStyle = LK.rim; c.lineWidth = Math.max(1, r*.06); c.stroke(); }
     return;
   }
   c.save();
@@ -21976,7 +22253,7 @@ function renderBoard(t){
         fieldShape === "mp4") drawArmBoard();
     else {
       ctx.setTransform.apply(ctx, vm);
-      if (goLook && fieldShape === "square"){ ctx.fillStyle = "#e3b76d"; ctx.fillRect(0, 0, BOARD_W, BOARD_H); }
+      if (goLook && fieldShape === "square"){ ctx.fillStyle = LK.face; ctx.fillRect(0, 0, BOARD_W, BOARD_H); }
       drawBoard(t);
     }
     ctx.setTransform.apply(ctx, vm);
@@ -22009,7 +22286,7 @@ function renderBoard(t){
   ctx.beginPath();
   if (ctx.roundRect) ctx.roundRect(0, 0, BOARD_W, BOARD_H, frameR);
   else ctx.rect(0, 0, BOARD_W, BOARD_H);
-  ctx.strokeStyle = goLook ? "#8d6130" : "#25304a";
+  ctx.strokeStyle = goLook ? LK.side : "#25304a";
   ctx.lineWidth = goLook ? frameW * 0.3 : frameW; ctx.stroke();
   }
   drawNaruZones(t);
@@ -64010,7 +64287,7 @@ function openLook(open){
 }
 function renderLook(){
   document.querySelectorAll("#lookRow button").forEach(function(b){
-    var on = b.dataset.look === (goLook ? "go" : "pop");
+    var on = b.dataset.look === lookId;
     b.classList.toggle("selected", on); b.setAttribute("aria-pressed", String(on));
   });
 }
@@ -64135,8 +64412,8 @@ $("btnRandomProfile").addEventListener("click", function(){
     var k = 1 + p.up * 0.1;
     if (p.up > 0.01){ c.fillStyle = "rgba(35,24,6,.2)"; c.beginPath(); c.ellipse(p.x + 12 * p.up, p.y + 16 * p.up, p.r * (p.kind === "dango" ? 1.4 : 1), p.r * (p.kind === "dango" ? 0.5 : 1), p.a, 0, 6.29); c.fill(); }
     c.save(); c.translate(p.x, p.y - 5 * p.up); c.rotate(p.a); c.scale(k, k);
-    if (p.kind === "cup") cup(c, p.u); else if (p.kind === "senbei") senbei(c, p.u, p.n); else dango(c, p.u);
-    c.restore(); if (p.kind === "cup") steam(p.x, p.y - 5 * p.up, p.u, t);
+    if (p.kind === "cup") (CUPS[lookId] || cup)(c, p.u); else if (p.kind === "senbei") senbei(c, p.u, p.n); else dango(c, p.u);
+    c.restore(); if (p.kind === "cup" && /^(go|office)$/.test(lookId)) steam(p.x, p.y - 5 * p.up, p.u, t);
   }
   function bitAt(x, y){
     for (var i = bits.length - 1; i >= 0; i--){
@@ -64200,6 +64477,59 @@ $("btnRandomProfile").addEventListener("click", function(){
     }
     g.restore();
   }
+  /* the same two spots, dressed for the other 見た目 */
+  var CUPS = {
+    matsuri:function(g, u){ // 金魚
+      shadow(g, 0, 0, 40 * u, 40 * u, 0.5); disc(g, 0, 0, 40 * u, "#f4f8fb", "#5f86a8", 2.5 * u);
+      var w = g.createRadialGradient(-10 * u, -10 * u, 3 * u, 0, 0, 35 * u); w.addColorStop(0, "#c7ecf6"); w.addColorStop(1, "#6cb7d6"); disc(g, 0, 0, 34 * u, w);
+      [[-9, -8, 0.5, "#e4482c"], [10, 10, 3.5, "#ef7a35"]].forEach(function(f){
+        g.save(); g.translate(f[0] * u, f[1] * u); g.rotate(f[2]); g.fillStyle = f[3];
+        g.beginPath(); g.moveTo(-7 * u, 0); g.quadraticCurveTo(-18 * u, -12 * u, -21 * u, -5 * u); g.lineTo(-15 * u, 0); g.lineTo(-21 * u, 5 * u); g.quadraticCurveTo(-18 * u, 12 * u, -7 * u, 0); g.fill();
+        g.beginPath(); g.ellipse(0, 0, 11 * u, 6.5 * u, 0, 0, 6.29); g.fill(); disc(g, 7 * u, -2.6 * u, 1.3 * u, "#1a1010"); disc(g, 7 * u, 2.6 * u, 1.3 * u, "#1a1010"); g.restore();
+      });
+    },
+    kokuban:function(g, u){ // 黒板消し
+      g.save(); g.rotate(-0.25); g.fillStyle = "rgba(40,56,66,.3)"; g.fillRect(-34 * u, -15 * u, 76 * u, 42 * u);
+      g.fillStyle = "#e9e4d6"; g.fillRect(-38 * u, -21 * u, 76 * u, 42 * u); g.fillStyle = "#2c4f8c"; g.fillRect(-38 * u, -21 * u, 76 * u, 34 * u);
+      g.fillStyle = "#e7c14a"; g.fillRect(-38 * u, -10 * u, 76 * u, 11 * u); g.strokeStyle = "#1c2f52"; g.lineWidth = 2 * u; g.strokeRect(-38 * u, -21 * u, 76 * u, 42 * u); g.restore();
+    },
+    office:function(g, u){ // コーヒー
+      shadow(g, 0, 0, 38 * u, 38 * u, 0.4); g.strokeStyle = "#ffffff"; g.lineWidth = 9 * u; g.beginPath(); g.arc(36 * u, 16 * u, 13 * u, -1.6, 2.4); g.stroke();
+      disc(g, 0, 0, 37 * u, "#ffffff", "#a9b4c2", 2 * u); disc(g, 0, 0, 30 * u, "#4b2a17", "#d8dde4", 1.5 * u);
+      g.strokeStyle = "rgba(230,190,140,.6)"; g.lineWidth = 2.4 * u; g.beginPath(); g.arc(0, 0, 24 * u, 3.5, 4.8); g.stroke();
+    },
+    dagashi:function(g, u){ // 包んだあめ
+      g.save(); g.rotate(-0.4); g.fillStyle = "rgba(110,50,10,.25)"; g.beginPath(); g.ellipse(4 * u, 8 * u, 40 * u, 20 * u, 0, 0, 6.29); g.fill();
+      [-1, 1].forEach(function(d){ g.beginPath(); g.moveTo(d * 20 * u, 0); g.lineTo(d * 44 * u, -17 * u); g.lineTo(d * 38 * u, 0); g.lineTo(d * 44 * u, 17 * u); g.closePath(); g.fillStyle = "#ffd9e4"; g.fill(); g.strokeStyle = "#b5342b"; g.lineWidth = 2 * u; g.stroke(); });
+      disc(g, 0, 0, 24 * u, "#fff6f0", "#b5342b", 2 * u); g.save(); g.beginPath(); g.arc(0, 0, 23 * u, 0, 6.29); g.clip(); g.fillStyle = "#ef5a7a";
+      for (var i = -2; i <= 2; i++) g.fillRect(i * 13 * u - 3 * u, -26 * u, 6 * u, 52 * u); g.restore(); g.restore();
+    }
+  };
+  var BOWLS = {
+    matsuri:function(g, u){ // 太鼓
+      shadow(g, 0, 0, 48 * u, 48 * u, 0.5); disc(g, 0, 0, 48 * u, "#a8261b", "#5c0f0c", 2 * u);
+      for (var i = 0; i < 20; i++) disc(g, Math.cos(i * 0.314) * 43 * u, Math.sin(i * 0.314) * 43 * u, 2.6 * u, "#f0c25a");
+      disc(g, 0, 0, 38 * u, "#f7ead0", "#7c4a24", 1.5 * u); g.fillStyle = "#1d1a2c"; // 三つ巴
+      for (i = 0; i < 3; i++){ g.save(); g.rotate(i * 2.094); g.beginPath(); g.arc(0, -13 * u, 8 * u, 0, 6.29); g.fill(); g.beginPath(); g.moveTo(8 * u, -13 * u); g.quadraticCurveTo(12 * u, 8 * u, -8 * u, 17 * u); g.quadraticCurveTo(2 * u, 4 * u, -3 * u, -8 * u); g.fill(); g.restore(); }
+    },
+    kokuban:function(g, u){ // チョーク
+      [["#ffffff", -22, 0.5], ["#ffb9c6", 2, 0.25], ["#ffe88a", 24, 0.7]].forEach(function(k){
+        g.save(); g.translate(k[1] * u, 0); g.rotate(k[2]); g.fillStyle = "rgba(40,56,66,.28)"; g.fillRect(-4 * u, -28 * u, 16 * u, 66 * u);
+        g.fillStyle = k[0]; g.fillRect(-8 * u, -34 * u, 16 * u, 66 * u); g.strokeStyle = "#8fa0aa"; g.lineWidth = 1.6 * u; g.strokeRect(-8 * u, -34 * u, 16 * u, 66 * u); g.restore();
+      });
+    },
+    office:function(g, u){ // 朱肉とハンコ
+      shadow(g, 0, 0, 40 * u, 40 * u, 0.4); disc(g, 0, 0, 42 * u, "#23272e", "#0e1116", 2 * u); disc(g, 0, 0, 33 * u, "#c8321f"); disc(g, -3 * u, -3 * u, 27 * u, "#d8452e");
+      g.save(); g.translate(12 * u, 10 * u); g.rotate(-0.7); g.fillStyle = "rgba(20,30,45,.35)"; g.fillRect(-5 * u, -5 * u, 58 * u, 20 * u); g.fillStyle = "#e8d6b2"; g.fillRect(-10 * u, -11 * u, 58 * u, 20 * u);
+      g.fillStyle = "#c8321f"; g.fillRect(-10 * u, -11 * u, 6 * u, 20 * u); g.strokeStyle = "#8c7448"; g.lineWidth = 1.6 * u; g.strokeRect(-10 * u, -11 * u, 58 * u, 20 * u); g.restore();
+    },
+    dagashi:function(g, u){ // びんのガム玉
+      shadow(g, 0, 0, 48 * u, 48 * u, 0.4); disc(g, 0, 0, 48 * u, "#d23c33", "#7d1d18", 2 * u); disc(g, 0, 0, 39 * u, "#eaf6f2");
+      g.save(); g.beginPath(); g.arc(0, 0, 38 * u, 0, 6.29); g.clip();
+      for (var i = 0; i < 26; i++){ var a = i * 2.4, d = Math.sqrt(1 - i / 26) * 32 * u, x = Math.cos(a) * d, y = Math.sin(a) * d; disc(g, x, y, 10 * u, ["#ef5a4a", "#ffd34a", "#4fb58f", "#ffffff", "#5fa8dc", "#f58fb0"][i % 6], "rgba(80,30,10,.45)", 1 * u); disc(g, x - 3 * u, y - 4 * u, 2.4 * u, "rgba(255,255,255,.75)"); }
+      g.restore();
+    }
+  };
   function tray(g, u){ // お盆
     shadow(g, 0, 0, 104 * u, 104 * u, 0.45);
     var l = g.createRadialGradient(-30 * u, -40 * u, 10 * u, 0, 0, 104 * u); l.addColorStop(0, "#a3301f"); l.addColorStop(1, "#6f1a10");
@@ -64225,7 +64555,7 @@ $("btnRandomProfile").addEventListener("click", function(){
     g.save(); g.rotate(0.1);
     function path(k){ var q = 118 * k * u, n = 106 * k * u; g.beginPath(); g.moveTo(-q, -q); g.quadraticCurveTo(0, -n, q, -q); g.quadraticCurveTo(n, 0, q, q); g.quadraticCurveTo(0, n, -q, q); g.quadraticCurveTo(-n, 0, -q, -q); g.closePath(); }
     for (var i = 1; i <= 3; i++){ g.save(); g.translate(4 * u, 7 * u); path(1 + i * 0.018); g.fillStyle = "rgba(35,24,6,.14)"; g.fill(); g.restore(); }
-    path(1); var f = g.createRadialGradient(-20 * u, -30 * u, 10 * u, 0, 0, 150 * u); f.addColorStop(0, "#3f5f92"); f.addColorStop(1, "#1f3357"); g.fillStyle = f; g.fill();
+    path(1); var f = g.createRadialGradient(-20 * u, -30 * u, 10 * u, 0, 0, 150 * u); f.addColorStop(0, LK.cushion[0]); f.addColorStop(1, LK.cushion[1]); g.fillStyle = f; g.fill();
     g.save(); path(1); g.clip(); g.strokeStyle = "rgba(230,236,250,.24)"; g.lineWidth = 2.2 * u; // 青海波
     for (var y = -6; y <= 6; y++) for (var x = -5; x <= 5; x++) [18, 11, 4].forEach(function(r){ g.beginPath(); g.arc((x * 40 + (y % 2 ? 20 : 0)) * u, y * 20 * u, r * u, Math.PI, 0); g.stroke(); });
     g.restore(); path(1); g.strokeStyle = "#14233f"; g.lineWidth = 3 * u; g.stroke();
@@ -64269,21 +64599,22 @@ $("btnRandomProfile").addEventListener("click", function(){
   function paintBack(){ // 動かない物は1枚に描いておく
     back = document.createElement("canvas"); back.width = cv.width; back.height = cv.height;
     var g = back.getContext("2d"); g.scale(D, D);
+    if (LK.trim) LK.trim(g, W, H);
     if (board){
       var B = board.s, th = B * 0.045, i;
       g.save(); g.translate(board.x, board.y); g.rotate(board.a);
       for (i = 5; i >= 1; i--){ g.fillStyle = "rgba(30,20,4,.09)"; g.fillRect(-B / 2 + 4 - i * 2.5, -B / 2 + 8 - i * 2.5, B + i * 5, B + th + i * 5); }
-      g.fillStyle = "#8d6130"; g.fillRect(-B / 2, -B / 2, B, B + th); g.fillStyle = "rgba(60,36,10,.35)"; g.fillRect(-B / 2, B / 2 + th * 0.6, B, th * 0.4);
+      g.fillStyle = LK.side; g.fillRect(-B / 2, -B / 2, B, B + th); g.fillStyle = "rgba(60,36,10,.35)"; g.fillRect(-B / 2, B / 2 + th * 0.6, B, th * 0.4);
       g.drawImage(kayaCanvas, -B / 2, -B / 2, B, B);
-      g.strokeStyle = "rgba(43,26,11,.85)"; g.lineWidth = Math.max(1, B / 420); g.beginPath();
+      g.strokeStyle = lookId === "go" ? "rgba(43,26,11,.85)" : LK.line; g.lineWidth = Math.max(1, B / 420); g.beginPath();
       var m = B * 0.44, st = m / 6;
       for (i = -6; i <= 6; i++){ g.moveTo(-m, i * st); g.lineTo(m, i * st); g.moveTo(i * st, -m); g.lineTo(i * st, m); }
-      g.stroke(); g.fillStyle = "#2b1a0b"; [[-3, -3], [3, -3], [0, 0], [-3, 3], [3, 3]].forEach(function(q){ g.beginPath(); g.arc(q[0] * st, q[1] * st, B * 0.0075, 0, 6.29); g.fill(); });
+      g.stroke(); g.fillStyle = lookId === "go" ? "#2b1a0b" : LK.star; [[-3, -3], [3, -3], [0, 0], [-3, 3], [3, 3]].forEach(function(q){ g.beginPath(); g.arc(q[0] * st, q[1] * st, B * 0.0075, 0, 6.29); g.fill(); });
       g.restore();
     }
     props.forEach(function(p){
       g.save(); g.translate(p.x, p.y);
-      if (p.kind === "bowl") bowl(g, p.u, p.dark); else if (p.kind === "tray") tray(g, p.u); else cushion(g, p.u);
+      if (p.kind === "bowl") (BOWLS[lookId] || bowl)(g, p.u, p.dark); else if (p.kind === "tray") tray(g, p.u); else cushion(g, p.u);
       g.restore();
     });
   }
@@ -64401,7 +64732,7 @@ $("btnRandomProfile").addEventListener("click", function(){
   function tick(t){
     requestAnimationFrame(tick);
     if (!shown()){ last = 0; return; }
-    var b = document.querySelector("#menuOverlay .card").getBoundingClientRect(), now = [window.innerWidth, window.innerHeight, Math.round(b.top), Math.round(b.left), Math.round(b.height), document.documentElement.clientWidth].join();
+    var b = document.querySelector("#menuOverlay .card").getBoundingClientRect(), now = lookId + [window.innerWidth, window.innerHeight, Math.round(b.top), Math.round(b.left), Math.round(b.height), document.documentElement.clientWidth].join();
     if (now !== sig){ // 文字を打つ時のキーボードで並べ直さない
       if (!(sig && document.activeElement === $("homeNameInput"))){ sig = now; layout(); }
     }
