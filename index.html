@@ -1700,6 +1700,9 @@ try{ if (localStorage.getItem("koma-otoshi-look-v1") === "pop") document.documen
       visibility 0s linear .12s;}
   #skillNameTip.show{opacity:1; visibility:visible; transform:none;
     transition:opacity .12s ease, transform .12s ease;}
+  #skillNameTip.full{white-space:normal; width:max-content; max-width:min(360px, calc(100vw - 16px));}
+  #skillNameTip .tipDesc{display:block; margin-top:.2rem; font-weight:500; font-size:.86rem;
+    line-height:1.55; letter-spacing:0;}
   #skillNameTip::before{content:""; position:absolute;
     left:calc(var(--caret-x, 50%) - 7px); top:-9px;
     width:12px; height:12px; background:var(--c-yel);
@@ -3205,12 +3208,13 @@ try{ if (localStorage.getItem("koma-otoshi-look-v1") === "pop") document.documen
    ver.YYYY.MM.DD-その日の何回目か */
 var POP_FONT = "'M PLUS Rounded 1c',sans-serif";
 var GO_FONT = "'Shippori Mincho B1','Hiragino Mincho ProN','Yu Mincho',serif";
-var GAME_VERSION = "ver.2026.12.29-1";
+var GAME_VERSION = "ver.2026.12.29-2";
 /* 更新情報: ホームの小さいボタンで見せる一覧。新しい日が上。
    バージョンを上げたら、その日の行に1行足す（なければ日付ごと足す）。
    遊ぶ人に関係あることだけ、短く。隠し要素は書かない */
 var UPDATES = [
   ["12/29", [
+    "試合中、上にある自分のスキルの絵を押すと効果が読めるように",
     "オンライン：部屋を作った人が抜けても、部屋も試合も続くように",
     "部屋のルールを、部屋にいる人ならだれでも変えられるように"
   ]],
@@ -59341,20 +59345,32 @@ function renderHeldSkills(seat){
     : "") : '<span class="heldEmpty">スキルなし</span>';
   /* the icons were just rebuilt: keep a visible name bubble pinned
      to the same skill, or drop it if that skill left the bar */
-  refreshSkillTipAfterRender(color);
+  refreshSkillTipAfterRender(seat);
 }
 /* ---- held-skill name bubble ----
    Mouse: hovering a top-bar skill icon shows its name.
    Finger: touching an icon shows the name, sliding sideways swaps
    it to the neighbouring icon, lifting the finger hides it.
-   Name only: no effect text, no warnings. Only icons actually on
+   Your own skills also show what they do, and stay up after the
+   finger lifts until the next touch. Others: name only. Only icons actually on
    the bar are targets, so a secret draft pick (already kept out of
    renderHeldSkills) can never leak through here. */
-var skillTip = {pointerId:null, el:null, color:null, skillId:null};
+var skillTip = {pointerId:null, el:null, color:null, skillId:null,
+                pinned:false, closing:false};
+function ownSkillSeat(seat){
+  return mode === "local" || (mode === "cpu" ? seat === "black"
+    : isOnline() && seat === myColor);
+}
+/* touch: an own skill stays readable; the same icon again closes it */
+function releaseSkillTip(){
+  skillTip.pinned = !!skillTip.el && ownSkillSeat(skillTip.color) && !skillTip.closing;
+  if (!skillTip.pinned) hideSkillTip();
+}
 function hideSkillTip(){
   if (typeof skillTip === "undefined" || !skillTip) return;
   if (skillTip.el) skillTip.el.classList.remove("tipActive");
   skillTip.el = null; skillTip.color = null; skillTip.skillId = null;
+  skillTip.pinned = false;
   var tip = $("skillNameTip");
   if (tip) tip.classList.remove("show");
 }
@@ -59390,7 +59406,20 @@ function showSkillTip(el){
   skillTip.color = holder ? holder.id.replace(/Skills$/, "") : null;
   skillTip.skillId = el.getAttribute("data-skill-id");
   el.classList.add("tipActive");
-  tip.textContent = el.getAttribute("data-skill-name") || "";
+  var own = ownSkillSeat(skillTip.color), skill = SKILL_MAP[skillTip.skillId];
+  tip.textContent = (el.getAttribute("data-skill-name") || "") +
+    (own && el.classList.contains("used") ? "（使用済み）" : "");
+  tip.classList.toggle("full", own);
+  var texts = own && skill ? [skill.desc] : [];
+  if (own && skill && skill.id === "ponkotsu" && ponkotsuMorph[operatedColor(skillTip.color)])
+    texts.push(SKILL_MAP[ponkotsuMorph[operatedColor(skillTip.color)]].name + "：" +
+      SKILL_MAP[ponkotsuMorph[operatedColor(skillTip.color)]].desc);
+  texts.forEach(function(t){
+    if (!t) return;
+    var d = document.createElement("span");
+    d.className = "tipDesc"; d.textContent = t;
+    tip.appendChild(d);
+  });
   tip.classList.add("show");
   positionSkillTip(el);
 }
@@ -59455,6 +59484,7 @@ function heldSkillAt(x, y){
        pointer stays captured by the bar until it is lifted */
     e.preventDefault();
     skillTip.pointerId = e.pointerId;
+    skillTip.closing = skillTip.pinned && skillTip.el === el;
     try{ topBar.setPointerCapture(e.pointerId); }catch(err){}
     showSkillTip(el);
   });
@@ -59462,7 +59492,9 @@ function heldSkillAt(x, y){
     if (skillTip.pointerId !== null){
       if (e.pointerId !== skillTip.pointerId) return;
       e.preventDefault();
-      showSkillTip(heldSkillAt(e.clientX, e.clientY));
+      var over = heldSkillAt(e.clientX, e.clientY);
+      if (over !== skillTip.el) skillTip.closing = false;
+      showSkillTip(over);
       return;
     }
     if (e.pointerType !== "mouse" && e.pointerType !== "pen") return;
@@ -59474,18 +59506,20 @@ function heldSkillAt(x, y){
     if (skillTip.pointerId === null || e.pointerId !== skillTip.pointerId)
       return;
     skillTip.pointerId = null;
-    if (e.type === "pointercancel" || e.pointerType !== "mouse"){
-      hideSkillTip(); /* finger lifted: the name goes away */
-      return;
-    }
+    if (e.type === "pointercancel"){ hideSkillTip(); return; }
+    if (e.pointerType !== "mouse"){ releaseSkillTip(); return; }
     /* mouse released over an icon: still hovering, keep the name */
     showSkillTip(heldSkillAt(e.clientX, e.clientY));
   }
   topBar.addEventListener("pointerup", endPointer);
   topBar.addEventListener("pointercancel", endPointer);
   topBar.addEventListener("pointerleave", function(){
-    if (skillTip.pointerId === null) hideSkillTip();
+    if (skillTip.pointerId === null && !skillTip.pinned) hideSkillTip();
   });
+  /* any touch elsewhere puts it away, and still does what it does */
+  window.addEventListener("pointerdown", function(e){
+    if (skillTip.pinned && !(e.target.closest && e.target.closest("#topBar"))) hideSkillTip();
+  }, true);
   /* mouse wandering off the bar without crossing it again (e.g.
      after a captured drag) still dismisses the bubble */
   document.addEventListener("pointermove", function(e){
