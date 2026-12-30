@@ -2388,6 +2388,11 @@ else if (/^(matsuri|kokuban|office|dagashi)$/.test(lk)) document.documentElement
     html.l-kokuban .homeGrid button,html.l-office .homeGrid button,html.l-dagashi .homeGrid button,
     html.l-kokuban .homeGrid .homeSquare:nth-child(2),html.l-office .homeGrid .homeSquare:nth-child(2),html.l-dagashi .homeGrid .homeSquare:nth-child(2){height:72px;}
   }
+  #inkResult{position:relative; display:flex; height:38px; margin:10px 0 12px; border:3px solid #0b0a12; border-radius:22px; overflow:hidden; background:#e8e6ee;}
+  #inkResult i{display:block; width:12%; transition:width 1.1s cubic-bezier(.3,1.35,.5,1); box-shadow:inset 0 5px 0 rgba(255,255,255,.45);}
+  #inkResult i + i{margin-left:auto;}
+  #inkResult b{position:absolute; top:50%; left:14px; transform:translateY(-50%); color:#fff; font-size:1.05rem; line-height:1; text-shadow:-2px 0 #0b0a12,2px 0 #0b0a12,0 -2px #0b0a12,0 2px #0b0a12,-1px -1px #0b0a12,1px 1px #0b0a12;}
+  #inkResult b + b{left:auto; right:14px;}
 </style>
 </head>
 <body class="menuMode">
@@ -3338,11 +3343,15 @@ else if (/^(matsuri|kokuban|office|dagashi)$/.test(lk)) document.documentElement
    ver.YYYY.MM.DD-その日の何回目か */
 var POP_FONT = "'M PLUS Rounded 1c',sans-serif";
 var GO_FONT = "'Shippori Mincho B1','Hiragino Mincho ProN','Yu Mincho',serif";
-var GAME_VERSION = "ver.2026.12.29-3";
+var GAME_VERSION = "ver.2026.12.30-1";
 /* 更新情報: ホームの小さいボタンで見せる一覧。新しい日が上。
    バージョンを上げたら、その日の行に1行足す（なければ日付ごと足す）。
    遊ぶ人に関係あることだけ、短く。隠し要素は書かない */
 var UPDATES = [
+  ["12/30", [
+    "新スキル：ペンキローラー、ペンキ風船、特大ハンコ、陣取り合戦",
+    "玉犬を作り直し：3回、自分の番のはじめに相手2個を端へ引きずる",
+    "脱兎を作り直し：うさぎが味方の前に残って、相手のコマの勢いを止める"]],
   ["12/29", [
     "画面の見た目に「縁日」「黒板」「会議室」「駄菓子屋」を追加（マイルームの編集から）",
     "試合中、上にある自分のスキルの絵を押すと効果が読めるように",
@@ -4459,16 +4468,28 @@ var SKILLS = [
    desc:"端に一番近い相手を外へ吹き飛ばす。その番は終わり、反動で味方1個も後ろへ飛ぶ。吹っ飛べ。"},
   {id:"gyokuken", name:"玉犬", rarity:"rare", weight:6,
    tag:"自分の番に発動｜1ラウンド1回",
-   desc:"影の犬2匹が、相手2個をくわえて味方の近くへ引きずる。そのあと味方1個も相手の方へ引っ張られる。"},
+   desc:"影の犬2匹が盤に残り、使った番から3回、自分の番のはじめに相手2個を端へ引きずる。"},
   {id:"datto", name:"脱兎", rarity:"common", weight:10,
    tag:"自分の番に発動｜1ラウンド1回",
-   desc:"うさぎの大群が盤を走り抜けて、敵も味方も全てのコマが少しずつずれる。"},
+   desc:"うさぎの群れが味方の前に残る。相手の番2回のあいだ、ぶつかった相手のコマは1匹ごとに勢いが落ちる。"},
   {id:"kasuhara", name:"カスハラ", rarity:"rare", weight:6,
    tag:"自分の番に発動｜1ラウンド1回",
    desc:"構えて弾いて当たると、自分のコマと相手のコマが次のターン固定。そのあと自分のコマは逮捕され、相手は2〜3ターン弱くなる。店員さん、かわいそう。"},
   {id:"gear", name:"ギア", rarity:"epic", weight:3.5,
    tag:"自分の番に発動｜1ラウンド1回",
    desc:"味方1個が、自分の番ごとにギア2→3→4と強くなる。ギア4は盤のふちで2回まで跳ね返る。最後の1回は反動で弱い。"},
+  {id:"paintroller", name:"ペンキローラー", rarity:"rare", weight:6,
+   tag:"自分の番に発動｜1ラウンド1回",
+   desc:"構えて引っ張った方へ、相手をひきながら通り道を塗る。自分のペンキの上では味方はよく滑り、相手は弾く力が落ちる。"},
+  {id:"paintballoon", name:"ペンキ風船", rarity:"rare", weight:6,
+   tag:"自分の番に発動｜1ラウンド1回",
+   desc:"構えて引っ張った所へ投げる。少しして爆発し、近くの相手を飛ばしてまわりを塗る。"},
+  {id:"bighanko", name:"特大ハンコ", rarity:"legend", weight:1.75,
+   tag:"自分の番に発動｜1試合1回",
+   desc:"特大のハンコで前へ4回たたき、最後に投げつける。たたいた所は自分のペンキになる。"},
+  {id:"jintori", name:"陣取り合戦", rarity:"legend", weight:1.75,
+   tag:"自分の番に発動｜1ラウンド1回",
+   desc:"動いたコマの跡が塗られていく。使った側は太く塗れる。最後の手が終わったら、残り個数ではなく塗った広さで勝負。"},
   {id:"tenhou", name:"天鳳", rarity:"legend", weight:0,
    tag:"選んだ瞬間",
    desc:"選んだ瞬間にそのラウンドを即勝利する。出現率0.001%　君はすごい。"}
@@ -4479,8 +4500,8 @@ var RARITY_LABEL = {common:"コモン", rare:"レア", epic:"エピック",
 var SKILL_MAP = {};
 SKILLS.forEach(function(s){ SKILL_MAP[s.id] = s; });
 /* アタックファンクション (ダンボール戦機の技)。中身は afPlan */
-var AF_IDS = ["lightspear", "powerknuckle", "senpuu", "trident", "guillotine", "swordcyclone", "midareuchi", "mineshooter", "kikoudan", "hawkeye", "halberd", "daishinkuu", "meikyo", "photonblizzard", "atomiclauncher", "esperanza", "dimension0", "lightninglance", "plasmaburst", "jetstriker"];
-var AF_BUFF = {halberd:1, esperanza:1}; // 狙わずに使い、そのあと普通に弾ける
+var AF_IDS = ["lightspear", "powerknuckle", "senpuu", "trident", "guillotine", "swordcyclone", "midareuchi", "mineshooter", "kikoudan", "hawkeye", "halberd", "daishinkuu", "meikyo", "photonblizzard", "atomiclauncher", "esperanza", "dimension0", "lightninglance", "plasmaburst", "jetstriker", "paintroller", "paintballoon", "bighanko", "jintori"];
+var AF_BUFF = {halberd:1, esperanza:1, jintori:1}; // 狙わずに使い、そのあと普通に弾ける
 /* ボス討伐報酬スキル: locked until the matching boss falls.
    The unlock lives on this device; beating the boss before this
    system existed still counts (its title proves it), and the
@@ -4886,6 +4907,10 @@ var GO_ART = (function(){
     muryoku: bg(K) + o(66,46,34,"#1d3354") + o(66,46,24,"#7fd4ea") + o(66,46,11,W) + o(66,46,5,K) + s([10,10,34,30],3,W,"e") + s([122,10,98,30],3,W,"e") + s([10,82,34,62],3,W,"e") + s([122,82,98,62],3,W,"e") + t("無",66,90,20,W),
     kuroflash: bg(K) + s([66,4,44,44,64,44,40,90],13,V,"b") + s([66,4,44,44,64,44,40,90],6,"#3a0d0d","b") + s([92,14,74,40,90,40,70,76],7,V,"b") + s([34,20,46,42,32,42,48,70],6,V,"b") + blk(104,74,14),
     jugon: p([18,24,92,16,104,42,92,66,44,66,34,84,30,64,16,58],W,K,3) + t("吹っ飛べ",58,50,19,V) + s([104,34,126,28],5,V,"e") + s([106,52,128,52],5,V,"e") + wht(116,76,12),
+    paintroller: bg("#ffd36b") + p([-10,66,142,62,142,100,-10,100],"#0f9c94") + s([18,18,60,52],15,K,"b") + s([18,18,60,52],8,"#e7ecf2","b") + s([14,14,30,28],14,K,"b") + s([14,14,30,28],8,"#e2574a","b") + g("rotate(40 78 62)",q([68,20,96,20,96,100,68,100],"#0f9c94",K,4) + s([75,26,75,94],5,"#b5f2ea","b") + s([89,26,89,94],4,"#07504f","b")) + s([60,52,58,80],6,K,"b") + s([60,52,88,38],6,K,"b"),
+    paintballoon: bg("#0f9c94") + o(66,54,40,"#ffd36b") + p([58,20,50,4,66,10,82,4,74,20],"#9a5a00",K,3.4) + o(66,52,31,"#ffb21e",K,4) + s([40,44,56,52,74,44,92,50],5,"#fff0c4","b") + s([40,62,56,70,74,62,92,66],5,"#fff0c4","b") + o(54,34,5,W) + o(18,26,7,"#ffb21e",K,3) + o(114,30,6,"#ffb21e",K,3) + o(112,76,8,"#ffb21e",K,3) + o(22,78,5,"#ffb21e",K,3),
+    bighanko: bg("#ffd36b") + p([-6,82,138,82,138,100,-6,100],"#0f9c94") + q([46,8,86,8,86,52,46,52],"#d99a4a",K,4) + s([56,14,56,48],3,"#ffe0a8","b") + s([74,14,74,48],3,"#8a5520","b") + o(66,18,4,K) + q([32,50,100,50,100,66,32,66],"#c98838",K,4) + q([36,66,96,66,96,74,36,74],"#0f9c94",K,3) + s([20,56,8,50],5,V,"e") + s([112,56,124,50],5,V,"e"),
+    jintori: bg("#0f9c94") + p([72,-6,62,14,78,30,60,46,76,62,58,80,68,102,140,102,140,-6],"#ffb21e",K,4) + blk(34,50,17) + wht(100,50,17) + s([26,20,34,28],5,"#b5f2ea","b") + o(52,18,5,"#0f9c94",K,2) + o(88,80,6,"#0f9c94",K,2) + o(50,78,5,"#ffb21e",K,2),
     gyokuken: bg("#2b2140") + p([26,78,34,48,52,34,74,36,92,52,104,78,84,70,66,76,48,70],K) + p([38,40,34,16,54,28],K) + p([82,40,90,16,70,28],K) + o(52,52,4,V) + o(76,52,4,V) + p([58,66,66,60,74,66,66,74],W) + s([14,88,118,88],4,"#7a5aa0","e"),
     datto: o(40,58,20,W,K,3) + p([30,44,26,10,40,34],W,K,2.6) + p([50,44,56,10,44,36],W,K,2.6) + o(34,56,3,K) + o(94,64,15,"#e8e2d2",K,2.6) + p([86,54,84,28,94,48],W,K,2.2) + p([102,54,108,28,98,50],W,K,2.2) + o(90,62,2.6,K) + s([8,88,124,88],4,G,"e"),
     kasuhara: p([8,84,20,56,52,48,86,52,104,66,112,84],W,K,3) + q([34,52,44,30,76,30,88,52],"#e8e2d2",K,3) + q([46,36,74,36,80,50,42,50],I,K,2.4) + o(28,84,11,K) + o(28,84,4.6,W) + o(92,84,11,K) + o(92,84,4.6,W) + s([8,72,112,72],5,I,"b") + o(52,24,7,V,K,2.4) + o(70,24,7,I,K,2.4) + t("警",60,68,17,K) + s([104,30,122,20],5,V,"e") + s([106,46,126,46],5,V,"e"),
@@ -6556,7 +6581,7 @@ var kinFalls = {black:0, white:0, red:0, blue:0}; // 100禁の術: eligible fall
    spent once, it stayed spent for every later match). */
 var MATCH_ONCE_SKILLS = ["goemon", "anzai", "eclipse", "chobuku", "hanten",
                          "odm", "chain", "boogiekai", "deme", "sukuna",
-                         "dimension0", "muryoku", "prominence"];
+                         "dimension0", "muryoku", "prominence", "bighanko"];
 var skillUses = freshSkillUses(); // uses spent, per colour (MATCH_ONCE_SKILLS: this match)
 /* パーフェクトコピー: the skill copied for this turn only
    (狩りの祭典 alone lasts the whole round), per colour.
@@ -8274,6 +8299,7 @@ function powerMul(color, stone){
        turn's flicks (guide included, via pullSpeed) */
     /* エスペランザモード: 自分の番3回の間 */
     if (afField.mode[color] > 0 && !kakiSealed[color]) m *= 1.2;
+    if (inkUnder(stone) < 0) m *= INK_WEAK; // 相手のペンキに足を取られる
     if (shokuActive[color] > 0)
       m *= Math.pow(1.2, shokuActive[color]);
   }
@@ -8340,6 +8366,7 @@ function frictionMul(color, stone){
      gone and a knock sends the stone gliding off. */
   if (stone && stone.wetLevel)
     m *= Math.pow(0.55, Math.min(5, stone.wetLevel));
+  if (turn === color && inkUnder(stone) > 0) m *= INK_GLIDE; // 自分の番だけ、味方のペンキで滑る
   /* ギア2は速く滑り、ギア3は重くて速度が落ちる */
   if (stone && typeof gearStage === "function"){
     var gfr = gearStage(stone);
@@ -22656,7 +22683,7 @@ function stepPhysics(dt){
         Math.hypot(s.vx, s.vy) < 8 && !(s.airT > 0))
       s.vacanceReach = false;
   });
-  afMineStep();
+  afMineStep(); usagiStep(); inkNawaStep();
   updateChipi(dt, true); // the dance clock and centre run with the physics
   /* グングニル: the spiral drill flies dead straight and its one
      skewered stone is locked to the shaft. The charge holds at
@@ -26151,6 +26178,10 @@ function finishTurn(){
       winner = (blackFailed && whiteFailed) ? "draw"
         : (blackFailed ? "white" : "black");
       judgeReason = "allmight";
+    } else if (afField.nawa && afField.ink){
+      var land = inkShare();
+      winner = land.black === land.white ? "draw" : land.black > land.white ? "black" : "white";
+      judgeReason = "jintori";
     } else if (b !== w){
       winner = b > w ? "black" : "white";
       judgeReason = "count";
@@ -26613,7 +26644,8 @@ function applyState(msg){
   applyKageState(msg.kage); // the host's clones are authoritative
   applyChubukuState(msg.chubuku); // sentence + penalties agree
   windState = cleanWind(msg.wind); // the host's wind is authoritative
-  afField = cleanAf(msg.af);
+  var bitSeen = afField.bs;
+  afField = cleanAf(msg.af); gyokuShow(bitSeen);
   applyHungryState(msg.hungry); // holes: revealed spots only, never a secret one
   rails = cleanRails(msg.rails);
   applyVacanceState(msg.vacance); // the island and who is away on it
@@ -26661,7 +26693,7 @@ function applyState(msg){
     black:Math.min(SIMUL_LIMIT + TURN_LIMIT, msg.shotsTaken.black|0),
     white:Math.min(SIMUL_LIMIT + TURN_LIMIT, msg.shotsTaken.white|0), red:Math.min(SIMUL_LIMIT + TURN_LIMIT, msg.shotsTaken.red|0), blue:Math.min(SIMUL_LIMIT + TURN_LIMIT, msg.shotsTaken.blue|0)};
   judgeReason = (msg.judgeReason === "count" || msg.judgeReason === "center" ||
-                 msg.judgeReason === "allmight" ||
+                 msg.judgeReason === "allmight" || msg.judgeReason === "jintori" ||
                  msg.judgeReason === "senpai" ||
                  msg.judgeReason === "tenhou") ? msg.judgeReason : null;
   stones.forEach(function(st){ if (st.kaki) markKakiSealed(st.color); });
@@ -27878,6 +27910,8 @@ function showResult(){
     sub = "オールマイト判定｜敵が残っていたため" +
       (mpMode ? mpColorList().filter(function(c){ return mpIsEnemy(winner, c) && aliveCount(c) > 0; })
         .map(displayName).join("・") : displayName(other(winner))) + "の敗北。" + sub;
+  } else if (judgeReason === "jintori" && winner !== "draw"){
+    sub = "陣取り判定。" + sub;
   } else if (judgeReason === "count" && winner !== "draw"){
     sub = "個数判定｜残り " + tally(function(c){ return aliveCount(c) + "個"; }) + "。" + sub;
   } else if (judgeReason === "center" && winner !== "draw"){
@@ -27943,6 +27977,7 @@ function showResult(){
         esc(displayName("white")) + "</span>";
   $("resultScore").style.display = bossMode ? "none" : "";
   $("resultSub").textContent = sub;
+  inkResultBar();
   achOnResult();
   if (bossMode && iWon) bossGiveTitle();
   if (bossMode && bossAward && bossAward.round === roundNum){
@@ -37257,8 +37292,7 @@ function shokuSound(eat){
    your own turn, then the flick goes ahead as usual. 黒閃 arms
    like 寸勁 and rides the flick. Every one carries a demerit
    that bites in use: the domain catches an ally, the cursed
-   speech recoils, a dog drags an ally too, the rabbits shuffle
-   everyone, and the black flash stops its own shooter. */
+   speech recoils, and the black flash stops its own shooter. */
 function jjkSound(id){
   if (!soundOn) return;
   var ac = audio(); if (!ac) return;
@@ -37351,67 +37385,10 @@ function activateJjk(color, id, send, given){
     aiming = null;
     phase = "moving"; movingT = 0;
   } else if (id === "gyokuken"){
-    var pairs = foes.map(function(f){
-      var best = null, bd = 1e18;
-      mine.forEach(function(m){
-        var d = Math.hypot(m.x - f.x, m.y - f.y);
-        if (d < bd){ bd = d; best = m; }
-      });
-      return {foe:f, ally:best, d:bd};
-    }).sort(function(a, b){ return a.d - b.d; }).slice(0, 2);
-    var moves = [];
-    pairs.forEach(function(pr, pi){
-      if (!pr.ally) return;
-      var ox = pr.foe.x, oy = pr.foe.y;
-      var dx = pr.ally.x - pr.foe.x, dy = pr.ally.y - pr.foe.y;
-      var d = Math.hypot(dx, dy) || 1;
-      var pull = Math.min(130, Math.max(0, d - 90));
-      var pt = clampToField(pr.foe.x + dx / d * pull,
-                            pr.foe.y + dy / d * pull, 10);
-      pr.foe.x = pt.x; pr.foe.y = pt.y;
-      moves.push({id:pr.foe.id, fx:ox, fy:oy, tx:pt.x, ty:pt.y,
-                  sx:pr.ally.x, sy:pr.ally.y, t0:0.95, t1:1.5});
-    });
-    var dragged = mine.slice().sort(function(a, b){
-      var da = Math.min.apply(null, foes.map(function(f){
-        return Math.hypot(f.x - a.x, f.y - a.y); }));
-      var db = Math.min.apply(null, foes.map(function(f){
-        return Math.hypot(f.x - b.x, f.y - b.y); }));
-      return da - db;
-    })[0];
-    if (dragged && foes.length){
-      var near = foes.slice().sort(function(a, b){
-        return Math.hypot(a.x - dragged.x, a.y - dragged.y) -
-               Math.hypot(b.x - dragged.x, b.y - dragged.y);
-      })[0];
-      var ddx = near.x - dragged.x, ddy = near.y - dragged.y;
-      var dd = Math.hypot(ddx, ddy) || 1;
-      var dpt = clampToField(dragged.x + ddx / dd * 70,
-                             dragged.y + ddy / dd * 70, 10);
-      moves.push({id:dragged.id, fx:dragged.x, fy:dragged.y, tx:dpt.x,
-                  ty:dpt.y, sx:near.x, sy:near.y, t0:1.85, t1:2.25, back:true});
-      dragged.x = dpt.x; dragged.y = dpt.y;
-    }
-    jjkStage("gyokuken", {moves:moves});
+    gyokuCall(color, mine);
   } else if (id === "datto"){
-    var rng = seed || 1;
-    function rnd(){
-      rng = (rng * 1664525 + 1013904223) >>> 0;
-      return rng / 4294967296;
-    }
-    var hops = [];
-    stones.forEach(function(s){
-      if (!s.alive || s.kaki || s.onVacation) return;
-      if (!fieldContains(s.x, s.y, 0)) return;
-      var ang = rnd() * Math.PI * 2;
-      var dist = 26 + rnd() * 34;
-      var pt = clampToField(s.x + Math.cos(ang) * dist,
-                            s.y + Math.sin(ang) * dist, 10);
-      var at = 0.6 + jjkUp(s.x, s.y).x / BOARD_W * 0.6; // 群れが通る時
-      hops.push({id:s.id, fx:s.x, fy:s.y, tx:pt.x, ty:pt.y, t0:at, t1:at + 0.25});
-      s.x = pt.x; s.y = pt.y;
-    });
-    jjkStage("datto", {moves:hops});
+    usagiCall(color, mine, foes);
+    jjkStage("datto", {moves:[]});
   }
   if (send && isOnline() && conn && conn.open)
     conn.send({type:"jjk", round:roundNum,
@@ -37721,10 +37698,10 @@ function drawMuryokuHold(t){
    無量空処と同じく afIntros に積み、流れている間は盤を止める。結果は
    先に決まっていて、玉犬と脱兎は moves {id, fx,fy, tx,ty, t0,t1} に
    沿ってコマが動いて見えるだけ (render の間だけ位置を差しかえる) */
-var JJK_LEN = {jugon:2.3, gyokuken:2.75, datto:2.2, kuroflash:1.2};
+var JJK_LEN = {jugon:2.3, gyokuken:2, datto:2.2, kuroflash:1.2};
 var JJK_SND = {
   jugon:[[0, "dark"], [0.35, "zip"], [0.85, "shout"], [1.55, "slam"]],
-  gyokuken:[[0, "dark"], [0.3, "howl"], [1, "bite"], [1.05, "drag"], [1.85, "bite"], [1.9, "drag"]],
+  gyokuken:[[0, "dark"], [0.3, "howl"], [1, "bite"], [1.05, "drag"]],
   datto:[[0, "pop"], [0.3, "hop"], [0.65, "hop"], [1, "hop"], [1.35, "hop"], [1.7, "pop"]],
   kuroflash:[[0, "black"], [0.45, "black2"]]
 };
@@ -37932,14 +37909,15 @@ function drawGyokuken(t, F, T, H){
   var fade = zxClamp01((F.len - F.t) / 0.25), i; if (reducedMotion) fade = 1;
   jjkStones(t, 0.62 * Math.min(1, T / 0.15) * fade, "#0b0818");
   ctx.save(); afUpright();
-  var two = F.moves.filter(function(m){ return !m.back; }).map(function(m){ return jjkUp(m.fx, m.fy).x; });
+  var two = F.moves.map(function(m){ return jjkUp(m.fx, m.fy).x; });
   F.moves.forEach(function(m, n){
-    var A = jjkUp(m.fx, m.fy), B = jjkUp(m.tx, m.ty), S = jjkUp(m.sx, m.sy), back = m.back, t0 = back ? 1.35 : 0.3, bite = m.t0, s = stoneById(m.id), rr = (s && s.r) || R;
+    var A = jjkUp(m.fx, m.fy), B = jjkUp(m.tx, m.ty), S = jjkUp(m.sx, m.sy), t0 = 0.3, bite = m.t0, s = stoneById(m.id), rr = (s && s.r) || R;
     var len = Math.hypot(B.x - A.x, B.y - A.y), dx = B.x - A.x, dy = B.y - A.y; if (len < 1){ dx = S.x - A.x; dy = S.y - A.y; len = Math.hypot(dx, dy) || 1; }
     dx /= len; dy /= len;
     /* 犬は寝かせず、横から斜めにくわえる。(bx,by) は胴のある側 */
-    var side = A.x < 330 ? 1 : A.x > BOARD_W - 330 ? -1 : back || two.length < 2 ? (dx > 0 ? 1 : -1) : A.x < Math.max(two[0], two[1]) ? -1 : 1, tilt = Math.max(-0.55, Math.min(0.55, Math.atan2(dy, Math.abs(dx) + 0.2)));
-    var bx = side * Math.cos(tilt), by = Math.sin(tilt), face = Math.atan2(-by, -bx);
+    var side = A.x < 330 ? 1 : A.x > BOARD_W - 330 ? -1 : two.length < 2 ? (dx > 0 ? 1 : -1) : A.x < Math.max(two[0], two[1]) ? -1 : 1, tilt = Math.max(-0.55, Math.min(0.55, Math.atan2(dy, Math.abs(dx) + 0.2)));
+    var bx = side * Math.cos(tilt), by = Math.sin(tilt); if (B.y < 360) by = Math.abs(by); else if (B.y > BOARD_H - 360) by = -Math.abs(by); // 体は盤の内側に
+    var face = Math.atan2(-by, -bx);
     var P = s ? jjkUp(s.x, s.y) : B, mouth = {x:P.x + bx * (rr - 4), y:P.y + by * (rr - 4)}, home = {x:S.x + bx * 60, y:S.y + by * 60}, white = n % 2 === 0;
     var rise = zxClamp01((T - t0) / 0.25), out = zxClamp01((T - m.t1 - 0.22) / 0.2);
     if (T < bite){ // 影から出て、走る
@@ -37954,8 +37932,7 @@ function drawGyokuken(t, F, T, H){
     jjkShadow(mouth.x + bx * 130, mouth.y + by * 130 + 60, 130 * out, t, 0.9 * (1 - out) + 0.1);
     if (out < 1) jjkDog(mouth.x + bx * pull, mouth.y + by * pull, face, 165 * (1 - out), white, T < m.t1 ? t / 60 : 1, true, 1 - out);
     var bk = (T - bite) / 0.12; if (bk < 1.6) afRing(mouth.x, mouth.y, 20 + bk * 60, "#ffffff", 9, 1 - bk / 1.6, 1, 0);
-    jjkArrow(A.x, A.y, P.x - dx * rr, P.y - dy * rr, back ? "#ffd84a" : "#ff4d5e", 0.95 * fade, 17);
-    if (back) jjkTag("味方も…", P.x, P.y + (P.y > BOARD_H - 170 ? -92 : 92), "#ffd84a", (T - bite) / 0.2 * fade);
+    jjkArrow(A.x, A.y, P.x - dx * rr, P.y - dy * rr, "#ff4d5e", 0.95 * fade, 17);
   });
   jjkTitle("玉犬", H, 220, (T - 0.05) / 0.35, fade, "#07050e", "#7c5cff");
   ctx.restore();
@@ -38054,7 +38031,7 @@ function drawKuroAura(t){
 }
 function drawJjkStage(t, F){
   if (F.id === "muryoku"){ drawMuryoku(t, F); return; }
-  var H = jjkHalf(), T = reducedMotion ? {jugon:1.95, gyokuken:2.5, datto:1.6, kuroflash:0.6}[F.id] : F.t;
+  var H = jjkHalf(), T = reducedMotion ? {jugon:1.95, gyokuken:1.6, datto:1.6, kuroflash:0.6}[F.id] : F.t;
   ({jugon:drawJugon, gyokuken:drawGyokuken, datto:drawDatto, kuroflash:drawKokusen})[F.id](t, F, T, H);
 }
 function activateShokuun(color, send, given){
@@ -50836,17 +50813,23 @@ var AF_HINT = {
   daishinkuu:"前へ衝撃波を5発", meikyo:"最初の相手を斬って、後ろへ通り抜ける",
   photonblizzard:"当たった所を凍らせる", atomiclauncher:"着弾点が大爆発。味方も巻き込む",
   dimension0:"前を端まで切り裂く", senpuu:"近い相手を打ち上げる",
-  hawkeye:"前の相手を捕らえて3発撃ち抜く"
+  hawkeye:"前の相手を捕らえて3発撃ち抜く",
+  paintroller:"ひきながら塗り進む", paintballoon:"落ちた所で、少しして爆発", bighanko:"4回たたいて投げる"
 };
 function afFresh(){
-  return {guard:{black:0, white:0, red:0, blue:0}, mode:{black:0, white:0, red:0, blue:0}, mines:[]};
+  return {guard:{black:0, white:0, red:0, blue:0}, mode:{black:0, white:0, red:0, blue:0}, mines:[],
+          ink:null, nawa:null, dogs:[], dogsMoved:[], bs:0, rabbits:[]};
 }
 var afField = afFresh();
 function afStateMsg(){
   return {guard:{black:afField.guard.black, white:afField.guard.white, red:afField.guard.red, blue:afField.guard.blue},
           mode:{black:afField.mode.black, white:afField.mode.white, red:afField.mode.red, blue:afField.mode.blue},
           mines:afField.mines.map(function(m){
-            return {x:m.x, y:m.y, color:m.color, n:m.n, a:m.a}; })};
+            return {x:m.x, y:m.y, color:m.color, n:m.n, a:m.a}; }),
+          ink:inkPack(), nawa:afField.nawa, bs:afField.bs,
+          dogs:afField.dogs.map(function(p){ return {color:p.color, n:p.n, at:p.at.map(function(q){ return {x:q.x, y:q.y}; })}; }),
+          dogsMoved:afField.dogsMoved.map(function(l){ return l.map(function(m){ return Object.assign({}, m); }); }),
+          rabbits:afField.rabbits.map(function(q){ return {x:q.x, y:q.y, color:q.color, n:q.n}; })};
 }
 function cleanAf(v){
   var out = afFresh();
@@ -50863,6 +50846,18 @@ function cleanAf(v){
       return {x:+m.x, y:+m.y, color:m.color, a:+m.a || 0,
               n:Math.max(1, Math.min(4, m.n | 0))};
     });
+  function spot(q){ return q && isFinite(+q.x) && isFinite(+q.y); }
+  out.ink = inkUnpack(v.ink); inkRev++;
+  if (isSideColor(v.nawa)) out.nawa = v.nawa;
+  out.bs = v.bs | 0;
+  if (Array.isArray(v.dogs)) out.dogs = v.dogs.slice(0, 4).filter(function(p){ return p && isSideColor(p.color) && Array.isArray(p.at); })
+    .map(function(p){ return {color:p.color, n:Math.max(0, Math.min(GYOKU_BITES, p.n | 0)), moves:[],
+      at:p.at.slice(0, 2).filter(spot).map(function(q){ return {x:+q.x, y:+q.y}; })}; });
+  if (Array.isArray(v.dogsMoved)) out.dogsMoved = v.dogsMoved.slice(0, 4).filter(Array.isArray).map(function(l){
+    return l.slice(0, 2).filter(function(m){ return m && ["fx", "fy", "tx", "ty", "sx", "sy"].every(function(k){ return isFinite(+m[k]); }); })
+      .map(function(m){ return {id:String(m.id), fx:+m.fx, fy:+m.fy, tx:+m.tx, ty:+m.ty, sx:+m.sx, sy:+m.sy, t0:0.95, t1:1.5}; }); });
+  if (Array.isArray(v.rabbits)) out.rabbits = v.rabbits.slice(0, 60).filter(function(q){ return spot(q) && isSideColor(q.color); })
+    .map(function(q){ return {x:+q.x, y:+q.y, color:q.color, n:Math.max(1, Math.min(USAGI_TURNS, q.n | 0))}; });
   return out;
 }
 /* 番が1つ進むごとに1減る。使った番も数える。
@@ -50873,6 +50868,9 @@ function afTick(){
     if (afField.guard[c] > 0) afField.guard[c]--;
     if (afField.mode[c] > 0) afField.mode[c]--;
   });
+  inkTick();
+  afField.rabbits = afField.rabbits.filter(function(q){ return --q.n > 0; });
+  gyokuTick();
 }
 function afStart(){ return reducedMotion ? 0.6 : 1.45; }
 function afUsable(color){
@@ -50961,7 +50959,10 @@ function afPlan(id, s, ux, uy, p, seed){
   function band(a, L, H){ P.shape.push({k:"band", a:a, L:L, H:H}); }
   function disc(x, y, r){ P.shape.push({k:"disc", x:x, y:y, r:r}); }
 
-  if (id === "lightspear"){
+  if (INK_IDS[id]){
+    AF_COL[id] = [INK_COL[s.color][0], "#ffffff"];
+    inkPlan(id, s, ux, uy, p, seed, P, foes, k, rnd, hit, band, disc, snd);
+  } else if (id === "lightspear"){
     P.L = 640; P.fire = 0.5; band(ang, P.L, 34);
     snd(0, "charge", {dur:0.45}); snd(P.fire, "slash", {});
     foes.forEach(function(f){
@@ -51261,11 +51262,11 @@ function afStrike(h){
 function afBegin(id, s, plan, color){
   afArmed = null; skillSelect = null; aiming = null;
   afFx = {id:id, t:0, color:color, casterId:s ? s.id : null, plan:plan, bossHit:{},
-          stop:0, stopped:false, hit:0, snd:0, led:false};
+          stop:0, stopped:false, hit:0, snd:0, ink:0, led:false};
   plan.hits.sort(function(a, b){ return a.t - b.t; });
   plan.snd.sort(function(a, b){ return a.t - b.t; });
   acc = 0; phase = "af";
-  afSound("led", {});
+  afSound(INK_IDS[id] ? "inkIn" : "led", {});
   updateStatus();
 }
 /* 構えた技を、引っ張った向きと強さで放つ (1手使う) */
@@ -51295,6 +51296,13 @@ function afBuff(color, id, send){
   if (!afUsable(color) || skillUsesLeft(color, id) <= 0) return false;
   skillUses[color][id] = (skillUses[color][id] || 0) + 1;
   var s = ownSelectable(color)[0];
+  if (id === "jintori"){
+    AF_COL[id] = [INK_COL[color][0], "#ffffff"];
+    afBegin(id, s, inkNawaPlan(color), color);
+    if (send && isOnline() && conn && conn.open)
+      conn.send({type:"af", skill:id, round:roundNum, shots:shotsTaken[color]});
+    return true;
+  }
   if (id === "halberd") afField.guard[color] = 4; // 自分と相手の番ごとに1減る: 相手の番2回分
   else afField.mode[color] = 5;
   afBegin(id, s, {hits:[], cast:null, dur:1, shape:[], ux:0, uy:-1, ang:-1.57, sx:s.x, sy:s.y,
@@ -51333,6 +51341,7 @@ function updateAf(dt){
   while (afFx.snd < P.snd.length && P.snd[afFx.snd].t <= T){
     var q = P.snd[afFx.snd++]; afSound(q.k, q.o); }
   while (afFx.hit < P.hits.length && P.hits[afFx.hit].t <= T) afStrike(P.hits[afFx.hit++]);
+  if (P.ink) inkRun(T);
   if (P.mines) P.mines.forEach(function(m){
     if (!m.set && T >= m.t1){
       m.set = true;
@@ -51448,7 +51457,8 @@ function afSound(kind, o){
     f.frequency.exponentialRampToValueAtTime(f1, t + dur); g.gain.value = vol;
     src.connect(f); f.connect(g); g.connect(masterGain); src.start(t);
   }
-  if (kind === "led"){ [0, 0.09, 0.18].forEach(function(a){ tone("square", 1250, 1240, 0.06, 0.05, a); }); tone("square", 1880, 1870, 0.2, 0.06, 0.32); }
+  if (/^(splat|inkRoll|bombBeep|whistle|inkIn)$/.test(kind)) inkSfx(kind, o || {}, tone, noise);
+  else if (kind === "led"){ [0, 0.09, 0.18].forEach(function(a){ tone("square", 1250, 1240, 0.06, 0.05, a); }); tone("square", 1880, 1870, 0.2, 0.06, 0.32); }
   else if (kind === "wind") noise((o && o.dur) || 0.8, 0.3, "bandpass", 400, 1500);
   else if (kind === "launch"){ noise(0.3, 0.26, "bandpass", 700, 2600); tone("sawtooth", 180, 70, 0.22, 0.1); }
   else if (kind === "jab"){ tone("square", 230, 90, 0.07, 0.14); noise(0.06, 0.2, "highpass", 1200, 900); }
@@ -51557,6 +51567,7 @@ function drawAfCcm(T, len, name){
   if (out > 0 && !reducedMotion) afBg(out, "#ffffff");
 }
 function drawAfCutin(t, F){ // F: 流している技 (afFx か afIntros の先頭)
+  if (INK_IDS[F.id]){ drawInkCutin(t, F); return; }
   var T = F.t, all = afStart(), led = reducedMotion ? all : 0.78, name = SKILL_MAP[F.id].name;
   var cx = BOARD_W / 2, cy = BOARD_H / 2, i;
   ctx.save(); afUpright();
@@ -51842,6 +51853,7 @@ function afAt(P, T){ // コマの今の見た目の位置
 }
 function drawAfAct(t){
   var P = afFx.plan, T = afFx.t - afStart(), id = afFx.id, col = AF_COL[id], me = afAt(P, T), i;
+  if (INK_IDS[id]){ drawInkAct(t); return; }
   var dim = 0.52 * Math.min(1, T / 0.15, Math.max(0, P.dur - T) / 0.3);
   ctx.save();
   afBg(Math.max(0, dim), "#070a1c");
@@ -52225,8 +52237,11 @@ function drawAfMine(x, y, a, sc, t, n, mine){
 }
 /* コマの下: 盤に残っている機雷 */
 function drawAfUnder(t){
+  drawInk(t);
   afField.mines.forEach(function(m){
     drawAfMine(m.x, m.y, m.a, 1, t, m.n, m.color === (mode === "local" ? turn : myColor)); });
+  drawShikigami(t);
+  drawInkRings();
 }
 /* コマの上: 光の壁・闘気・氷・火花 */
 function drawAfOver(t){
@@ -52275,6 +52290,8 @@ function drawAfImpacts(t){
   });
 }
 function drawAf(t){
+  drawInkDrops(t);
+  if (!afFx || afFx.t >= afStart()) drawInkMeter(t);
   if (afFx){
     if (afFx.t < afStart()) drawAfCutin(t, afFx);
     else {
@@ -52282,7 +52299,8 @@ function drawAf(t){
       var na = afFx.t - afStart(); // 技の間も、少しだけ技名を残す
       if (na < 0.9){
         ctx.save(); afUpright();
-        afNameText(SKILL_MAP[afFx.id].name, BOARD_W - 50, BOARD_H - 60, 92, Math.min(1, (0.9 - na) / 0.25));
+        if (INK_IDS[afFx.id]) inkTitle(SKILL_MAP[afFx.id].name, BOARD_W / 2, BOARD_H - 60, 84, 1, Math.min(1, (0.9 - na) / 0.25), INK_COL[afFx.color]);
+        else afNameText(SKILL_MAP[afFx.id].name, BOARD_W - 50, BOARD_H - 60, 92, Math.min(1, (0.9 - na) / 0.25));
         ctx.restore();
       }
     }
@@ -52293,7 +52311,7 @@ function drawAf(t){
 function drawAfGuide(s, ux, uy, p, t){
   var id = afArmed.id, P = afPlan(id, s, ux, uy, p, 0), col = AF_COL[id][0];
   ctx.save(); ctx.lineWidth = 4; ctx.setLineDash([16, 11]); ctx.lineDashOffset = reducedMotion ? 0 : -t / 26;
-  ctx.fillStyle = col + "38"; ctx.strokeStyle = col;
+  ctx.fillStyle = col + (INK_IDS[id] ? "70" : "38"); ctx.strokeStyle = INK_IDS[id] ? "#ffffff" : col;
   P.shape.forEach(function(h){
     ctx.beginPath();
     if (h.k === "disc") ctx.arc(h.x, h.y, h.r, 0, 6.29);
@@ -52317,6 +52335,625 @@ function drawAfGuide(s, ux, uy, p, t){
     ctx.strokeStyle = o.color === s.color ? "rgba(217,53,44,.95)" : "#ffffff"; ctx.lineWidth = 6; ctx.stroke();
   });
   ctx.restore();
+}
+var INK_WEAK = 0.72, INK_GLIDE = 0.6;
+/* ================= ペンキ =================
+   盤を 56×56 のマスに分けて、どの色のインクかを覚える。塗るのは
+   すべて決まった計算なので、オンラインでも両方で同じになる。
+   インクは塗った番を入れて4つの番で消える。陣取り合戦中は消えない */
+var INK_IDS = {paintroller:1, paintballoon:1, bighanko:1, jintori:1};
+var INK_N = 56, INK_C = 25, INK_LIFE = 4;
+/* [インク, 濃い影, つや] */
+var INK_COL = {black:["#0f9c94", "#07504f", "#b5f2ea"], white:["#ffb21e", "#9a5a00", "#fff0c4"],
+               red:["#ff3d5a", "#9c0f2c", "#ffc4cf"], blue:["#1496ff", "#0a4f9c", "#bfe3ff"]};
+function inkMake(){ return {own:new Uint8Array(INK_N * INK_N), ttl:new Uint8Array(INK_N * INK_N)}; }
+function inkPack(){ // 同じマスの続きをまとめた文字列
+  var k = afField.ink; if (!k) return "";
+  var out = [], last = -1, n = 0;
+  for (var i = 0; i <= k.own.length; i++){
+    var v = i < k.own.length ? (k.own[i] ? k.own[i] * 5 + k.ttl[i] : 0) : -2;
+    if (v === last){ n++; continue; }
+    if (n) out.push(last.toString(36) + "." + n.toString(36));
+    last = v; n = 1;
+  }
+  return out.join(",");
+}
+function inkUnpack(str){
+  if (typeof str !== "string" || !str || str.length > 40000) return null;
+  var k = inkMake(), at = 0, any = false;
+  str.split(",").forEach(function(p){
+    var q = p.split("."), v = parseInt(q[0], 36), n = parseInt(q[1], 36);
+    if (!(v >= 0) || !(n > 0)) return;
+    var o = v ? Math.min(4, Math.floor(v / 5)) : 0, t = v % 5;
+    for (var i = 0; i < n && at < k.own.length; i++, at++)
+      if (o && t){ k.own[at] = o; k.ttl[at] = t; any = true; }
+  });
+  return any ? k : null;
+}
+function inkOwner(x, y){
+  if (!afField.ink || !(x >= 0 && y >= 0 && x < BOARD_W && y < BOARD_H)) return null;
+  var o = afField.ink.own[Math.floor(y / INK_C) * INK_N + Math.floor(x / INK_C)];
+  return o ? MP_COLORS[o - 1] : null;
+}
+/* 1: 味方のペンキの上  -1: 相手のペンキの上 */
+function inkUnder(s){
+  if (!s || !afField.ink || simulMode) return 0;
+  var c = inkOwner(s.x, s.y);
+  return !c ? 0 : mpIsEnemy(c, s.color) ? -1 : 1;
+}
+function inkPaint(x, y, r, color){
+  var k = afField.ink || (afField.ink = inkMake()), me = MP_COLORS.indexOf(color) + 1;
+  var i0 = Math.max(0, Math.floor((x - r) / INK_C)), i1 = Math.min(INK_N - 1, Math.floor((x + r) / INK_C));
+  var j0 = Math.max(0, Math.floor((y - r) / INK_C)), j1 = Math.min(INK_N - 1, Math.floor((y + r) / INK_C));
+  for (var j = j0; j <= j1; j++) for (var i = i0; i <= i1; i++){
+    var cx = (i + 0.5) * INK_C, cy = (j + 0.5) * INK_C, n = j * INK_N + i;
+    if ((cx - x) * (cx - x) + (cy - y) * (cy - y) > r * r || !fieldContains(cx, cy, 0)) continue;
+    k.ttl[n] = INK_LIFE;
+    if (k.own[n] === me) continue;
+    k.own[n] = me; inkRev++;
+    if (inkShown === k) inkDot(i, j, me);
+  }
+}
+function inkTick(){
+  var k = afField.ink; if (!k || afField.nawa) return;
+  var any = false, gone = false;
+  for (var i = 0; i < k.own.length; i++) if (k.own[i]){
+    if (--k.ttl[i] <= 0){ k.own[i] = 0; k.ttl[i] = 0; gone = true; } else any = true;
+  }
+  if (gone){ inkFadeOut(); inkRev++; inkShown = null; }
+  if (!any) afField.ink = null;
+}
+/* 塗った広さ (盤ぜんたいに対する%) */
+var inkRev = 0, inkShareKey = "", inkShareVal = null;
+function inkShare(){
+  var key = inkRev + "|" + fieldShape;
+  if (inkShareVal && key === inkShareKey) return inkShareVal;
+  var out = {black:0, white:0, red:0, blue:0}, all = 0, k = afField.ink;
+  for (var j = 0; j < INK_N; j++) for (var i = 0; i < INK_N; i++){
+    if (!fieldContains((i + 0.5) * INK_C, (j + 0.5) * INK_C, 0)) continue;
+    all++; if (k && k.own[j * INK_N + i]) out[MP_COLORS[k.own[j * INK_N + i] - 1]]++;
+  }
+  MP_COLORS.forEach(function(c){ out[c] = out[c] / Math.max(1, all) * 100; });
+  inkShareKey = key; inkShareVal = out;
+  return out;
+}
+/* 陣取り合戦: 動いたコマの跡が塗られる */
+function inkNawaStep(){
+  if (!afField.nawa) return;
+  stones.forEach(function(s){
+    if (!s.alive || s.onVacation || s.falling || s.airT > 0 || Math.hypot(s.vx, s.vy) < 20){ s.inkX = null; return; }
+    if (s.inkX != null && Math.hypot(s.x - s.inkX, s.y - s.inkY) < 14) return;
+    s.inkX = s.x; s.inkY = s.y;
+    inkPaint(s.x, s.y, s.color === afField.nawa ? 84 : 66, s.color);
+    if (!reducedMotion && Math.random() < 0.35) inkSplash(s.x, s.y, s.color, 1, 110, 0.5);
+  });
+}
+/* ---- 技の中身 (afPlan から) ---- */
+function inkPlan(id, s, ux, uy, p, seed, P, foes, k, rnd, hit, band, disc, snd){
+  var pw = k * (0.62 + 0.38 * p), i;
+  P.ink = [];
+  function paint(t, x, y, r, splash){ P.ink.push({t:t, x:x, y:y, r:r, s:splash || 0}); }
+  if (id === "paintroller"){
+    var L = 0, want = 330 + 620 * p, H = 84;
+    while (L < want && fieldContains(s.x + ux * (L + 15), s.y + uy * (L + 15), R + 16)) L += 15;
+    P.L = L; P.H = H; P.t0 = 0.42; P.t1 = P.t0 + 0.2 + L / 1500; P.dur = P.t1 + 0.5;
+    P.x = s.x + ux * L; P.y = s.y + uy * L;
+    P.cast = [{t:0.18, x:s.x, y:s.y, h:0}, {t:P.t0, x:s.x, y:s.y, h:0}, {t:P.t1, x:P.x, y:P.y, h:0}, {t:P.t1 + 0.02, x:P.x, y:P.y, h:0}];
+    P.shape.push({k:"band", a:P.ang, L:L + 80, H:H});
+    snd(0.12, "clank", {}); snd(P.t0, "inkRoll", {dur:P.t1 - P.t0}); snd(P.t1, "splat", {});
+    for (i = 0; i <= L + 60; i += 20) [-60, -20, 20, 60].forEach(function(b){
+      paint(P.t0 + Math.min(1, Math.max(0, i - 60) / Math.max(1, L)) * (P.t1 - P.t0), s.x + ux * i - uy * b, s.y + uy * i + ux * b, 30, b === 20 && i % 60 === 0 ? 2 : 0);
+    });
+    foes.forEach(function(f){
+      if (f.a < 0 || f.a > L + 80 + f.r || Math.abs(f.b) > H + f.r * 0.8) return;
+      var sd = f.b < 0 ? -0.5 : 0.5;
+      hit(f.o, P.t0 + Math.min(1, Math.max(0, f.a - 80) / Math.max(1, L)) * (P.t1 - P.t0), ux - uy * sd, uy + ux * sd, 790 * k);
+    });
+  } else if (id === "paintballoon"){
+    var d = 210 + 640 * p, e = afLand(s.x + ux * d, s.y + uy * d, 40), b = afLand(s.x + ux * d * 0.8, s.y + uy * d * 0.8, 40);
+    P.x = e.x; P.y = e.y; P.bx = b.x; P.by = b.y; P.r = 215; P.t0 = 0.22; P.t1 = 0.72; P.t2 = 0.98; P.fire = 1.62; P.dur = 2.35;
+    disc(e.x, e.y, P.r);
+    snd(P.t0, "launch", {}); snd(P.t1, "clank", {}); snd(P.t2, "clank", {});
+    [1.08, 1.28, 1.42, 1.51].forEach(function(t){ snd(t, "bombBeep", {}); });
+    snd(P.fire, "boom", {hit:true}); snd(P.fire, "splat", {big:true});
+    paint(P.fire, e.x, e.y, 120, 14); paint(P.fire + 0.05, e.x, e.y, 215, 16);
+    if (seed) for (i = 0; i < 11; i++){
+      var a = i * 0.571 + rnd() * 0.4, q = 215 + rnd() * 75;
+      paint(P.fire + 0.16 + rnd() * 0.1, e.x + Math.cos(a) * q, e.y + Math.sin(a) * q, 26 + rnd() * 26, 2);
+    }
+    foes.forEach(function(f){
+      var dx = f.o.x - e.x, dy = f.o.y - e.y, l = Math.hypot(dx, dy);
+      if (l < P.r + f.r * 0.5) hit(f.o, P.fire + l / P.r * 0.05, dx, dy, 900 * k * (1 - 0.35 * Math.min(1, l / P.r)));
+    });
+  } else if (id === "bighanko"){
+    /* 前へ4回たたいて、最後に投げつける */
+    var step = 165, HW = 130, x = s.x, y = s.y, end = 0;
+    P.slams = []; P.cast = [{t:0.3, x:x, y:y, h:0}]; P.HW = HW; P.step = step;
+    snd(0.05, "charge", {dur:0.3});
+    for (i = 0; i < 4; i++){
+      var t = 0.62 + i * 0.36, nx = s.x + ux * step * (i + 0.45), ny = s.y + uy * step * (i + 0.45);
+      if (i && !fieldContains(nx + ux * 40, ny + uy * 40, 0)) break;
+      var lp = afLand(nx - ux * 60, ny - uy * 60, R + 8);
+      P.cast.push({t:t - 0.13, x:(x + lp.x) / 2, y:(y + lp.y) / 2, h:0.42}, {t:t, x:lp.x, y:lp.y, h:0});
+      x = lp.x; y = lp.y; end = step * (i + 1) + 40;
+      P.slams.push({t:t, x:nx + ux * 70, y:ny + uy * 70});
+      snd(t, "boom", {hit:true}); snd(t, "splat", {});
+      for (var m = -100; m <= 100; m += 40) for (var n = -20; n <= 150; n += 34)
+        paint(t, nx + ux * n - uy * m, ny + uy * n + ux * m, 32, m === 20 ? 2 : 0);
+    }
+    var last = P.slams[P.slams.length - 1];
+    P.t0 = last.t + 0.45; P.fx0 = x; P.fy0 = y;
+    var F = 0; while (F < 1800 && fieldContains(x + ux * (F + 20), y + uy * (F + 20), 0)) F += 20;
+    P.F = F; P.t1 = P.t0 + Math.max(0.12, F / 2300); P.fire = P.t1; P.dur = P.t1 + 0.75;
+    P.cast.push({t:P.t0 - 0.2, x:x, y:y, h:0}, {t:P.t0 - 0.06, x:x, y:y, h:0.3}, {t:P.t0 + 0.12, x:x, y:y, h:0});
+    snd(P.t0, "launch", {}); snd(P.t1, "boom", {hit:true}); snd(P.t1, "splat", {big:true});
+    band(P.ang, end, HW); P.shape.push({k:"band", a:P.ang, x:x, y:y, L:F, H:64});
+    for (i = 40; i < F; i += 26) [-26, 26].forEach(function(b2){ paint(P.t0 + i / Math.max(1, F) * (P.t1 - P.t0), x - uy * b2 + ux * i, y + ux * b2 + uy * i, 34, i % 78 === 40 ? 2 : 0); });
+    paint(P.t1, x + ux * F, y + uy * F, 140, 14);
+    foes.forEach(function(f){
+      if (f.a > -10 && f.a < end + f.r && Math.abs(f.b) < HW + f.r * 0.7){
+        var g = P.slams[Math.max(0, Math.min(P.slams.length - 1, Math.floor((f.a - 10) / step)))], sd = f.b / HW * 0.7;
+        hit(f.o, g.t, ux - uy * sd, uy + ux * sd, 830 * k);
+        return;
+      }
+      var a2 = (f.o.x - x) * ux + (f.o.y - y) * uy, c = Math.abs((f.o.y - y) * ux - (f.o.x - x) * uy);
+      if (a2 > 0 && c < 64 + f.r) hit(f.o, P.t0 + Math.min(1, a2 / Math.max(1, F)) * (P.t1 - P.t0), ux, uy, 900 * pw);
+    });
+  }
+  P.ink.sort(function(a3, b3){ return a3.t - b3.t; });
+}
+function inkNawaPlan(color){ // 使った時、それぞれのコマのまわりから塗り始める
+  afField.nawa = color;
+  var P = {hits:[], cast:null, dur:1.3, shape:[], ux:0, uy:-1, ang:-1.57, sx:0, sy:0, ink:[],
+           snd:[{t:0, k:"splat", o:{big:true}}, {t:0.25, k:"splat", o:{}}, {t:0.4, k:"whistle", o:{}}]};
+  stones.forEach(function(s){
+    if (s.alive && !s.onVacation) P.ink.push({t:s.color === color ? 0.05 : 0.25, x:s.x, y:s.y, r:s.color === color ? 135 : 88, s:6, c:s.color});
+  });
+  P.ink.sort(function(a, b){ return a.t - b.t; });
+  return P;
+}
+function inkRun(T){ // updateAf から: 時間が来たところまで塗る
+  var P = afFx.plan;
+  while (afFx.ink < P.ink.length && P.ink[afFx.ink].t <= T){
+    var q = P.ink[afFx.ink++], c = q.c || afFx.color;
+    inkPaint(q.x, q.y, q.r, c);
+    if (q.s) inkSplash(q.x, q.y, c, q.s, 60 + q.r * 2.1, 0.8);
+  }
+}
+function inkSfx(kind, o, tone, noise){
+  if (kind === "splat"){ noise(o.big ? 0.5 : 0.24, o.big ? 0.42 : 0.3, "lowpass", o.big ? 2600 : 1900, 190); tone("sine", 300, 70, o.big ? 0.3 : 0.16, 0.26); [0.05, 0.1, 0.16].forEach(function(a, i){ tone("sine", 240 + i * 90, 640 + i * 150, 0.06, 0.07, a); }); }
+  else if (kind === "inkRoll"){ noise(o.dur + 0.1, 0.34, "bandpass", 480, 1100); for (var i = 0; i < o.dur * 14; i++) tone("sine", 150 + i % 3 * 40, 90, 0.05, 0.09, i / 14); }
+  else if (kind === "bombBeep"){ tone("square", 1500, 1480, 0.05, 0.07); tone("sine", 760, 900, 0.07, 0.09); }
+  else if (kind === "whistle"){ [0, 0.16].forEach(function(a, i){ tone("square", 2350, 2500, i ? 0.4 : 0.1, 0.05, a); tone("square", 2410, 2560, i ? 0.4 : 0.1, 0.04, a); }); }
+  else if (kind === "inkIn"){ noise(0.35, 0.36, "lowpass", 2400, 240); tone("sine", 200, 620, 0.12, 0.16); [0, 0.1, 0.2].forEach(function(a, i){ tone("sawtooth", [330, 415, 554][i], [330, 415, 554][i], 0.12, 0.07, 0.24 + a); }); }
+}
+/* ---- 描画: インクの層 ----
+   色ごとに形だけの絵を持ち、縁の影・つや・光を重ねて1枚にする */
+var inkLayers = null, inkView = null, inkTmp = null, inkGloss = null, inkShown = null, inkDone = "", inkFade = null, inkDrops = [];
+var inkSide = 0;
+var INK_PX = 0.5, inkAt = 0, inkBox = null; // inkBox: 塗り直す範囲 (null は全部)
+function inkCanvas(){ var c = document.createElement("canvas"); c.width = BOARD_W * INK_PX; c.height = BOARD_H * INK_PX; return c; }
+function inkHash(i, j, k){ var h = Math.sin(i * 127.1 + j * 311.7 + k * 74.7) * 43758.5453; return h - Math.floor(h); }
+function inkDot(i, j, me){
+  var x = (i + 0.5) * INK_C, y = (j + 0.5) * INK_C;
+  if (inkBox){ inkBox[0] = Math.min(inkBox[0], x); inkBox[1] = Math.min(inkBox[1], y); inkBox[2] = Math.max(inkBox[2], x); inkBox[3] = Math.max(inkBox[3], y); }
+  inkLayers.forEach(function(c, n){
+    var k = c.getContext("2d"), on = n === me - 1, h = inkHash(i, j, n);
+    if (!on && !c.used) return;
+    k.globalCompositeOperation = on ? "source-over" : "destination-out";
+    k.beginPath();
+    k.arc((x + (on ? (h - 0.5) * 10 : 0)) * INK_PX, (y + (on ? (inkHash(j, i, n) - 0.5) * 10 : 0)) * INK_PX, (on ? 19 + h * 9 : 16) * INK_PX, 0, 6.29);
+    k.fill();
+    if (on){
+      c.used = true;
+      if (h > 0.93){ var a = h * 900, d = 34 + inkHash(i, j, 9) * 16; k.beginPath(); k.arc((x + Math.cos(a) * d) * INK_PX, (y + Math.sin(a) * d) * INK_PX, (4 + inkHash(i, j, 5) * 6) * INK_PX, 0, 6.29); k.fill(); }
+    }
+  });
+}
+function inkRebuild(){
+  if (!inkLayers){ inkLayers = MP_COLORS.map(inkCanvas); inkView = inkCanvas(); inkTmp = inkCanvas(); }
+  inkLayers.forEach(function(c, n){ var k = c.getContext("2d"); k.globalCompositeOperation = "source-over"; k.clearRect(0, 0, c.width, c.height); k.fillStyle = INK_COL[MP_COLORS[n]][0]; c.used = false; });
+  inkShown = afField.ink; inkDone = ""; inkBox = null;
+  for (var j = 0; j < INK_N; j++) for (var i = 0; i < INK_N; i++) if (inkShown.own[j * INK_N + i]) inkDot(i, j, inkShown.own[j * INK_N + i]);
+}
+function inkGlossMake(){ // つやの模様: 細長い光と小さな粒
+  inkGloss = inkCanvas(); var k = inkGloss.getContext("2d"), w = inkGloss.width; k.fillStyle = "#ffffff"; k.strokeStyle = "#ffffff"; k.lineCap = "round";
+  for (var i = 0; i < 230; i++){
+    var x = inkHash(i, 1, 1) * w, y = inkHash(i, 2, 2) * w, r = 3 + inkHash(i, 3, 3) * 9;
+    if (i % 3){ k.globalAlpha = 0.5; k.beginPath(); k.ellipse(x, y, r * 0.5, r * 0.28, -0.6, 0, 6.29); k.fill(); }
+    else { k.globalAlpha = 0.75; k.lineWidth = 2 + r * 0.16; k.beginPath(); k.arc(x, y, r * 1.7, 3.5, 4.7); k.stroke(); }
+  }
+}
+function inkCompose(){
+  var v = inkView.getContext("2d"), q = inkTmp.getContext("2d"), w = inkView.width, sg = viewSign();
+  if (!inkGloss) inkGlossMake();
+  if (inkSide !== sg){ inkSide = sg; inkBox = null; }
+  var B = inkBox || [0, 0, BOARD_W, BOARD_H];
+  v.save(); q.save();
+  [v, q].forEach(function(k){ k.beginPath(); k.rect(Math.floor((B[0] - 64) * INK_PX), Math.floor((B[1] - 64) * INK_PX), Math.ceil((B[2] - B[0] + 128) * INK_PX), Math.ceil((B[3] - B[1] + 128) * INK_PX)); k.clip(); });
+  function shape(L, col, cut){ // L の形を col で。cut だけずらして引くと縁だけ残る
+    q.globalCompositeOperation = "source-over"; q.globalAlpha = 1; q.clearRect(0, 0, w, w); q.drawImage(L, 0, 0);
+    if (cut){ q.globalCompositeOperation = "destination-out"; q.drawImage(L, 0, cut); }
+    q.globalCompositeOperation = "source-in"; q.fillStyle = col; q.fillRect(0, 0, w, w);
+  }
+  v.globalCompositeOperation = "source-over"; v.globalAlpha = 1; v.clearRect(0, 0, w, w);
+  inkLayers.forEach(function(L, n){
+    if (!L.used) return;
+    var c = INK_COL[MP_COLORS[n]];
+    shape(L, c[1]); v.globalAlpha = 1; v.drawImage(inkTmp, 0, 3 * sg); v.drawImage(inkTmp, 1.2, sg); v.drawImage(inkTmp, -1.2, sg);
+    v.drawImage(L, 0, 0);
+    shape(L, c[1], -4 * sg); v.globalAlpha = 0.5; v.drawImage(inkTmp, 0, 0);
+    shape(L, "#ffffff", 2.2 * sg); v.globalAlpha = 0.85; v.drawImage(inkTmp, 0, 0.4 * sg);
+    q.globalCompositeOperation = "source-over"; q.clearRect(0, 0, w, w); q.save(); if (sg < 0){ q.translate(w, w); q.scale(-1, -1); } q.drawImage(inkGloss, 0, 0); q.restore();
+    q.globalCompositeOperation = "destination-in"; q.drawImage(L, 0, 0); v.globalAlpha = 0.6; v.drawImage(inkTmp, 0, 0);
+  });
+  v.restore(); q.restore();
+  inkBox = [BOARD_W, BOARD_H, 0, 0];
+}
+function inkFadeOut(){
+  if (!inkView || !inkShown || reducedMotion) return;
+  var c = inkCanvas(); c.getContext("2d").drawImage(inkView, 0, 0); inkFade = {c:c, t0:performance.now()};
+}
+function drawInk(t){
+  if (inkFade){
+    var f = (t - inkFade.t0) / 700;
+    if (f >= 1 || f < -1) inkFade = null;
+    else { ctx.save(); ctx.globalAlpha = Math.max(0, 1 - f); ctx.drawImage(inkFade.c, 0, 0, BOARD_W, BOARD_H); ctx.restore(); }
+  }
+  if (!afField.ink){ inkShown = null; return; }
+  if (inkShown !== afField.ink) inkRebuild();
+  var key = inkRev + "|" + viewSign();
+  if (inkDone !== key && (!inkDone || t - inkAt > 45 || t < inkAt)){ inkDone = key; inkAt = t; inkCompose(); } // 塗っている間は1秒に20回ほど
+  ctx.drawImage(inkView, 0, 0, BOARD_W, BOARD_H);
+}
+function inkSplash(x, y, c, n, far, dur){
+  if (reducedMotion) return;
+  for (var i = 0; i < n; i++){
+    var a = Math.random() * 6.283, d = far * (0.35 + Math.random() * 0.75);
+    inkDrops.push({x:x, y:y, dx:Math.cos(a) * d, dy:Math.sin(a) * d, r:6 + Math.random() * 13, h:60 + Math.random() * 150, c:c, t0:performance.now(), dur:(dur || 0.7) * (0.6 + Math.random() * 0.5) * 1000});
+  }
+  if (inkDrops.length > 160) inkDrops.splice(0, inkDrops.length - 160);
+}
+function drawInkDrops(t){
+  inkDrops = inkDrops.filter(function(d){ return t - d.t0 < d.dur; });
+  inkDrops.forEach(function(d){
+    var q = Math.max(0, (t - d.t0) / d.dur), h = Math.sin(q * 3.1416) * d.h, x = d.x + d.dx * q - vux() * h, y = d.y + d.dy * q - vuy() * h, c = INK_COL[d.c], r = d.r * (1 - q * 0.25);
+    ctx.save(); ctx.translate(x, y); ctx.rotate(Math.atan2(d.dy - vuy() * Math.cos(q * 3.14) * d.h * 2, d.dx - vux() * Math.cos(q * 3.14) * d.h * 2));
+    ctx.fillStyle = c[1]; ctx.beginPath(); ctx.ellipse(0, 0, r * 1.5 + 2.5, r + 2.5, 0, 0, 6.29); ctx.fill();
+    ctx.fillStyle = c[0]; ctx.beginPath(); ctx.ellipse(0, 0, r * 1.5, r, 0, 0, 6.29); ctx.fill();
+    ctx.fillStyle = c[2]; ctx.beginPath(); ctx.ellipse(r * 0.3, -r * 0.35, r * 0.45, r * 0.2, 0, 0, 6.29); ctx.fill();
+    ctx.restore();
+  });
+}
+/* どのコマがどのインクか分かるように、足もとに色の輪 */
+function drawInkRings(){
+  if (!afField.ink) return;
+  stones.forEach(function(s){
+    if (!s.alive || s.onVacation || tobariHidden(s)) return;
+    var c = INK_COL[s.color], r = (s.r || R) + 5;
+    ctx.lineWidth = 9; ctx.strokeStyle = c[1]; ctx.beginPath(); ctx.arc(s.x, s.y, r, 0, 6.29); ctx.stroke();
+    ctx.lineWidth = 5; ctx.strokeStyle = c[0]; ctx.beginPath(); ctx.arc(s.x, s.y, r, 0, 6.29); ctx.stroke();
+  });
+}
+/* とげとげしたインクのしぶき */
+function inkBlobPath(x, y, r, seed, arms){
+  var n = arms || 13; ctx.beginPath();
+  for (var i = 0; i <= n; i++){
+    var a = i / n * 6.2832, b = (i - 0.5) / n * 6.2832, o = r * (0.94 + inkHash(i % n, seed, 1) * 0.42), v = r * (0.66 + inkHash(i % n, seed, 2) * 0.12);
+    if (!i){ ctx.moveTo(x + Math.cos(a) * o, y + Math.sin(a) * o); continue; }
+    var m = (i - 1) / n * 6.2832, w = 1.6 / n;
+    ctx.bezierCurveTo(x + Math.cos(m + w) * r, y + Math.sin(m + w) * r, x + Math.cos(b - w * 0.5) * v, y + Math.sin(b - w * 0.5) * v, x + Math.cos(b) * v, y + Math.sin(b) * v);
+    ctx.bezierCurveTo(x + Math.cos(b + w * 0.5) * v, y + Math.sin(b + w * 0.5) * v, x + Math.cos(a - w) * r, y + Math.sin(a - w) * r, x + Math.cos(a) * o, y + Math.sin(a) * o);
+  }
+  ctx.closePath();
+}
+function inkBlob(x, y, r, seed, c, arms){
+  if (r <= 0) return;
+  ctx.save(); ctx.lineJoin = "round";
+  inkBlobPath(x, y + r * 0.03, r, seed, arms); ctx.fillStyle = c[1]; ctx.strokeStyle = c[1]; ctx.lineWidth = Math.min(14, r * 0.08); ctx.fill(); ctx.stroke();
+  inkBlobPath(x, y, r, seed, arms); ctx.fillStyle = c[0]; ctx.fill();
+  ctx.fillStyle = c[2]; ctx.globalAlpha *= 0.85; ctx.beginPath(); ctx.ellipse(x - r * 0.3, y - r * 0.42, r * 0.2, r * 0.07, -0.5, 0, 6.29); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(x - r * 0.52, y - r * 0.2, r * 0.05, r * 0.035, 0, 0, 6.29); ctx.fill();
+  ctx.restore();
+}
+/* 傾いた太い字。1文字ずつ弾んで出て、下にインクが垂れる */
+function inkTitle(name, cx, y, size, k, out, c){
+  if (k <= 0 || out <= 0) return;
+  var n = name.length, step = Math.min(size * 0.98, 1220 / n), z = Math.min(1, step / (size * 0.98)), i;
+  ctx.save(); ctx.globalAlpha = out; ctx.translate(cx, y); ctx.rotate(-0.07); ctx.scale(z, z); step /= z;
+  ctx.font = "900 " + size + "px 'Dela Gothic One','Hiragino Sans','Noto Sans JP'," + POP_FONT; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+  for (var pass = 0; pass < 3; pass++) for (i = 0; i < n; i++){
+    var q = reducedMotion ? 1 : zxClamp01((k - i * 0.05) / 0.35); if (q <= 0) continue;
+    var b = q < 1 ? 1 + 0.55 * Math.sin(q * 3.14) * (1 - q * 0.4) : 1;
+    ctx.save(); ctx.translate((i - (n - 1) / 2) * step, (inkHash(i, n, 4) - 0.5) * size * 0.16); ctx.rotate((inkHash(i, n, 6) - 0.5) * 0.17); ctx.scale(b, 2 - b);
+    if (!pass){
+      ctx.strokeStyle = "#0b0a12"; ctx.lineWidth = size * 0.4; ctx.strokeText(name[i], 0, size * 0.05);
+      if (inkHash(i, n, 8) > 0.4){ ctx.lineCap = "round"; ctx.lineWidth = size * 0.11; ctx.beginPath(); ctx.moveTo(size * (inkHash(i, 3, 3) - 0.5) * 0.5, size * 0.5); ctx.lineTo(size * (inkHash(i, 3, 3) - 0.5) * 0.5, size * (0.6 + inkHash(i, 4, 4) * 0.3 * zxClamp01(k))); ctx.stroke(); }
+    } else if (pass === 1){ ctx.strokeStyle = c[0]; ctx.lineWidth = size * 0.17; ctx.strokeText(name[i], 0, size * 0.02); }
+    else { ctx.fillStyle = "#ffffff"; ctx.fillText(name[i], 0, 0); }
+    ctx.restore();
+  }
+  ctx.restore();
+}
+/* ---- 道具 ---- どれも (0,0) がコマの中心、右が進む向き */
+function inkRollerDraw(c, spin, wide, pack){
+  var H = wide || 84, i;
+  ctx.save(); ctx.lineJoin = ctx.lineCap = "round";
+  ctx.fillStyle = "rgba(0,0,0,.25)"; ctx.beginPath(); ctx.roundRect(46, -H + 6, 56, H * 2, 16); ctx.fill();
+  [["#0e1420", 21], ["#e7ecf2", 12]].forEach(function(v){ // 柄とわく
+    ctx.strokeStyle = v[0]; ctx.lineWidth = v[1]; ctx.beginPath(); ctx.moveTo(-86, 0); ctx.lineTo(8, 0); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(72, -H - 9); ctx.lineTo(28, -H * 0.72); ctx.lineTo(6, 0); ctx.lineTo(28, H * 0.72); ctx.lineTo(72, H + 9); ctx.stroke(); });
+  ctx.strokeStyle = "#0e1420"; ctx.lineWidth = 26; ctx.beginPath(); ctx.moveTo(-92, 0); ctx.lineTo(-52, 0); ctx.stroke();
+  ctx.strokeStyle = "#e2574a"; ctx.lineWidth = 17; ctx.beginPath(); ctx.moveTo(-92, 0); ctx.lineTo(-52, 0); ctx.stroke();
+  var g = ctx.createLinearGradient(44, 0, 100, 0); g.addColorStop(0, c[1]); g.addColorStop(0.35, c[0]); g.addColorStop(0.62, c[2]); g.addColorStop(0.78, c[0]); g.addColorStop(1, c[1]);
+  ctx.beginPath(); ctx.roundRect(44, -H, 56, H * 2, 14); ctx.fillStyle = g; ctx.fill(); ctx.save(); ctx.clip();
+  for (i = 0; i < 12; i++){ // 回る毛並み
+    var q = ((i * 0.37 + spin) % 1 + 1) % 1; ctx.fillStyle = i % 2 ? c[1] : c[2]; ctx.globalAlpha = 0.6 * Math.sin(q * 3.14); ctx.beginPath(); ctx.ellipse(44 + q * 56, -H + (i + 0.5) * H / 6, 9, 5, 0, 0, 6.29); ctx.fill(); }
+  ctx.restore(); ctx.globalAlpha = 1; ctx.strokeStyle = "#0e1420"; ctx.lineWidth = 5; ctx.beginPath(); ctx.roundRect(44, -H, 56, H * 2, 14); ctx.stroke();
+  [-1, 1].forEach(function(d){ ctx.fillStyle = "#e7ecf2"; ctx.beginPath(); ctx.roundRect(56, d * (H + 6) - 8, 32, 16, 6); ctx.fill(); ctx.stroke(); });
+  ctx.restore();
+}
+function inkBombDraw(c, r, hot){ // ペンキ入りの水風船
+  ctx.save(); ctx.scale(r / 50, r / 50); ctx.lineJoin = ctx.lineCap = "round"; ctx.strokeStyle = "#0e1420"; ctx.lineWidth = 6;
+  ctx.fillStyle = c[1]; ctx.beginPath(); ctx.moveTo(-5, -46); ctx.lineTo(-17, -68); ctx.quadraticCurveTo(0, -60, 17, -68); ctx.lineTo(5, -46); ctx.closePath(); ctx.fill(); ctx.stroke(); // 口
+  ctx.beginPath(); ctx.moveTo(0, -50); ctx.bezierCurveTo(34, -50, 52, -20, 50, 8); ctx.bezierCurveTo(48, 40, 24, 54, 0, 54); ctx.bezierCurveTo(-24, 54, -48, 40, -50, 8); ctx.bezierCurveTo(-52, -20, -34, -50, 0, -50); ctx.closePath();
+  ctx.fillStyle = hot ? "#ffffff" : c[0]; ctx.fill(); ctx.save(); ctx.clip();
+  ctx.strokeStyle = c[2]; ctx.lineWidth = 7; ctx.globalAlpha = 0.75; // しま模様
+  [-14, 8, 30].forEach(function(y){ ctx.beginPath(); ctx.moveTo(-56, y); ctx.quadraticCurveTo(-28, y + 16, 0, y + 4); ctx.quadraticCurveTo(28, y - 8, 56, y + 6); ctx.stroke(); });
+  ctx.restore(); ctx.stroke(); ctx.fillStyle = "rgba(255,255,255,.85)"; ctx.beginPath(); ctx.ellipse(-22, -24, 7, 14, 0.6, 0, 6.29); ctx.fill();
+  ctx.restore();
+}
+/* 巨大なハンコ。画面の上向きに立っていて、下の面でたたく */
+function inkHankoDraw(c, sz, squash){ // 木の丸いハンコ
+  ctx.save(); ctx.scale(sz / 100 * (1 + squash * 0.14), sz / 100 * (1 - squash * 0.2)); ctx.lineJoin = ctx.lineCap = "round";
+  ctx.strokeStyle = "#0e1420"; ctx.lineWidth = 8;
+  var g = ctx.createLinearGradient(-90, 0, 90, 0); g.addColorStop(0, "#7a4a1e"); g.addColorStop(0.3, "#d99a4a"); g.addColorStop(0.44, "#ffe0a8"); g.addColorStop(0.62, "#c98838"); g.addColorStop(1, "#6b3f18");
+  ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(-56, -206, 112, 150, 34); ctx.fill(); ctx.stroke(); // 胴
+  ctx.strokeStyle = "rgba(90,50,16,.55)"; ctx.lineWidth = 4;
+  [-30, 4, 32].forEach(function(x){ ctx.beginPath(); ctx.moveTo(x, -190); ctx.quadraticCurveTo(x + 9, -130, x - 3, -64); ctx.stroke(); }); // 木目
+  ctx.fillStyle = "#0e1420"; ctx.beginPath(); ctx.arc(0, -168, 9, 0, 6.29); ctx.fill(); // 向きの印
+  ctx.strokeStyle = "#0e1420"; ctx.lineWidth = 8; ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(-98, -64, 196, 46, 20); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = c[0]; ctx.beginPath(); ctx.moveTo(-90, -18); ctx.lineTo(90, -18); ctx.lineTo(90, 0); ctx.quadraticCurveTo(0, 26, -90, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.restore();
+}
+function inkSeal(x, y, size, c, a, rot){ // 押した跡
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.globalAlpha = a; ctx.strokeStyle = ctx.fillStyle = c[2]; ctx.lineWidth = size * 0.07;
+  ctx.beginPath(); ctx.arc(0, 0, size * 0.62, 0, 6.29); ctx.stroke();
+  ctx.font = "900 " + size * 0.8 + "px 'Hiragino Mincho ProN','Shippori Mincho','Noto Serif JP',serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("済", 0, size * 0.04); ctx.restore();
+}
+/* ---- 始まりのカットイン ---- */
+function drawInkCutin(t, F){
+  var T = F.t, all = afStart(), s = stoneById(F.casterId), color = F.color || (s && s.color) || turn, c = INK_COL[color], foe = INK_COL[other(color)] || INK_COL.white;
+  var cx = BOARD_W / 2, cy = BOARD_H / 2, H = jjkHalf(), far = Math.hypot(H.w, H.h) * 1.25, i, nawa = F.id === "jintori", q = zxClamp01((T - 0.2) / (all - 0.2));
+  if (reducedMotion) q = 0.5;
+  ctx.save(); afUpright();
+  /* 画面に次々と当たるインク */
+  if (T < 0.3 && !reducedMotion){
+    [[-0.45, -0.35, 0], [0.5, 0.1, 0.05], [-0.1, 0.6, 0.1], [0, 0, 0.13]].forEach(function(b, n){
+      var g = zxEase(zxClamp01((T - b[2]) / 0.16)); inkBlob(cx + b[0] * H.w, cy + b[1] * H.h, far * (n === 3 ? 1.5 : 0.62) * g, n + 3, c, 15); });
+    ctx.restore(); return;
+  }
+  var wipe = reducedMotion ? 0 : zxClamp01((T - all + 0.24) / 0.24), top = cy - H.h - 160 + wipe * wipe * (H.h * 2 + 700);
+  ctx.beginPath(); ctx.moveTo(cx - H.w - 100, cy + H.h + 200); ctx.lineTo(cx - H.w - 100, top); // 終わりは上から垂れて流れ落ちる
+  for (i = 0; i <= 14; i++){ var wx = cx - H.w - 100 + (H.w * 2 + 200) * i / 14, dr = (i % 2 ? 190 : -40) * (0.4 + inkHash(i, 5, 5)) * Math.min(1, wipe * 3); ctx.quadraticCurveTo(wx - (H.w * 2 + 200) / 28, top - dr * 1.4, wx, top - dr); }
+  ctx.lineTo(cx + H.w + 100, cy + H.h + 200); ctx.closePath(); ctx.clip();
+  ctx.fillStyle = c[0]; ctx.fillRect(cx - H.w - 200, cy - H.h - 200, H.w * 2 + 400, H.h * 2 + 400);
+  if (nawa){ // 2つの色がぶつかる
+    ctx.fillStyle = foe[0]; ctx.beginPath(); ctx.moveTo(cx + H.w + 200, cy - H.h - 200); ctx.lineTo(cx + 130, cy - H.h - 200);
+    for (i = 0; i <= 12; i++){ var ny = cy - H.h - 200 + (H.h * 2 + 400) * i / 12; ctx.quadraticCurveTo(cx + 130 - i * 22 + (i % 2 ? 190 : -190) * (0.6 + 0.4 * Math.sin(T * 9 + i)), ny - H.h / 14, cx + 130 - i * 22, ny); }
+    ctx.lineTo(cx + H.w + 200, cy + H.h + 200); ctx.closePath(); ctx.fill(); ctx.strokeStyle = "#0b0a12"; ctx.lineWidth = 16; ctx.stroke();
+  }
+  ctx.fillStyle = c[1]; ctx.globalAlpha = 0.34; // 網点
+  for (var gy = 0; gy < 26; gy++) for (var gx = 0; gx < 40; gx++){
+    var px = cx - 2340 + gx * 120 + (gy % 2) * 60 - (T * 90) % 120, py = cy - 1500 + gy * 120; if (Math.abs(px - cx) > H.w + 60 || Math.abs(py - cy) > H.h + 60) continue;
+    ctx.beginPath(); ctx.arc(px, py, 10 + 30 * zxClamp01((py - cy + H.h) / (H.h * 2)), 0, 6.29); ctx.fill(); }
+  ctx.globalAlpha = 1;
+  var pop = reducedMotion ? 1 : Math.min(1, q * 7), jig = pop < 1 ? 0.6 + 0.6 * Math.sin(pop * 1.9) : 1, bob = reducedMotion ? 0 : Math.sin(T * 7) * 8, sy = cy - (nawa ? 60 : 130);
+  ctx.save(); ctx.translate(-46, 74); ctx.globalAlpha = 0.9; inkBlob(cx, sy, 530 * jig, 8, ["#0b0a12", "#0b0a12", "#2a2740"], 15); ctx.restore();
+  inkBlob(cx, sy, 500 * jig, 5, nawa ? ["#ffffff", "#0b0a12", "#ffffff"] : foe, 15);
+  function stone(o, x, y, r){ if (!o) return; ctx.save(); ctx.translate(x, y); ctx.scale(r / (o.r || R), r / (o.r || R)); upr(ctx); ctx.translate(-o.x, -o.y); drawStone(o, t); ctx.restore(); }
+  if (nawa){
+    var en = stones.filter(function(o){ return o.alive && mpIsEnemy(o.color, color); })[0];
+    stone(s, cx - 215 * jig, sy - 60 + bob, 185); stone(en, cx + 215 * jig, sy + 70 - bob, 185);
+  } else {
+    if (F.id === "paintroller"){ ctx.save(); ctx.translate(cx - 40, sy + bob); ctx.rotate(-0.62 + (1 - pop) * 1.4); ctx.scale(3.5, 3.5); inkRollerDraw(c, T * 2.4, 74); ctx.restore(); }
+    if (F.id === "bighanko"){ ctx.save(); ctx.translate(cx + 150, sy + 210 + bob); ctx.rotate(0.2 + (1 - pop) * -1.2); inkHankoDraw(c, 235, 0, true); ctx.restore(); }
+    stone(s, F.id === "bighanko" ? cx - 250 : cx - (F.id === "paintballoon" ? 120 : 90), sy + (F.id === "bighanko" ? 140 : 40) + bob, 205);
+    if (F.id === "paintballoon"){ [[250, -170, 150, 0.2], [265, 170, 105, 0.9]].forEach(function(b, n){ ctx.save(); ctx.translate(cx + b[0], sy + b[1] - bob * 1.6); ctx.rotate(b[3] + Math.sin(T * 6 + n) * 0.14 + (1 - pop) * 3); inkBombDraw(c, b[2], false); ctx.restore(); }); }
+  }
+  for (i = 0; i < 16; i++){ var da = i * 0.41 + 0.2, dd = (520 + inkHash(i, 7, 7) * 250) * jig + q * 60; ctx.fillStyle = i % 2 ? (nawa ? "#ffffff" : foe[0]) : "#0b0a12"; ctx.beginPath(); ctx.arc(cx + Math.cos(da) * dd, sy + Math.sin(da) * dd, 9 + inkHash(i, 8, 8) * 24, 0, 6.29); ctx.fill(); }
+  inkTitle(SKILL_MAP[F.id].name, cx, cy + 520, 172, reducedMotion ? 1 : (T - 0.32) / 0.5, 1, c);
+  ctx.restore();
+}
+/* ---- 技の動き ---- */
+function drawInkAct(t){
+  var P = afFx.plan, T = afFx.t - afStart(), id = afFx.id, c = INK_COL[afFx.color], me = afAt(P, T), i, sg = viewSign();
+  ctx.save();
+  if (id === "paintroller"){
+    var go = zxClamp01((T - P.t0) / (P.t1 - P.t0)), wind = T < P.t0 ? Math.sin(zxClamp01(T / P.t0) * 3.14) * -26 : 0, out = zxClamp01((P.dur - T) / 0.25), inn = zxClamp01(T / 0.2);
+    ctx.save(); ctx.translate(me.x + P.ux * wind, me.y + P.uy * wind); ctx.rotate(P.ang); ctx.globalAlpha = out; ctx.scale(0.4 + 0.6 * inn, 0.4 + 0.6 * inn);
+    inkRollerDraw(c, go * P.L / 90, P.H);
+    if (go > 0 && go < 1) for (i = 0; i < 9; i++){ var ry = -P.H + (i + 0.5) * P.H * 2 / 9, rr = 9 + 11 * inkHash(i, Math.floor(T * 26), 1); ctx.fillStyle = i % 3 ? c[0] : c[2]; ctx.beginPath(); ctx.ellipse(110 + inkHash(i, Math.floor(T * 26), 2) * 28, ry, rr * 1.4, rr, 0, 0, 6.29); ctx.fill(); }
+    ctx.restore();
+    if (me.s && !tobariHidden(me.s)) drawStone(me.s, t);
+  } else if (id === "paintballoon"){
+    if (T < P.fire){
+      var x, y, h = 0, z = 1, a = 0;
+      if (T < P.t0){ var g = zxClamp01(T / P.t0); x = P.sx - P.ux * 34 * g; y = P.sy - P.uy * 34 * g; h = 46 * g; }
+      else if (T < P.t1){ var q = (T - P.t0) / (P.t1 - P.t0); x = P.sx + (P.bx - P.sx) * q; y = P.sy + (P.by - P.sy) * q; h = 46 * (1 - q) + Math.sin(q * 3.14) * 270; a = q * 8; }
+      else { var q2 = zxClamp01((T - P.t1) / (P.t2 - P.t1)); x = P.bx + (P.x - P.bx) * q2; y = P.by + (P.y - P.by) * q2; h = Math.sin(q2 * 3.14) * 58; a = 8 + q2 * 4.6; if (T > P.t2) z = 1 + 0.13 * Math.abs(Math.sin((T - P.t2) * 15)) + 0.35 * Math.pow(zxClamp01((T - 1.3) / 0.32), 2); }
+      if (T > P.t2){ ctx.globalAlpha = 0.75; ctx.strokeStyle = c[0]; ctx.lineWidth = 7; ctx.setLineDash([20, 15]); ctx.lineDashOffset = -T * 90; ctx.beginPath(); ctx.arc(P.x, P.y, P.r, 0, 6.29); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 0.16; ctx.fillStyle = c[0]; ctx.fill(); ctx.globalAlpha = 1; }
+      ctx.fillStyle = "rgba(0,0,0," + (0.34 - h / 1200) + ")"; ctx.beginPath(); ctx.ellipse(x, y, 34, 27, 0, 0, 6.29); ctx.fill();
+      ctx.translate(x - vux() * h, y - vuy() * h); ctx.rotate(a); ctx.scale(z * (1 + h / 640), z * (1 + h / 640)); inkBombDraw(c, 40, T > P.t2 && Math.sin((T - P.t2) * (18 + (T - P.t2) * 50)) > 0.2);
+    } else {
+      var e = T - P.fire, k = zxEase(zxClamp01(e / 0.12)), l = zxClamp01(1 - (e - 0.1) / 0.3);
+      if (l > 0){ ctx.globalAlpha = l; inkBlob(P.x, P.y, P.r * (0.5 + 0.66 * k), 4, c, 17); inkBlob(P.x, P.y, P.r * 0.62 * k, 9, [c[2], c[0], "#ffffff"], 13); inkBlob(P.x, P.y, P.r * 0.34 * (1 - zxClamp01(e / 0.2)), 2, ["#ffffff", "#ffffff", "#ffffff"], 11); }
+      afRing(P.x, P.y, 90 + e * 620, "#ffffff", 13 * l, l);
+    }
+  } else if (id === "bighanko"){
+    P.slams.forEach(function(m, n){ if (T > m.t) inkSeal(m.x, m.y, 150, c, 0.8 * zxClamp01((P.dur - T) / 0.4), n * 0.5 - 0.6 - (sg < 0 ? 3.1416 : 0)); });
+    if (me.s && !tobariHidden(me.s) && sg * P.uy >= 0) drawStone(me.s, t);
+    var nx = P.slams.filter(function(m){ return m.t + 0.12 > T; })[0], lt = P.slams[P.slams.length - 1];
+    function stamp(x, y, h, rot, sz, sq, grip){
+      ctx.save(); ctx.fillStyle = "rgba(0,0,0," + Math.max(0.1, 0.36 - h / 1100) + ")"; ctx.beginPath(); ctx.ellipse(x, y, sz * 1.02, sz * 0.6, 0, 0, 6.29); ctx.fill();
+      ctx.translate(x - vux() * h, y - vuy() * h); upr(ctx); ctx.rotate(rot); inkHankoDraw(c, sz, sq, grip); ctx.restore(); }
+    if (nx){
+      var w = zxClamp01((nx.t - T) / 0.26), up = T > nx.t ? 0 : Math.sin(Math.min(1, w) * 1.571) * 270, inA = zxClamp01(T / 0.3);
+      var pv = P.slams[P.slams.indexOf(nx) - 1] || {x:me.x, y:me.y}, mv = zxClamp01(1 - (nx.t - T) / 0.24);
+      stamp(pv.x + (nx.x - pv.x) * mv, pv.y + (nx.y - pv.y) * mv, up, (T > nx.t ? 0 : -0.35 * Math.min(1, w)) * (P.ux * sg >= 0 ? 1 : -1), 118 * (0.3 + 0.7 * inA), T > nx.t ? 1 - (T - nx.t) / 0.12 : 0, false);
+    } else if (T < P.t1){
+      var th = zxClamp01((T - P.t0) / (P.t1 - P.t0)), lift = T < P.t0 ? zxEase(zxClamp01((T - lt.t - 0.12) / 0.24)) : 1;
+      stamp(T < P.t0 ? lt.x + (P.fx0 - lt.x) * lift : P.fx0 + P.ux * P.F * th, T < P.t0 ? lt.y + (P.fy0 - lt.y) * lift : P.fy0 + P.uy * P.F * th, lift * 230 * (1 - th) + 30 * th, th * 15 * (P.ux * sg >= 0 ? 1 : -1), 118, 0, false);
+    }
+    if (me.s && !tobariHidden(me.s) && sg * P.uy < 0) drawStone(me.s, t);
+    P.slams.concat([{t:P.t1, x:P.fx0 + P.ux * P.F, y:P.fy0 + P.uy * P.F, big:1}]).forEach(function(m, n){
+      var e2 = T - m.t; if (e2 < 0 || e2 > 0.4) return;
+      var l2 = 1 - e2 / 0.4; ctx.globalAlpha = l2; afRing(m.x, m.y, 100 + e2 * (m.big ? 900 : 560), "#ffffff", 15 * l2, l2);
+      for (i = 0; i < 12; i++){ var aa = i * 0.524 + n, d0 = 120 + e2 * (m.big ? 760 : 460); ctx.fillStyle = i % 3 ? c[0] : c[2]; ctx.beginPath(); ctx.ellipse(m.x + Math.cos(aa) * d0, m.y + Math.sin(aa) * d0, 30 * l2 + 4, 13 * l2 + 3, aa, 0, 6.29); ctx.fill(); }
+      if (m.big && e2 < 0.24){ ctx.globalAlpha = 1 - e2 / 0.24; inkBlob(m.x, m.y, 130 + e2 * 700, 6, c, 15); }
+    });
+  }
+  ctx.restore();
+}
+/* 陣取り合戦中のゲージ: 盤の上のふちに乗せる */
+var inkMeter = null;
+function drawInkMeter(t){
+  if (!afField.nawa || phase === "menu") return;
+  var v = inkShare(), foe = other(myColor === "white" ? "white" : "black"), me = other(foe), sum = Math.max(1, v[me] + v[foe]);
+  var aim = v[me] / sum; if (inkMeter == null || reducedMotion) inkMeter = aim; inkMeter += (aim - inkMeter) * 0.12;
+  ctx.save(); afUpright(); 
+  var room = cssH / 2 / Math.max(0.04, viewScale) - BOARD_H / 2; // 盤の上にすき間がなければ、盤のふちの中へ
+  ctx.translate(BOARD_W / 2, room > 90 ? -46 : 24);
+  var W = 1040, H = room > 90 ? 46 : 30, x = -W / 2 + W * inkMeter, i;
+  ctx.fillStyle = "#0b0a12"; ctx.beginPath(); ctx.roundRect(-W / 2 - 9, -H / 2 - 9, W + 18, H + 18, 32); ctx.fill();
+  ctx.save(); ctx.beginPath(); ctx.roundRect(-W / 2, -H / 2, W, H, 23); ctx.clip();
+  ctx.fillStyle = INK_COL[foe][0]; ctx.fillRect(-W / 2, -H / 2, W, H); ctx.fillStyle = INK_COL[me][0];
+  ctx.beginPath(); ctx.moveTo(-W / 2, -H / 2); ctx.lineTo(x, -H / 2); for (i = 1; i <= 6; i++) ctx.lineTo(x + Math.sin(t / 210 + i * 1.7) * 9 * (i < 6 ? 1 : 0), -H / 2 + H * i / 6); ctx.lineTo(-W / 2, H / 2); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "rgba(255,255,255,.45)"; ctx.fillRect(-W / 2, -H / 2 + 5, W, 8); ctx.restore();
+  ctx.font = "900 " + (room > 90 ? 40 : 30) + "px 'Hiragino Sans','Noto Sans JP'," + POP_FONT; ctx.textBaseline = "middle"; ctx.lineWidth = 9; ctx.lineJoin = "round"; ctx.strokeStyle = "#0b0a12"; ctx.fillStyle = "#ffffff";
+  [[me, "left", -W / 2 + 26], [foe, "right", W / 2 - 26]].forEach(function(q){ var tx = v[q[0]].toFixed(1) + "%"; ctx.textAlign = q[1]; ctx.strokeText(tx, q[2], 3); ctx.fillText(tx, q[2], 3); });
+  ctx.restore();
+}
+/* 結果の画面: 両側からインクが伸びて、広さの差を見せる */
+function inkResultBar(){
+  var old = $("inkResult"); if (old) old.remove();
+  if (judgeReason !== "jintori" || !afField.ink) return;
+  var v = inkShare(), foe = other(myColor === "white" ? "white" : "black"), me = other(foe), sum = Math.max(1, v[me] + v[foe]);
+  var box = document.createElement("div"); box.id = "inkResult";
+  box.innerHTML = '<i></i><i></i><b></b><b></b>';
+  var a = box.children; [me, foe].forEach(function(c, i){
+    a[i].style.background = INK_COL[c][0]; a[i + 2].textContent = v[c].toFixed(1) + "%";
+    a[i].style.width = "12%"; setTimeout(function(){ a[i].style.width = (v[c] / sum * 100).toFixed(2) + "%"; }, 350);
+  });
+  $("resultSub").parentNode.insertBefore(box, $("resultSub"));
+}
+/* ================= 玉犬・脱兎 (盤に残る式神) ================= */
+var JJK_EDGE = 45;    // 玉犬はここまで。落としはしない
+var GYOKU_PULL = 95, GYOKU_BITES = 3, USAGI_SLOW = 0.5, USAGI_TURNS = 4;
+/* 端の方へ、ほかのコマに重ならないいちばん遠い所まで */
+function jjkShift(s, far){
+  var n = fieldNormalAt(s.x, s.y), here = fieldEdgeDist(s.x, s.y);
+  for (var d = far; d > 0; d -= 5){
+    var x = s.x + n.x * d, y = s.y + n.y * d, edge = fieldEdgeDist(x, y);
+    if (edge < JJK_EDGE || edge > here) continue;
+    if (!stones.some(function(o){
+      return o !== s && o.alive && Math.hypot(o.x - x, o.y - y) < (o.r || R) + (s.r || R) + 4;
+    })) return {x:x, y:y};
+  }
+  return {x:s.x, y:s.y};
+}
+/* 白と黒の2匹が、端に近い相手から1個ずつくわえて引きずる */
+function gyokuBite(pk){
+  pk.moves = []; pk.n--;
+  stones.filter(function(s){
+    return s.alive && mpIsEnemy(s.color, pk.color) && !s.kaki && !s.onVacation && fieldContains(s.x, s.y, 0);
+  }).map(function(s){ return {s:s, d:fieldEdgeDist(s.x, s.y)}; })
+    .filter(function(o){ return o.d > JJK_EDGE + 12; })
+    .sort(function(p, q){ return p.d - q.d || (p.s.id < q.s.id ? -1 : 1); }).slice(0, 2)
+    .forEach(function(o, i){
+      var s = o.s, x = s.x, y = s.y, pt = jjkShift(s, GYOKU_PULL), from = pk.at[i] || {x:x, y:y};
+      s.x = pt.x; s.y = pt.y;
+      pk.moves.push({id:s.id, fx:x, fy:y, tx:pt.x, ty:pt.y, sx:from.x, sy:from.y, t0:0.95, t1:1.5});
+      var n = fieldNormalAt(pt.x, pt.y);
+      pk.at[i] = {x:pt.x - n.x * 118, y:pt.y - n.y * 118};
+    });
+  if (pk.moves.length) jjkStage("gyokuken", {moves:pk.moves});
+}
+function gyokuCall(color, mine){
+  var at = mine.slice(0, 2).map(function(m){ return {x:m.x, y:m.y}; });
+  afField.dogs = afField.dogs.filter(function(p){ return p.color !== color; });
+  var pk = {color:color, n:GYOKU_BITES, at:at, moves:[]};
+  gyokuBite(pk); afField.dogs.push(pk);
+}
+/* 番が終わるたび: 次が飼い主の番なら、もう一度かみつく */
+function gyokuTick(){
+  afField.dogsMoved = [];
+  afField.dogs.forEach(function(pk){
+    if (!simulMode && !mpIsEnemy(turn, pk.color)) return;
+    if (kakiSealed[pk.color] || pk.n <= 0) return;
+    gyokuBite(pk);
+    if (pk.moves.length){ afField.dogsMoved.push(pk.moves); afField.bs++; }
+  });
+  afField.dogs = afField.dogs.filter(function(pk){ return pk.n > 0 && stones.some(function(s){ return s.alive && s.color === pk.color; }); });
+}
+/* 相手の画面: ホストの盤が届いた時、引きずる場面を流す */
+function gyokuShow(was){
+  if (afField.bs !== was) afField.dogsMoved.forEach(function(m){ jjkStage("gyokuken", {moves:m}); });
+}
+/* 味方の前にうさぎが並ぶ */
+function usagiCall(color, mine, foes){
+  afField.rabbits = afField.rabbits.filter(function(r){ return r.color !== color; });
+  var put = [];
+  [0, 0.62, -0.62].forEach(function(o){
+    mine.forEach(function(m){
+      if (put.length >= 15) return;
+      var f = foes.slice().sort(function(a, b){ return Math.hypot(a.x - m.x, a.y - m.y) - Math.hypot(b.x - m.x, b.y - m.y); })[0];
+      var a = Math.atan2(f.y - m.y, f.x - m.x) + o, x = m.x + Math.cos(a) * 92, y = m.y + Math.sin(a) * 92;
+      if (!fieldContains(x, y, 24)) return;
+      if (stones.some(function(s){ return s.alive && Math.hypot(s.x - x, s.y - y) < (s.r || R) + 20; })) return;
+      if (put.some(function(r){ return Math.hypot(r.x - x, r.y - y) < 46; })) return;
+      put.push({x:x, y:y, color:color, n:USAGI_TURNS});
+    });
+  });
+  afField.rabbits = afField.rabbits.concat(put);
+}
+var usagiFx = [];
+function usagiStep(){
+  if (!afField.rabbits.length) return;
+  for (var i = afField.rabbits.length - 1; i >= 0; i--){
+    var r = afField.rabbits[i], by = null;
+    stones.forEach(function(s){
+      if (!by && s.alive && mpIsEnemy(s.color, r.color) && !s.onVacation && !(s.airT > 0) &&
+          Math.hypot(s.vx, s.vy) > 30 && Math.hypot(s.x - r.x, s.y - r.y) < (s.r || R) + 22) by = s;
+    });
+    if (!by) continue;
+    afField.rabbits.splice(i, 1);
+    by.vx *= USAGI_SLOW; by.vy *= USAGI_SLOW;
+    usagiFx.push({x:r.x, y:r.y, dx:by.vx, dy:by.vy, t0:performance.now()});
+    if (usagiFx.length > 12) usagiFx.shift();
+    jjkStageSound("pop");
+  }
+}
+function drawShikigami(t){
+  var F = jjkStaging() ? afIntros[0] : null;
+  if (!(F && F.id === "datto" && F.t < 1.35)) afField.rabbits.forEach(function(r, i){
+    var hop = reducedMotion ? 0 : Math.max(0, Math.sin(t / 330 + i * 1.9) - 0.72) * 3.4, p = i % 3 ? 1 : -1;
+    ctx.save(); ctx.translate(r.x, r.y); upr(ctx); jjkRabbit(0, -14, 62, p, hop, r.color === "white" ? 3 : i % 3); ctx.restore();
+  });
+  usagiFx = usagiFx.filter(function(f){ return t - f.t0 < 520; });
+  usagiFx.forEach(function(f){
+    var q = Math.max(0, (t - f.t0) / 520), l = Math.hypot(f.dx, f.dy) || 1, x = f.x + f.dx / l * q * 60, y = f.y + f.dy / l * q * 60, i;
+    ctx.save(); ctx.globalAlpha = 1 - q; ctx.strokeStyle = "#1a1530"; ctx.lineWidth = 3;
+    for (i = 0; i < 7; i++){ var a = i * 0.9; ctx.fillStyle = i % 3 ? "#ffffff" : "#d9d4ea"; ctx.beginPath(); ctx.arc(x + Math.cos(a) * (14 + q * 46), y + Math.sin(a) * (14 + q * 46), 17 * (1 - q * 0.6), 0, 6.29); ctx.stroke(); ctx.fill(); }
+    ctx.translate(x - vux() * q * 90, y - vuy() * q * 90); upr(ctx); ctx.rotate(q * 7); jjkRabbit(0, 0, 58 * (1 - q * 0.4), 1, 0, 0); ctx.restore();
+  });
+  if (!(F && F.id === "gyokuken")) afField.dogs.forEach(function(pk){
+    pk.at.forEach(function(d, i){
+      var u = reducedMotion ? 0 : Math.sin(t / 420 + i * 2) * 3;
+      ctx.save(); ctx.translate(d.x, d.y); upr(ctx); jjkShadow(0, 40, 52, t, 0.8);
+      jjkDog(d.x > BOARD_W / 2 === viewSign() > 0 ? 46 : -46, u - 4, d.x > BOARD_W / 2 === viewSign() > 0 ? 0 : 3.1416, 78, i === 0, 0.35 + u * 0.03, false, 0.94); ctx.restore();
+    });
+  });
 }
 function activateBen(color, send, provided){
   if (phase !== "aim" || turn !== color || renseiState) return false;
@@ -55416,6 +56053,7 @@ function cpuNonomura(plan){
    near-equal picks from being identical every match. */
 var CPU_SKILL_VALUE = {
   lightninglance:76, plasmaburst:86, jetstriker:86, lightspear:58, powerknuckle:60, senpuu:60, trident:74, guillotine:74, swordcyclone:78, midareuchi:70, mineshooter:66, kikoudan:76, hawkeye:76, halberd:68, daishinkuu:86, meikyo:84, photonblizzard:80, atomiclauncher:86, esperanza:78, dimension0:92,
+  paintroller:76, paintballoon:74, bighanko:93, jintori:80,
   tenhou:1000, hidden:96, burst:92, gungnir:90, jet:88, wild:84, lifeline:80,
   rensei:78, atfield:76, naru:74, hammer:72, ryu:74, bat:82, suiken:80, hp:72, doton:86, bungee:90, odm:89, mashi:76, kaki:56,
   brake:44, danshari:18, kin:76, chain:88, telepathy:76, slowbeam:87, boogie:88, boogiekai:95, eclipse:98, deme:90, kaguya:88, ben:84, tobari:86,
@@ -62855,13 +63493,13 @@ $("btnTrialPickClear").addEventListener("click", function(){
    is its place in あいうえお順; every reading can be searched, so
    りゅうのまい finds 龍の舞. Unvoted skills go last in 強い順. */
 var TRIAL_YOMI = {};
-("jet じぇっとえんじん|mashi おーるまいと|brake つるつる|danshari だんしゃり|lifeline ひゃっきんのひも|kin ひゃっきんのじゅつ|hidden かくしご|hammer はんまーなげ|rensei じんたいれんせい|kaki かきふらい|wild わいるどすぴーど|burst ほろびのばーすとすとりーむ|gungnir ぐんぐにる|atfield えーてぃーふぃーるど|naru なる|ryu りゅうのまい|bat ばっと|suiken すいけん|hp えいちぴー|doton どとんどりゅうへき|bungee ばんじーがむ しんしゅくじざいのあい|odm りったいきどうそうち|chain じゃっじめんとちぇーん りっするこゆびのくさり|telepathy てれぱしー|slowbeam のろのろびーむ|boogie ぶぎうぎ|boogiekai ぶぎうぎかい|eclipse じいくりぷす|zenmensenso ぜんめんせんそう|deme でめちゃん|kaguya おおつつきかぐや かぐや|ben べんっ|tobari とばり|deathgame しぼうゆうぎ|abekobe あべこべ|sukuna すくなのうつわ|godhand ごっとはんど|grass くさぶろっく|goemon いしかわごえもん|conan めいたんていこなん|hecate へかーと|riderkick らいだーきっく|ctrlz こんとろーるぜっと|fusion ゆうごう|rook るーく|bishop びしょっぷ|matsuri かりのさいてん|donchan どんちゃんさわぎ|daiske だいすけほり だいすけほーり|reborn ししゃそせい|sengiri かみちぎり|showtime しょーたいむ|senpai せんぱい|anzai あきらめたらそこでしあいしゅうりょうですよ|chipi ちぴちゃぱ|nonomura ののむらりゅうたろう|sunkei すんけい|ryoko りょうこひろすえ|busoshoku ぶそうしょくのはき|haoshoku はおうしょくのはき|kenbunshoku けんぶんしょくのはき|perfectcopy ぱーふぇくとこぴー|long3p ちょうちょうきょりすりーぽいんとしゅーと|yayakoma ややこまのつつく|haku はく|hatsu はつ|chun ちゅん|kagebunshin かげぶんしんのじゅつ|oinori おいのりめーる しゅうかつ|guardrail がーどれーる|unmei うんめいのであい あかいいと|gurudi ぐるーぷでぃすかっしょん ぐるでぃす しゅうかつ|meishi めいしこうかん えいぎょう|kaze かぜ|chobuku ちょうぶくのぎ|hanten はんてん|hungryspace はんぐりーすぺーす|chubukushishi ちゅうぶくしし|vacance ばかんす|shokuun しょくうん|dokodemo どこでもどあ|frontier ふろんてぃあすぴりっと|isagi いさぎよいち|ponkotsu ぼんこつのいじ ぽんこつのいじ|megathunder めがさんだーくろす|prominence ぷろみねんすれいど|kyojinbaku きょじんのだいばくはつ|lightspear らいとすぴあ だんぼーるせんき|lightninglance らいとにんぐらんす だんぼーるせんき|plasmaburst ちょうぷらずまばーすと だんぼーるせんき|jetstriker じぇっとすとらいかー おーでぃーん だんぼーるせんき|powerknuckle ぱわーなっくる だんぼーるせんき|senpuu つむじかぜ だんぼーるせんき|trident とらいでんと だんぼーるせんき|guillotine ぎろちんかったー だんぼーるせんき|swordcyclone そーどさいくろん だんぼーるせんき|midareuchi みだれうち だんぼーるせんき|mineshooter まいんしゅーたー だんぼーるせんき|kikoudan きこうだん だんぼーるせんき|hawkeye ほーくあいどらいぶ だんぼーるせんき|halberd はるべるとがーど だんぼーるせんき|daishinkuu だいしんくうざん だんぼーるせんき|meikyo めいきょうしすい だんぼーるせんき|photonblizzard ふぉとんぶりざーど だんぼーるせんき|atomiclauncher うるとらぼむ だんぼーるせんき|esperanza えすぺらんざもーど だんぼーるせんき|dimension0 でぃめんしょんぜろ だんぼーるせんき|muryoku むりょうくうしょ じゅじゅつかいせん|kuroflash こくせん じゅじゅつかいせん|jugon じゅごん ふっとべ じゅじゅつかいせん|gyokuken ぎょくけん じゅじゅつかいせん|datto だっと じゅじゅつかいせん|kasuhara かすはら|gear ぎあ ぎあせかんど ぎあさーど ぎあふぉーす").split("|").forEach(function(row){
+("paintroller ぺんきろーらー|paintballoon ぺんきふうせん|bighanko とくだいはんこ|jintori じんとりがっせん|jet じぇっとえんじん|mashi おーるまいと|brake つるつる|danshari だんしゃり|lifeline ひゃっきんのひも|kin ひゃっきんのじゅつ|hidden かくしご|hammer はんまーなげ|rensei じんたいれんせい|kaki かきふらい|wild わいるどすぴーど|burst ほろびのばーすとすとりーむ|gungnir ぐんぐにる|atfield えーてぃーふぃーるど|naru なる|ryu りゅうのまい|bat ばっと|suiken すいけん|hp えいちぴー|doton どとんどりゅうへき|bungee ばんじーがむ しんしゅくじざいのあい|odm りったいきどうそうち|chain じゃっじめんとちぇーん りっするこゆびのくさり|telepathy てれぱしー|slowbeam のろのろびーむ|boogie ぶぎうぎ|boogiekai ぶぎうぎかい|eclipse じいくりぷす|zenmensenso ぜんめんせんそう|deme でめちゃん|kaguya おおつつきかぐや かぐや|ben べんっ|tobari とばり|deathgame しぼうゆうぎ|abekobe あべこべ|sukuna すくなのうつわ|godhand ごっとはんど|grass くさぶろっく|goemon いしかわごえもん|conan めいたんていこなん|hecate へかーと|riderkick らいだーきっく|ctrlz こんとろーるぜっと|fusion ゆうごう|rook るーく|bishop びしょっぷ|matsuri かりのさいてん|donchan どんちゃんさわぎ|daiske だいすけほり だいすけほーり|reborn ししゃそせい|sengiri かみちぎり|showtime しょーたいむ|senpai せんぱい|anzai あきらめたらそこでしあいしゅうりょうですよ|chipi ちぴちゃぱ|nonomura ののむらりゅうたろう|sunkei すんけい|ryoko りょうこひろすえ|busoshoku ぶそうしょくのはき|haoshoku はおうしょくのはき|kenbunshoku けんぶんしょくのはき|perfectcopy ぱーふぇくとこぴー|long3p ちょうちょうきょりすりーぽいんとしゅーと|yayakoma ややこまのつつく|haku はく|hatsu はつ|chun ちゅん|kagebunshin かげぶんしんのじゅつ|oinori おいのりめーる しゅうかつ|guardrail がーどれーる|unmei うんめいのであい あかいいと|gurudi ぐるーぷでぃすかっしょん ぐるでぃす しゅうかつ|meishi めいしこうかん えいぎょう|kaze かぜ|chobuku ちょうぶくのぎ|hanten はんてん|hungryspace はんぐりーすぺーす|chubukushishi ちゅうぶくしし|vacance ばかんす|shokuun しょくうん|dokodemo どこでもどあ|frontier ふろんてぃあすぴりっと|isagi いさぎよいち|ponkotsu ぼんこつのいじ ぽんこつのいじ|megathunder めがさんだーくろす|prominence ぷろみねんすれいど|kyojinbaku きょじんのだいばくはつ|lightspear らいとすぴあ だんぼーるせんき|lightninglance らいとにんぐらんす だんぼーるせんき|plasmaburst ちょうぷらずまばーすと だんぼーるせんき|jetstriker じぇっとすとらいかー おーでぃーん だんぼーるせんき|powerknuckle ぱわーなっくる だんぼーるせんき|senpuu つむじかぜ だんぼーるせんき|trident とらいでんと だんぼーるせんき|guillotine ぎろちんかったー だんぼーるせんき|swordcyclone そーどさいくろん だんぼーるせんき|midareuchi みだれうち だんぼーるせんき|mineshooter まいんしゅーたー だんぼーるせんき|kikoudan きこうだん だんぼーるせんき|hawkeye ほーくあいどらいぶ だんぼーるせんき|halberd はるべるとがーど だんぼーるせんき|daishinkuu だいしんくうざん だんぼーるせんき|meikyo めいきょうしすい だんぼーるせんき|photonblizzard ふぉとんぶりざーど だんぼーるせんき|atomiclauncher うるとらぼむ だんぼーるせんき|esperanza えすぺらんざもーど だんぼーるせんき|dimension0 でぃめんしょんぜろ だんぼーるせんき|muryoku むりょうくうしょ じゅじゅつかいせん|kuroflash こくせん じゅじゅつかいせん|jugon じゅごん ふっとべ じゅじゅつかいせん|gyokuken ぎょくけん じゅじゅつかいせん|datto だっと じゅじゅつかいせん|kasuhara かすはら|gear ぎあ ぎあせかんど ぎあさーど ぎあふぉーす").split("|").forEach(function(row){
   var p = row.split(" "); TRIAL_YOMI[p[0]] = p.slice(1);
 });
 /* 元ネタ検索: 作品名・キャラ名・関連ワードでも技が見つかるようにする
    内部データ（画面には出さない）。読みと同じく空白区切りで並べる */
 var SKILL_SOURCE = {};
-("jet 飛行機 ジェット ロケット エンジン|mashi 僕のヒーローアカデミア ヒロアカ オールマイト 緑谷出久 デク ヒーロー|brake 氷 スケート 滑る つるつる|danshari 片付け 整理整頓 ミニマリスト 捨てる|lifeline 100均 ダイソー セリア 百均 紐 縄 つなぐ|kin 100均 百均 忍術 禁術 入れ替え|hidden 子供 親子 家族|hammer 陸上 オリンピック 金メダル 投擲 ハンマー|rensei 鋼の錬金術師 ハガレン 錬金術 エドワード エルリック 生贄|kaki 牡蠣 カキ フライ 揚げ物 海鮮|wild ワイルドスピード 映画 車 ドミニク カーアクション|burst 遊戯王 青眼の白龍 ブルーアイズ 海馬瀬人 カード|gungnir ダンボール戦機 LBX 必殺ファンクション アタックファンクション アキレス 北欧神話 オーディン 槍|atfield エヴァンゲリオン エヴァ 使徒 碇シンジ 綾波レイ|naru 将棋 成り金 駒 詰み|ryu ポケモン 龍の舞 ドラゴン 竜|bat 野球 ホームラン バッター バット スポーツ|suiken ジャッキーチェン カンフー 格闘技 酒 酔っ払い|hp ゲーム ハート ライフ 体力 RPG|doton ナルト NARUTO はたけカカシ カカシ 忍術 チャクラ 忍者|bungee ハンターハンター HUNTER×HUNTER ヒソカ 念能力 ゴム|odm 進撃の巨人 エレン 調査兵団 ミカサ リヴァイ 巨人|chain ハンターハンター HUNTER×HUNTER クラピカ 念能力 鎖|telepathy スパイファミリー SPY×FAMILY アーニャ 超能力 心を読む|slowbeam ワンピース ONEPIECE フォクシー ノロノロ 悪魔の実|boogie 呪術廻戦 東堂葵 東堂 術式 入れ替え|boogiekai 呪術廻戦 東堂葵 東堂 術式 入れ替え|eclipse ソードアート・オンライン SAO キリト 二刀流 アインクラッド ソードスキル 27連撃 エリュシデーター ダークリパルサー 日食 月食|zenmensenso 戦争 全面戦争 一斉|deme ハンターハンター HUNTER×HUNTER シズク デメちゃん 掃除機 幻影旅団|kaguya ナルト NARUTO 大筒木カグヤ かぐや姫 忍者|ben ベンっ|tobari 呪術廻戦 帳 結界 術式|deathgame ブルースリー カンフー 格闘技 映画|abekobe 逆転 あべこべ 反対|sukuna 呪術廻戦 両面宿儺 宿儺 虎杖悠仁 指 斬撃|godhand イナズマイレブン 円堂守 サッカー キーパー ゴールキーパー|grass マインクラフト マイクラ Minecraft ブロック 草|goemon ルパン三世 石川五ェ門 五右衛門 斬鉄剣 盗賊|conan 名探偵コナン 江戸川コナン 麻酔銃 探偵 推理|hecate 灼眼のシャナ ヘカテー 狙撃 スナイパー|riderkick 仮面ライダー ライダー 変身 飛び蹴り 特撮|ctrlz パソコン PC ショートカット 取り消し 元に戻す キーボード|fusion 遊戯王 ドラゴンボール 合体 フュージョン カード|rook チェス ルーク 駒|bishop チェス ビショップ 駒|matsuri 狩り 祭り ハンター|donchan 太鼓の達人 太鼓 ドンちゃん リズムゲーム 音ゲー|daiske 睡眠 ショートスリーパー|reborn 遊戯王 死者蘇生 復活 カード 魔法|sengiri 剣 斬撃 侍|showtime 大谷翔平 大谷 野球 ドジャース デコピン ホームラン|senpai 先輩 後輩 学校 仲間|anzai スラムダンク 安西先生 桜木花道 バスケ バスケットボール|chipi チピチャパ 猫 ミーム ダンス|nonomura 野々村竜太郎 号泣 議員 涙|sunkei 格闘技 中国武術 カンフー 拳|ryoko 広末涼子 車 免許返納 運転|busoshoku ワンピース ONEPIECE 覇気 ルフィ 武装色|haoshoku ワンピース ONEPIECE 覇気 ルフィ 覇王色 シャンクス|kenbunshoku ワンピース ONEPIECE 覇気 ルフィ 見聞色 カタクリ|perfectcopy コピー 模倣 ものまね|long3p スラムダンク バスケ バスケットボール スリーポイント 三井寿 シュート|yayakoma ポケモン ヤヤコマ 鳥 つつく|haku 麻雀 三元牌 白 大三元 役満|hatsu 麻雀 三元牌 發 大三元 役満|chun 麻雀 三元牌 中 大三元 役満|kagebunshin ナルト NARUTO うずまきナルト 分身 忍術 忍者|oinori 就活 就職活動 お祈りメール 不採用 企業|guardrail 道路 車 柵 ガードレール|unmei 運命 赤い糸 出会い 恋愛 縁結び|gurudi 就活 就職活動 グループディスカッション 面接 選考|meishi 就活 就職活動 名刺 営業 商談 ビジネス|kaze 風 天気 自然|chobuku 呪術廻戦 魔虚羅 伏黒恵 式神 調伏 十種影法術|hanten 入れ替え 逆転 反転|hungryspace 穴 落とし穴 罠 トラップ|chubukushishi 呪術廻戦 日車寛見 裁判 ルール 誅伏賜死|vacance バカンス 休暇 島 リゾート 旅行|shokuun トリコ 食運 食べ物 グルメ|dokodemo ドラえもん どこでもドア ドア のび太 ひみつ道具|frontier 土地 開拓 フロンティア|isagi ブルーロック 潔世一 サッカー ストライカー シュート|ponkotsu 遊戯王 城之内克也 城之内 凡骨 デュエル カード|megathunder ダンボール戦機 LBX 必殺ファンクション アタックファンクション 合体 雷 電撃|prominence ダンボール戦機 LBX 必殺ファンクション アタックファンクション 炎 イフリート|kyojinbaku 進撃の巨人 巨人 爆発 ベルトルト 超大型巨人|lightspear ダンボール戦機 LBX 必殺ファンクション アタックファンクション|lightninglance ダンボール戦機 LBX 必殺ファンクション アタックファンクション|plasmaburst ダンボール戦機 LBX 必殺ファンクション アタックファンクション|jetstriker ダンボール戦機 LBX 必殺ファンクション アタックファンクション|powerknuckle ダンボール戦機 LBX 必殺ファンクション アタックファンクション|senpuu ダンボール戦機 LBX 必殺ファンクション アタックファンクション|trident ダンボール戦機 LBX 必殺ファンクション アタックファンクション|guillotine ダンボール戦機 LBX 必殺ファンクション アタックファンクション|swordcyclone ダンボール戦機 LBX 必殺ファンクション アタックファンクション|midareuchi ダンボール戦機 LBX 必殺ファンクション アタックファンクション|mineshooter ダンボール戦機 LBX 必殺ファンクション アタックファンクション|kikoudan ダンボール戦機 LBX 必殺ファンクション アタックファンクション|hawkeye ダンボール戦機 LBX 必殺ファンクション アタックファンクション|halberd ダンボール戦機 LBX 必殺ファンクション アタックファンクション|daishinkuu ダンボール戦機 LBX 必殺ファンクション アタックファンクション|meikyo ダンボール戦機 LBX 必殺ファンクション アタックファンクション|photonblizzard ダンボール戦機 LBX 必殺ファンクション アタックファンクション|atomiclauncher ダンボール戦機 LBX 必殺ファンクション アタックファンクション|esperanza ダンボール戦機 LBX 必殺ファンクション アタックファンクション|dimension0 ダンボール戦機 LBX 必殺ファンクション アタックファンクション|muryoku 呪術廻戦 五条悟 五条 領域展開|kuroflash 呪術廻戦 虎杖悠仁 虎杖 黒閃|jugon 呪術廻戦 狗巻棘 狗巻 呪言|gyokuken 呪術廻戦 伏黒恵 伏黒 玉犬 式神|datto 呪術廻戦 伏黒恵 伏黒 脱兎 うさぎ 式神|kasuhara カスハラ カスタマーハラスメント 逮捕 警察 店員 クレーム|gear ONEPIECE ワンピース ルフィ ギア2 ギア3 ギア4 ゴムゴムの実|tenhou 麻雀 天鳳 役満").split("|").forEach(function(row){
+("paintroller ペンキ インク ローラー|paintballoon ペンキ インク 爆弾 ボム|bighanko ペンキ インク 判子 スペシャル|jintori ペンキ インク 縄張り|jet 飛行機 ジェット ロケット エンジン|mashi 僕のヒーローアカデミア ヒロアカ オールマイト 緑谷出久 デク ヒーロー|brake 氷 スケート 滑る つるつる|danshari 片付け 整理整頓 ミニマリスト 捨てる|lifeline 100均 ダイソー セリア 百均 紐 縄 つなぐ|kin 100均 百均 忍術 禁術 入れ替え|hidden 子供 親子 家族|hammer 陸上 オリンピック 金メダル 投擲 ハンマー|rensei 鋼の錬金術師 ハガレン 錬金術 エドワード エルリック 生贄|kaki 牡蠣 カキ フライ 揚げ物 海鮮|wild ワイルドスピード 映画 車 ドミニク カーアクション|burst 遊戯王 青眼の白龍 ブルーアイズ 海馬瀬人 カード|gungnir ダンボール戦機 LBX 必殺ファンクション アタックファンクション アキレス 北欧神話 オーディン 槍|atfield エヴァンゲリオン エヴァ 使徒 碇シンジ 綾波レイ|naru 将棋 成り金 駒 詰み|ryu ポケモン 龍の舞 ドラゴン 竜|bat 野球 ホームラン バッター バット スポーツ|suiken ジャッキーチェン カンフー 格闘技 酒 酔っ払い|hp ゲーム ハート ライフ 体力 RPG|doton ナルト NARUTO はたけカカシ カカシ 忍術 チャクラ 忍者|bungee ハンターハンター HUNTER×HUNTER ヒソカ 念能力 ゴム|odm 進撃の巨人 エレン 調査兵団 ミカサ リヴァイ 巨人|chain ハンターハンター HUNTER×HUNTER クラピカ 念能力 鎖|telepathy スパイファミリー SPY×FAMILY アーニャ 超能力 心を読む|slowbeam ワンピース ONEPIECE フォクシー ノロノロ 悪魔の実|boogie 呪術廻戦 東堂葵 東堂 術式 入れ替え|boogiekai 呪術廻戦 東堂葵 東堂 術式 入れ替え|eclipse ソードアート・オンライン SAO キリト 二刀流 アインクラッド ソードスキル 27連撃 エリュシデーター ダークリパルサー 日食 月食|zenmensenso 戦争 全面戦争 一斉|deme ハンターハンター HUNTER×HUNTER シズク デメちゃん 掃除機 幻影旅団|kaguya ナルト NARUTO 大筒木カグヤ かぐや姫 忍者|ben ベンっ|tobari 呪術廻戦 帳 結界 術式|deathgame ブルースリー カンフー 格闘技 映画|abekobe 逆転 あべこべ 反対|sukuna 呪術廻戦 両面宿儺 宿儺 虎杖悠仁 指 斬撃|godhand イナズマイレブン 円堂守 サッカー キーパー ゴールキーパー|grass マインクラフト マイクラ Minecraft ブロック 草|goemon ルパン三世 石川五ェ門 五右衛門 斬鉄剣 盗賊|conan 名探偵コナン 江戸川コナン 麻酔銃 探偵 推理|hecate 灼眼のシャナ ヘカテー 狙撃 スナイパー|riderkick 仮面ライダー ライダー 変身 飛び蹴り 特撮|ctrlz パソコン PC ショートカット 取り消し 元に戻す キーボード|fusion 遊戯王 ドラゴンボール 合体 フュージョン カード|rook チェス ルーク 駒|bishop チェス ビショップ 駒|matsuri 狩り 祭り ハンター|donchan 太鼓の達人 太鼓 ドンちゃん リズムゲーム 音ゲー|daiske 睡眠 ショートスリーパー|reborn 遊戯王 死者蘇生 復活 カード 魔法|sengiri 剣 斬撃 侍|showtime 大谷翔平 大谷 野球 ドジャース デコピン ホームラン|senpai 先輩 後輩 学校 仲間|anzai スラムダンク 安西先生 桜木花道 バスケ バスケットボール|chipi チピチャパ 猫 ミーム ダンス|nonomura 野々村竜太郎 号泣 議員 涙|sunkei 格闘技 中国武術 カンフー 拳|ryoko 広末涼子 車 免許返納 運転|busoshoku ワンピース ONEPIECE 覇気 ルフィ 武装色|haoshoku ワンピース ONEPIECE 覇気 ルフィ 覇王色 シャンクス|kenbunshoku ワンピース ONEPIECE 覇気 ルフィ 見聞色 カタクリ|perfectcopy コピー 模倣 ものまね|long3p スラムダンク バスケ バスケットボール スリーポイント 三井寿 シュート|yayakoma ポケモン ヤヤコマ 鳥 つつく|haku 麻雀 三元牌 白 大三元 役満|hatsu 麻雀 三元牌 發 大三元 役満|chun 麻雀 三元牌 中 大三元 役満|kagebunshin ナルト NARUTO うずまきナルト 分身 忍術 忍者|oinori 就活 就職活動 お祈りメール 不採用 企業|guardrail 道路 車 柵 ガードレール|unmei 運命 赤い糸 出会い 恋愛 縁結び|gurudi 就活 就職活動 グループディスカッション 面接 選考|meishi 就活 就職活動 名刺 営業 商談 ビジネス|kaze 風 天気 自然|chobuku 呪術廻戦 魔虚羅 伏黒恵 式神 調伏 十種影法術|hanten 入れ替え 逆転 反転|hungryspace 穴 落とし穴 罠 トラップ|chubukushishi 呪術廻戦 日車寛見 裁判 ルール 誅伏賜死|vacance バカンス 休暇 島 リゾート 旅行|shokuun トリコ 食運 食べ物 グルメ|dokodemo ドラえもん どこでもドア ドア のび太 ひみつ道具|frontier 土地 開拓 フロンティア|isagi ブルーロック 潔世一 サッカー ストライカー シュート|ponkotsu 遊戯王 城之内克也 城之内 凡骨 デュエル カード|megathunder ダンボール戦機 LBX 必殺ファンクション アタックファンクション 合体 雷 電撃|prominence ダンボール戦機 LBX 必殺ファンクション アタックファンクション 炎 イフリート|kyojinbaku 進撃の巨人 巨人 爆発 ベルトルト 超大型巨人|lightspear ダンボール戦機 LBX 必殺ファンクション アタックファンクション|lightninglance ダンボール戦機 LBX 必殺ファンクション アタックファンクション|plasmaburst ダンボール戦機 LBX 必殺ファンクション アタックファンクション|jetstriker ダンボール戦機 LBX 必殺ファンクション アタックファンクション|powerknuckle ダンボール戦機 LBX 必殺ファンクション アタックファンクション|senpuu ダンボール戦機 LBX 必殺ファンクション アタックファンクション|trident ダンボール戦機 LBX 必殺ファンクション アタックファンクション|guillotine ダンボール戦機 LBX 必殺ファンクション アタックファンクション|swordcyclone ダンボール戦機 LBX 必殺ファンクション アタックファンクション|midareuchi ダンボール戦機 LBX 必殺ファンクション アタックファンクション|mineshooter ダンボール戦機 LBX 必殺ファンクション アタックファンクション|kikoudan ダンボール戦機 LBX 必殺ファンクション アタックファンクション|hawkeye ダンボール戦機 LBX 必殺ファンクション アタックファンクション|halberd ダンボール戦機 LBX 必殺ファンクション アタックファンクション|daishinkuu ダンボール戦機 LBX 必殺ファンクション アタックファンクション|meikyo ダンボール戦機 LBX 必殺ファンクション アタックファンクション|photonblizzard ダンボール戦機 LBX 必殺ファンクション アタックファンクション|atomiclauncher ダンボール戦機 LBX 必殺ファンクション アタックファンクション|esperanza ダンボール戦機 LBX 必殺ファンクション アタックファンクション|dimension0 ダンボール戦機 LBX 必殺ファンクション アタックファンクション|muryoku 呪術廻戦 五条悟 五条 領域展開|kuroflash 呪術廻戦 虎杖悠仁 虎杖 黒閃|jugon 呪術廻戦 狗巻棘 狗巻 呪言|gyokuken 呪術廻戦 伏黒恵 伏黒 玉犬 式神|datto 呪術廻戦 伏黒恵 伏黒 脱兎 うさぎ 式神|kasuhara カスハラ カスタマーハラスメント 逮捕 警察 店員 クレーム|gear ONEPIECE ワンピース ルフィ ギア2 ギア3 ギア4 ゴムゴムの実|tenhou 麻雀 天鳳 役満").split("|").forEach(function(row){
   var p = row.split(" "); SKILL_SOURCE[p[0]] = p.slice(1);
 });
 function skillSearchHit(id, q){
