@@ -2879,12 +2879,13 @@ else if (/^(matsuri|kokuban|office|dagashi)$/.test(lk)) document.documentElement
    ver.YYYY.MM.DD-その日の何回目か */
 var POP_FONT = "'M PLUS Rounded 1c',sans-serif";
 var GO_FONT = "'Shippori Mincho B1','Hiragino Mincho ProN','Yu Mincho',serif";
-var GAME_VERSION = "ver.2026.12.31-2";
+var GAME_VERSION = "ver.2026.12.31-3";
 /* 更新情報: ホームの小さいボタンで見せる一覧。新しい日が上。
    バージョンを上げたら、その日の行に1行足す（なければ日付ごと足す）。
    遊ぶ人に関係あることだけ、短く。隠し要素は書かない */
 var UPDATES = [
   ["12/31", [
+    "パーフェクトZX3とイフリートの見た目と演出を元ネタに近づけて描き直し",
     "ボス戦：龍の舞と酔拳は＋1ダメージ、HPは3回当てると3ダメージ",
     "ボス戦：成ったコマは装甲を無視、カキフライは次の大技を封じる",
     "ボス戦：ボスが続けてひるまないように",
@@ -14461,14 +14462,14 @@ var BOSS_STAGES = {
     {name:"魔王おはじき", color:"#3a1750", hp:14, armor:5, r:98, mass:11, power:0.80, every:1, reach:400}],
   trio:[
     {name:"パーフェクトZX3", color:"#d63a3a", hp:4, armor:0, r:48, mass:2.1, power:0.8},
-    {name:"超パーフェクトZX3", color:"#6a4bc4", hp:12, armor:3, r:92, mass:10, power:0.68, fan:3, bombs:3},
-    {name:"真パーフェクトZX3", color:"#c9302c", hp:14, armor:5, r:98, mass:11, power:0.75, fan:5, bombs:3}],
+    {name:"超パーフェクトZX3", color:"#3a4e63", hp:12, armor:3, r:92, mass:10, power:0.68, fan:3, bombs:3},
+    {name:"真パーフェクトZX3", color:"#27313f", hp:14, armor:5, r:98, mass:11, power:0.75, fan:5, bombs:3}],
   /* ダンボール戦機のラスボスLBX: ワープで間合いを消し、尻尾と
      炎で薙ぎ払う。追い詰められるとインフェルノモードで暴走する */
   ifrit:[
-    {name:"イフリート", color:"#7a1f1f", hp:12, armor:2, r:90, mass:9, power:0.78, every:2, reach:400},
-    {name:"イフリート・インフェルノ", color:"#a8321e", hp:13, armor:4, r:94, mass:10, power:0.86, every:2, reach:430},
-    {name:"暴走イフリート", color:"#4a0f14", hp:15, armor:5, r:100, mass:11, power:0.94, every:1, reach:460}]
+    {name:"イフリート", color:"#8a3a10", hp:12, armor:2, r:90, mass:9, power:0.78, every:2, reach:400},
+    {name:"イフリート・インフェルノ", color:"#6e2110", hp:13, armor:4, r:94, mass:10, power:0.86, every:2, reach:430},
+    {name:"暴走イフリート", color:"#4a1660", hp:15, armor:5, r:100, mass:11, power:0.94, every:1, reach:460}]
 };
 /* what the big moves do to a boss, shown on their cards. Everything
    else is worth what it does on the board: there are no damage bonuses */
@@ -14581,6 +14582,7 @@ function bossRage(bs){
   bs.boss.power *= BOSS_RAGE_POWER;
   refreshStoneBody(bs);
   trioPlan = null; // it picks a fresh target
+  if (bossKind !== "giant") bossCut = {t0:performance.now()};
   bs.boss.fury = 1; bossStunned = false; // its very next turn: three moves
   bossFx = {kind:"hit", x:bs.x, y:bs.y,
             text:bossKind === "ifrit" ? "インフェルノモード！" : "本気モード！", big:true,
@@ -14677,6 +14679,7 @@ function ifritWarp(bs){
   tx = Math.max(160, Math.min(BOARD_W - 160, tx));
   ty = Math.max(160, Math.min(BOARD_H - 160, ty));
   if (Math.hypot(tx - bs.x, ty - bs.y) < 180) return; // already close
+  bossWarpFx = {x0:bs.x, y0:bs.y, x1:tx, y1:ty, t0:performance.now()};
   bs.x = tx; bs.y = ty; bs.vx = 0; bs.vy = 0;
   stones.forEach(function(o){
     if (!o.alive || o === bs) return;
@@ -14697,7 +14700,7 @@ function bossStomp(){
   bossFx = {kind:"stomp", x:bs.x, y:bs.y, r:bs.r, reach:reach, t0:performance.now()};
   if (bossKind === "ifrit")
     bossFx = {kind:"hit", x:bs.x, y:bs.y, text:"プロミネンスレイド！",
-              big:true, t0:performance.now()};
+              big:true, t0:performance.now(), raid:performance.now(), reach:reach};
   phase = "moving"; movingT = 0; hpPairs = {};
   boom();
   if (!reducedMotion)
@@ -14723,7 +14726,7 @@ function bossStomp(){
 var trioPlan = null, trioFx = null, trioMerge = null;
 var TRIO_BEAM_W = 58, TRIO_BEAM_PUSH = 520, TRIO_BOMB_R = 135, TRIO_BOMB_PUSH = 440,
     TRIO_MERGE_T = 4.9;
-var TRIO_COLORS = ["#d63a3a", "#2f6fd6", "#e8b21a"];
+var TRIO_COLORS = ["#b5382f", "#2e4a6b", "#c98a1e"];
 function trioSetup(){
   trioPlan = null; trioFx = null; trioMerge = null;
   if (bossStage > 1){
@@ -14915,56 +14918,369 @@ function trioGuide(){
   var bm = trioPlan.beams.length, bo = trioPlan.bombs.length;
   return (bm > 1 ? "一斉ビーム" : bm ? "ビーム" : "") + (bm && bo ? "と" : "") + (bo ? "爆弾" : "") + "、そのあと突進！";
 }
-/* the robot heads, drawn over the stone: unit 0-2, or 3 = combined */
-function drawBossMecha(c, x, y, r, unit){
-  c.save(); c.translate(x, y); c.scale(r / 50, r / 50);
-  c.lineJoin = "round"; c.lineCap = "round"; c.strokeStyle = "#1b2236"; c.lineWidth = 3.5;
-  function poly(pts, fill){
-    c.beginPath();
-    pts.forEach(function(p, i){ if (i) c.lineTo(p[0], p[1]); else c.moveTo(p[0], p[1]); });
-    c.closePath(); c.fillStyle = fill; c.fill(); c.stroke();
-  }
-  if (unit === 3){
-    poly([[-44, 6], [-60, -14], [-56, 26], [-34, 36]], TRIO_COLORS[1]);
-    poly([[44, 6], [60, -14], [56, 26], [34, 36]], TRIO_COLORS[2]);
-    poly([[0, -20], [-46, -56], [-20, -14]], "#ffe08a");
-    poly([[0, -20], [46, -56], [20, -14]], "#ffe08a");
-  }
-  if (unit === 9){
-    /* イフリート: 黒と深紅、角と巨大な尻尾、炎の目 */
-    c.strokeStyle = "#2a0d10"; c.lineWidth = 13; c.lineCap = "round";
-    c.beginPath(); c.moveTo(28, 30);
-    c.quadraticCurveTo(72, 44, 78, -6); c.stroke();
-    c.fillStyle = "#c9302c";
-    c.beginPath(); c.moveTo(78, -26); c.lineTo(90, 2); c.lineTo(64, 0);
-    c.closePath(); c.fill();
-    poly([[-34, -14], [-52, -52], [-16, -32]], "#2a0d10");
-    poly([[34, -14], [52, -52], [16, -32]], "#2a0d10");
-    poly([[-32, -20], [-18, -38], [18, -38], [32, -20], [28, 24], [12, 40], [-12, 40], [-28, 24]], "#3a1518");
-    poly([[0, -58], [-10, -30], [10, -30]], "#c9302c");
-    poly([[-27, -12], [0, -4], [27, -12], [24, 8], [0, 14], [-24, 8]], "#14060a");
-    c.fillStyle = "#ffb03a";
-    c.beginPath(); c.moveTo(-21, -5); c.lineTo(-5, 1); c.lineTo(-7, 7); c.lineTo(-19, 5); c.fill();
-    c.beginPath(); c.moveTo(21, -5); c.lineTo(5, 1); c.lineTo(7, 7); c.lineTo(19, 5); c.fill();
-    c.fillStyle = "#f4efe2";
-    [[-14, 22], [-5, 28], [5, 28], [14, 22]].forEach(function(p){
-      c.beginPath(); c.moveTo(p[0] - 4, p[1]); c.lineTo(p[0] + 4, p[1]);
-      c.lineTo(p[0], p[1] + 10); c.closePath(); c.fill();
+/* ---- ボスの絵 ----
+   Hand-drawn figures in cel shading: base colour, one shadow, an ink
+   line. The disc the stone moves as is 50 across the radius; what sticks
+   out of it is only for show. The still parts are kept as a picture. */
+function bossPen(c){
+  var o = {c:c};
+  o.trace = function(p){
+    c.beginPath(); c.moveTo(p[0], p[1]);
+    for (var i = 2; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]);
+    c.closePath();
+  };
+  o.p = function(p, base, shade, lw){ // a flat plate, lit from the upper left
+    o.trace(p); c.fillStyle = shade || base; c.fill();
+    if (shade){
+      c.save(); c.clip(); c.translate(-3.2, -2.6); o.trace(p); c.fillStyle = base; c.fill(); c.restore();
+      o.trace(p);
+    }
+    if (lw !== 0){ c.lineWidth = lw || 1.6; c.stroke(); }
+  };
+  o.s = function(d, base, shade, lw){ // a curved plate, from an SVG path
+    var q = new Path2D(d);
+    c.fillStyle = shade || base; c.fill(q);
+    if (shade){ c.save(); c.clip(q); c.translate(-3.2, -2.6); c.fillStyle = base; c.fill(q); c.restore(); }
+    if (lw !== 0){ c.lineWidth = lw || 1.6; c.stroke(q); }
+  };
+  o.d = function(x, y, rx, ry, base, shade, rot, lw){
+    c.beginPath(); c.ellipse(x, y, rx, ry, rot || 0, 0, 6.29); c.fillStyle = shade || base; c.fill();
+    if (shade){
+      c.save(); c.clip(); c.beginPath(); c.ellipse(x - rx * 0.2, y - ry * 0.2, rx, ry, rot || 0, 0, 6.29);
+      c.fillStyle = base; c.fill(); c.restore();
+      c.beginPath(); c.ellipse(x, y, rx, ry, rot || 0, 0, 6.29);
+    }
+    if (lw !== 0){ c.lineWidth = lw || 1.6; c.stroke(); }
+  };
+  o.l = function(p, col, w){
+    c.save(); c.beginPath(); c.moveTo(p[0], p[1]);
+    for (var i = 2; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]);
+    c.strokeStyle = col; c.lineWidth = w; c.stroke(); c.restore();
+  };
+  o.both = function(f){ [1, -1].forEach(function(d){ c.save(); c.scale(d, 1); f(d); c.restore(); }); };
+  o.at = function(x, y, rot, k, f){ c.save(); c.translate(x, y); c.rotate(rot); c.scale(k, k); f(); c.restore(); };
+  c.lineJoin = "round"; c.lineCap = "round"; c.strokeStyle = "#141a26";
+  return o;
+}
+var ZXC = {w:"#eceae4", ws:"#aeb1b8", n:"#4d6278", ns:"#2f3f52", d:"#232b38", g:"#eaa62a", gs:"#a86a16",
+           r:"#dc3a34", rs:"#8f1f22", y:"#ffe53d", s:"#b9c4d0", ss:"#7c8a9b"};
+/* a red tyre with its tread, seen at a slant */
+function zxTyre(o, x, y, rot, k){
+  o.at(x, y, rot, k, function(){
+    o.d(3, 0, 13, 23, ZXC.d, 0, 0);
+    o.d(-1, 0, 12, 22, ZXC.r, ZXC.rs, 0);
+    o.c.save(); o.c.beginPath(); o.c.ellipse(-1, 0, 12, 22, 0, 0, 6.29); o.c.clip();
+    [-15, -5, 5, 15].forEach(function(v){ o.l([-14, v - 2, -2, v + 1, 12, v - 2], "#3b1013", 1.5); });
+    o.l([-5, -22, -5, 22], "#3b1013", 1.4); o.l([4, -22, 4, 22], "#3b1013", 1.4);
+    [-10, 0, 10].forEach(function(v){ o.p([-3, v - 2.6, 2, v - 2.6, 4, v, 2, v + 2.6, -3, v + 2.6, -5, v], "#4a1518", 0, .6); });
+    o.c.restore();
+  });
+}
+/* the great castle-wall sword */
+function zxBlade(o, k){
+  o.p([-9, 30, 9, 30, 12, -70, 0, -112, -13, -70], ZXC.w, ZXC.ws);
+  o.p([-9, 26, -3, 26, -4, -74, -13, -70], ZXC.n, ZXC.ns, 1);
+  o.p([-1, 10, 7, 10, 8, -18, 0, -18], ZXC.y, "#c9a81a", 1);
+  o.p([0, -24, 8, -24, 9, -52, 1, -52], ZXC.y, "#c9a81a", 1);
+  o.d(0, 22, 8, 8, ZXC.g, ZXC.gs); o.d(0, 22, 3.6, 3.6, ZXC.r, 0);
+  if (k) o.p([-4, 30, 4, 30, 4, 58, -4, 58], ZXC.d);
+}
+function zxCrenel(o, x, y, w, h, col){ // the castle-wall mark
+  var c = o.c, u = w / 5;
+  o.trace([x, y, x + u, y, x + u, y + h * .4, x + 2 * u, y + h * .4, x + 2 * u, y, x + 3 * u, y, x + 3 * u, y + h * .4,
+           x + 4 * u, y + h * .4, x + 4 * u, y, x + w, y, x + w, y + h, x, y + h]);
+  c.fillStyle = col; c.fill(); c.lineWidth = 1; c.stroke();
+}
+function zxHead(o, eye){
+  o.p([-17, -4, 17, -4, 13, 15, 0, 21, -13, 15], ZXC.d);                                  // the dark face
+  o.p([-7, 9, 7, 9, 0, 19], ZXC.r, ZXC.rs, 1); o.p([-3, 12, 3, 12, 0, 16.5], ZXC.g, 0, .8);
+  o.both(function(){ o.p([4, 7.5, 14, 2, 12.5, 6.5, 6, 10], eye || "#ff9a26", 0, .8); });
+  o.both(function(){ // red leaf horns
+    o.s("M18 -4 C32 -8 36 -24 30 -42 C20 -34 13 -20 15 -6 Z", ZXC.r, ZXC.rs);
+    o.l([19, -8, 27, -32], "#7d1a1d", 1.2);
+  });
+  o.p([-10, -16, 10, -16, 9, -37, 6, -44, -6, -44, -9, -37], ZXC.n, ZXC.ns);              // the keep on top
+  zxCrenel(o, -6.5, -38, 13, 8, ZXC.w); zxCrenel(o, -6.5, -27, 13, 8, ZXC.w);
+  o.p([-3, -44, 3, -44, 0, -53], ZXC.w, ZXC.ws, 1.2);
+  o.p([-22, -3, -19, -17, 0, -22, 19, -17, 22, -3, 25, 6, 0, -1, -25, 6], ZXC.w, ZXC.ws); // peaked brim
+  o.p([-14, -9, -9, -11, -8, -8, -3, -9, -3, -6, -14, -4], ZXC.ss, 0, .8);
+  o.p([14, -9, 9, -11, 8, -8, 3, -9, 3, -6, 14, -4], ZXC.ss, 0, .8);
+}
+/* パーフェクトZX3. full: with legs, for the finishing pose */
+function drawZx3(c, full){
+  var o = bossPen(c);
+  c.save(); if (!full) c.translate(0, 9);
+  o.at(56, 14, 0.62, full ? 1.05 : 0.9, function(){ zxBlade(o, 0); });
+  o.at(-62, -34, -1.02, 1, function(){ // the staff over the shoulder
+    o.p([-3.4, -44, 3.4, -44, 3.4, 52, -3.4, 52], ZXC.d); o.p([-4.6, -30, 4.6, -30, 4.6, -21, -4.6, -21], ZXC.g, ZXC.gs, 1.2);
+    o.p([-6, 34, 6, 34, 5, 54, -5, 54], ZXC.g, ZXC.gs, 1.2);
+  });
+  zxTyre(o, 63, -34, 0.18, 0.86); zxTyre(o, -66, 14, 0.35, 0.72);
+  if (full){
+    o.both(function(d){
+      o.p([5, 44, 30, 44, 34, 82, 14, 82], ZXC.n, ZXC.ns);
+      o.p([4, 40, 34, 40, 42, 70, 12, 74], ZXC.w, ZXC.ws); o.l([20, 48, 23, 66], ZXC.d, 2); o.l([28, 48, 32, 64], ZXC.d, 2);
+      o.p([14, 78, 38, 76, 40, 88, 15, 90], ZXC.g, ZXC.gs); o.d(27, 82, 6, 6, ZXC.s, ZXC.ss);
+      o.p([13, 88, 41, 86, 48, 128, 12, 130], ZXC.s, ZXC.ss);
+      [19, 27, 35].forEach(function(v){ o.l([v, 94, v + (v - 26) * .2, 118], ZXC.ns, 2.4); });
+      o.p([8, 126, 50, 124, 64, 150, 2, 150], ZXC.n, ZXC.ns);
+      zxCrenel(o, 11, 136, 40, 11, ZXC.s); o.p([20, 122, 40, 122, 37, 130, 23, 130], ZXC.y, "#c9a81a", 1.2);
     });
+  }
+  o.both(function(d){ // arms
+    o.p([34, -14, 52, -10, 58, 18, 42, 24, 33, 8], ZXC.n, ZXC.ns);
+    o.d(50, 20, 7, 7, ZXC.d);
+    o.p([40, 20, 62, 18, 66, 40, 44, 46], ZXC.n, ZXC.ns); o.p([47, 25, 57, 24, 58, 32, 50, 35], ZXC.g, ZXC.gs, 1.2);
+    o.p([24, -30, 54, -33, 66, -12, 61, 4, 40, 0, 28, -12], ZXC.w, ZXC.ws);               // shoulder wall
+    o.p([53, -30, 65, -12, 61, 2, 53, -8], ZXC.n, ZXC.ns, 1.2);
+    zxCrenel(o, 33, -22, 16, 8, ZXC.n);
+  });
+  o.p([-32, -22, 32, -22, 37, 4, 24, 28, -24, 28, -37, 4], ZXC.n, ZXC.ns);                // chest
+  o.p([-14, 0, 14, 0, 12, 14, -12, 14], ZXC.w, ZXC.ws, 1.2);
+  [-8, -3, 3, 8].forEach(function(v){ o.l([v, 3, v, 12], ZXC.ss, 1.4); });
+  o.p([-18, 18, 18, 18, 15, 33, -15, 33], ZXC.d); [-10, -5, 0, 5, 10].forEach(function(v){ o.l([v, 21, v * .9, 31], ZXC.r, 2); });
+  o.p([-24, 32, 24, 32, 34, 50, 0, 46, -34, 50], ZXC.w, ZXC.ws); o.p([-12, 31, -4, 31, -4, 35, -12, 35], ZXC.g, 0, 1); o.p([12, 31, 4, 31, 4, 35, 12, 35], ZXC.g, 0, 1);
+  o.both(function(){
+    o.p([22, 32, 32, 33, 42, 50, 30, 49], ZXC.g, ZXC.gs, 1.2);
+    o.l([12, 38, 14, 45], ZXC.d, 1.8); o.l([19, 38, 22, 46], ZXC.d, 1.8);
+    o.d(21, -4, 11, 11, ZXC.d); o.d(21, -4, 8, 8, ZXC.y, "#d9b91c"); o.d(21, -4, 4.4, 4.4, "#fff9a8", 0, 0, .8); // the two lamps
+  });
+  o.p([-14, -16, 0, -8, 14, -16, 8, 2, 0, 11, -8, 2], ZXC.w, ZXC.ws);
+  o.d(-58, -36, 9, 9, ZXC.d); [-62, -57, -52].forEach(function(v){ o.l([v, -41, v + 1, -34], "#4a5568", 1.6); }); // the fist on the staff
+  o.at(0, -31, 0, full ? 0.86 : 1.02, function(){ zxHead(o); });
+  c.restore();
+}
+/* the castle helmet the three small ones share */
+function zxSmallHead(o, trim){
+  o.p([-13, 2, 13, 2, 9, 16, -9, 16], ZXC.d);
+  o.both(function(){ o.p([3, 7, 10, 5, 9, 9, 4, 10.5], "#ff9a26", 0, .7); });
+  o.s("M-17 4 C-19 -18 -10 -25 0 -25 C10 -25 19 -18 17 4 Z", ZXC.s, ZXC.ss);
+  zxCrenel(o, -13.5, -5, 27, 10, trim);
+  o.p([-7, -24, 7, -24, 5, -29, -5, -29], ZXC.s, ZXC.ss, 1.3);
+  o.p([-4.6, -30, 4.6, -30, 3, -34.5, -3, -34.5], ZXC.w, ZXC.ws, 1.3); o.p([-2.4, -35, 2.4, -35, 0, -45], ZXC.w, ZXC.ws, 1.2);
+}
+function drawZxSmall(c, unit){
+  var o = bossPen(c);
+  if (unit === 0){ // the tricycle: red tyres, two yellow lamps
+    o.at(52, -20, -2.75, 0.42, function(){ zxBlade(o, 1); });
+    o.both(function(){
+      o.p([18, -14, 32, -20, 42, -8, 36, 10, 24, 8], ZXC.r, ZXC.rs); o.p([32, 8, 44, 4, 46, 20, 36, 24], ZXC.n, ZXC.ns);
+      zxTyre(o, 40, 34, -0.12, 0.78);
+      o.p([14, 14, 40, 12, 44, 28, 20, 32], ZXC.w, ZXC.ws);
+    });
+    o.p([-20, -18, 20, -18, 16, 14, -16, 14], ZXC.n, ZXC.ns); o.p([-20, -18, 20, -18, 9, 2, 0, -3, -9, 2], ZXC.w, ZXC.ws);
+    zxTyre(o, 1, 42, 0, 0.72);
+    o.p([-25, 10, 0, 4, 25, 10, 15, 34, 0, 40, -15, 34], ZXC.w, ZXC.ws);
+    o.p([-4, 8, 4, 8, 0, 26], ZXC.r, ZXC.rs, 1);
+    o.both(function(){ o.d(13, 21, 7, 7, ZXC.d); o.d(13, 21, 5, 5, ZXC.y, "#d9b91c"); });
+    o.at(0, -28, 0, 0.94, function(){ zxSmallHead(o, ZXC.w); });
+  } else if (unit === 1){ // the slim one with the long blade
+    o.at(42, 22, 0.5, 0.86, function(){ zxBlade(o, 1); });
+    o.both(function(){
+      o.p([5, 16, 20, 16, 26, 50, 8, 52], ZXC.n, ZXC.ns); o.p([9, 28, 21, 27, 24, 44, 11, 46], ZXC.s, ZXC.ss, 1.3);
+      o.d(22, 18, 10, 10, ZXC.d); o.d(22, 18, 7, 7, ZXC.y, "#c9a81a"); o.d(22, 18, 3.6, 3.6, ZXC.ns);
+      o.p([16, -18, 31, -24, 38, -10, 26, -4], ZXC.s, ZXC.ss); o.p([27, -8, 37, -10, 42, 12, 33, 14], ZXC.n, ZXC.ns); o.d(38, 16, 6, 6, ZXC.d);
+    });
+    o.p([-19, -18, 19, -18, 11, 6, 15, 22, -15, 22, -11, 6], ZXC.n, ZXC.ns); o.p([-11, -16, 11, -16, 0, 0], ZXC.s, ZXC.ss, 1.3);
+    o.p([-10, 16, 10, 16, 0, 34], ZXC.s, ZXC.ss, 1.3); o.p([-3, -10, 3, -10, 0, -4], ZXC.y, 0, .8);
+    o.at(0, -26, 0, 0.94, function(){ zxSmallHead(o, ZXC.n); });
+  } else { // the heavy one, orange trim, castle axe
+    o.at(-47, -8, -0.1, 0.9, function(){
+      o.p([-3, -30, 3, -30, 3, 62, -3, 62], ZXC.d);
+      o.s("M-17 -30 C-22 -62 -10 -74 0 -74 C10 -74 22 -62 17 -30 L8 -38 L-8 -38 Z", ZXC.s, ZXC.ss);
+      o.d(0, -54, 6, 8, ZXC.n); o.p([-12, -30, 12, -30, 8, -20, -8, -20], ZXC.g, ZXC.gs);
+    });
+    o.both(function(){
+      o.p([6, 20, 28, 18, 34, 46, 6, 48], ZXC.s, ZXC.ss); [14, 21, 28].forEach(function(v){ o.l([v, 26, v + 1, 40], ZXC.ns, 1.8); });
+      o.p([4, 44, 36, 42, 42, 54, 2, 54], ZXC.g, ZXC.gs);
+      o.p([22, -26, 44, -28, 52, -8, 44, 6, 26, 0], ZXC.n, ZXC.ns); o.p([28, -26, 45, -27, 48, -19, 30, -17], ZXC.g, ZXC.gs, 1.3);
+      o.p([34, 2, 50, -2, 54, 20, 38, 24], ZXC.n, ZXC.ns); o.d(47, 26, 8, 8, ZXC.d);
+    });
+    o.p([-29, -22, 29, -22, 31, 6, 20, 24, -20, 24, -31, 6], ZXC.n, ZXC.ns);
+    o.p([-9, -20, 9, -20, 6, -4, -6, -4], ZXC.w, ZXC.ws, 1.3); o.p([-17, 14, 17, 14, 12, 32, -12, 32], ZXC.w, ZXC.ws);
+    o.both(function(){ o.d(17, -8, 7.6, 7.6, ZXC.g, ZXC.gs); o.d(17, -8, 3.4, 3.4, ZXC.y); o.d(11, 12, 5, 5, ZXC.g, ZXC.gs); });
+    o.at(0, -29, 0, 0.98, function(){ zxSmallHead(o, ZXC.g); });
+  }
+}
+/* イフリート: tiger-striped orange armour, the tall crest, burning fists */
+var IFC = {o:"#f0761c", os:"#a8400f", p:"#4b2a86", y:"#ffb52e", ys:"#c06f12", d:"#1f1a24", g:"#c7ccd6", gs:"#7f8797",
+           w:"#fbf5ea", ws:"#c4b9a8"};
+function ifStripe(o, list){
+  o.c.fillStyle = IFC.p; list.forEach(function(d){ o.c.fill(new Path2D(d)); });
+}
+function drawIfritTail(o, sway){ // drawn first: it swings behind the body
+  var pts = [], i, a = 0.5 + sway * 0.12, x = 30, y = 42;
+  for (i = 0; i < 11; i++){ pts.push([x, y, a]); x += Math.cos(a) * 9.4; y += Math.sin(a) * 9.4; a -= 0.2 + sway * 0.03; }
+  var e = pts[10];
+  o.at(e[0], e[1], e[2], 1, function(){ // silver collar, black spike
+    o.d(0, 0, 12, 14, IFC.g, IFC.gs); o.s("M0 -12 C12 -14 18 -8 40 0 C18 8 12 14 0 12 Z", IFC.d, "#0c0a10");
+    o.l([8, -4, 28, -1], "#6a6878", 1.6); o.p([-4, -15, 8, -13, 3, -4, -6, -5], IFC.w, IFC.ws, 1.3); o.p([-4, 15, 8, 13, 3, 4, -6, 5], IFC.w, IFC.ws, 1.3);
+  });
+  for (i = 9; i >= 0; i--){
+    var q = pts[i], w = 11.5 - i * 0.55;
+    o.at(q[0], q[1], q[2], 1, function(){ o.p([-6, -w * .82, 7, -w, 7, w, -6, w * .82], IFC.o, IFC.os, 1.5); o.l([-3, -w * .5, -3, w * .5], IFC.os, 1.4); });
+  }
+}
+function drawIfritBody(c, rage){
+  var o = bossPen(c);
+  c.strokeStyle = "#1b0f14";
+  o.both(function(){ // yellow feathered forearms, white claws below
+    o.p([40, 0, 56, 4, 58, 20, 44, 22], IFC.d);
+    o.s("M42 8 C60 0 74 8 76 24 L62 40 L46 34 Z", IFC.y, IFC.ys);
+    o.l([52, 8, 66, 34], IFC.ys, 1.6); o.l([61, 7, 72, 28], IFC.ys, 1.6);
+  });
+  o.p([-22, 22, 22, 22, 16, 46, -16, 46], IFC.d);                                         // waist
+  o.both(function(){ o.s("M8 32 L30 28 C40 38 40 48 32 54 L12 50 Z", IFC.y, IFC.ys); });
+  o.p([-9, 34, 9, 34, 5, 56, 0, 62, -5, 56], IFC.o, IFC.os);
+  o.s("M-37 -20 L37 -20 L33 8 L15 26 L0 34 L-15 26 L-33 8 Z", IFC.o, IFC.os);             // chest
+  ifStripe(o, ["M-30 -16 L-14 8 L-20 6 Z", "M30 -16 L14 8 L20 6 Z", "M-4 22 L0 6 L4 22 L0 32 Z"]);
+  o.both(function(){
+    o.p([14, -2, 31, -9, 25, 6, 16, 9], IFC.g, IFC.gs, 1.3);
+    o.d(29, -3, 4.6, 4.6, IFC.g, IFC.gs, 0, 1.3); o.d(29, -3, 2, 2, IFC.d, 0, 0, .5);
+    o.d(24, 9, 4.2, 4.2, IFC.g, IFC.gs, 0, 1.3); o.d(24, 9, 1.8, 1.8, IFC.d, 0, 0, .5);
+    /* the huge round shoulders */
+    o.s("M27 -20 C28 -46 54 -54 68 -38 C78 -26 76 -2 62 8 L38 6 C30 0 27 -8 27 -20 Z", IFC.o, IFC.os);
+    ifStripe(o, ["M40 -43 C38 -28 42 -16 38 -2 C46 -14 46 -30 48 -46 Z", "M56 -46 C56 -32 60 -18 54 -2 C64 -14 65 -32 63 -42 Z", "M72 -30 C70 -20 71 -10 66 0 C74 -8 75 -20 74 -26 Z"]);
+    o.l([30, -12, 72, -10], IFC.os, 1.6);
+  });
+  /* head: thin swept horns, the tall crest, a beast's jaw */
+  o.at(0, -30, 0, 1.08, function(){
+    o.both(function(){ o.s("M10 -14 C22 -18 26 -28 42 -28 C48 -28 50 -34 52 -38 C55 -26 48 -19 40 -19 C30 -18 26 -8 14 -4 Z", IFC.o, IFC.os); });
+    o.p([-13, 4, 13, 4, 9, 22, -9, 22], IFC.d);
+    o.s("M-11 14 L11 14 L7 27 L0 31 L-7 27 Z", IFC.o, IFC.os);
+    o.both(function(){ [[1.6, 15], [5.6, 14], [9, 12]].forEach(function(v){ o.p([v[0] - 1.8, v[1], v[0] + 1.8, v[1], v[0], v[1] + 6], IFC.w, 0, .7); }); });
+    o.s("M-17 -10 L0 -18 L17 -10 L15 6 L5 17 L0 19 L-5 17 L-15 6 Z", IFC.o, IFC.os);
+    ifStripe(o, ["M-15 -6 L-6 2 L-12 0 Z", "M15 -6 L6 2 L12 0 Z"]);
+    o.p([-14, -3, -3, 5, -5, 10, -13, 4], IFC.d, 0, 1); o.p([14, -3, 3, 5, 5, 10, 13, 4], IFC.d, 0, 1);
+    o.s("M-6 -4 C-9 -30 -4 -50 14 -60 C10 -46 9 -26 7 -4 L0 6 Z", IFC.o, IFC.os);
+    c.fillStyle = IFC.p; c.fill(new Path2D("M-2 -2 C-4 -26 1 -42 10 -52 C5 -38 4 -22 3 -2 Z"));
+    c.fillStyle = "#fff0d0"; c.fill(new Path2D("M-5 -8 C-7 -28 -3 -44 9 -55 C-1 -42 -3 -26 -2.6 -6 Z"));
+    if (rage) o.l([-3, 0, 3, 0], "#ff4ad8", 1.4);
+  });
+}
+/* one still part, kept as a picture at the size it is shown */
+var bossPics = {};
+function bossPic(c, key, draw){
+  var m = bossPics[key];
+  if (!m){
+    m = document.createElement("canvas"); m.width = m.height = 720;
+    var g = m.getContext("2d"); g.translate(360, 360); g.scale(3.2, 3.2);
+    draw(g); bossPics[key] = m;
+  }
+  c.drawImage(m, -112.5, -112.5, 225, 225);
+}
+/* a tongue of flame rising from (x, y) */
+function bossFlame(c, x, y, h, w, t, seed, cols){
+  cols.forEach(function(col, i){
+    var k = 1 - i * 0.3, hh = h * k * (0.85 + 0.15 * Math.sin(t / 90 + seed * 2.3)), s = Math.sin(t / 130 + seed) * w * 0.45;
+    c.beginPath(); c.moveTo(x - w * k, y);
+    c.bezierCurveTo(x - w * k * 1.1, y - hh * .45, x + s - w * .2, y - hh * .5, x + s, y - hh);
+    c.bezierCurveTo(x + s + w * .3, y - hh * .5, x + w * k * 1.1, y - hh * .4, x + w * k, y);
+    c.quadraticCurveTo(x, y + w * k * 1.1, x - w * k, y); c.fillStyle = col; c.fill();
+  });
+}
+/* everything on the stone: unit 0-2 small, 3 = combined, 9 = イフリート */
+function drawBossMecha(c, x, y, r, unit, rage){
+  var t = reducedMotion ? 0 : performance.now();
+  c.save(); c.translate(x, y); c.scale(r / 50, r / 50);
+  if (unit > 2) c.scale(0.84, 0.84);
+  if (unit !== 9){
+    bossPic(c, "zx" + unit, function(g){ if (unit === 3) drawZx3(g, false); else drawZxSmall(g, unit); });
+    if (rage && unit === 3){ // the lamps flare
+      c.globalCompositeOperation = "lighter";
+      [-21, 21].forEach(function(lx){
+        var g = c.createRadialGradient(lx, 5, 1, lx, 5, 24); g.addColorStop(0, "rgba(255,240,120,.85)"); g.addColorStop(1, "rgba(255,200,40,0)");
+        c.fillStyle = g; c.beginPath(); c.arc(lx, 5, 24, 0, 6.29); c.fill();
+      });
+    }
     c.restore(); return;
   }
-  poly([[-30, -18], [-16, -34], [16, -34], [30, -18], [27, 20], [12, 34], [-12, 34], [-27, 20]], "#e9edf5");
-  var main = TRIO_COLORS[unit % 3];
-  if (unit === 0 || unit === 3) poly([[0, -52], [-9, -26], [9, -26]], main);
-  if (unit === 1) poly([[-9, -48], [9, -48], [7, -28], [-7, -28]], main);
-  if (unit === 2){ poly([[-24, -46], [-10, -30], [-24, -22]], main); poly([[24, -46], [10, -30], [24, -22]], main); }
-  poly([[-25, -10], [0, -3], [25, -10], [22, 7], [0, 12], [-22, 7]], "#1b2236");
-  c.fillStyle = unit === 3 ? "#ff4d4d" : "#6ff0ff";
-  c.beginPath(); c.moveTo(-19, -4); c.lineTo(-5, 1); c.lineTo(-7, 6); c.lineTo(-17, 4); c.fill();
-  c.beginPath(); c.moveTo(19, -4); c.lineTo(5, 1); c.lineTo(7, 6); c.lineTo(17, 4); c.fill();
-  c.lineWidth = 3; c.beginPath();
-  c.moveTo(-9, 20); c.lineTo(9, 20); c.moveTo(-7, 26); c.lineTo(7, 26); c.stroke();
+  var pur = rage ? ["rgba(214,60,255,.75)", "rgba(255,150,255,.75)"] : ["rgba(140,60,220,.55)", "rgba(220,140,255,.5)"];
+  [-34, -13, 13, 34].forEach(function(fx, i){ // violet fire off its back
+    bossFlame(c, fx, -30, (rage ? 82 : 58) - Math.abs(fx) * .35, 9, t, i * 1.7, pur);
+  });
+  drawIfritTail(bossPen(c), t ? Math.sin(t / 620) : 0);
+  bossPic(c, "if" + (rage ? 1 : 0), function(g){ drawIfritBody(g, rage); });
+  [-1, 1].forEach(function(d){ // burning fists
+    var hot = ["#ff4a12", "#ff9a1e", "#fff0a0"];
+    bossFlame(c, d * 60, 44, 34, 13, t, 3 + d, hot);
+    c.beginPath(); c.arc(d * 60, 42, 7, 0, 6.29); c.fillStyle = "#fff6c8"; c.fill();
+  });
+  var eye = c.createRadialGradient(0, -24, 1, 0, -24, 17); // violet eyes
+  eye.addColorStop(0, rage ? "rgba(255,70,230,.7)" : "rgba(190,90,255,.45)"); eye.addColorStop(1, "rgba(190,90,255,0)");
+  c.fillStyle = eye; c.beginPath(); c.arc(0, -24, 17, 0, 6.29); c.fill();
+  c.fillStyle = rage ? "#ffd0ff" : "#f3e2ff";
+  [-1, 1].forEach(function(d){ c.beginPath(); c.moveTo(d * 13, -30); c.lineTo(d * 4.6, -23.6); c.lineTo(d * 6, -20.6); c.lineTo(d * 12, -25.6); c.closePath(); c.fill(); });
   c.restore();
+}
+/* the edge the stone really has: the figure is wider than its disc */
+function drawBossEdge(c, x, y, r){
+  c.beginPath(); c.arc(x, y, r - 2, 0, 6.29);
+  c.strokeStyle = "rgba(255,246,224,.6)"; c.lineWidth = 3; c.stroke();
+}
+/* 本気モード / インフェルノモード: a slanted band with the boss close up */
+var bossCut = null, BOSS_CUT_MS = 1250;
+function drawBossCut(t){
+  var q = (t - bossCut.t0) / BOSS_CUT_MS;
+  if (q >= 1 || q < 0){ bossCut = null; return; }
+  var fire = bossKind === "ifrit", inn = Math.min(1, q / 0.14), out = Math.max(0, (q - 0.86) / 0.14);
+  var hgt = 330 * (1 - Math.pow(1 - inn, 3)) * (1 - out), cy = 640, i;
+  ctx.save();
+  ctx.beginPath(); ctx.moveTo(-600, cy - hgt + 150); ctx.lineTo(BOARD_W + 600, cy - hgt - 150);
+  ctx.lineTo(BOARD_W + 600, cy + hgt - 150); ctx.lineTo(-600, cy + hgt + 150); ctx.closePath();
+  var g = ctx.createLinearGradient(0, 0, BOARD_W, 0);
+  g.addColorStop(0, fire ? "#2a0616" : "#04211f"); g.addColorStop(0.55, fire ? "#a4210c" : "#0b7d6c"); g.addColorStop(1, fire ? "#ffa42a" : "#7dffe6");
+  ctx.fillStyle = g; ctx.fill(); ctx.lineWidth = 12; ctx.strokeStyle = fire ? "#ffce5a" : "#d9fff6"; ctx.stroke(); ctx.clip();
+  for (i = 0; i < 30; i++){ // streaks rushing past
+    var sx = BOARD_W + 500 - ((i * 397 + (reducedMotion ? 0 : q * 5200)) % 2600), sy = cy - 420 + (i * 173) % 840;
+    ctx.fillStyle = i % 3 ? "rgba(255,255,255,.16)" : fire ? "rgba(255,220,110,.4)" : "rgba(180,255,240,.4)";
+    ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + 420, sy - 52); ctx.lineTo(sx + 420, sy - 44); ctx.closePath(); ctx.fill();
+  }
+  var slide = (1 - Math.pow(1 - inn, 3)) * 1 - (reducedMotion ? 0 : q * 0.05);
+  drawBossMecha(ctx, BOARD_W * 1.32 - slide * 800, cy + 60, 250, fire ? 9 : 3, true);
+  ctx.font = "900 " + (fire ? 116 : 132) + "px " + GO_FONT; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+  var lines = fire ? ["インフェルノ", "モード"] : ["本気", "モード"], tx = 60 - (1 - inn) * 500;
+  lines.forEach(function(w, k){
+    ctx.lineWidth = 22; ctx.strokeStyle = fire ? "#2a0616" : "#04211f"; ctx.strokeText(w, tx, cy - 50 + k * 140);
+    ctx.fillStyle = "#fffdf5"; ctx.fillText(w, tx, cy - 50 + k * 140);
+  });
+  ctx.restore();
+}
+/* プロミネンスレイド: fire falls all over the marked circle, only for show */
+function drawIfritRaid(t){
+  var fx = bossFx, q = (t - fx.raid) / 1150, i;
+  if (q >= 1 || q < 0) return;
+  ctx.save(); ctx.lineJoin = "round";
+  var g = ctx.createRadialGradient(fx.x, fx.y, 20, fx.x, fx.y, fx.reach * Math.min(1, 0.4 + q * 2.4));
+  g.addColorStop(0, "rgba(255,240,170," + 0.85 * (1 - q) + ")"); g.addColorStop(0.5, "rgba(255,120,20," + 0.6 * (1 - q) + ")"); g.addColorStop(1, "rgba(150,20,10,0)");
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(fx.x, fx.y, fx.reach, 0, 6.29); ctx.fill();
+  for (i = 0; i < 13; i++){
+    var a = i * 2.4, d = fx.reach * Math.sqrt((i + 1.5) / 14.5) * 0.95, at = i % 5 * 0.07;
+    var x = fx.x + Math.cos(a) * d, y = fx.y + Math.sin(a) * d, k = (q - at) / 0.16;
+    if (k < 0) continue;
+    if (k < 1 && !reducedMotion){ // still falling
+      ctx.save(); ctx.translate(x + 200 * (1 - k), y - 620 * (1 - k)); ctx.rotate(0.31);
+      bossFlame(ctx, 0, 0, 150, 26, t, i, ["#ff4a12", "#ff9a1e", "#fff0a0"]); ctx.restore(); continue;
+    }
+    var b = Math.min(1, (q - at - 0.16) / (1 - at - 0.16)); if (b < 0) b = 0;
+    ctx.globalAlpha = 1 - b * b;
+    bossFlame(ctx, x, y + 14, 120 * (0.5 + Math.min(1, b * 5) * 0.5) * (1 - b * 0.4), 34, t, i, ["#d92c0a", "#ff8a1a", "#ffe98a"]);
+    ctx.beginPath(); ctx.arc(x, y, 30 + b * 62, 0, 6.29); ctx.strokeStyle = "#ffb52e"; ctx.lineWidth = 9 * (1 - b) + 1; ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+  ctx.restore();
+}
+/* ワープ: it burns away in violet and is there again */
+var bossWarpFx = null;
+function drawIfritWarp(t){
+  var q = (t - bossWarpFx.t0) / 620; if (q >= 1 || q < 0){ bossWarpFx = null; return; }
+  var w = bossWarpFx; ctx.save();
+  for (var i = 0; i < 6; i++){
+    var k = i / 5; ctx.globalAlpha = (1 - q) * (0.7 - k * 0.45);
+    bossFlame(ctx, w.x0 + (w.x1 - w.x0) * k, w.y0 + (w.y1 - w.y0) * k + 60, 190 * (1 - q * 0.4), 58 - i * 5, t, i, ["#6a2bd0", "#c05cff", "#ffd8ff"]);
+  }
+  ctx.globalAlpha = 1 - q; ctx.strokeStyle = "#c05cff"; ctx.lineWidth = 14 * (1 - q) + 2;
+  ctx.beginPath(); ctx.arc(w.x1, w.y1, 90 + q * 150, 0, 6.29); ctx.stroke(); ctx.restore();
 }
 /* a jagged bolt; the shape holds for a few frames, then jumps */
 function drawBolt(x0, y0, x1, y1, amp, seed, wide){
@@ -15094,10 +15410,6 @@ function drawBossBars(){
     bar(y, b.boss.hp, b.boss.max, "#e5484d");
     if (b.boss.armor > 0){
       bar(y - 32, b.boss.armor, b.boss.amax, "#6f8fb5");
-      ctx.beginPath(); ctx.arc(b.x, b.y, b.r + 9, 0, 6.29);
-      ctx.strokeStyle = "#25304a"; ctx.lineWidth = 15; ctx.stroke();
-      ctx.strokeStyle = "#a9c1dd"; ctx.lineWidth = 9; ctx.setLineDash([46, 9]); ctx.stroke();
-      ctx.setLineDash([]);
     }
     if (b.boss.hearts || bossSealed){ // what the player has put on it
       ctx.font = "900 " + (small ? 34 : 46) + "px sans-serif";
@@ -15151,35 +15463,6 @@ function drawTrioOver(t){
   drawTrioCast(t);
   if (trioFx) drawTrioFx(t);
 }
-/* the whole robot for the finishing pose: one limb per teammate, and
-   an ohajiki on a pole for a weapon */
-function drawMechaBody(c, x, y, k){
-  c.save(); c.translate(x, y); c.scale(k, k);
-  c.lineJoin = "round"; c.strokeStyle = "#1b2236"; c.lineWidth = 7;
-  function poly(pts, fill){
-    c.beginPath();
-    pts.forEach(function(p, i){ if (i) c.lineTo(p[0], p[1]); else c.moveTo(p[0], p[1]); });
-    c.closePath(); c.fillStyle = fill; c.fill(); c.stroke();
-  }
-  function disc(px, py, pr, fill){
-    c.beginPath(); c.arc(px, py, pr, 0, 6.29); c.fillStyle = fill; c.fill(); c.stroke();
-  }
-  poly([[-232, 250], [-218, 256], [252, -262], [238, -272]], "#c9d0e0");          // pole
-  disc(262, -290, 74, "#26262c"); disc(262, -290, 44, "#ffd23f");
-  poly([[-86, 130], [-14, 130], [-24, 300], [-120, 300]], TRIO_COLORS[1]);         // legs
-  poly([[86, 130], [14, 130], [24, 300], [120, 300]], TRIO_COLORS[2]);
-  poly([[-132, 290], [-14, 290], [-14, 336], [-152, 336]], "#e9edf5");
-  poly([[132, 290], [14, 290], [14, 336], [152, 336]], "#e9edf5");
-  poly([[-120, -60], [-196, 40], [-164, 176], [-112, 160], [-124, 50], [-78, 10]], TRIO_COLORS[1]);
-  poly([[120, -60], [204, -110], [196, -196], [146, -186], [148, -136], [78, -90]], TRIO_COLORS[2]);
-  poly([[-118, -80], [118, -80], [84, 70], [62, 146], [-62, 146], [-84, 70]], "#6a4bc4");
-  poly([[-74, -56], [74, -56], [0, 66]], TRIO_COLORS[0]);
-  disc(0, -18, 24, "#ffd23f");
-  disc(-134, -78, 52, "#e9edf5"); disc(134, -78, 52, "#e9edf5");
-  disc(-140, 184, 30, "#e9edf5"); disc(172, -206, 30, "#e9edf5");
-  drawBossMecha(c, 0, -142, 92, 3);
-  c.restore();
-}
 function drawTrioMerge(t){
   var m = trioMerge; if (!m) return;
   var T = m.t, i;
@@ -15224,38 +15507,43 @@ function drawTrioMerge(t){
       if (T < 0.35 + k * 0.6) return;
       var x = cx + from[u][0] + (dock[u][0] - from[u][0]) * p;
       var y = cy + from[u][1] + (dock[u][1] - from[u][1]) * p;
-      var rr = 140;
-      ctx.beginPath(); ctx.arc(x, y, rr, 0, 6.29);
-      ctx.fillStyle = TRIO_COLORS[u]; ctx.fill();
-      ctx.lineWidth = 6; ctx.strokeStyle = "#1b2236"; ctx.stroke();
+      var rr = 190;
       drawBossMecha(ctx, x, y, rr, u);
     });
   } else {
     var g = Math.min(1, (T - 3.05) / 0.45); g = 1 - Math.pow(1 - g, 3);
-    /* the pose: open sky behind it, then it shrinks down onto the board */
+    /* the pose: teal light bursting out behind it, then it shrinks onto the board */
     ctx.globalAlpha = 1 - land;
-    var sky = ctx.createLinearGradient(0, -500, 0, BOARD_H + 400);
-    sky.addColorStop(0, "#2f8be0"); sky.addColorStop(1, "#c9efff");
-    ctx.fillStyle = sky; ctx.fillRect(-2000, -2000, BOARD_W + 4000, BOARD_H + 4000);
-    for (i = 0; i < 14; i++){
-      var ra = i * 6.2832 / 14 + (reducedMotion ? 0 : T * 0.25);
-      ctx.beginPath(); ctx.moveTo(cx, cy);
-      ctx.lineTo(cx + Math.cos(ra - .09) * 2200, cy + Math.sin(ra - .09) * 2200);
-      ctx.lineTo(cx + Math.cos(ra + .09) * 2200, cy + Math.sin(ra + .09) * 2200);
-      ctx.fillStyle = "rgba(255,255,255,.26)"; ctx.fill();
+    ctx.fillStyle = "#020b0c"; ctx.fillRect(-2000, -2000, BOARD_W + 4000, BOARD_H + 4000);
+    var glow = ctx.createRadialGradient(cx, cy, 40, cx, cy, 900);
+    glow.addColorStop(0, "#e9fffb"); glow.addColorStop(0.25, "#35d8d0"); glow.addColorStop(0.6, "rgba(12,120,110,.55)"); glow.addColorStop(1, "rgba(2,11,12,0)");
+    ctx.fillStyle = glow; ctx.fillRect(-2000, -2000, BOARD_W + 4000, BOARD_H + 4000);
+    for (i = 0; i < 90; i++){
+      var ra = i * 2.399, r0 = 260 + (i * 211 + (reducedMotion ? 0 : T * 1500)) % 1100, rw = 0.004 + (i % 4) * 0.002;
+      ctx.beginPath(); ctx.moveTo(cx + Math.cos(ra) * r0, cy + Math.sin(ra) * r0);
+      ctx.lineTo(cx + Math.cos(ra - rw) * 1900, cy + Math.sin(ra - rw) * 1900); ctx.lineTo(cx + Math.cos(ra + rw) * 1900, cy + Math.sin(ra + rw) * 1900);
+      ctx.fillStyle = i % 3 ? "rgba(90,255,225,.55)" : "rgba(255,255,255,.75)"; ctx.fill();
     }
-    ctx.fillStyle = "rgba(255,255,255,.9)";
-    [[180, 180, 1], [1230, 60, .8], [60, 900, 1.2], [1330, 860, 1]].forEach(function(p){
-      var px = p[0] + (reducedMotion ? 0 : (T - 3) * 26);
-      [[0, 0, 70], [80, 18, 56], [-78, 20, 52], [20, -34, 54]].forEach(function(b){
-        ctx.beginPath(); ctx.arc(px + b[0] * p[2], p[1] + b[1] * p[2], b[2] * p[2], 0, 6.29); ctx.fill();
+    var zk = (6.6 - 1.4 * g) * (1 - land * 0.75);
+    ctx.save(); ctx.translate(cx, cy - 20 - 40 * zk * (1 - land)); ctx.scale(zk, zk); drawZx3(ctx, true); ctx.restore();
+    if (!reducedMotion) for (i = 0; i < 4; i++) // it still crackles from the docking
+      if (T < 4.2) drawBolt(cx + Math.cos(i * 1.7 + 0.4) * 120, cy + Math.sin(i * 1.7 + 0.4) * 160, cx + Math.cos(i * 1.7 + 0.4) * 520, cy + Math.sin(i * 1.7 + 0.4) * 560, 50, boltSeed(t) + i * 7, 5);
+    var wq = Math.max(0, Math.min(1, (T - 3.3) / 0.25));
+    ctx.save(); ctx.globalAlpha = wq * (1 - land); ctx.font = "900 150px " + GO_FONT; // the name, down both sides
+    ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+    [["パーフェクト", BOARD_W - 120, 190], ["ZX3", 130, 300]].forEach(function(n){
+      n[0].split("").forEach(function(ch, k){
+        var ly = n[2] + k * (n[0].length > 3 ? 168 : 230) - (1 - wq) * 60;
+        ctx.save(); ctx.translate(n[1], ly); if (n[0].length < 4) ctx.scale(1.35, 1.35);
+        ctx.lineWidth = 22; ctx.strokeStyle = "#03211f"; ctx.strokeText(ch, 0, 0); ctx.fillStyle = "#ffffff"; ctx.fillText(ch, 0, 0); ctx.restore();
       });
     });
-    drawMechaBody(ctx, cx, cy - 20, (1.75 - 0.3 * g) * (1 - land * 0.75));
+    ctx.restore();
+    ctx.globalAlpha = 1 - land;
     if (land > 0){
       ctx.globalAlpha = land;
       ctx.beginPath(); ctx.arc(cx, cy, 96, 0, 6.29);
-      ctx.fillStyle = "#6a4bc4"; ctx.fill(); ctx.lineWidth = 5; ctx.strokeStyle = "#1b2236"; ctx.stroke();
+      ctx.fillStyle = "#3a4e63"; ctx.fill(); ctx.lineWidth = 5; ctx.strokeStyle = "#1b2236"; ctx.stroke();
       drawBossMecha(ctx, cx, cy, 96, 3);
     }
     ctx.globalAlpha = 1 - land;
@@ -15264,9 +15552,9 @@ function drawTrioMerge(t){
       ctx.fillRect(-2000, -2000, BOARD_W + 4000, BOARD_H + 4000);
     }
   }
-  var word = T < 0.35 ? "" : T < 3.05 ? "合体！" : "超パーフェクトZX3";
+  var word = T < 0.35 || T >= 3.05 ? "" : "超電導究極合体！";
   if (word){
-    ctx.font = "900 " + (T < 3.05 ? 150 : 140) + "px " + (goLook ? GO_FONT : POP_FONT);
+    ctx.font = "900 150px " + (goLook ? GO_FONT : POP_FONT);
     ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
     var ty = 1180;
     ctx.lineWidth = 26; ctx.strokeStyle = "#1b2236"; ctx.strokeText(word, BOARD_W / 2, ty);
@@ -15276,6 +15564,12 @@ function drawTrioMerge(t){
 }
 function drawBossUnder(t){
   trioLiving().forEach(function(b){
+    if (b.boss.armor > 0){ // the armour lies round its feet
+      ctx.beginPath(); ctx.arc(b.x, b.y, b.r + 9, 0, 6.29);
+      ctx.strokeStyle = "#25304a"; ctx.lineWidth = 15; ctx.stroke();
+      ctx.strokeStyle = "#a9c1dd"; ctx.lineWidth = 9; ctx.setLineDash([46, 9]); ctx.stroke();
+      ctx.setLineDash([]);
+    }
     if (!b.boss.rage) return;
     var pr = b.r + 34 + (reducedMotion ? 0 : Math.sin(t / 130) * 9);
     var g = ctx.createRadialGradient(b.x, b.y, b.r * 0.8, b.x, b.y, pr + 14);
@@ -15307,6 +15601,9 @@ function drawBossUnder(t){
 function drawBossOver(t){
   if (bossKind === "trio") drawTrioOver(t);
   else drawBossBars();
+  if (bossWarpFx) drawIfritWarp(t);
+  if (bossFx && bossFx.raid) drawIfritRaid(t);
+  if (bossCut){ drawBossCut(t); if (bossCut) return; }
   if (bossFx && bossFx.kind === "hit"){
     var q = (t - bossFx.t0) / (bossFx.big ? 1200 : 800);
     if (q >= 1){ bossFx = null; return; }
@@ -15369,7 +15666,7 @@ function resetStones(){
   }
   if (bossMode){
     bossTurns = 0; bossFx = null; bossStunned = false; bossThrowId = null;
-    bossRested = false; bossSealed = false;
+    bossRested = false; bossSealed = false; bossCut = null; bossWarpFx = null;
     bossQueue = []; bossUncount = false; trioCast = null;
     stones = stones.filter(function(s){ return s.color === "black"; });
     if (bossKind === "trio") trioSetup();
@@ -17908,7 +18205,11 @@ function drawStone(s, t){
         ctx.strokeStyle = rim; ctx.lineWidth = 5.5; ctx.stroke(); ctx.restore();
       }
       if (s.boss){
-        if (s.boss.unit != null) drawBossMecha(ctx, drawX, drawY, r, s.boss.unit);
+        if (s.boss.unit != null){
+          drawBossMecha(ctx, drawX, drawY, r, s.boss.unit,
+            s.boss.rage || (s.boss.unit === 9 && bossStage === 3));
+          if (s.boss.unit > 2) drawBossEdge(ctx, drawX, drawY, r);
+        }
         else drawBossGiant(ctx, drawX, drawY, r);
       }
       /* 魔虚羅: the giant rides its stone, wheel overhead */
