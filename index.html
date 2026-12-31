@@ -2879,12 +2879,16 @@ else if (/^(matsuri|kokuban|office|dagashi)$/.test(lk)) document.documentElement
    ver.YYYY.MM.DD-その日の何回目か */
 var POP_FONT = "'M PLUS Rounded 1c',sans-serif";
 var GO_FONT = "'Shippori Mincho B1','Hiragino Mincho ProN','Yu Mincho',serif";
-var GAME_VERSION = "ver.2026.12.31-1";
+var GAME_VERSION = "ver.2026.12.31-2";
 /* 更新情報: ホームの小さいボタンで見せる一覧。新しい日が上。
    バージョンを上げたら、その日の行に1行足す（なければ日付ごと足す）。
    遊ぶ人に関係あることだけ、短く。隠し要素は書かない */
 var UPDATES = [
   ["12/31", [
+    "ボス戦：龍の舞と酔拳は＋1ダメージ、HPは3回当てると3ダメージ",
+    "ボス戦：成ったコマは装甲を無視、カキフライは次の大技を封じる",
+    "ボス戦：ボスが続けてひるまないように",
+    "ボス戦：イフリートとZX3で、ダンボール戦機の技も出るように",
     "？？？を修正"]],
   ["12/30", [
     "新スキル：ペンキローラー、ペンキ風船、特大ハンコ、陣取り合戦",
@@ -6539,7 +6543,7 @@ function drawOffers(color){
      no-duplicate draw from the skills not yet owned */
   var normal = SKILLS.filter(function(s){
     if (s.id === "tenhou") return false;
-    if (standardMode && !inStandardPool(s)) return false;
+    if (standardMode && !inStandardPool(s) && !bossPlus(s.id)) return false;
     if (deckMode && color && !ponkotsuHeld && deckFor(color).indexOf(s.id) < 0) return false;
     if (bossMode && BOSS_BANNED.indexOf(s.id) >= 0) return false;
     if (BOSS_REWARD_SKILLS[s.id] && !bossSkillUnlocked(s.id) &&
@@ -10102,9 +10106,15 @@ var CHAIN_REFLECT_REST = 0.96; // speed kept through each ricochet
 function fryStone(src, dst, keepPower){
   if (!src || !dst || !src.kakiPower || !dst.alive || dst.kaki ||
       dst.color === src.color) return false;
-  if (dst.boss){ // too big to fry through: it only loses its next move
+  if (dst.boss){ // too big to fry through: its next big move is sealed
     src.kakiPower = false;
-    bossSkillHit(src, dst, 2, true);
+    if (bossMode && turn === "black" && phase !== "over"){
+      bossSkillHit(src, dst, 2, false);
+      if (dst.alive){
+        bossSealed = true; trioPlan = null;
+        if (bossFx && !bossFx.stun) bossFx.sub = "大技を封じた！";
+      }
+    }
     return false;
   }
   if (dst.mahoraga && mahoragaSeen(dst.color, "kaki") >= 1){
@@ -14439,6 +14449,8 @@ var bossMode = false, bossTurns = 0, bossFx = null;
 var BOSS_ROUNDS = 3, BOSS_LIVES = 2, BOSS_TURN_LIMIT = 24, NORMAL_TURN_LIMIT = TURN_LIMIT;
 var BOSS_RAGE_ARMOR = 0.5, BOSS_RAGE_POWER = 1.05;
 var bossKind = "giant", bossStage = 1, bossStunned = false, bossThrowId = null;
+var bossRested = false; // it has just stood still: no flinching again until it has acted
+var bossSealed = false; // カキフライ: its next big move will not come out
 /* what the boss still has to do this turn: "charge" or "bombs". A turn
    costs one shot however many charges are in it */
 var bossQueue = [], bossUncount = false;
@@ -14462,7 +14474,22 @@ var BOSS_STAGES = {
    else is worth what it does on the board: there are no damage bonuses */
 var BOSS_THROW_DMG = 4;
 var BOSS_CHIP = {bat:"追撃 2", hammer:"大技 4", wild:"大技 5", burst:"大技 5",
-  gungnir:"大技 6", kaki:"ボスの技を封じる"};
+  gungnir:"大技 6", kaki:"次の大技を封じる", ryu:"＋1 ダメージ", suiken:"＋1 ダメージ",
+  hp:"3回当てると 3ダメージ", naru:"装甲を無視",
+  megathunder:"大技 5", prominence:"大技 6", kyojinbaku:"大技 6"};
+var BOSS_HEART_DMG = 3; // HP: what the third heart takes with it
+/* the standard list, plus the skills from the boss's own source */
+function bossPlus(id){
+  if (!bossMode) return false;
+  if (BOSS_REWARD_SKILLS[id])
+    return bossSkillUnlocked(id) && (BOSS_REWARD_SKILLS[id].boss === "giant") === (bossKind === "giant");
+  return bossKind !== "giant" && AF_IDS.indexOf(id) >= 0 && !INK_IDS[id];
+}
+function bossChip(skill){
+  if (BOSS_CHIP[skill.id]) return BOSS_CHIP[skill.id];
+  if (AF_IDS.indexOf(skill.id) < 0 || INK_IDS[skill.id] || AF_BUFF[skill.id]) return "";
+  return skill.id === "mineshooter" ? "機雷 1ずつ" : "大技 " + AF_BOSS[skill.rarity];
+}
 /* swaps the whole boss off the board in one roll: not in this mode */
 var BOSS_BANNED = ["kin", "unmei"];
 function bossSpec(){ return BOSS_STAGES[bossKind][bossStage - 1]; }
@@ -14478,8 +14505,13 @@ function bossStone(){
     if (stones[i].boss && stones[i].alive) return stones[i];
   return null;
 }
-function bossStompNext(){ return bossMode && bossKind !== "trio" && !bossStunned &&
+function bossStompDue(){ return bossMode && bossKind !== "trio" && !bossStunned &&
   bossTurns % bossSpec().every === bossSpec().every - 1; }
+function bossStompNext(){ return !bossSealed && bossStompDue(); }
+function bossUnseal(bs){ // the big move fizzles
+  bossSealed = false; trioPlan = null;
+  bossFx = {kind:"hit", x:bs.x, y:bs.y, text:"技が出ない！", big:true, t0:performance.now()};
+}
 function startBoss(kind){
   startGame("cpu", "black", "black", {boss:kind || "giant", standard:true, simul:false,
                                       highRarity:false, doubleSkill:false});
@@ -14513,17 +14545,17 @@ function bossNext(){
                                       simul:false, highRarity:false, doubleSkill:false});
 }
 function bossStun(bs){
-  if (bossStunned || !bs.alive || bs.boss.fury) return; // too angry to flinch
+  if (bossStunned || bossRested || !bs.alive || bs.boss.fury) return; // too angry to flinch
   bossStunned = true; trioPlan = null;
   bossFx.stun = true;
 }
-function bossDamage(bs, dmg, big){
+function bossDamage(bs, dmg, big, pierce){
   if (!bs.alive || phase === "over") return;
   bs.hpHurtT = performance.now();
   bossFx = {kind:"hit", x:bs.x, y:bs.y, text:dmg ? "-" + dmg : "カキン！", big:big || dmg > 3,
             t0:performance.now()};
   if (!dmg){ clack(0.9); return; }
-  if (bs.boss.armor > 0){
+  if (bs.boss.armor > 0 && !pierce){
     bs.boss.armor = Math.max(0, bs.boss.armor - dmg);
     clack(1);
     if (!bs.boss.armor){
@@ -14602,9 +14634,21 @@ function bossHit(a, b, power){
   if (by.color === bs.color) return;
   var thrown = by.id === bossThrowId;
   var dmg = thrown ? BOSS_THROW_DMG : power > 760 ? 2 : 1;
+  var sealed = kakiSealed[by.color], pierce = !!by.promoted && !sealed, broke = false;
   if (thrown) bossThrowId = null;
-  else if (bs.boss.armor > 0) dmg--; // a plain flick glances off the armour
-  bossDamage(bs, dmg, thrown);
+  else {
+    if (bs.boss.armor > 0 && !pierce) dmg--; // a plain flick glances off the armour
+    if (!sealed) ["ryu", "suiken"].forEach(function(id){ if (hasSkill(by.color, id)) dmg++; });
+  }
+  if (!sealed && hasSkill(by.color, "hp") && bs.boss.heartAt !== totalShots()){
+    bs.boss.heartAt = totalShots(); // one heart a move, however often it bounces
+    /* three hearts, the first one cracked by the hit that puts them on */
+    bs.boss.hearts = (bs.boss.hearts || HP_MAX) - 1;
+    if (!bs.boss.hearts){ broke = true; dmg += BOSS_HEART_DMG; }
+    hpHurtSound();
+  }
+  bossDamage(bs, dmg, thrown, pierce);
+  if (broke && bs.alive && bossFx && !bossFx.stun) bossFx.sub = "ハートが割れた！";
 }
 /* beams, blasts, the bat: hits that need no contact */
 function bossSkillHit(src, bs, dmg, big){
@@ -14613,7 +14657,7 @@ function bossSkillHit(src, bs, dmg, big){
 }
 /* a flinching boss spends its turn standing still */
 function bossPass(){
-  bossStunned = false; bossTurns++; trioPlan = null;
+  bossStunned = false; bossRested = true; bossTurns++; trioPlan = null;
   shotsTaken.white++; lastShooter = "white";
   phase = "moving"; movingT = 0;
   updateStatus();
@@ -14740,6 +14784,7 @@ function trioMakePlan(fury){
 /* starts this turn's special; true when there is one */
 var trioCast = null;
 function trioAct(){
+  if (bossSealed){ bossUnseal(bossStone()); bossTurns++; return false; } // it can only charge
   var plan = trioPlan || trioMakePlan(); trioPlan = null; bossTurns++;
   return trioBegin(plan, ["charge"]);
 }
@@ -14850,13 +14895,14 @@ function updateTrioMerge(dt){
 function trioTick(dt){
   if (phase === "fuse") updateTrioMerge(dt);
   else if (phase === "bosscast") updateTrioCast(dt);
-  else if (phase === "aim" && turn === "black" && !trioPlan && !bossStunned){
+  else if (phase === "aim" && turn === "black" && !trioPlan && !bossStunned && !bossSealed){
     trioPlan = trioMakePlan(); updateStatus();
   }
 }
 function bossGuide(){
   if (!bossMode || phase !== "aim" || turn !== "black" || skillSelect) return "";
   if (bossStunned) return "ひるんでいる！今のうちに攻めよう";
+  if (bossSealed) return "大技を封じている！突進だけ気をつけて";
   if (bossKind === "trio") return trioGuide();
   if (bossKind === "ifrit")
     return bossStompNext()
@@ -15052,6 +15098,20 @@ function drawBossBars(){
       ctx.strokeStyle = "#25304a"; ctx.lineWidth = 15; ctx.stroke();
       ctx.strokeStyle = "#a9c1dd"; ctx.lineWidth = 9; ctx.setLineDash([46, 9]); ctx.stroke();
       ctx.setLineDash([]);
+    }
+    if (b.boss.hearts || bossSealed){ // what the player has put on it
+      ctx.font = "900 " + (small ? 34 : 46) + "px sans-serif";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.strokeStyle = "#25304a"; ctx.lineWidth = 8; ctx.lineJoin = "round";
+      var low = Math.min(BOARD_H - 40, b.y + b.r + (small ? 30 : 38)), gap = small ? 36 : 50;
+      var marks = [];
+      for (var m = 0; b.boss.hearts && m < HP_MAX; m++)
+        marks.push(["♥", m < b.boss.hearts ? "#ff5a6e" : "#8d93a3"]);
+      if (bossSealed) marks.push(["封", "#ffd23f"]);
+      marks.forEach(function(k2, i){
+        var mx = b.x + (i - (marks.length - 1) / 2) * gap;
+        ctx.strokeText(k2[0], mx, low); ctx.fillStyle = k2[1]; ctx.fillText(k2[0], mx, low);
+      });
     }
     if (bossStunned){ // stars circling a flinching boss
       ctx.font = "900 52px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
@@ -15309,6 +15369,7 @@ function resetStones(){
   }
   if (bossMode){
     bossTurns = 0; bossFx = null; bossStunned = false; bossThrowId = null;
+    bossRested = false; bossSealed = false;
     bossQueue = []; bossUncount = false; trioCast = null;
     stones = stones.filter(function(s){ return s.color === "black"; });
     if (bossKind === "trio") trioSetup();
@@ -26799,8 +26860,8 @@ function draftHeader(title, whoColor, sub){
 function skillTextHtml(skill){
   return '<span class="sText"><span class="sName' +
     (skill.name.length > 10 ? " long" : "") + '">' + esc(skill.name) + "</span>" +
-    (bossMode && BOSS_CHIP[skill.id] // boss fights: what it does to the boss
-      ? '<span class="sTag bossChip">' + BOSS_CHIP[skill.id] + "</span>"
+    (bossMode && bossChip(skill) // boss fights: what it does to the boss
+      ? '<span class="sTag bossChip">' + bossChip(skill) + "</span>"
       : skill.tag ? '<span class="sTag">' + esc(skill.tag) + "</span>" : "") +
     (skill.desc ? '<span class="sDesc"><b>効果</b>' + esc(skill.desc) + "</span>" : "") +
     "</span>";
@@ -26875,7 +26936,7 @@ function spinOffers(cards){
          as a real 0.001% offer */
       var pool = SKILLS.filter(function(s){
         return s.id !== "tenhou" && taken.indexOf(s) < 0 &&
-               (!standardMode || inStandardPool(s)) &&
+               (!standardMode || inStandardPool(s) || bossPlus(s.id)) &&
                (!deckMode || !draft || !draft.picker || deckFor(draft.picker).indexOf(s.id) >= 0) &&
                (!bossMode || BOSS_BANNED.indexOf(s.id) < 0);
       });
@@ -50989,7 +51050,8 @@ function afStrike(h){
   if (o.boss){
     if (!h.soft && !afFx.bossHit[o.id]){
       afFx.bossHit[o.id] = true;
-      bossSkillHit(s, o, AF_BOSS[SKILL_MAP[afFx.id].rarity], true);
+      var afR = SKILL_MAP[afFx.id].rarity; // only the grand ones make it flinch
+      bossSkillHit(s, o, AF_BOSS[afR], afR === "epic" || afR === "legend");
     }
     return;
   }
@@ -57917,11 +57979,18 @@ function cpuShot(){
       bossUncount = bossQueue.length > 0;
       if (bossKind === "trio" && bossStage === 1 && stoneById("w0").alive) trioCharger = "w0";
     }
-    else if (bossStone().boss.fury){ bossFury(bossStone()); return; }
+    else if (bossStone().boss.fury && bossSealed){ // the angry turn, without its big move
+      bossRested = false; bossUnseal(bossStone());
+      bossStone().boss.fury = 0; bossTurns++;
+      bossQueue = ["charge"]; bossUncount = true;
+    }
+    else if (bossStone().boss.fury){ bossRested = false; bossFury(bossStone()); return; }
     else if (bossStunned){ bossPass(); return; }
-    else if (bossKind === "trio"){ if (trioAct()) return; }
+    else if (bossKind === "trio"){ bossRested = false; if (trioAct()) return; }
     else {
-      if (bossStompNext()){ bossStomp(); return; }
+      bossRested = false;
+      if (bossSealed && bossStompDue()) bossUnseal(bossStone());
+      else if (bossStompNext()){ bossStomp(); return; }
       bossTurns++;
       if (bossKind === "ifrit") ifritWarp(bossStone());
     }
