@@ -2881,12 +2881,13 @@ else if (/^(matsuri|kokuban|office|dagashi)$/.test(lk)) document.documentElement
    ver.YYYY.MM.DD-その日の何回目か */
 var POP_FONT = "'M PLUS Rounded 1c',sans-serif";
 var GO_FONT = "'Shippori Mincho B1','Hiragino Mincho ProN','Yu Mincho',serif";
-var GAME_VERSION = "ver.2027.01.01-4";
+var GAME_VERSION = "ver.2027.01.01-5";
 /* 更新情報: ホームの小さいボタンで見せる一覧。新しい日が上。
    バージョンを上げたら、その日の行に1行足す（なければ日付ごと足す）。
    遊ぶ人に関係あることだけ、短く。隠し要素は書かない */
 var UPDATES = [
   ["1/1", [
+    "陣取り合戦の間に相手を全員落とすと「ワイプアウト」",
     "普段の対戦でも、ジェットストライカーが行きと帰りの2回当たるように",
     "ボス戦：ダンボール戦機の技が、当たった数だけ減るように。ジェットストライカーは行きと帰りの2回当たる",
     "HPのハートが、ビームや爆発などの技でも減るように",
@@ -4039,7 +4040,7 @@ var SKILLS = [
    desc:"特大のハンコで前へ4回たたき、最後に投げつける。たたいた所は自分のペンキになる。"},
   {id:"jintori", name:"陣取り合戦", rarity:"legend", weight:1.75,
    tag:"自分の番に発動｜1ラウンド1回",
-   desc:"動いたコマの跡が塗られていく。使った側は太く塗れる。最後の手が終わったら、残り個数ではなく塗った広さで勝負。"},
+   desc:"動いたコマの跡が塗られていく。使った側は太く塗れる。最後の手が終わったら、残り個数ではなく塗った広さで勝負。その前に相手を全員落とせばワイプアウト。"},
   {id:"tenhou", name:"天鳳", rarity:"legend", weight:0,
    tag:"選んだ瞬間",
    desc:"選んだ瞬間にそのラウンドを即勝利する。出現率0.001%　君はすごい。"}
@@ -22721,6 +22722,7 @@ function renderBoard(t){
   });
   drawTelepathy(t);
   if (bossMode && trioMerge) drawTrioMerge(t);
+  drawInkWipe(t);
   if (jjkStaging()) drawJjkStage(t, afIntros[0]);
   else if (afIntros.length) drawAfCutin(t, afIntros[0]); // いちばん上
   else if (afTrail){
@@ -28051,6 +28053,8 @@ function showResult(){
          "次のラウンドで巻き返せるかな。");
     if (iLost) jingle(false); else fanfare(!!mw);
   }
+  var wiped = inkWipeStart(); // 陣取り合戦の間に全員落とした
+  if (wiped) sub = "ワイプアウト！" + sub;
   if (isTenhou){
     /* the phoenix fanfare plays whoever picked it, once per result */
     var soundKey = roundNum + ":" + winner + ":" +
@@ -28098,6 +28102,7 @@ function showResult(){
     var bannerSub = trialSkill || bossMode ? sideName(ws) :
       scores;
     startCelebration(bigWin, bannerKicker, bannerText, bannerSub);
+    if (wiped) $("winBanner").style.display = "none"; // the ink says it
   } else stopCelebration();
   if (winner === "draw"){
     drawPreview($("resultCanvas"), {color:"#8a8a92", design:"none", shape:"circle"});
@@ -28154,6 +28159,7 @@ function showResult(){
   clearTimeout(resultTimer);
   resultTimer = TENHOU_STAGE.on() ? null : setTimeout(revealResultNow,
     isTenhou ? 0
+      : wiped ? Math.max(300, INK_WIPE_MS - (performance.now() - inkWipeFx.t0))
       : celebrateWin ? (reducedMotion ? 550 : bigWin ? 1750 : 1150) : 650);
 }
 
@@ -53132,6 +53138,44 @@ function drawInkMeter(t){
   ctx.fillStyle = "rgba(255,255,255,.45)"; ctx.fillRect(-W / 2, -H / 2 + 5, W, 8); ctx.restore();
   ctx.font = "900 " + (room > 90 ? 40 : 30) + "px 'Hiragino Sans','Noto Sans JP'," + POP_FONT; ctx.textBaseline = "middle"; ctx.lineWidth = 9; ctx.lineJoin = "round"; ctx.strokeStyle = "#0b0a12"; ctx.fillStyle = "#ffffff";
   [[me, "left", -W / 2 + 26], [foe, "right", W / 2 - 26]].forEach(function(q){ var tx = v[q[0]].toFixed(1) + "%"; ctx.textAlign = q[1]; ctx.strokeText(tx, q[2], 3); ctx.fillText(tx, q[2], 3); });
+  ctx.restore();
+}
+/* ワイプアウト: 陣取り合戦の間に、相手が1人も残らなかった。
+   結果の前に、勝った色のインクが画面を埋める。両方の画面に出る */
+var INK_WIPE_MS = 2300, inkWipeFx = null;
+function inkWipeStart(){
+  if (bossMode || judgeReason || !winner || winner === "draw" || !afField.nawa ||
+      stones.some(function(s){ return s.alive && mpIsEnemy(s.color, winner); })){ inkWipeFx = null; return false; }
+  var key = roundNum + ":" + score.black + ":" + score.white + ":" + score.red + ":" + score.blue;
+  if (inkWipeFx && inkWipeFx.key === key) return true; // the same result, told again
+  inkWipeFx = {t0:performance.now(), key:key, color:winner};
+  afSound("splat", {big:true});
+  setTimeout(function(){ if (inkWipeFx && inkWipeFx.key === key && phase === "over") afSound("splat", {big:true}); }, 300);
+  setTimeout(function(){ if (inkWipeFx && inkWipeFx.key === key && phase === "over") afSound("whistle", {}); }, 520);
+  return true;
+}
+function drawInkWipe(t){
+  if (!inkWipeFx) return;
+  if (phase !== "over"){ inkWipeFx = null; return; }
+  var T = (t - inkWipeFx.t0) / 1000, c = INK_COL[inkWipeFx.color], cx = BOARD_W / 2, cy = BOARD_H / 2, H = jjkHalf(), i;
+  if (T < 0) return;
+  var still = reducedMotion, far = Math.hypot(H.w, H.h);
+  ctx.save(); afUpright();
+  if (still){ ctx.fillStyle = c[0]; ctx.fillRect(cx - H.w - 200, cy - H.h - 200, H.w * 2 + 400, H.h * 2 + 400); }
+  else [[-0.55, -0.5, 0], [0.55, 0.42, 0.07], [0.5, -0.62, 0.14], [-0.5, 0.62, 0.2], [0, 0, 0.3]].forEach(function(b, n){ // 次々に当たって埋まる
+    inkBlob(cx + b[0] * H.w, cy + b[1] * H.h, far * (n === 4 ? 1.75 : 0.6) * zxEase(zxClamp01((T - b[2]) / 0.2)), n + 21, c, 15); });
+  if (T > 0.42 || still){
+    var q = still ? 1 : zxClamp01((T - 0.42) / 0.3), pop = q < 1 ? 0.55 + 0.62 * Math.sin(q * 1.95) : 1;
+    ctx.fillStyle = c[1]; ctx.globalAlpha = 0.34; // 網点
+    for (var gy = 0; gy < 26; gy++) for (var gx = 0; gx < 40; gx++){
+      var px = cx - H.w + gx * 72 + (gy % 2) * 36, py = cy + H.h - gy * 62, gr = 26 - gy * 1.6;
+      if (px < cx + H.w + 40 && gr > 1){ ctx.beginPath(); ctx.arc(px, py, gr * q, 0, 6.29); ctx.fill(); }
+    }
+    ctx.globalAlpha = 1;
+    ctx.save(); ctx.translate(cx, cy); ctx.scale(pop * 1.28, pop * 0.62); inkBlob(0, 0, 600, 31, ["#0b0a12", "#0b0a12", "#2a2740"], 17); ctx.restore();
+    for (i = 0; i < 18; i++){ var a = i * 0.35 + 0.2, d = (620 + inkHash(i, 7, 7) * 260) * pop + (still ? 0 : T * 26); ctx.fillStyle = i % 2 ? "#ffffff" : "#0b0a12"; ctx.beginPath(); ctx.arc(cx + Math.cos(a) * d, cy + Math.sin(a) * d * 0.8, 9 + inkHash(i, 8, 8) * 26, 0, 6.29); ctx.fill(); }
+    inkTitle("ワイプアウト！", cx, cy, 190, still ? 1 : (T - 0.5) / 0.5, 1, c);
+  }
   ctx.restore();
 }
 /* 結果の画面: 両側からインクが伸びて、広さの差を見せる */
