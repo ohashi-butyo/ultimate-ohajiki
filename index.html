@@ -2824,6 +2824,7 @@ else if (/^(matsuri|kokuban|office|dagashi)$/.test(lk)) document.documentElement
         <p class="resultAch" id="resultAch" hidden></p>
         <div class="col">
           <button class="primary" id="btnRematch">次のラウンドへ</button>
+          <button class="ghost" id="btnResultRestart" hidden>最初からやり直す</button>
           <button class="ghost" id="btnResultMenu">メニューへ</button>
         </div>
       </div>
@@ -2859,6 +2860,7 @@ else if (/^(matsuri|kokuban|office|dagashi)$/.test(lk)) document.documentElement
         <p id="pauseText">対戦を続けますか？</p>
         <div class="col" id="pauseActions">
           <button class="primary" id="btnResume">つづける</button>
+          <button class="ghost" id="btnBossRestart" hidden>最初からやり直す</button>
           <button class="ghost" id="btnQuit">対戦をやめる</button>
         </div>
         <div class="col" id="quitConfirm" hidden>
@@ -2879,11 +2881,13 @@ else if (/^(matsuri|kokuban|office|dagashi)$/.test(lk)) document.documentElement
    ver.YYYY.MM.DD-その日の何回目か */
 var POP_FONT = "'M PLUS Rounded 1c',sans-serif";
 var GO_FONT = "'Shippori Mincho B1','Hiragino Mincho ProN','Yu Mincho',serif";
-var GAME_VERSION = "ver.2026.12.31-3";
+var GAME_VERSION = "ver.2027.01.01-1";
 /* 更新情報: ホームの小さいボタンで見せる一覧。新しい日が上。
    バージョンを上げたら、その日の行に1行足す（なければ日付ごと足す）。
    遊ぶ人に関係あることだけ、短く。隠し要素は書かない */
 var UPDATES = [
+  ["1/1", [
+    "ボス戦に「最初からやり直す」を追加"]],
   ["12/31", [
     "パーフェクトZX3とイフリートの見た目と演出を元ネタに近づけて描き直し",
     "ボス戦：龍の舞と酔拳は＋1ダメージ、HPは3回当てると3ダメージ",
@@ -28115,6 +28119,7 @@ function showResult(){
       : mw ? "新しい対戦をはじめる" : "次のラウンドへ";
     $("btnResultMenu").textContent = trialSkill ? "スキル一覧へ" : "メニューへ";
   }
+  $("btnResultRestart").hidden = !bossMode || !!mw; // the last card already offers it
   clearTimeout(resultTimer);
   resultTimer = TENHOU_STAGE.on() ? null : setTimeout(revealResultNow,
     isTenhou ? 0
@@ -64630,11 +64635,18 @@ $("btnRematch").addEventListener("click", function(){
 });
 /* in-game menu: opening and closing it never touches the connection.
    Only the confirmed quit (quitMatch) sends "bye" and disconnects. */
-function setPauseState(confirming){
+var pauseRestart = false; // the question on show is about starting the boss over
+function setPauseState(confirming, restart){
+  pauseRestart = !!restart;
+  $("btnBossRestart").hidden = !bossMode;
   $("pauseActions").hidden = confirming;
   $("quitConfirm").hidden = !confirming;
   var inRoom = !!room && (isOnline() || mode === "spectator");
-  if (confirming){
+  if (confirming && pauseRestart){
+    $("pauseTitle").textContent = "最初からやり直しますか？";
+    $("pauseText").textContent = "選んだスキルはなくなり、1体目のボスから始まります。";
+    $("btnQuitConfirm").textContent = "最初からやり直す";
+  } else if (confirming){
     $("pauseTitle").textContent = "本当にやめますか？";
     $("pauseText").textContent = mode === "spectator"
       ? "観戦席を立って、部屋の画面に戻ります。"
@@ -64672,7 +64684,16 @@ function closePauseMenu(){
   $("pauseOverlay").hidden = true;
   setPauseState(false);
 }
+/* the whole fight again from the first form: leave as 対戦をやめる does,
+   so nothing half-played is carried over, and walk straight back in */
+function restartBoss(){
+  var kind = bossKind;
+  closePauseMenu();
+  showMenu();
+  startBoss(kind);
+}
 function quitMatch(){
+  if (pauseRestart && bossMode){ audio(); restartBoss(); return; }
   closePauseMenu();
   if (room && mode === "spectator"){ leaveSpectate(); return; }
   if (room && isOnline()){
@@ -64712,6 +64733,10 @@ $("btnSound").addEventListener("click", function(){
 $("btnResume").addEventListener("click", closePauseMenu);
 $("btnQuit").addEventListener("click", function(){
   setPauseState(true); // ask first; the connection stays up until confirmed
+});
+$("btnBossRestart").addEventListener("click", function(){ setPauseState(true, true); });
+$("btnResultRestart").addEventListener("click", function(){
+  openPauseMenu(true); setPauseState(true, true);
 });
 $("btnQuitCancel").addEventListener("click", closePauseMenu);
 $("btnQuitConfirm").addEventListener("click", quitMatch);
