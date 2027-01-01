@@ -2881,12 +2881,13 @@ else if (/^(matsuri|kokuban|office|dagashi)$/.test(lk)) document.documentElement
    ver.YYYY.MM.DD-その日の何回目か */
 var POP_FONT = "'M PLUS Rounded 1c',sans-serif";
 var GO_FONT = "'Shippori Mincho B1','Hiragino Mincho ProN','Yu Mincho',serif";
-var GAME_VERSION = "ver.2027.01.01-2";
+var GAME_VERSION = "ver.2027.01.01-3";
 /* 更新情報: ホームの小さいボタンで見せる一覧。新しい日が上。
    バージョンを上げたら、その日の行に1行足す（なければ日付ごと足す）。
    遊ぶ人に関係あることだけ、短く。隠し要素は書かない */
 var UPDATES = [
   ["1/1", [
+    "ボス戦：ダンボール戦機の技が、当たった数だけ減るように。ジェットストライカーは行きと帰りの2回当たる",
     "HPのハートが、ビームや爆発などの技でも減るように",
     "ボス戦に「最初からやり直す」を追加"]],
   ["12/31", [
@@ -14562,6 +14563,7 @@ function bossStun(bs){
   bossStunned = true; trioPlan = null;
   bossFx.stun = true;
 }
+var bossHold = false; // in the middle of a combo: 本気モード waits for its last blow
 function bossDamage(bs, dmg, big, pierce){
   if (!bs.alive || phase === "over") return;
   bs.hpHurtT = performance.now();
@@ -14582,7 +14584,7 @@ function bossDamage(bs, dmg, big, pierce){
   if (bs.boss.hp === 0) hpVanish(bs);
   else {
     if (big) bossStun(bs);
-    if (bossStage > 1 && !bs.boss.rage && bs.boss.hp <= bs.boss.max / 2) bossRage(bs);
+    if (!bossHold && bossStage > 1 && !bs.boss.rage && bs.boss.hp <= bs.boss.max / 2) bossRage(bs);
   }
   updateStatus();
 }
@@ -15623,7 +15625,12 @@ function drawBossOver(t){
   else drawBossBars();
   if (bossWarpFx) drawIfritWarp(t);
   if (bossFx && bossFx.raid) drawIfritRaid(t);
-  if (bossCut){ drawBossCut(t); if (bossCut) return; }
+  if (bossCut) drawBossCut(t);
+}
+/* the numbers go above a move's darkened board */
+function drawBossWords(t){
+  if (bossPops.length) drawBossPops(t);
+  if (bossCut) return;
   if (bossFx && bossFx.kind === "hit"){
     var q = (t - bossFx.t0) / (bossFx.big ? 1200 : 800);
     if (q >= 1){ bossFx = null; return; }
@@ -15686,7 +15693,7 @@ function resetStones(){
   }
   if (bossMode){
     bossTurns = 0; bossFx = null; bossStunned = false; bossThrowId = null;
-    bossRested = false; bossSealed = false; bossCut = null; bossWarpFx = null;
+    bossRested = false; bossSealed = false; bossCut = null; bossWarpFx = null; bossPops = [];
     bossQueue = []; bossUncount = false; trioCast = null;
     stones = stones.filter(function(s){ return s.color === "black"; });
     if (bossKind === "trio") trioSetup();
@@ -18216,6 +18223,8 @@ function drawStone(s, t){
     }
     if (s.kaki) drawKakiCoating(s, r, drawY);
     else {
+      var jolt = s.boss && s.hpHurtT && !reducedMotion ? 1 - (t - s.hpHurtT) / 170 : 0;
+      if (jolt > 0){ ctx.save(); ctx.translate(Math.sin(t / 9) * 13 * jolt, Math.cos(t / 7) * 8 * jolt); }
       drawStoneBody(ctx, drawX, drawY, r, s.boss && s.boss.prof || profiles[s.color],
         stoneMarked(s.color), s.angle || 0);
       var rim = mpRim(s.color);
@@ -18231,6 +18240,10 @@ function drawStone(s, t){
           if (s.boss.unit > 2) drawBossEdge(ctx, drawX, drawY, r);
         }
         else drawBossGiant(ctx, drawX, drawY, r);
+      }
+      if (jolt > 0){ // struck: a white flash and a jolt
+        ctx.globalAlpha = 0.6 * jolt; ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(drawX, drawY, r * 1.06, 0, 6.29); ctx.fill();
+        ctx.restore();
       }
       /* 魔虚羅: the giant rides its stone, wheel overhead */
       if (s.mahoraga) drawMahoragaFigure(s, r, drawX, drawY, t);
@@ -22628,6 +22641,7 @@ function renderBoard(t){
   drawKyojinFx(t);
   drawAfOver(t);
   drawAf(t);
+  if (bossMode) drawBossWords(t);
   drawHissatsuFx(t);
   drawSukunaOver(t);
   // 成る: ring burst and a popping 成 where a stone just flipped
@@ -51155,10 +51169,16 @@ function afPlan(id, s, ux, uy, p, seed){
     }
     P.dur = P.t1 + P.links.length * 0.13 + 0.6;
   } else if (id === "jetstriker"){
+    var jb = bossMode ? foes.filter(function(f){ return f.o.boss && f.a > -f.r && Math.abs(f.b) < 48 + f.r; })[0] : null;
     /* 行きはまっすぐ端まで。盤の外で旋回し、となりの道を通って戻る */
     var jL = edge(1800), jx = -uy, jy = ux, jo = jL + 230, jw = 240;
     /* 戻り道は、盤の中心がある側 */
     if ((BOARD_W / 2 - s.x) * jx + (BOARD_H / 2 - s.y) * jy < 0){ jx = -jx; jy = -jy; }
+    if (jb){ // ボス戦: 戻り道もボスの上を通る
+      if (jb.dx * jx + jb.dy * jy < 0){ jx = -jx; jy = -jy; }
+      jw = Math.min(jw, jb.dx * jx + jb.dy * jy + (48 + jb.r) * 0.6);
+    }
+    P.jet = {jx:jx, jy:jy, jw:jw};
     P.L = jL; P.H = 48; P.t0 = 0.82; P.t1 = 1.08; P.t2 = 1.46; P.t3 = 1.76; P.fire = P.t0; P.dur = 2.24;
     function jp(t, a, b, h){ return {t:t, x:s.x + ux * a + jx * b, y:s.y + uy * a + jy * b, h:h}; }
     P.cast = [jp(0.1, 0, 0, 0), jp(0.45, 0, 0, 0.34), jp(0.7, -46, 0, 0.3), jp(P.t0, -58, 0, 0.12), jp(P.t1, jL, 0, 0.12),
@@ -51363,7 +51383,87 @@ function afPlan(id, s, ux, uy, p, seed){
       });
     });
   }
+  if (bossMode && !INK_IDS[id]) afBossPlan(P, id, foes, s, ux, uy, ang);
   return P;
+}
+/* ボス戦: 絵で当たった数だけ、1発ずつ減らす。ボスは飛ばされないので、
+   いつ何発当たるかは撃つ前に決まる。合計は前の威力 (AF_BOSS) を
+   下回らない: 足りない分は最後の1発に乗る */
+function afBossPlan(P, id, foes, s, ux, uy, ang){
+  foes.filter(function(f){ return f.o.boss; }).forEach(function(f){
+    var was = P.hits.filter(function(h){ return h.id === f.o.id && !h.soft; }), at = [], tap = [], base = AF_BOSS[SKILL_MAP[id].rarity];
+    P.hits = P.hits.filter(function(h){ return h.id !== f.o.id; });
+    function seq(list){ at = was.length ? list : []; }
+    var t0 = was.length ? was[0].t : 0;
+    if (id === "jetstriker"){
+      var q = P.jet, c = f.dx * q.jx + f.dy * q.jy;
+      if (f.a > -f.r && f.a < P.L + f.r){
+        if (Math.abs(c) < P.H + f.r) at.push(P.t0 + Math.max(0, (f.a - f.r + 20) / (P.L + 58)) * (P.t1 - P.t0));
+        if (Math.abs(c - q.jw) < P.H + f.r) at.push(P.t2 + Math.max(0, (P.L + 50 - f.a - f.r) / (P.L + 80)) * (P.t3 - P.t2));
+      }
+    } else if (id === "daishinkuu"){
+      P.waves.forEach(function(w){ // the crescent widens as it flies
+        var d = Math.cos(f.th - w.o) * f.d, off = Math.abs(Math.sin(f.th - w.o) * f.d), we = Math.max(0, d - f.r - 60) / P.L;
+        if (d > 0 && we < 0.9 && off < (150 + 190 * we) * 0.6 + f.r * 0.8) at.push(w.t0 + we * 0.52);
+      });
+    } else if (id === "trident"){
+      P.arms.forEach(function(o){
+        var d = Math.cos(f.th - o) * f.d, off = Math.abs(Math.sin(f.th - o) * f.d);
+        if (d > 0 && d < P.L + f.r && off < 30 + f.r) at.push(P.fire + 0.02 + Math.max(0, d - f.r) / P.L * 0.14 + at.length * 0.07);
+      });
+    } else if (id === "meikyo") seq(was.length && f.o.x === P.x && f.o.y === P.y ? P.cuts.concat(P.fire) : [t0]);
+    else if (id === "senpuu"){ seq([P.jabs[1], P.jabs[4], P.fire]); if (was.length) tap = [P.jabs[0], P.jabs[2], P.jabs[3], P.jabs[5]]; }
+    else if (id === "guillotine") seq([t0 - 0.07, t0 + 0.05, t0 + 0.17]);
+    else if (id === "swordcyclone") seq([0.66, 0.98, P.fire]);
+    else if (id === "lightninglance") seq([P.fire - 0.02, P.fire + 0.16]);
+    else if (id === "plasmaburst") seq([t0, t0 + 0.13, t0 + 0.26]);
+    else if (id === "photonblizzard") seq([t0, t0 + 0.2, t0 + 0.4, t0 + 0.6]);
+    else if (id === "atomiclauncher") seq([t0, t0 + 0.2]);
+    else if (id === "dimension0") seq([t0, t0 + 0.14, t0 + 0.28]);
+    else at = was.map(function(h){ return h.t; });
+    at.sort(function(m, n){ return m - n; });
+    var n = at.length, each = id === "jetstriker" || id === "atomiclauncher" || id === "dimension0" ? Math.floor(base / 2) : 1;
+    if (id === "dimension0") each = 2;
+    function put(t, dmg, no){
+      var a = Math.atan2(-f.dy, -f.dx) + ((no * 2.4) % 1.6) - 0.8; // around the side that faces the shooter
+      P.hits.push({id:f.o.id, t:t, vx:ux * (no === n ? 1000 : 400), vy:uy * (no === n ? 1000 : 400), boss:dmg, no:no, of:n,
+                   px:f.o.x + Math.cos(a) * f.r * 0.6, py:f.o.y + Math.sin(a) * f.r * 0.6});
+    }
+    tap.forEach(function(t, i){ put(t, 0, 50 + i); });
+    at.forEach(function(t, i){ put(t, i < n - 1 ? each : Math.max(each, base - each * (n - 1)), i + 1); });
+    if (n) P.dur = Math.max(P.dur, at[n - 1] + 0.4);
+  });
+}
+/* one of several blows on the boss: a number each, the total with the last */
+var bossPops = [];
+function afBossHit(src, o, h){
+  var last = h.no === h.of, rar = SKILL_MAP[afFx.id].rarity, now = performance.now();
+  if (!h.boss){ afSound("jab", {}); o.hpHurtT = now; return; }
+  var sum = afFx.bossSum || (afFx.bossSum = {}), was = bossStunned;
+  sum[o.id] = (sum[o.id] || 0) + h.boss;
+  bossHold = !last;
+  bossSkillHit(src, o, h.boss, last && (rar === "epic" || rar === "legend"));
+  bossHold = false;
+  if (h.of > 1){
+    if (!last) bossPops.push({x:o.x + (h.no % 2 ? -1 : 1) * ((o.r || R) + 62), y:o.y + 40 - (h.no % 3) * 44, text:"-" + h.boss, t0:now}); // the last one is said by the total
+    if (bossPops.length > 10) bossPops.shift();
+    if (bossFx && o.alive && /^-/.test(bossFx.text)){
+      if (!last) bossFx = null; // the numbers by the blows say it
+      else { bossFx.text = h.of + " HIT！"; bossFx.big = true; bossFx.sub = bossFx.sub || "-" + sum[o.id]; bossFx.stun = bossStunned && !was; }
+    }
+  }
+  afSound("blow", {last:last});
+  afFx.stop = Math.max(afFx.stop, last ? 0.11 : 0.045); // the moment it bites
+}
+function drawBossPops(t){
+  bossPops = bossPops.filter(function(m){ return t - m.t0 < 620; });
+  bossPops.forEach(function(m){
+    var e = Math.max(0, (t - m.t0) / 620), k = e < 0.15 ? 1.5 - e / 0.15 * 0.5 : 1;
+    ctx.save(); ctx.translate(m.x, m.y - e * 70); ctx.scale(k, k); ctx.globalAlpha = Math.min(1, (1 - e) * 2.2);
+    ctx.font = "900 76px " + (goLook ? GO_FONT : POP_FONT); ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+    ctx.lineWidth = 14; ctx.strokeStyle = "#25304a"; ctx.strokeText(m.text, 0, 0); ctx.fillStyle = "#ffe14a"; ctx.fillText(m.text, 0, 0);
+    ctx.restore();
+  });
 }
 var AF_BOSS = {common:2, rare:3, epic:4, legend:6};
 function afStrike(h){
@@ -51371,8 +51471,16 @@ function afStrike(h){
   if (!o || !o.alive || !s) return;
   var col = AF_COL[afFx.id][0], v = Math.hypot(h.vx, h.vy);
   if (!h.soft){
-    afImpacts.push({x:o.x, y:o.y, ang:Math.atan2(h.vy, h.vx), t0:performance.now(), c:col, big:v > 700});
+    afImpacts.push({x:h.px == null ? o.x : h.px, y:h.py == null ? o.y : h.py, ang:Math.atan2(h.vy, h.vx), t0:performance.now(), c:col, big:v > 700});
     if (afImpacts.length > 16) afImpacts.shift();
+  }
+  if (o.boss && h.boss != null){
+    afBossHit(s, o, h);
+    if (!reducedMotion){
+      shakeFx = {t0:performance.now(), mag:h.no === h.of ? 1.1 : 0.4, seed:Math.random() * 6.283};
+      try{ if (navigator.vibrate) navigator.vibrate(h.no === h.of ? 60 : 20); }catch(e){}
+    }
+    return;
   }
   if (o.boss){
     if (!h.soft && !afFx.bossHit[o.id]){
@@ -51608,6 +51716,10 @@ function afSound(kind, o){
   else if (kind === "wind") noise((o && o.dur) || 0.8, 0.3, "bandpass", 400, 1500);
   else if (kind === "launch"){ noise(0.3, 0.26, "bandpass", 700, 2600); tone("sawtooth", 180, 70, 0.22, 0.1); }
   else if (kind === "jab"){ tone("square", 230, 90, 0.07, 0.14); noise(0.06, 0.2, "highpass", 1200, 900); }
+  else if (kind === "blow"){ // a blow biting into armour: crack, then weight
+    noise(o.last ? 0.16 : 0.07, o.last ? 0.42 : 0.3, "highpass", 2600, 900);
+    tone("triangle", o.last ? 190 : 260, o.last ? 42 : 90, o.last ? 0.3 : 0.1, o.last ? 0.4 : 0.24);
+  }
   else if (kind === "beam"){ tone("sawtooth", 1900, 240, 0.17, 0.12); noise(0.12, 0.12, "highpass", 3000, 5000); }
   else if (kind === "lock"){ tone("square", o.done ? 2100 : 1400, o.done ? 2090 : 1390, o.done ? 0.22 : 0.07, 0.06); if (!o.done) tone("square", 1400, 1390, 0.07, 0.06, 0.13); }
   else if (kind === "ice"){ [2600, 3300, 4100, 5200].forEach(function(f, i){ tone("triangle", f, f * 0.96, 0.4, 0.05, i * 0.05); }); }
