@@ -2881,12 +2881,13 @@ else if (/^(matsuri|kokuban|office|dagashi)$/.test(lk)) document.documentElement
    ver.YYYY.MM.DD-その日の何回目か */
 var POP_FONT = "'M PLUS Rounded 1c',sans-serif";
 var GO_FONT = "'Shippori Mincho B1','Hiragino Mincho ProN','Yu Mincho',serif";
-var GAME_VERSION = "ver.2027.01.01-3";
+var GAME_VERSION = "ver.2027.01.01-4";
 /* 更新情報: ホームの小さいボタンで見せる一覧。新しい日が上。
    バージョンを上げたら、その日の行に1行足す（なければ日付ごと足す）。
    遊ぶ人に関係あることだけ、短く。隠し要素は書かない */
 var UPDATES = [
   ["1/1", [
+    "普段の対戦でも、ジェットストライカーが行きと帰りの2回当たるように",
     "ボス戦：ダンボール戦機の技が、当たった数だけ減るように。ジェットストライカーは行きと帰りの2回当たる",
     "HPのハートが、ビームや爆発などの技でも減るように",
     "ボス戦に「最初からやり直す」を追加"]],
@@ -51171,14 +51172,16 @@ function afPlan(id, s, ux, uy, p, seed){
   } else if (id === "jetstriker"){
     var jb = bossMode ? foes.filter(function(f){ return f.o.boss && f.a > -f.r && Math.abs(f.b) < 48 + f.r; })[0] : null;
     /* 行きはまっすぐ端まで。盤の外で旋回し、となりの道を通って戻る */
-    var jL = edge(1800), jx = -uy, jy = ux, jo = jL + 230, jw = 240;
+    var jL = edge(1800), jx = -uy, jy = ux, jo = jL + 230, jw = 240, jv = 790 * k,
+        js = foes.some(function(f){ return !f.o.boss && f.a >= 0 && f.a <= jL + f.r && Math.abs(f.b) < 48 + f.r; });
+    if (js) jw = 185; // 行きではねた相手を、戻り道でもう一度ひく
     /* 戻り道は、盤の中心がある側 */
     if ((BOARD_W / 2 - s.x) * jx + (BOARD_H / 2 - s.y) * jy < 0){ jx = -jx; jy = -jy; }
     if (jb){ // ボス戦: 戻り道もボスの上を通る
       if (jb.dx * jx + jb.dy * jy < 0){ jx = -jx; jy = -jy; }
       jw = Math.min(jw, jb.dx * jx + jb.dy * jy + (48 + jb.r) * 0.6);
     }
-    P.jet = {jx:jx, jy:jy, jw:jw};
+    P.jet = {jx:jx, jy:jy, jw:jw, v:720 * k};
     P.L = jL; P.H = 48; P.t0 = 0.82; P.t1 = 1.08; P.t2 = 1.46; P.t3 = 1.76; P.fire = P.t0; P.dur = 2.24;
     function jp(t, a, b, h){ return {t:t, x:s.x + ux * a + jx * b, y:s.y + uy * a + jy * b, h:h}; }
     P.cast = [jp(0.1, 0, 0, 0), jp(0.45, 0, 0, 0.34), jp(0.7, -46, 0, 0.3), jp(P.t0, -58, 0, 0.12), jp(P.t1, jL, 0, 0.12),
@@ -51192,11 +51195,24 @@ function afPlan(id, s, ux, uy, p, seed){
       if (f.a < 0 || f.a > jL + f.r) return;
       var c = f.dx * jx + f.dy * jy, back = c - jw, sd;
       if (Math.abs(c) < P.H + f.r){
-        sd = c < 0 ? -0.42 : 0.42;
-        hit(f.o, P.t0 + Math.max(0, (f.a + 20) / (jL + 58)) * (P.t1 - P.t0), ux + jx * sd, uy + jy * sd, 790 * k);
+        /* 戻ってくる時にちょうど戻り道の上にいるように、横へはねる */
+        var jt = P.t0 + Math.max(0, (f.a + 20) / (jL + 58)) * (P.t1 - P.t0), jn = 0.42;
+        for (var ji = 0; ji < 4; ji++){
+          var ja = f.a, jm = Math.sqrt(1 - jn * jn), jg = 0;
+          for (var jq = 0; jq < 3; jq++){
+            var jz = Math.min(jv / FRICTION_DECEL, P.t2 + Math.max(0, jL + 50 - ja) / (jL + 80) * (P.t3 - P.t2) - jt);
+            jg = jv * jz - FRICTION_DECEL * jz * jz / 2; ja = f.a + jg * jm;
+          }
+          jn = Math.max(-0.2, Math.min(0.62, (jw - c) / Math.max(60, jg)));
+        }
+        /* そのまま盤の外へ飛ぶ相手は、まっすぐ落とす */
+        sd = c < 0 ? -0.387 : 0.387; jg = jv * jv / (2 * FRICTION_DECEL);
+        if (!fieldContains(f.o.x + (ux * 0.922 + jx * sd) * jg, f.o.y + (uy * 0.922 + jy * sd) * jg, 0)) jn = sd;
+        jm = Math.sqrt(1 - jn * jn);
+        hit(f.o, jt, (ux * jm + jx * jn) * 100, (uy * jm + jy * jn) * 100, jv);
       } else if (Math.abs(back) < P.H + f.r){
         sd = back < 0 ? -0.42 : 0.42;
-        hit(f.o, P.t2 + (jL + 50 - f.a) / (jL + 80) * (P.t3 - P.t2), -ux + jx * sd, -uy + jy * sd, 720 * k);
+        hit(f.o, P.t2 + (jL + 50 - f.a) / (jL + 80) * (P.t3 - P.t2), -ux + jx * sd, -uy + jy * sd, 720 * k, {back:true});
       }
     });
   } else if (id === "trident"){
@@ -51466,7 +51482,32 @@ function drawBossPops(t){
   });
 }
 var AF_BOSS = {common:2, rare:3, epic:4, legend:6};
+/* ジェットストライカーの戻り道は、その時いる場所で当てる。行きで
+   はねた相手も、もう一度ひく */
+function afJetBack(T){
+  var P = afFx.plan, q = P.jet, s = stoneById(afFx.casterId);
+  if (!q || !s || T < P.t2) return;
+  var seen = afFx.backSeen || (afFx.backSeen = {}), at = P.L + 50 - (P.L + 80) * Math.min(1, (T - P.t2) / (P.t3 - P.t2));
+  stones.forEach(function(o){
+    if (seen[o.id] || !o.alive || o.boss || o.onVacation || o.airT > 0 || !mpIsEnemy(o.color, afFx.color)) return;
+    var dx = o.x - P.sx, dy = o.y - P.sy, rr = o.r || R;
+    if (dx * P.ux + dy * P.uy < at - rr) return;
+    seen[o.id] = true;
+    var b = dx * q.jx + dy * q.jy - q.jw;
+    if (Math.abs(b) > P.H + rr) return;
+    var sd = b < 0 ? -0.42 : 0.42, l = Math.hypot(1, sd);
+    var vx = (-P.ux + q.jx * sd) / l * q.v, vy = (-P.uy + q.jy * sd) / l * q.v;
+    /* 盤の外へ滑っている途中なら、はね返して助けずに、そのまま押し出す */
+    var w = Math.hypot(o.vx, o.vy), go = w / (2 * FRICTION_DECEL * frictionMul(o.color, o));
+    if (w > 60 && !fieldContains(o.x + o.vx * go, o.y + o.vy * go, 0)){ vx = o.vx / w * q.v; vy = o.vy / w * q.v; }
+    o.vx = 0; o.vy = 0;
+    afFx.stopped = false;
+    afStrike({id:o.id, pass:2, vx:vx, vy:vy});
+    afSound("blow", {last:true});
+  });
+}
 function afStrike(h){
+  if (h.back) return; // afJetBack does it
   var o = stoneById(h.id), s = stoneById(afFx.casterId);
   if (!o || !o.alive || !s) return;
   var col = AF_COL[afFx.id][0], v = Math.hypot(h.vx, h.vy);
@@ -51505,7 +51546,7 @@ function afStrike(h){
     if (!o.asleep){ o.asleep = true; o.sleepTurns = 1; }
     o.afIce = true;
   }
-  if (!h.soft) hpHitOnce(s, o, afFx.hpHit);
+  if (!h.soft) hpHitOnce(s, o, h.pass ? afFx.hpHit2 || (afFx.hpHit2 = {}) : afFx.hpHit);
   if (!h.soft && !reducedMotion){
     shakeFx = {t0:performance.now(), mag:v > 900 ? 1.15 : v > 600 ? 0.8 : 0.45, seed:Math.random() * 6.283};
     if (v > 700 && !afFx.stopped){ afFx.stopped = true; afFx.stop = 0.06; } // 一瞬止めて重さを出す
@@ -51594,6 +51635,7 @@ function updateAf(dt){
   while (afFx.snd < P.snd.length && P.snd[afFx.snd].t <= T){
     var q = P.snd[afFx.snd++]; afSound(q.k, q.o); }
   while (afFx.hit < P.hits.length && P.hits[afFx.hit].t <= T) afStrike(P.hits[afFx.hit++]);
+  if (P.jet) afJetBack(T);
   if (P.ink) inkRun(T);
   if (P.mines) P.mines.forEach(function(m){
     if (!m.set && T >= m.t1){
