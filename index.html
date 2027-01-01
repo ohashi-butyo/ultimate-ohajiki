@@ -2881,12 +2881,13 @@ else if (/^(matsuri|kokuban|office|dagashi)$/.test(lk)) document.documentElement
    ver.YYYY.MM.DD-その日の何回目か */
 var POP_FONT = "'M PLUS Rounded 1c',sans-serif";
 var GO_FONT = "'Shippori Mincho B1','Hiragino Mincho ProN','Yu Mincho',serif";
-var GAME_VERSION = "ver.2027.01.01-1";
+var GAME_VERSION = "ver.2027.01.01-2";
 /* 更新情報: ホームの小さいボタンで見せる一覧。新しい日が上。
    バージョンを上げたら、その日の行に1行足す（なければ日付ごと足す）。
    遊ぶ人に関係あることだけ、短く。隠し要素は書かない */
 var UPDATES = [
   ["1/1", [
+    "HPのハートが、ビームや爆発などの技でも減るように",
     "ボス戦に「最初からやり直す」を追加"]],
   ["12/31", [
     "パーフェクトZX3とイフリートの見た目と演出を元ネタに近づけて描き直し",
@@ -8421,6 +8422,13 @@ function hpHit(src, dst){
   if (dst.boss){ bossSkillHit(src, dst, 2); return; }
   if (dst.hp == null){ hpImpose(src, dst); return; }
   hpDamage(dst);
+}
+/* a move that strikes the same stone several times costs one heart:
+   seen belongs to that one use of the move */
+function hpHitOnce(src, dst, seen){
+  if (!src || !dst || !dst.alive || seen[dst.id]) return;
+  seen[dst.id] = true;
+  hpHit(src, dst);
 }
 function hpVanish(s){
   if (!s || !s.alive) return;
@@ -14640,26 +14648,32 @@ function bossHit(a, b, power){
   if (by.color === bs.color) return;
   var thrown = by.id === bossThrowId;
   var dmg = thrown ? BOSS_THROW_DMG : power > 760 ? 2 : 1;
-  var sealed = kakiSealed[by.color], pierce = !!by.promoted && !sealed, broke = false;
+  var sealed = kakiSealed[by.color], pierce = !!by.promoted && !sealed;
   if (thrown) bossThrowId = null;
   else {
     if (bs.boss.armor > 0 && !pierce) dmg--; // a plain flick glances off the armour
     if (!sealed) ["ryu", "suiken"].forEach(function(id){ if (hasSkill(by.color, id)) dmg++; });
   }
-  if (!sealed && hasSkill(by.color, "hp") && bs.boss.heartAt !== totalShots()){
-    bs.boss.heartAt = totalShots(); // one heart a move, however often it bounces
-    /* three hearts, the first one cracked by the hit that puts them on */
+  bossHeartHit(by, bs, dmg, thrown, pierce);
+}
+/* any hit, by contact or by a skill, also cracks the hearts HP puts on
+   the boss: three of them, the first cracked by the hit that puts them
+   on, and one a move however often it strikes */
+function bossHeartHit(by, bs, dmg, big, pierce){
+  var broke = false;
+  if (!kakiSealed[by.color] && hasSkill(by.color, "hp") && bs.boss.heartAt !== totalShots()){
+    bs.boss.heartAt = totalShots();
     bs.boss.hearts = (bs.boss.hearts || HP_MAX) - 1;
     if (!bs.boss.hearts){ broke = true; dmg += BOSS_HEART_DMG; }
     hpHurtSound();
   }
-  bossDamage(bs, dmg, thrown, pierce);
+  bossDamage(bs, dmg, big, pierce);
   if (broke && bs.alive && bossFx && !bossFx.stun) bossFx.sub = "ハートが割れた！";
 }
 /* beams, blasts, the bat: hits that need no contact */
 function bossSkillHit(src, bs, dmg, big){
   if (!bossMode || !bs.boss || !src || src.color === bs.color || turn !== "black") return;
-  bossDamage(bs, dmg, big);
+  bossHeartHit(src, bs, dmg, big);
 }
 /* a flinching boss spends its turn standing still */
 function bossPass(){
@@ -14716,6 +14730,7 @@ function bossStomp(){
     if (o.atfield){ o.atfield = false; return; } // the barrier takes it once
     var push = 320 + 380 * (1 - d / reach);
     o.vx += dx / d * push; o.vy += dy / d * push;
+    hpHit(bs, o);
   });
   updateStatus();
   return true;
@@ -14818,6 +14833,7 @@ function updateTrioCast(dt){
   function shove(o, ux, uy, v){
     if (o.atfield){ o.atfield = false; return; } // the barrier takes it once
     o.vx += ux * v; o.vy += uy * v; trioFx.hits.push(o.id);
+    hpHit(trioUp(plan.who) || {color:"white"}, o);
   }
   var mine = stones.filter(function(o){ return o.color === "black" && o.alive; });
   plan.beams.forEach(function(bm){
@@ -37499,6 +37515,7 @@ function activateJjk(color, id, send, given){
       var d = Math.hypot(dx, dy) || 1;
       recoil.vx += dx / d * 300; recoil.vy += dy / d * 300;
     }
+    hpHit({color:color}, target);
     jjkStage("jugon", {meId:recoil ? recoil.id : null, foeId:target.id, nx:n.x, ny:n.y,
                        rx:recoil ? dx / d : 0, ry:recoil ? dy / d : 0},
              function(){ jjkPop(target.x, target.y, "吹っ飛べ！", "#c4a5ff"); });
@@ -49512,6 +49529,7 @@ function activateHaoshoku(color, send){
       if (!hit.v) return;
       if (hit.o.atfield){ triggerAtField(hit.o); return; }
       hit.o.vx += hit.v.vx; hit.o.vy += hit.v.vy;
+      hpHit({color:color}, hit.o);
       hit.o.spin = (hit.o.spin || 0) + 3;
     });
   hakiFx.push({x:BOARD_W / 2, y:BOARD_H / 2, x2:BOARD_W / 2, y2:BOARD_H / 2,
@@ -49689,6 +49707,7 @@ function zxApplyHit(zx, main, h){
   hakiFx.push({x:f.x, y:f.y, x2:f.x, y2:f.y,
                t0:performance.now(), text:"感電！", kind:"kenbun"});
   if (hakiFx.length > 6) hakiFx.shift();
+  hpHit(main, f);
 }
 function updateZxCross(dt){
   if (!zxFx || zxFx.kind !== "cross") return;
@@ -50435,6 +50454,7 @@ function promImpact(ray, caster){
     s.vx += dx / d * power;
     s.vy += dy / d * power;
     struck = true;
+    hpHitOnce(caster, s, promFx.hpHit || (promFx.hpHit = {}));
   });
   promScorch.push({x:ray.x, y:ray.y, a:ray.a, t0:performance.now()});
   if (promScorch.length > 24) promScorch.shift();
@@ -50696,6 +50716,7 @@ function kyojinBoom(caster){
     s.vy += dy / d * power;
     s.spin = (s.spin || 0) + 3;
     struck = true;
+    hpHit(caster, s);
   });
   zxSound("boom", {hit:struck});
   if (!reducedMotion){
@@ -51376,6 +51397,7 @@ function afStrike(h){
     if (!o.asleep){ o.asleep = true; o.sleepTurns = 1; }
     o.afIce = true;
   }
+  if (!h.soft) hpHitOnce(s, o, afFx.hpHit);
   if (!h.soft && !reducedMotion){
     shakeFx = {t0:performance.now(), mag:v > 900 ? 1.15 : v > 600 ? 0.8 : 0.45, seed:Math.random() * 6.283};
     if (v > 700 && !afFx.stopped){ afFx.stopped = true; afFx.stop = 0.06; } // 一瞬止めて重さを出す
@@ -51384,7 +51406,7 @@ function afStrike(h){
 }
 function afBegin(id, s, plan, color){
   afArmed = null; skillSelect = null; aiming = null;
-  afFx = {id:id, t:0, color:color, casterId:s ? s.id : null, plan:plan, bossHit:{},
+  afFx = {id:id, t:0, color:color, casterId:s ? s.id : null, plan:plan, bossHit:{}, hpHit:{},
           stop:0, stopped:false, hit:0, snd:0, ink:0, led:false};
   plan.hits.sort(function(a, b){ return a.t - b.t; });
   plan.snd.sort(function(a, b){ return a.t - b.t; });
@@ -51512,6 +51534,7 @@ function afMineStep(){
       if (d < 1){ dx = Math.cos(m.a); dy = Math.sin(m.a); d = 1; }
       var v = 820 * busouFactor(s, m.color) * (1 - 0.25 * d / 135);
       s.vx = s.vx * 0.3 + dx / d * v; s.vy = s.vy * 0.3 + dy / d * v;
+      hpHit({color:m.color}, s);
     });
   }
 }
