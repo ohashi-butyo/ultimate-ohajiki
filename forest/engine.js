@@ -34,7 +34,9 @@ const ITEMS=[
  ['drop','からっぽのしずく',3,'手札に宝石が1枚もない時だけ使える。宝を2枚引く。'],
  ['chain','道づれの鎖',2,'次にサイコロで行動する人は、追加で魔物の効果も受ける。']];
 const AREAS=[{name:'浅い森',n:5},{name:'空白地帯',n:2},{name:'深い森',n:4},{name:'洞窟',n:1},{name:'終着点',n:1}];
-const areaOf=i=>i<5?0:i<7?1:i<11?2:i<12?3:4;
+// 「かんたん」で使うカードだけを抜き出したもの。魔物は8体
+const EASY={n:[3,1,2,1,1],items:['compass','book','incense','wand','star','feather','clock','lens'],mons:['goblin','kobold','flower','rabbit','trent','hermit','ogre','wolf','sneak','mad','dragon','end'],
+ events:['winner','dig','inn','spring','deal','prank','tavern','lucky','bounty','cure','fairy'],no:['halfR','halfL','twin','trape']};
 // 魔物：[key, エリア, 名前, 説明]
 const MONS=[
  ['goblin',0,'ゴブリン','次の番、サイコロで宝を引けない。'],
@@ -62,7 +64,7 @@ const MONS=[
  ['dragon',3,'宝窟の竜','点の高い順に、宝を3枚捨てる。'],
  ['bone',3,'氷の屍竜','宝をランダムに2枚捨てる。ほかの人も、ランダムに1枚ずつ捨てる。'],
  ['fate',3,'運命の竜','できごとが3回続けて起こる。'],
- ['end',4,'森の終着点','冒険はここで終わり。出会った人は最下位になる。']];
+ ['end',4,'森の終着点','冒険はここで終わり。出会った人は、何点あっても最下位。']];
 // できごと：[key, 漢字, 名前, 説明, 全員か, CPUが避けたいか]
 const EVENTS=[
  ['winner','勝','ひとり勝ち','全員、いちばん高い宝石を1枚ずつ出す。サイコロでいちばん大きい目の人が総取り。',1,0],
@@ -72,7 +74,7 @@ const EVENTS=[
  ['inn','宿','高い宿代','全員、宝を1枚選んで捨てる。',1,1],
  ['deep','沈','雪にしずむ宝','宝の山の上から3枚が捨て場に落ちる。',0,0],
  ['storm','嵐','大あらし','次の自分の番が終わるまで、全員の出目は1〜3なら1、4〜6なら6になる。',0,1],
- ['brave','挑','むちゃな挑戦','全員がサイコロを振る。全部2〜5なら、12番の魔物を倒す。だめなら全員、宝をランダムに1枚捨てる。',1,1],
+ ['brave','挑','むちゃな挑戦','全員がサイコロを振る。全部2〜5なら、洞窟の魔物を倒す。だめなら全員、宝をランダムに1枚捨てる。',1,1],
  ['spring','泉','運わけの泉','全員がサイコロを振る。偶数なら宝を1枚引き、奇数なら1枚選んで捨てる。',1,0],
  ['vortex','渦','魔力の大うず','今いるエリアの魔物がすべて消え、次のエリアへ進む。終着点なら、出会ったことになる。',0,0],
  ['temple','逆','ゆがんだ神殿','番の回る向きが逆になる。',0,0],
@@ -87,20 +89,21 @@ const EVENTS=[
  ['cure','祓','呪いばらい','「呪いの石」「まがまがしい玉」を持つ人は、それを手放せる。',0,0]];
 class End{constructor(why,p){this.why=why;this.p=p}}
 class Game{
- constructor(ps,ui,rnd=Math.random){
+ constructor(ps,ui,easy=false,rnd=Math.random){
+  this.easy=easy;const ok=(l,k)=>!easy||EASY[l].includes(k);
   this.ui=ui;this.rnd=rnd;this.ps=ps.map((p,i)=>({...p,i,hand:[],stash:[],next:{},now:{},whisper:false,open:false}));
-  this.deck=[];for(const[k,name,v,n]of GEMS)for(let i=0;i<n;i++)this.deck.push({k,name,v,gem:true});
-  for(const[k,name,v,text,when]of ITEMS)this.deck.push({k,name,v,item:true,text,when});
+  this.deck=[];for(const[k,name,v,n]of GEMS)if(!easy||!EASY.no.includes(k))for(let i=0;i<n;i++)this.deck.push({k,name,v,gem:true});
+  for(const[k,name,v,text,when]of ITEMS)if(ok('items',k))this.deck.push({k,name,v,item:true,text,when});
   this.shuf(this.deck);this.lost=[];
-  this.pool=AREAS.map((_,a)=>this.shuf(MONS.filter(m=>m[1]===a).map(m=>({k:m[0],name:m[2],text:m[3],a}))));
-  this.slots=AREAS.flatMap((x,a)=>this.pool[a].splice(0,x.n).map(m=>({m,up:false})));
-  this.ev=this.shuf(EVENTS.map(([k,ch,name,text,all,bad])=>({k,ch,name,text,all,bad})));this.evLost=[];
+  this.pool=AREAS.map((_,a)=>this.shuf(MONS.filter(m=>m[1]===a&&ok('mons',m[0])).map(m=>({k:m[0],name:m[2],text:m[3],a}))));
+  this.slots=AREAS.flatMap((x,a)=>this.pool[a].splice(0,easy?EASY.n[a]:x.n).map(m=>({m,a,up:false})));
+  this.ev=this.shuf(EVENTS.filter(e=>ok('events',e[0])).map(([k,ch,name,text,all,bad])=>({k,ch,name,text,all,bad})));this.evLost=[];
   this.extra={fake:true,orb:true,curse:true};this.fx=[];this.chain=false;this.cur=null;this.dir=1;
   this.turn=Math.floor(rnd()*ps.length);for(const p of this.ps)p.hand=this.deck.splice(-3);this.ps.forEach(p=>this.pair(p))}
  only(cs,...ps){const o=[...cs];o.only=ps.map(p=>p.i);return o} // この人たちにだけ中身が見えるカード
  shuf(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(this.rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
  get at(){return this.slots.findIndex(s=>!s.up)}
- get area(){return this.cur??areaOf(this.at)}
+ get area(){return this.cur??this.slots[this.at].a}
  from(p){const n=this.ps.length;return this.ps.map((_,k)=>this.ps[(p.i+k*this.dir+n*4)%n])}
  others(p){return this.from(p).slice(1)}
  mov(p){return p.hand.filter(c=>!c.fix)}
@@ -135,7 +138,7 @@ class Game{
   if(pg&&m.a<3&&await this.ask(p,pg,`「${m.name}」の効果を避けますか？`,nasty)){this.lost.push(...this.out(p,[pg]));return this.ui.say(`${p.name}は「${pg.name}」で身をかくした`,[pg],p)}
   await this.mon[m.k].call(this,p)}
  async again(p,a){const m=this.pool[a].shift();if(!m)return this.ui.say('ここにはもう、ほかの魔物がいない');this.pool[a].push(m);await this.run(p,m)}
- async meet(p){const i=this.at,s=this.slots[i],old=this.cur;s.up=true;this.cur=areaOf(i);this.ui.update();
+ async meet(p){const i=this.at,s=this.slots[i],old=this.cur;s.up=true;this.cur=s.a;this.ui.update();
   if(s.m.k==='end'){await this.ui.card(p,{mon:'end',title:s.m.name,text:s.m.text});throw new End('boss',p)}
   await this.run(p,s.m);this.cur=old}
  // --- できごと
@@ -225,16 +228,16 @@ Game.prototype.evs={
   w[0].hand.push(...pot);await this.ui.say(`${w[0].name}が総取り！`,pot,w[0]);await this.pairs()},
  async dig(p,ps){const r=await this.each(ps),m=Math.max(...r.map(x=>x[1]));for(const[q,d]of r)if(d===m)await this.draw(q)},
  async gate(p){await this.again(p,this.area)},
- async revive(){const a=this.area,i=this.slots.findLastIndex((s,i)=>areaOf(i)===a&&s.up);if(i<0)return this.ui.say('このエリアには、まだ出会った魔物がいない');
+ async revive(){const a=this.area,i=this.slots.findLastIndex((s,i)=>s.a===a&&s.up);if(i<0)return this.ui.say('このエリアには、まだ出会った魔物がいない');
   this.slots[i].up=false;this.ui.update();await this.ui.say(`${i+1}番の${this.slots[i].m.name}が復活した`)},
  async inn(p,ps){for(const q of ps)await this.drop(q,await this.pick(q,this.mov(q),1,'捨てる宝を1枚選ぶ'))},
  async deep(){const c=this.deck.splice(-3);this.lost.push(...c);await this.ui.say('宝が雪にしずんだ',c);this.empty()},
  async storm(p){this.fx.push({k:'storm',p,left:2});this.ui.update()},
- async brave(p,ps){const r=await this.each(ps);if(r.every(x=>x[1]>1&&x[1]<6)){this.slots[11].up=true;this.ui.update();await this.ui.say('大成功！ 12番の魔物を倒した')}
+ async brave(p,ps){const r=await this.each(ps);if(r.every(x=>x[1]>1&&x[1]<6)){this.slots.find(s=>s.a===3).up=true;this.ui.update();await this.ui.say('大成功！ 洞窟の魔物を倒した')}
   else{await this.ui.say('失敗……');for(const q of ps)await this.drop(q,this.rand(q))}},
  async spring(p,ps){for(const q of ps){const d=await this.dice(q,q.name+'が振る');if(d%2)await this.drop(q,await this.pick(q,this.mov(q),1,'捨てる宝を1枚選ぶ'));else await this.draw(q)}},
- async vortex(p){const a=this.area;if(a===4){this.slots[12].up=true;this.ui.update();await this.ui.card(p,{mon:'end',title:'森の終着点',text:'大うずの先は、森の終着点だった。'});throw new End('boss',p)}
-  this.slots.forEach((s,i)=>{if(areaOf(i)===a)s.up=true});this.ui.update();await this.ui.say(`${AREAS[a].name}の魔物がすべて消えた`)},
+ async vortex(p){const a=this.area;if(a===4){this.slots.at(-1).up=true;this.ui.update();await this.ui.card(p,{mon:'end',title:'森の終着点',text:'大うずの先は、森の終着点だった。'});throw new End('boss',p)}
+  this.slots.forEach((s,i)=>{if(s.a===a)s.up=true});this.ui.update();await this.ui.say(`${AREAS[a].name}の魔物がすべて消えた`)},
  async temple(){this.dir*=-1;await this.ui.say('番の回る向きが逆になった')},
  async deal(p){const q=await this.target(p,'だれと交換する？');if(!this.mov(p).length||!this.mov(q).length)return this.ui.say('交換する物がなかった');
   const a=this.out(p,await this.pick(p,this.mov(p),1,`${q.name}に渡す1枚を選ぶ`)),b=this.out(q,await this.pick(q,this.mov(q),1,`${p.name}に渡す1枚を選ぶ`));p.hand.push(...b);q.hand.push(...a);
@@ -269,4 +272,4 @@ Game.prototype.items={
  async mask(p){const q=await this.target(p,'だれの魔道具を食べる？'),c=q.hand.filter(c=>c.item);if(c.length<3)return this.ui.say(`${q.name}の魔道具は3枚もなかった`);await this.drop(q,await this.pick(q,c,3,'捨てる魔道具を3枚選ぶ'),'魔道具を')},
  async drop(p){await this.draw(p,2)},
  async chain(){this.chain=true;await this.ui.say('次にサイコロで行動する人は、魔物の道づれになる')}};
-if(typeof module!=='undefined')module.exports={Game,ITEMS,MONS,EVENTS,GEMS};
+if(typeof module!=='undefined')module.exports={Game,EASY,ITEMS,MONS,EVENTS,GEMS};
