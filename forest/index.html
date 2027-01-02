@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>よくばり魔の森</title>
+<meta name="claude:search" content="サイコロを振るか魔道具を使い、魔の森で宝石を集めるブラウザのボードゲーム。1〜4人で、コンピューター対戦と1台を回して遊ぶ対戦ができる。1は魔物、2〜5は宝、6はできごと。夜の森の絵地図とカードで進む、運だめしのパーティーゲーム。dice, push your luck, treasure, board game.">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Kaisei+Decol:wght@700&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0f3a35;--deep:#09282a;--panel:#17504a;--line:#2f736a;--ink:#f3f6e4;--sub:#b5d3c4;--paper:#f0f3dc;--pen:#16332f;--red:#f2603f;--moon:#f6ecae;
+--title:"Kaisei Decol","Hiragino Mincho ProN","Yu Mincho",serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color-scheme:dark;background:var(--bg);color:var(--ink);font:500 16px/1.5 "Zen Maru Gothic","Hiragino Maru Gothic ProN",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button{font:inherit;font-weight:700;color:inherit;border:0;background:none;cursor:pointer;min-height:44px;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--moon);outline-offset:2px}
+button:disabled{cursor:default}
+h1,h2,h3{font-family:var(--title);line-height:1.15;margin:0;font-weight:700;text-wrap:balance}
+p{margin:0}svg{display:block}[hidden]{display:none!important}
+.big{background:var(--red);color:#2b0b03;border-radius:14px;padding:12px 26px;font-size:19px;box-shadow:0 5px 0 #a83217;min-height:56px}
+.big:active{transform:translateY(4px);box-shadow:0 1px 0 #a83217}
+.big:disabled{background:#3a6d65;color:#a9c8bc;box-shadow:0 5px 0 #23504a}
+.soft{background:var(--panel);border-radius:12px;padding:8px 16px}
+
+#start{min-height:100%;display:grid;grid-template-rows:minmax(250px,1fr) auto}
+#cover{position:relative;overflow:hidden;background:#2d8078}
+#cover svg{position:absolute;inset:0;width:100%;height:100%}
+#cover h1{position:absolute;left:0;right:0;top:9%;text-align:center;font-size:clamp(40px,11vw,76px);color:#fbf7d2}
+#setup{width:min(100%,620px);margin:auto;padding:18px 16px 28px;display:grid;gap:14px}
+.seat{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center}
+.seat input{font:inherit;font-size:16px;width:100%;height:44px;border-radius:10px;border:2px solid var(--line);background:var(--deep);color:var(--ink);padding:0 12px}
+.seat input:focus{outline:3px solid var(--moon)}
+.seg{display:flex;background:var(--deep);border-radius:12px;padding:3px}
+.seg button{padding:0 11px;border-radius:9px;color:var(--sub);font-size:14px;min-height:44px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--pen)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row .big{flex:1}
+
+#game{min-height:100%;max-width:1180px;margin:auto;padding:0 12px 14px;display:grid;gap:10px;grid-template-rows:auto auto auto 1fr}
+#bar{display:flex;align-items:center;justify-content:space-between;padding-top:4px}
+#bar h2{font-size:clamp(15px,4.2vw,20px);white-space:nowrap}#bar>div{white-space:nowrap}#bar button{padding:0 clamp(5px,1.6vw,9px);font-size:14px;color:var(--sub)}
+#who{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:7px}
+.pl{background:var(--deep);border-radius:12px;padding:6px 7px;display:grid;grid-template-columns:34px minmax(0,1fr);column-gap:6px;align-items:center;border:3px solid transparent}
+.pl svg{width:34px;grid-row:span 2}.pl b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3}
+.pl span{font-size:13px;color:var(--sub);line-height:1.3;white-space:nowrap}
+.pl.on{background:var(--ink);color:var(--pen)}.pl.on span{color:#41645b}
+.pl.hit{animation:hit .4s}
+.tag{display:inline-block;font-size:13px;background:#3b8279;color:#fff;border-radius:5px;padding:0 4px;margin-left:3px}
+#map{position:relative;border-radius:18px;overflow:hidden;background:#286454}
+#map>svg{width:100%;height:auto}
+.node{cursor:pointer}
+#left{position:absolute;left:10px;top:10px;background:var(--deep);border-radius:12px;padding:5px 12px;font-size:14px;line-height:1.45}
+#left b{font-size:22px;color:var(--moon);font-variant-numeric:tabular-nums}
+#die{position:absolute;right:12px;top:10px;width:64px;height:64px}
+#die.go{animation:roll .7s linear}
+#say{margin:0 8px 8px;background:var(--paper);color:var(--pen);border-radius:12px;padding:9px 12px;min-height:80px;display:flex;align-items:center;gap:10px;font-weight:700;line-height:1.35}
+#say .c{flex:none;width:44px}
+#mine{display:grid;gap:9px;align-content:start}
+#mine header{display:flex;justify-content:space-between;align-items:center;min-height:44px}
+#mine header b{font-size:20px;color:var(--moon)}
+#hand{display:flex;gap:7px;overflow-x:auto;padding:5px 2px 9px;min-height:112px;align-items:flex-start}
+#hand p{color:var(--sub);align-self:center}
+.c{position:relative;width:68px;aspect-ratio:68/96;flex:none;border-radius:9px;background:var(--paper);color:var(--pen);display:grid;grid-template-rows:1fr auto;padding:3px;text-align:center;overflow:hidden;min-height:0}
+.c svg{width:100%;height:100%;min-height:0}
+.c b{font-size:19px;line-height:1.1;font-family:var(--title)}
+.c small{font-size:13px;line-height:1.15;font-weight:700}
+.c.item{background:#bfe3d5}.c.item.can{box-shadow:0 0 0 3px var(--red)}
+.c.back{background:#b8492f}.c.gold{background:var(--moon)}
+#say .c b{font-size:15px}#say .c small{display:none}
+#acts{display:flex;gap:10px}#acts .big{flex:1}
+
+#veil{position:fixed;inset:0;background:#05191bd9;display:grid;place-items:center;padding:16px;z-index:5;overflow:auto}
+#dlg{width:min(100%,380px);background:var(--paper);color:var(--pen);border-radius:20px;padding:18px;display:grid;gap:12px;text-align:center;animation:pop .22s ease-out}
+#dlg.wide{width:min(100%,600px);text-align:left}
+#dlg h2{font-size:30px}#dlg .art{width:min(210px,56vw);margin:auto;border-radius:50%;background:#2d8078;overflow:hidden}
+#dlg .art.ev{background:#d5e7cf}
+#dlg .who{font-weight:700;color:#a53418}
+#dlg .soft{background:#d3e2cb}#dlg .pick{display:grid;gap:8px}
+#dlg .pick button{display:flex;align-items:center;gap:10px;background:#d3e2cb;border-radius:12px;padding:7px 12px;text-align:left}
+#dlg .pick svg{width:42px;flex:none}#dlg .pick span{margin-left:auto}
+#dlg h3{font-size:20px;margin-top:6px}
+#dlg ul{margin:0;padding-left:1.2em}#dlg dl{margin:0;display:grid;grid-template-columns:fit-content(38%) minmax(0,1fr);gap:5px 12px}#dlg dt{font-weight:700}#dlg dd{margin:0}
+.rank{display:grid;grid-template-columns:36px 44px minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 0;border-top:2px solid #cbd9c0}
+.rank>b:first-child{font:700 26px var(--title)}.rank>b:last-child{font-size:22px}
+.rank .gs{display:flex;flex-wrap:wrap;gap:2px}.rank .gs svg{width:20px}
+.pl{text-align:left}.pl i{grid-column:1/-1;font-style:normal;font-size:13px;line-height:1.3;color:#ffb39d}.pl.on i{color:#a53418}
+.node text{font:700 17px var(--title);fill:#09282a}.node:focus-visible{outline:3px solid #fff}
+#hand button{padding:0;min-height:0;flex:none}.c.bad{background:#cfc0d6}.c.can{box-shadow:0 0 0 3px var(--red)}
+#dlg .art.sq{border-radius:16px;background:#d3e2cb;width:130px;padding:10px}#dlg .art.ev span{display:grid;place-items:center;aspect-ratio:1;font:700 110px/1 var(--title);color:#17504a}
+#dlg .row>*{flex:1}.cards{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-height:48vh;overflow:auto;padding:5px}
+.cards button,.cards div{width:82px;padding:4px;border-radius:12px;display:grid;justify-items:center;gap:3px;align-content:start}.cards button[aria-pressed=true]{background:var(--red)}.cards em{font-style:normal;font-size:13px;line-height:1.2;text-align:center}
+.cards .c{border:1px solid #b9c9ac}.dice{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.dice svg{width:72px;margin:auto}
+#dlg .pick i{font-style:normal;font-weight:500;font-size:15px}#dlg .pick .ch{font:700 30px var(--title);flex:none}
+summary{font-weight:700;min-height:44px;display:flex;align-items:center;cursor:pointer;background:#d3e2cb;border-radius:10px;padding:0 14px;justify-content:space-between}summary::after{content:"ひらく";font-size:14px}details[open] summary::after{content:"とじる"}details{margin:0}details dl{font-size:15px}.note{font-size:14px;color:#41645b}
+@keyframes pop{from{transform:scale(.86);opacity:0}}
+@keyframes roll{50%{transform:translateY(34px) rotate(260deg) scale(1.15)}to{transform:rotate(720deg)}}
+@keyframes hit{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+@keyframes bob{50%{transform:translateY(-4px)}}
+#here path{animation:bob 1.6s ease-in-out infinite}
+@media(min-width:860px){
+ #game{grid-template-columns:minmax(0,1.9fr) minmax(290px,1fr);grid-template-rows:auto auto 1fr;gap:12px 18px;padding:0 20px 20px}
+ #bar{grid-column:1/-1}#map{grid-column:1;grid-row:2/4;align-self:start}
+ #who{align-self:start}#game[data-n="4"] #who{grid-template-columns:1fr 1fr}
+ #hand{flex-wrap:wrap;max-height:330px;overflow:auto}
+ #start{grid-template-rows:none;grid-template-columns:minmax(0,1.3fr) minmax(360px,1fr)}
+}
+@media(max-width:420px){.pl{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center}.pl b{max-width:100%}.pl svg{grid-row:auto}#game[data-n="2"] .pl{grid-template-columns:34px minmax(0,1fr);justify-items:start}}
+@media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main id="start">
+  <div id="cover"><h1>よくばり魔の森</h1></div>
+  <section id="setup">
+    <p>サイコロを振って宝を集めよう。13番の「森の終着点」に出会った人は、何点あっても最下位。</p>
+    <div id="seats"></div>
+    <div class="row"><button class="soft" id="b-rule0">遊び方</button><button class="big" id="b-go">森に入る</button></div>
+  </section>
+</main>
+<main id="game" hidden>
+  <div id="bar"><h2>よくばり魔の森</h2><div><button id="b-fast"></button><button id="b-snd"></button><button id="b-rule">遊び方</button><button id="b-quit">やめる</button></div></div>
+  <div id="who"></div>
+  <div id="map"></div>
+  <section id="mine">
+    <header><span id="h-name"></span><span class="row"><b id="h-score"></b><button class="soft" id="b-peek"></button></span></header>
+    <div id="hand"></div>
+    <div id="acts"><button class="soft" id="b-pass" hidden>何もしない</button><button class="big" id="b-roll" disabled>サイコロを振る</button></div>
+  </section>
+</main>
+<div id="veil" hidden><div id="dlg" role="dialog" aria-modal="true"></div></div>
+<script src="engine.js"></script>
+<script src="art.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>
