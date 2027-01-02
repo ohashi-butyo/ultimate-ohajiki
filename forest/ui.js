@@ -2,7 +2,7 @@
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';'),wait=ms=>new Promise(r=>setTimeout(r,ms));
 let g=null,me=null,choose=null,next=null,peek=false,gen=0,net=null,hold=null,hit=0,log=[],warn=0,warned=false;
 const NAMES=['ミント','カリン','ヨモギ'],STAMPS=['やった','うわっ','ざんねん','はやく'],LIMIT=90000;
-const opt={name:'',names:['','','',''],hum:1,cpu:2,easy:true,fast:false,snd:true};
+const opt={name:'',names:['','','',''],hum:1,cpu:2,easy:true,fast:false,snd:true,auto:true};
 try{Object.assign(opt,JSON.parse(localStorage.getItem('yokubari-mori-2'))||{})}catch(e){}
 const save=()=>{try{localStorage.setItem('yokubari-mori-2',JSON.stringify(opt))}catch(e){}};OTO.set(opt.snd);
 const mine=p=>!p.cpu&&!p.remote,humans=()=>g.ps.filter(mine),solo=()=>humans().length===1,pace=()=>net&&!net.host?(net.q.length>2?.15:net.fast?.5:1):opt.fast?.5:1;
@@ -39,7 +39,8 @@ function draw(){if(!g)return;const cur=g.ps[g.turn],at=g.at,last=at===g.slots.le
  if(!warned)tip(!choose?'':last?'1が出たら最下位。そこでゲームも終わる。':p.hand.some(c=>g.can(p,c))?'「使える」の魔道具は、振るかわりに使える。迷ったら振ればいい。':'振って、2〜5なら宝がもらえる。')}
 // 答えずに時間がたった時は、質問を片づけて自動で進める
 const cut=()=>{V.close();choose=next=null;timer(0);draw()};
-const timer=on=>{clearTimeout(warn);warned=false;if(on&&net)warn=setTimeout(()=>{warned=true;tip('あと30秒で、自動で進みます。');if(!$('veil').hidden)$('dlg').insertAdjacentHTML('beforeend','<p><b>あと30秒で、自動で進みます。</b></p>')},LIMIT-30000)};
+const autoOn=()=>!!net&&(net.host?opt.auto:net.auto);
+const timer=on=>{clearTimeout(warn);warned=false;document.querySelectorAll('.soon').forEach(e=>e.remove());if(on&&autoOn())warn=setTimeout(()=>{warned=true;tip('あと30秒で、自動で進みます。');if(!$('veil').hidden)$('dlg').insertAdjacentHTML('beforeend','<p class="soon"><b>あと30秒で、自動で進みます。</b></p>')},LIMIT-30000)};
 const cover=async p=>{if(solo()||p===me&&peek)return;await V.ask(`<div class="inf">${face(p.i)}<h2>${esc(p.name)}に渡してください</h2></div><p>手札を見て選びます。ほかの人は画面を見ないでください。</p><button class="main" data-v="1">${esc(p.name)}が見る</button>`)};
 const centre=e=>{const r=e.getBoundingClientRect();return[r.x+r.width/2,r.y+r.height/2]};
 const ui={
@@ -52,7 +53,7 @@ const ui={
   await Promise.race([SAI.throw(c,d,ms,[...f,s.right-54,s.bottom-52],()=>OTO.play('hit')),wait(ms+500)]);if(!why)hit=d;say(`${p.name}の目は ${d}`);draw();await wait(700*pace());SAI.clear(c)},
  async card(p,c){const own=mine(p);if(c.mon)OTO.play('voice',c.mon);else OTO.play('event');pic(c.mon?monArt(c.mon):evArt(c.ev));
   const t=`${p.name}に${c.mon?'魔物が出た':'できごと'}`;log.unshift(`${t}：${c.title}`);$('txt').innerHTML=`<span class="who">${esc(t)}</span><h2>${esc(c.title)}</h2><p>${esc(c.text)}</p>`;
-  const ms=(1500+c.text.length*65)*pace();if(own){const q=new Promise(r=>next=r);draw();await(net?Promise.race([q,wait(12000)]):q);next=null}else{draw();await wait(ms)}draw()},
+  const ms=(1500+c.text.length*65)*pace();if(own){const q=new Promise(r=>next=r);draw();await(autoOn()?Promise.race([q,wait(12000)]):q);next=null}else{draw();await wait(ms)}draw()},
  async target(p,ps,t){timer(1);const v=await V.ask(`<h2>${esc(t)}</h2><div class="pick">${ps.map(q=>`<button data-v="${q.i}">${face(q.i)}<b>${esc(q.name)}</b><span>宝 ${q.hand.length}枚</span></button>`).join('')}</div>`);timer(0);return g.ps[+v]},
  async pick(p,cs,n,t){await cover(p);timer(1);return new Promise(r=>{const s=new Set;V.show(`<h2>${esc(t)}</h2><div class="cards">${cs.map((c,i)=>`<button data-i="${i}" aria-pressed="false">${card(c)}<em>${esc(c.name)}</em></button>`).join('')}</div><p id="d-note">カードを押すと、説明が出ます。</p><button class="main" id="d-ok" disabled>${n}枚選ぶ</button>`);
   $('dlg').onclick=e=>{const b=e.target.closest('[data-i]');if(b){const i=+b.dataset.i;if(s.has(i))s.delete(i);else{if(s.size>=n)s.delete([...s][0]);s.add(i)}$('dlg').querySelectorAll('[data-i]').forEach(x=>x.setAttribute('aria-pressed',s.has(+x.dataset.i)));$('d-note').textContent=`${cs[i].name}（${cs[i].v}点） ${cs[i].text||''}`;$('d-ok').disabled=s.size!==n;$('d-ok').textContent=s.size===n?'これに決める':`あと${n-s.size}枚`}
@@ -79,9 +80,9 @@ const GUIDE=()=>`<section class="full"><div><h3>番が来たらサイコロを�
 const list=(t,L)=>`<details><summary>${t}（${L.length}種類）</summary><dl>${L.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl></details>`;
 const rules=()=>{const e=g?g.easy:opt.easy,f=(L,k)=>L.filter(x=>!e||EASY[k].includes(x[0]));return read1(`<h2>遊び方</h2><div class="guide">${GUIDE()}</div><p>くわしい効果（${e?'かんたん':'ぜんぶ入り'}）。出てきた時に画面で説明するので、覚えなくて大丈夫です。</p>${list('魔道具',f(ITEMS,'items').map(x=>[`${x[1]} ${x[2]}点`,x[3]]))}${list('魔物',f(MONS,'mons').map(x=>[x[2],x[3]]))}${list('できごと',f(EVENTS,'events').map(x=>[x[2],x[3]]))}
  <p class="note">ルールと効果は、ボードゲーム「FOREST&amp;FORTUNE 氷晶の深淵」（CALUX GAMES）を参考にしています。絵と名前と文章は別に作った、非公式の個人制作です。「かんたん」は、カードを減らした独自の遊び方です。</p><button class="main" data-v="1">とじる</button>`)};
-$('b-menu').onclick=async()=>{const own=!net||net.host,v=await read1(`<h2>メニュー</h2><div class="pick"><button data-v="rule" style="display:block">遊び方を見る</button><button data-v="log" style="display:block">ここまでの流れを見る</button><button data-v="snd" style="display:block">音を${opt.snd?'消す':'出す'}</button>${own?`<button data-v="fast" style="display:block">進む速さを${opt.fast?'ふつう':'はやめ'}にする</button>`:''}<button data-v="quit" class="sub" style="display:block">ゲームをやめる</button></div><button class="main" data-v="0">ゲームに戻る</button>`);
+$('b-menu').onclick=async()=>{const own=!net||net.host,v=await read1(`<h2>メニュー</h2><div class="pick"><button data-v="rule" style="display:block">遊び方を見る</button><button data-v="log" style="display:block">ここまでの流れを見る</button><button data-v="snd" style="display:block">音を${opt.snd?'消す':'出す'}</button>${own?`<button data-v="fast" style="display:block">進む速さを${opt.fast?'ふつう':'はやめ'}にする</button>`:''}${net&&own?`<button data-v="auto" style="display:block">操作がない人の番を${opt.auto?'「ずっと待つ」':'「自動で進む」'}にする</button>`:''}<button data-v="quit" class="sub" style="display:block">ゲームをやめる</button></div><button class="main" data-v="0">ゲームに戻る</button>`);
  if(v==='rule')rules();else if(v==='log')read1(`<h2>ここまでの流れ</h2><p>上が新しいできごとです。</p><ul>${log.map(t=>`<li>${esc(t)}</li>`).join('')}</ul><button class="main" data-v="1">とじる</button>`);
- else if(v==='snd'){opt.snd=!opt.snd;OTO.set(opt.snd);save()}else if(v==='fast'){opt.fast=!opt.fast;save()}
+ else if(v==='snd'){opt.snd=!opt.snd;OTO.set(opt.snd);save()}else if(v==='auto')setAuto(!opt.auto);else if(v==='fast'){opt.fast=!opt.fast;save()}
  else if(v==='quit'&&await read1(`<h2>ゲームをやめますか？</h2><p>${!net?'途中の状態は残りません。':net.host?'部屋が閉じて、全員のゲームが終わります。':'あなたの続きは、CPUが代わりに遊びます。'}</p><div class="two"><button class="sub" data-v="1">やめる</button><button data-v="0">つづける</button></div>`)==='1')home()};
 $('stamps').innerHTML=STAMPS.map((t,i)=>`<button data-k="${i}">${t}</button>`).join('');
 const stampAt=(p,k)=>{const q=$('who').querySelector(`[data-p="${+p}"]`);if(!q||!STAMPS[k])return;const r=q.getBoundingClientRect(),s=document.createElement('span');s.className='hanko';s.textContent=STAMPS[k];s.style.left=Math.max(4,Math.min(innerWidth-96,r.x+4))+'px';s.style.top=Math.max(4,r.y+14)+'px';document.body.append(s);OTO.play('stamp');setTimeout(()=>s.remove(),1900)};
@@ -127,9 +128,12 @@ function state(v){const see=p=>p===v||p.open;return{easy:g.easy,turn:g.turn,dir:
  ps:g.ps.map(p=>({i:p.i,name:p.name,n:p.hand.length,hand:see(p)?p.hand:null,sn:p.stash.length,stash:p===v?p.stash:null,next:p.next,now:p.now,whisper:p.whisper,open:p.open,away:p.away}))}}
 const enc=(x,v)=>g.ps.includes(x)?{$p:x.i}:Array.isArray(x)?(x.only&&!x.only.includes(v.i)?[]:x.map(y=>enc(y,v))):x===undefined?null:x;
 const args=(k,a,v)=>k==='gain'&&!(a[0]===v||a[0].open)?[enc(a[0],v),null]:k==='look'?[enc(a[0],v),{name:a[1].name,hand:a[1].hand}]:a.map(x=>enc(x,v));
-const greet=m=>{send(m.c,{t:'start',you:m.p.i,fast:opt.fast,st:state(m.p),code:net.code});if(m.pend)askM(m)};
+const greet=m=>{send(m.c,{t:'start',you:m.p.i,fast:opt.fast,st:state(m.p),code:net.code,auto:opt.auto});if(m.pend)askM(m)};
 const askM=m=>send(m.c,{t:'req',id:m.pend.id,f:m.pend.k,a:args(m.pend.k,m.pend.a,m.p),st:state(m.p),fast:opt.fast});
-const request=(m,k,a)=>new Promise(r=>{const id=++net.id;m.pend={id,k,a,r,tm:setTimeout(()=>{if(m.pend&&m.pend.id===id){send(m.c,{t:'skip',id});settle(m,auto(k,a))}},LIMIT)};askM(m)});
+// 操作がない人を自動で進める時計。部屋の主がオフにしている間は動かさない
+const arm=m=>{const q=m.pend;if(!q)return;clearTimeout(q.tm);if(opt.auto)q.tm=setTimeout(()=>{if(m.pend===q){send(m.c,{t:'skip',id:q.id});settle(m,auto(q.k,q.a))}},LIMIT)};
+const setAuto=v=>{opt.auto=v;save();if(net&&net.on){net.mem.forEach(arm);cast(()=>({t:'auto',v}));timer(!!choose);draw()}};
+const request=(m,k,a)=>new Promise(r=>{m.pend={id:++net.id,k,a,r};arm(m);askM(m)});
 const settle=(m,v)=>{const q=m.pend;if(!q)return;m.pend=null;clearTimeout(q.tm);q.r(v)};
 const idx=(v,n)=>Number.isInteger(v)&&v>=0&&v<n;
 function answer(m,v){const{k,a}=m.pend,p=a[0],L=a[1],many=n=>Array.isArray(v)&&v.length===n&&new Set(v).size===n&&v.every(i=>idx(i,L.length));
@@ -142,7 +146,7 @@ function auto(k,a){const L=a[1]; // いない人の代わりに決める
 async function hostCall(k,a,id){const never=new Promise(()=>{}),p=a[0],m=p&&p.remote;
  if(SHOW.has(k)){const own=k==='card'&&m?m:null;cast(x=>({t:'ev',f:k,a:args(k,a,x.p),st:state(x.p),fast:opt.fast}),own);const q=own?request(m,k,a):null;if(id!==gen)return never;const r=await ui[k](...a);if(q)await q;return id===gen?r:never}
  const t=`${p.name}が考えている…`;cast(()=>({t:'ev',f:'note',a:[t]}),m);if(id!==gen)return never;
- if(!p.remote){if(p.cpu)return auto(k,a);let tm;const v=await Promise.race([ui[k](...a),new Promise(r=>tm=setTimeout(()=>{cut();r(auto(k,a))},LIMIT))]);clearTimeout(tm);return id===gen?v:never}note(t);const r=await request(p.remote,k,a);return id===gen?r:never}
+ if(!p.remote){if(p.cpu)return auto(k,a);let tm;const v=await Promise.race([ui[k](...a),new Promise(r=>{const f=()=>tm=setTimeout(()=>{if(!opt.auto)return f();cut();r(auto(k,a))},LIMIT);f()})]);clearTimeout(tm);return id===gen?v:never}note(t);const r=await request(p.remote,k,a);return id===gen?r:never}
 function gone(m){if(!net||!net.host||!net.mem.includes(m))return;m.c=null;
  if(!net.on){net.mem=net.mem.filter(x=>x!==m);if($('lobby').hidden)return;return lobby()}
  clearTimeout(m.late);m.late=setTimeout(()=>{if(!net||m.c||!net.on)return;m.p.away=true;m.p.cpu=true;m.p.remote=null;if(m.pend)settle(m,auto(m.pend.k,m.pend.a));draw()},m.left?0:20000)}
@@ -157,14 +161,14 @@ function joined(c){let m=null;c.on('data',d=>{const x=read(d);if(!net||!net.host
  c.on('close',()=>{if(m&&m.c===c)gone(m)});c.on('error',()=>{if(m&&m.c===c)gone(m)})}
 const link=()=>location.href.split(/[?#]/)[0]+'?room='+net.code;
 function lobby(){gen++;g=null;choose=null;V.close();const all=[net.name,...net.mem.map(m=>m.name)];net.cpu=Math.min(net.cpu,4-all.length);
- const o={code:net.code,all,cpu:net.cpu,easy:opt.easy};roomView(o,0,true);cast(m=>({t:'lobby',...o,you:1+net.mem.indexOf(m)}))}
+ const o={code:net.code,all,cpu:net.cpu,easy:opt.easy,auto:opt.auto};roomView(o,0,true);cast(m=>({t:'lobby',...o,you:1+net.mem.indexOf(m)}))}
 // 待合室。作った人にだけ設定と開始ボタンが出る
 function roomView(o,you,own){scr('lobby');const n=o.all.length+o.cpu;
  $('room').innerHTML=`<div class="room"><div><b>部屋番号</b><div class="num">${esc(o.code)}</div></div></div>${own?`<button id="b-share">${navigator.share?'LINEなどで招待を送る':'招待リンクをコピー'}</button>`:''}
  <div class="seats">${[0,1,2,3].map(i=>i<n?`<div>${face(i)}${esc(i<o.all.length?o.all[i]:NAMES[n-1-i])}<small>${i===you?'あなた':i>=o.all.length?'CPU':i?'参加中':'部屋の主'}</small></div>`:'<div class="no">空き</div>').join('')}</div>
- ${own?`<div class="fld"><b>CPUを足す</b><div class="seg">${[0,1,2,3].map(k=>`<button data-cpu="${k}" aria-pressed="${k===o.cpu}" ${k+o.all.length>4?'disabled':''}>${k}人</button>`).join('')}</div></div>${level(o.easy)}<button class="main" id="b-open" ${n<2?'disabled':''}>${n<2?'だれかが入るのを待っています':`${n}人で始める`}</button><small>ゲーム中、あなたの画面は開いたままにしてください。閉じると全員のゲームが止まります。</small>`
- :`<p><b>${o.easy?'かんたん':'ぜんぶ入り'}</b>で遊びます。</p><p class="cho" style="font-size:20px">部屋の主が始めるのを待っています</p>`}<button class="link" id="b-out">${own?'部屋を閉じる':'部屋を出る'}</button>`}
-$('room').onclick=async e=>{const b=e.target.closest('button');if(!b||!net)return;if(b.dataset.cpu){net.cpu=+b.dataset.cpu;lobby()}else if(b.dataset.easy){opt.easy=b.dataset.easy==='1';save();lobby()}else if(b.id==='b-out')home();else if(b.id==='b-open')start();
+ ${own?`<div class="fld"><b>CPUを足す</b><div class="seg">${[0,1,2,3].map(k=>`<button data-cpu="${k}" aria-pressed="${k===o.cpu}" ${k+o.all.length>4?'disabled':''}>${k}人</button>`).join('')}</div></div>${level(o.easy)}<div class="fld"><b>操作がない人の番</b><div class="seg"><button data-auto="1" aria-pressed="${!!o.auto}">自動で進む</button><button data-auto="0" aria-pressed="${!o.auto}">ずっと待つ</button></div><small>${o.auto?'90秒たつと、自動で決めて進みます。':'本人が操作するまで進みません。'}ゲーム中もメニューで変えられます。</small></div><button class="main" id="b-open" ${n<2?'disabled':''}>${n<2?'だれかが入るのを待っています':`${n}人で始める`}</button><small>ゲーム中、あなたの画面は開いたままにしてください。閉じると全員のゲームが止まります。</small>`
+ :`<p><b>${o.easy?'かんたん':'ぜんぶ入り'}</b>で遊びます。操作がない人の番は、${o.auto?'90秒で自動で進みます':'ずっと待ちます'}。</p><p class="cho" style="font-size:20px">部屋の主が始めるのを待っています</p>`}<button class="link" id="b-out">${own?'部屋を閉じる':'部屋を出る'}</button>`}
+$('room').onclick=async e=>{const b=e.target.closest('button');if(!b||!net)return;if(b.dataset.cpu){net.cpu=+b.dataset.cpu;lobby()}else if(b.dataset.easy){opt.easy=b.dataset.easy==='1';save();lobby()}else if(b.dataset.auto){setAuto(b.dataset.auto==='1');lobby()}else if(b.id==='b-out')home();else if(b.id==='b-open')start();
  else if(b.id==='b-share'){const u=link();try{if(navigator.share)return await navigator.share({title:'よくばり魔の森',text:`部屋 ${net.code} で待ってます`,url:u});await navigator.clipboard.writeText(u);b.textContent='コピーしました。友だちに送ってください'}catch(x){if(x.name!=='AbortError')b.outerHTML=`<input readonly value="${esc(u)}" aria-label="招待リンク">`}}};
 async function host(){if(blocked())return noNet();O.show('<h2>部屋を作っています</h2>');const id=++gen;try{await loadPeer()}catch(e){return notice('つながりませんでした','通信を確かめて、もう一度試してください。')}if(id!==gen)return;
  const open=k=>{const code=String(10000+Math.floor(Math.random()*90000)),peer=new Peer(ROOM+code,{debug:0});let up=false;const fail=setTimeout(()=>{if(!up&&id===gen){peer.destroy();notice('部屋を作れませんでした','通信を確かめて、もう一度試してください。')}},15000);
@@ -184,9 +188,10 @@ async function pump(n){if(n.busy)return;n.busy=true;const id=gen;while(n.q.lengt
 function heard(n,m){n.seen=Date.now();
  if(m.t==='ping')send(n.c,{t:'pong'});else if(m.t==='bye')notice('部屋が閉じました','部屋を作った人が、ゲームを終わりにしました。');else if(m.t==='no')notice('部屋に入れませんでした',m.why);
  else if(m.t==='stamp')stampAt(m.p,m.k);
+ else if(m.t==='auto'){n.auto=!!m.v;timer(!!n.now&&n.auto);draw()}
  else if(m.t==='skip'){n.q=n.q.filter(x=>x.id!==m.id);if(n.now===m.id){cut();n.cut()}}
  else if(m.t==='lobby'){gen++;n.in=true;n.q=[];n.busy=false;n.on=false;g=null;choose=null;V.close();O.close();roomView(m,m.you,false)}
- else if(m.t==='start'){gen++;n.in=n.on=true;n.q=[];n.busy=false;n.you=m.you;n.fast=m.fast;g=view(m.st,m.you);me=g.ps[m.you];O.close();enter(g.ps.length);depart();awake()}
+ else if(m.t==='start'){gen++;n.in=n.on=true;n.q=[];n.busy=false;n.you=m.you;n.fast=m.fast;n.auto=m.auto;g=view(m.st,m.you);me=g.ps[m.you];O.close();enter(g.ps.length);depart();awake()}
  else if(['ev','req','end'].includes(m.t)){n.q.push(m);pump(n)}}
 async function join(code,name){if(blocked())return noNet();gen++;leave();let id=gen;O.ask('<h2>部屋につないでいます</h2><button class="sub" data-v="1">やめる</button>').then(()=>{if(id===gen)home()});
  try{await loadPeer()}catch(e){if(id===gen)notice('つながりませんでした','通信を確かめて、もう一度試してください。');return}if(id!==gen)return;
