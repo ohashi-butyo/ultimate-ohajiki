@@ -97,6 +97,7 @@ class Game{
   this.ev=this.shuf(EVENTS.map(([k,ch,name,text,all,bad])=>({k,ch,name,text,all,bad})));this.evLost=[];
   this.extra={fake:true,orb:true,curse:true};this.fx=[];this.chain=false;this.cur=null;this.dir=1;
   this.turn=Math.floor(rnd()*ps.length);for(const p of this.ps)p.hand=this.deck.splice(-3);this.ps.forEach(p=>this.pair(p))}
+ only(cs,...ps){const o=[...cs];o.only=ps.map(p=>p.i);return o} // この人たちにだけ中身が見えるカード
  shuf(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(this.rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
  get at(){return this.slots.findIndex(s=>!s.up)}
  get area(){return this.cur??areaOf(this.at)}
@@ -114,14 +115,14 @@ class Game{
  async drop(p,cs,t){this.lost.push(...this.out(p,cs));
   await this.ui.say(cs.length?`${p.name}は${t||'宝を'}${cs.length}枚捨てた`:`${p.name}には捨てる物がなかった`,cs,p)}
  async give(a,b,cs){this.out(a,cs);b.hand.push(...cs);
-  await this.ui.say(cs.length?`${a.name}から${b.name}へ、宝が${cs.length}枚`:`${a.name}には渡す物がなかった`,this.ui.sees(a,b)?cs:[],a);await this.pairs()}
+  await this.ui.say(cs.length?`${a.name}から${b.name}へ、宝が${cs.length}枚`:`${a.name}には渡す物がなかった`,this.only(cs,a,b),a);await this.pairs()}
  async extraCard(p,k){if(!this.extra[k])return this.ui.say('もうだれかが持っていったあとだった');
   this.extra[k]=false;const c={...EXTRA[k]};p.hand.push(c);await this.ui.say(`${p.name}が「${c.name}」を受け取った`,[c],p)}
  async dice(p,why){const d=1+Math.floor(this.rnd()*6);await this.ui.roll(p,d,why);return d}
  async each(ps){const r=[];for(const p of ps)r.push([p,await this.dice(p,p.name+'が振る')]);return r}
  // --- 選ぶ：CPUなら自動
  worth(c){return c.k==='ring'?-5:c.k==='polish'?6:c.k.startsWith('half')?4:c.v+(c.item&&c.v?1:0)}
- async pick(p,cs,n,t,best){if(cs.length<=n)return cs;if(!p.cpu)return this.ui.pick(p,cs,n,t);
+ async pick(p,cs,n,t,best){if(cs.length<=n)return cs;if(!p.cpu)return this.ui.pick(p,cs,n,t,best);
   return[...cs].sort((a,b)=>(this.worth(a)-this.worth(b))*(best?-1:1)).slice(0,n)}
  async target(p,t,cs=this.others(p),good){if(cs.length===1)return cs[0];if(!p.cpu)return this.ui.target(p,cs,t);
   return this.shuf([...cs]).sort((a,b)=>b.hand.length-a.hand.length)[0]}
@@ -187,7 +188,7 @@ class Game{
    r.forEach((x,i)=>x.r=i&&!x.out&&r[i-1].s===x.s?r[i-1].r:i+1);return{why:e.why,p:e.p,rank:r}}}}
 Game.prototype.mon={
  async goblin(p){p.next.goblin=true;await this.ui.say(`${p.name}は次の番、宝を引けない`,[],p)},
- async kobold(p){await this.draw(p);const c=this.out(p,this.rand(p));this.deck.push(...c);this.shuf(this.deck);await this.ui.say(`${p.name}の宝が1枚、山に戻った`,this.ui.sees(p)?c:[],p)},
+ async kobold(p){await this.draw(p);const c=this.out(p,this.rand(p));this.deck.push(...c);this.shuf(this.deck);await this.ui.say(`${p.name}の宝が1枚、山に戻った`,this.only(c,p),p)},
  async grass(p){p.next.force=1;await this.ui.say(`${p.name}の次の出目は1になる`,[],p)},
  async flower(p){p.next.force=6;await this.ui.say(`${p.name}の次の出目は6になる`,[],p)},
  async trent(p){p.next.skip=true;await this.ui.say(`${p.name}は次の番、動けない`,[],p)},
@@ -208,7 +209,7 @@ Game.prototype.mon={
  async rule(p){for(const q of this.from(p)){const c=q.hand.filter(c=>c.item);if(c.length)await this.drop(q,await this.pick(q,c,1,'捨てる魔道具を1枚選ぶ'),'魔道具を')}},
  async sword(p){const c=p.hand.filter(c=>this.can(p,c));if(!c.length)return this.ui.say('使える魔道具がなかった');
   for(const x of await this.pick(p,c,2,'その場で使う魔道具を2枚選ぶ'))if(p.hand.includes(x)&&this.can(p,x))await this.use(p,x)},
- async mad(p){const c=this.out(p,this.rand(p,3));this.deck.push(...c);this.shuf(this.deck);await this.ui.say(`${p.name}の宝が${c.length}枚、山に戻った`,this.ui.sees(p)?c:[],p);await this.draw(p)},
+ async mad(p){const c=this.out(p,this.rand(p,3));this.deck.push(...c);this.shuf(this.deck);await this.ui.say(`${p.name}の宝が${c.length}枚、山に戻った`,this.only(c,p),p);await this.draw(p)},
  async lion(p){const c=this.deck.splice(-3).reverse(),o=p.cpu?[...c].sort((a,b)=>this.worth(a)-this.worth(b)):await this.ui.order(p,c);this.deck.push(...o.reverse());
   await this.drop(p,await this.pick(p,this.mov(p),1,'捨てる宝を1枚選ぶ'))},
  async dragon(p){await this.drop(p,await this.top(p,3))},
@@ -237,7 +238,7 @@ Game.prototype.evs={
  async temple(){this.dir*=-1;await this.ui.say('番の回る向きが逆になった')},
  async deal(p){const q=await this.target(p,'だれと交換する？');if(!this.mov(p).length||!this.mov(q).length)return this.ui.say('交換する物がなかった');
   const a=this.out(p,await this.pick(p,this.mov(p),1,`${q.name}に渡す1枚を選ぶ`)),b=this.out(q,await this.pick(q,this.mov(q),1,`${p.name}に渡す1枚を選ぶ`));p.hand.push(...b);q.hand.push(...a);
-  await this.ui.say(`${p.name}と${q.name}が1枚ずつ交換した`,this.ui.sees(p,q)?[...a,...b]:[],p);await this.pairs()},
+  await this.ui.say(`${p.name}と${q.name}が1枚ずつ交換した`,this.only([...a,...b],p,q),p);await this.pairs()},
  async prank(p){let a,b;if(this.ps.length===2)[a,b]=this.ps;else if(p.cpu){const s=this.shuf([...this.ps]).sort((x,y)=>y.hand.length-x.hand.length);a=s[0];b=s[0]===p?s[1]:p;if(a===p)a=s[2]}
   else{a=await this.target(p,'手札を交換する1人目は？',this.from(p));b=await this.target(p,'2人目は？',this.from(p).filter(q=>q!==a))}
   const x=this.out(a,this.mov(a)),y=this.out(b,this.mov(b));a.hand.push(...y);b.hand.push(...x);await this.ui.say(`${a.name}と${b.name}の手札が入れかわった`,[],a);await this.pairs()},
@@ -257,7 +258,7 @@ Game.prototype.items={
  async scale(p){const o=this.from(p),n=o.map(q=>this.mov(q).length);for(const q of o)this.deck.push(...this.out(q,this.mov(q)));this.shuf(this.deck);
   o.forEach((q,i)=>{if(n[i])q.hand.push(...this.deck.splice(-n[i]))});await this.ui.say('全員の手札が配り直された');await this.pairs();this.empty()},
  async wand(p){const[c]=await this.pick(p,this.lost.filter(c=>c.gem),1,'拾う宝石を1枚選ぶ',true);if(!c)return;this.lost=this.lost.filter(x=>x!==c);p.hand.push(c);await this.ui.say(`${p.name}が捨て場から宝石を拾った`,[c],p);await this.pairs()},
- async courier(p){const[c]=await this.pick(p,this.mov(p),1,'あずける1枚を選ぶ',true);if(!c)return;p.stash.push(...this.out(p,[c]));await this.ui.say(`${p.name}が宝を1枚あずけた`,this.ui.sees(p)?[c]:[],p)},
+ async courier(p){const[c]=await this.pick(p,this.mov(p),1,'あずける1枚を選ぶ',true);if(!c)return;p.stash.push(...this.out(p,[c]));await this.ui.say(`${p.name}が宝を1枚あずけた`,this.only([c],p),p)},
  async whisper(p){const q=await this.target(p,'だれにささやく？');q.whisper=true;await this.ui.say(`${q.name}の次の出目は、1か6になる`,[],q)},
  async star(p){const q=await this.target(p,'だれと勝負する？'),a=await this.dice(p,p.name+'が振る'),b=await this.dice(q,q.name+'が振る');if(a===b)return this.ui.say('引き分け。何も起こらない');const[w,l]=a>b?[p,q]:[q,p];await this.give(l,w,this.rand(l))},
  async cup(p){const d=await this.act(p,0,true);await this.ui.say('杯の力で、もう1回');await this.result(p,d,true)},
